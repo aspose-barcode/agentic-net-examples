@@ -1,8 +1,8 @@
-// Title: QR Code Reading Quality Comparison Under Varying Lighting
-// Description: Demonstrates how to generate a QR code, create a darkened version to simulate low lighting, and compare the ReadingQuality values returned by Aspose.BarCode's recognition engine.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarcodeGenerator, BarCodeReader, and related classes to evaluate scan quality. Developers often need to assess how environmental factors such as lighting affect barcode readability, and this snippet shows how to programmatically measure reading quality using the ReadingQuality property of BarCodeResult.
+// Title: Compare QR code recognition quality under varying lighting conditions
+// Description: Demonstrates generating a QR code, creating darkened and brightened variants, and evaluating their reading quality using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating how to use BarcodeGenerator, BarCodeReader, and related classes to assess detection confidence and ReadingQuality across different image conditions. Developers often need to test barcode readability under diverse lighting for quality control, scanner calibration, or image preprocessing pipelines. The snippet shows typical workflow for generating barcodes, manipulating images, and extracting quality metrics.
 // Prompt: Compare recognition quality of QR codes captured under different lighting conditions by analyzing ReadingQuality values.
-// Tags: qr code, readingquality, barcode recognition, lighting conditions, aspose.barcode, generation, decoding, image processing
+// Tags: qr, barcode, recognition, readingquality, lighting, image-processing, aspose.barcode, generation, decoding
 
 using System;
 using System.IO;
@@ -13,105 +13,131 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generation of a QR code, creation of a low‑lighting variant,
-/// and comparison of the ReadingQuality values obtained from Aspose.BarCode recognition.
+/// Example program that generates a QR code, creates dark and bright variants,
+/// and compares their recognition quality using Aspose.BarCode's ReadingQuality metric.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates QR images, reads them, and outputs quality comparison.
+    /// Entry point of the application. Generates test images, reads them, and prints quality metrics.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary folder for generated images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "QrQualityDemo_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // Prepare a temporary folder to store generated images
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "QrQuality_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // QR code content to encode
-        string qrText = "https://example.com";
+        // Text to encode in the QR code
+        string codeText = "Sample QR Code";
 
-        // Define file paths for the normal and darkened images
+        // Paths for the three test images: normal, darkened, and brightened
         string normalPath = Path.Combine(tempFolder, "qr_normal.png");
-        string darkPath = Path.Combine(tempFolder, "qr_dark.png");
+        string darkPath   = Path.Combine(tempFolder, "qr_dark.png");
+        string brightPath = Path.Combine(tempFolder, "qr_bright.png");
 
-        // Generate a normal QR code image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, qrText))
+        // --------------------------------------------------------------------
+        // Generate a standard (normal lighting) QR code image
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
             generator.Save(normalPath, BarCodeImageFormat.Png);
         }
 
-        // Create a darkened version of the QR code to simulate low lighting conditions
+        // --------------------------------------------------------------------
+        // Create a darkened version of the QR code to simulate low-light conditions
+        // --------------------------------------------------------------------
         using (var original = new Bitmap(normalPath))
         {
-            using (var darkened = new Bitmap(original.Width, original.Height))
+            using (var darkBitmap = new Bitmap(original.Width, original.Height, original.PixelFormat))
             {
-                using (var graphics = Graphics.FromImage(darkened))
+                using (var graphics = Graphics.FromImage(darkBitmap))
                 {
-                    // Draw the original QR code onto the new bitmap
+                    // Copy original image onto the new bitmap
                     graphics.DrawImage(original, 0, 0, original.Width, original.Height);
-                    // Overlay a semi‑transparent black rectangle to darken the image
-                    using (var brush = new SolidBrush(Color.FromArgb(120, 0, 0, 0)))
+                    // Overlay a semi-transparent black rectangle to darken the image
+                    using (var brush = new SolidBrush(Color.FromArgb(100, Color.Black)))
                     {
-                        graphics.FillRectangle(brush, 0, 0, darkened.Width, darkened.Height);
+                        graphics.FillRectangle(brush, 0, 0, darkBitmap.Width, darkBitmap.Height);
                     }
                 }
-                // Save the darkened image
-                darkened.Save(darkPath, ImageFormat.Png);
+                darkBitmap.Save(darkPath, Aspose.Drawing.Imaging.ImageFormat.Png);
             }
         }
 
-        // Local function that reads a QR code image and returns its ReadingQuality value
-        double ReadQuality(string imagePath)
+        // --------------------------------------------------------------------
+        // Create a brightened version of the QR code to simulate overexposed lighting
+        // --------------------------------------------------------------------
+        using (var original = new Bitmap(normalPath))
+        {
+            using (var brightBitmap = new Bitmap(original.Width, original.Height, original.PixelFormat))
+            {
+                using (var graphics = Graphics.FromImage(brightBitmap))
+                {
+                    // Copy original image onto the new bitmap
+                    graphics.DrawImage(original, 0, 0, original.Width, original.Height);
+                    // Overlay a semi-transparent white rectangle to brighten the image
+                    using (var brush = new SolidBrush(Color.FromArgb(100, Color.White)))
+                    {
+                        graphics.FillRectangle(brush, 0, 0, brightBitmap.Width, brightBitmap.Height);
+                    }
+                }
+                brightBitmap.Save(brightPath, Aspose.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // List of image files to be analyzed for barcode recognition quality
+        // --------------------------------------------------------------------
+        string[] imageFiles = new[] { normalPath, darkPath, brightPath };
+
+        // Specify that we are decoding QR codes
+        BaseDecodeType decodeType = DecodeType.QR;
+
+        // --------------------------------------------------------------------
+        // Iterate over each image, read the barcode, and output quality metrics
+        // --------------------------------------------------------------------
+        foreach (string imagePath in imageFiles)
         {
             if (!File.Exists(imagePath))
             {
                 Console.WriteLine($"File not found: {imagePath}");
-                return -1;
+                continue;
             }
 
-            BaseDecodeType decodeType = DecodeType.QR;
             using (var reader = new BarCodeReader(imagePath, decodeType))
             {
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                try
                 {
-                    Console.WriteLine($"Image: {Path.GetFileName(imagePath)}");
-                    Console.WriteLine($"  CodeType: {result.CodeTypeName}");
-                    Console.WriteLine($"  CodeText: {result.CodeText}");
-                    Console.WriteLine($"  Confidence: {result.Confidence}");
-                    Console.WriteLine($"  ReadingQuality: {result.ReadingQuality}");
-                    return result.ReadingQuality;
+                    BarCodeResult[] results = reader.ReadBarCodes();
+
+                    if (results.Length == 0)
+                    {
+                        Console.WriteLine($"No barcode detected in {Path.GetFileName(imagePath)}");
+                    }
+                    else
+                    {
+                        foreach (BarCodeResult result in results)
+                        {
+                            Console.WriteLine($"File: {Path.GetFileName(imagePath)}");
+                            Console.WriteLine($"  CodeType: {result.CodeTypeName}");
+                            Console.WriteLine($"  CodeText: {result.CodeText}");
+                            Console.WriteLine($"  Confidence: {result.Confidence}");
+                            Console.WriteLine($"  ReadingQuality: {result.ReadingQuality}");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error reading {Path.GetFileName(imagePath)}: {ex.Message}");
                 }
             }
-
-            Console.WriteLine($"No barcode detected in {imagePath}");
-            return -1;
         }
 
-        // Read and store the quality metrics for both images
-        double normalQuality = ReadQuality(normalPath);
-        double darkQuality = ReadQuality(darkPath);
-
-        // Compare the ReadingQuality values and output the results
-        if (normalQuality >= 0 && darkQuality >= 0)
-        {
-            Console.WriteLine();
-            Console.WriteLine("Comparison of ReadingQuality values:");
-            Console.WriteLine($"  Normal lighting: {normalQuality}");
-            Console.WriteLine($"  Low lighting (darkened): {darkQuality}");
-            double diff = normalQuality - darkQuality;
-            Console.WriteLine($"  Difference (Normal - Dark): {diff}");
-        }
-
-        // Cleanup temporary files and folder (optional)
-        try
-        {
-            File.Delete(normalPath);
-            File.Delete(darkPath);
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Ignore any errors during cleanup
-        }
+        // --------------------------------------------------------------------
+        // Optional cleanup: delete the temporary folder and its contents
+        // --------------------------------------------------------------------
+        // Directory.Delete(tempFolder, true);
     }
 }

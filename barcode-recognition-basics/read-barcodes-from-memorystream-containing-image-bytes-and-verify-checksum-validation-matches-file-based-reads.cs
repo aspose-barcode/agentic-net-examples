@@ -1,99 +1,107 @@
-// Title: Read barcode from file and memory stream and compare checksum validation
-// Description: Demonstrates generating a Code11 barcode, saving it to a file and a MemoryStream, then reading both sources to verify that checksum validation results are identical.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create a barcode image, BarCodeReader to decode barcodes from files and streams, and how to access checksum information via the Extended.OneD.CheckSum property. Developers working with barcode scanning, validation, or migration between storage mediums can use these APIs to ensure consistent decoding results.
+// Title: Read barcode from MemoryStream and compare checksum with file read
+// Description: Demonstrates generating a Code 11 barcode, saving it to a file and a MemoryStream, then reading both sources to verify that checksum validation yields identical results.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader to decode them, and how to configure checksum validation via BarcodeSettings. Typical use cases include validating data integrity when processing barcodes from different storage mediums such as files, streams, or network sources. Developers often need to ensure consistent decoding results across these sources.
 // Prompt: Read barcodes from a MemoryStream containing image bytes and verify checksum validation matches file‑based reads.
-// Tags: code11, checksum, barcode generation, barcode recognition, memorystream, file, aspose.barcode, csharp
+// Tags: code11, checksum, barcode, generation, recognition, memorystream, file, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code11 barcode, saves it to both a file and a memory stream,
-/// reads the barcode from each source, and compares the checksum validation results.
+/// Demonstrates barcode generation, saving to file and memory stream,
+/// reading back with checksum validation, and verifying consistency.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the barcode generation, saving, reading, and comparison logic.
+    /// Entry point. Generates a Code 11 barcode, reads it from both file and memory,
+    /// and checks that checksum values match.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string filePath = Path.Combine(tempDir, "code11.png");
+        // Create a unique temporary folder for the demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeChecksumDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string filePath = Path.Combine(tempFolder, "code11.png");
 
-        // Text to encode in the barcode
+        // Barcode content and symbology settings
         string codeText = "123456";
+        BaseEncodeType encodeType = EncodeTypes.Code11;
+        BaseDecodeType decodeType = DecodeType.Code11;
 
         // Generate the barcode and save it to both a file and a memory stream
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code11, codeText))
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            // Set barcode image resolution (pixel size of X dimension)
+            // Adjust barcode size (optional)
             generator.Parameters.Barcode.XDimension.Pixels = 2;
 
             // Save barcode image to a physical file
             generator.Save(filePath, BarCodeImageFormat.Png);
 
             // Save barcode image to an in‑memory stream
-            using (var memoryStream = new MemoryStream())
+            using (var memStream = new MemoryStream())
             {
-                generator.Save(memoryStream, BarCodeImageFormat.Png);
-                memoryStream.Position = 0; // Reset stream position for reading
+                generator.Save(memStream, BarCodeImageFormat.Png);
+                memStream.Position = 0; // Reset stream position for reading
 
-                // -------------------- Read barcode from file --------------------
+                // ---------- Read barcode from file ----------
                 string fileResultText = null;
                 string fileChecksum = null;
-                using (var readerFile = new BarCodeReader(filePath, DecodeType.Code11))
+                using (var fileReader = new BarCodeReader(filePath, decodeType))
                 {
-                    // Use default checksum validation behavior
-                    readerFile.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
+                    // Enable default checksum validation
+                    fileReader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
 
-                    // Iterate through detected barcodes (expecting a single result)
-                    foreach (var result in readerFile.ReadBarCodes())
+                    // Iterate through detected barcodes (expecting one)
+                    foreach (BarCodeResult result in fileReader.ReadBarCodes())
                     {
                         fileResultText = result.CodeText;
                         fileChecksum = result.Extended.OneD.CheckSum;
+                        Console.WriteLine("File read - CodeText: " + fileResultText);
+                        Console.WriteLine("File read - CheckSum: " + fileChecksum);
                     }
                 }
 
-                // -------------------- Read barcode from memory stream --------------------
+                // ---------- Read barcode from memory stream ----------
                 string memResultText = null;
                 string memChecksum = null;
-                using (var readerMem = new BarCodeReader(memoryStream, DecodeType.Code11))
+                using (var memReader = new BarCodeReader(memStream, decodeType))
                 {
-                    // Apply the same checksum validation setting as the file reader
-                    readerMem.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
+                    // Enable default checksum validation
+                    memReader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
 
-                    foreach (var result in readerMem.ReadBarCodes())
+                    // Iterate through detected barcodes (expecting one)
+                    foreach (BarCodeResult result in memReader.ReadBarCodes())
                     {
                         memResultText = result.CodeText;
                         memChecksum = result.Extended.OneD.CheckSum;
+                        Console.WriteLine("Memory read - CodeText: " + memResultText);
+                        Console.WriteLine("Memory read - CheckSum: " + memChecksum);
                     }
                 }
 
-                // -------------------- Compare results --------------------
-                bool isMatch = fileResultText == memResultText && fileChecksum == memChecksum;
-
-                Console.WriteLine("File read result:  Text = {0}, CheckSum = {1}", fileResultText ?? "null", fileChecksum ?? "null");
-                Console.WriteLine("Memory read result: Text = {0}, CheckSum = {1}", memResultText ?? "null", memChecksum ?? "null");
-                Console.WriteLine(isMatch
-                    ? "Checksum validation matches between file and memory reads."
-                    : "Mismatch in checksum validation results.");
+                // Verify that both reads produced identical results
+                bool match = fileResultText == memResultText && fileChecksum == memChecksum;
+                Console.WriteLine("Verification result: " + (match ? "PASS" : "FAIL"));
             }
         }
 
-        // Clean up the temporary directory and its contents
+        // Clean up temporary files and folder
         try
         {
-            Directory.Delete(tempDir, true);
+            if (File.Exists(filePath))
+                File.Delete(filePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // Suppress any exceptions during cleanup (e.g., file locks)
+            Console.WriteLine("Cleanup error: " + ex.Message);
         }
     }
 }

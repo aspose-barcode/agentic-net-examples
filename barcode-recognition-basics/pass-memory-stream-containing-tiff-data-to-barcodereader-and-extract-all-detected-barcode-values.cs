@@ -1,47 +1,55 @@
-// Title: Read Barcodes from a TIFF Memory Stream using Aspose.BarCode
-// Description: Demonstrates generating a Code128 barcode, storing it in a TIFF image within a memory stream, and then reading all barcodes from that stream.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes, saving them as TIFF images, and BarCodeReader with DecodeType.AllSupportedTypes to detect any barcode present. Developers commonly use these APIs for batch processing of scanned documents, automated data capture, and validation workflows where barcodes are embedded in image files.
+// Title: Read barcodes from a TIFF memory stream using Aspose.BarCode
+// Description: Demonstrates generating a Code128 barcode, saving it as a TIFF image in a memory stream, and then reading all barcodes from that stream.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create an image, BarCodeImageFormat.Tiff for image format, and BarCodeReader with DecodeType.AllSupportedTypes to detect multiple symbologies in a stream. Developers often need to process in‑memory images without writing to disk, such as scanning uploaded files or handling image data in web services.
 // Prompt: Pass a memory stream containing TIFF data to BarCodeReader and extract all detected barcode values.
-// Tags: barcode, code128, tiff, memorystream, generation, recognition, aspose.barcode
+// Tags: barcode generation, barcode recognition, tiff, memory stream, code128, all symbologies, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code128 barcode, saves it as a TIFF image in a memory stream,
-/// and then reads all barcodes from that stream using Aspose.BarCode.
+/// Example program that creates a Code128 barcode, stores it in a TIFF memory stream,
+/// and then reads all detected barcodes from that stream using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, writes it to a TIFF memory stream,
-    /// and extracts every detected barcode value from the stream.
+    /// Entry point. Generates a barcode, writes it to a TIFF stream, and extracts barcode values.
     /// </summary>
     static void Main()
     {
-        // Create a BarcodeGenerator for Code128 with sample data
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456789"))
+        // Generate a sample Code128 barcode and save it as a TIFF image into a memory stream.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
         {
-            // Prepare a memory stream to hold the TIFF image
             using (var tiffStream = new MemoryStream())
             {
-                // Save the generated barcode as a TIFF image into the memory stream
+                // Save the generated barcode image to the memory stream in TIFF format.
                 generator.Save(tiffStream, BarCodeImageFormat.Tiff);
 
-                // Reset the stream position to the beginning before reading
+                // Reset the stream position to the beginning before reading.
                 tiffStream.Position = 0;
 
-                // Initialize BarCodeReader to scan the stream for any supported barcode types
+                // Initialize the barcode reader to scan the TIFF stream for all supported types.
                 using (var reader = new BarCodeReader(tiffStream, DecodeType.AllSupportedTypes))
                 {
-                    // Iterate through all detected barcodes and output their type and data
-                    foreach (BarCodeResult result in reader.ReadBarCodes())
+                    // Perform the recognition and retrieve all detected barcode results.
+                    var results = reader.ReadBarCodes();
+
+                    // Output the detection results to the console.
+                    if (results.Length == 0)
                     {
-                        Console.WriteLine($"Barcode type: {result.CodeTypeName}, Data: {result.CodeText}");
+                        Console.WriteLine("No barcodes detected.");
+                    }
+                    else
+                    {
+                        foreach (var result in results)
+                        {
+                            Console.WriteLine($"Detected: Type={result.CodeTypeName}, Text={result.CodeText}");
+                        }
                     }
                 }
             }

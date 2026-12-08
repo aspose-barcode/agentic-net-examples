@@ -1,8 +1,8 @@
-// Title: Extract DataMatrix Barcode Reading Quality and Save to CSV
-// Description: Generates DataMatrix barcodes, reads each barcode, extracts the ReadingQuality metric, and stores the results in a CSV file (illustrating where database insertion would occur).
-// Category-Description: This example demonstrates Aspose.BarCode generation and recognition for DataMatrix symbology. It uses BarcodeGenerator to create barcodes and BarCodeReader to decode them, accessing BarCodeResult.ReadingQuality. Developers working with barcode quality assessment, inventory systems, or automated scanning solutions often need to capture quality metrics for analysis or storage.
+// Title: Read DataMatrix barcode ReadingQuality and export to CSV (database simulation)
+// Description: This example generates DataMatrix barcodes, reads each image, extracts the ReadingQuality metric, and stores the values in a CSV file that simulates database insertion.
+// Category-Description: Aspose.BarCode examples for barcode generation and recognition. This sample showcases the use of BarcodeGenerator for creating DataMatrix symbols and BarCodeReader for decoding them. Developers often need to assess scan quality via BarCodeResult.ReadingQuality and persist the metric for analytics or quality control, typically using database storage. The code demonstrates a straightforward approach using core Aspose.BarCode classes.
 // Prompt: Access BarCodeResult.ReadingQuality for each DataMatrix barcode and store the numeric value in a database.
-// Tags: datamatrix, readingquality, barcode, generation, recognition, csv, aspose.barcode
+// Tags: datamatrix, readingquality, barcode, generation, recognition, csv, database, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,89 +10,80 @@ using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates how to generate DataMatrix barcodes, read them,
-/// retrieve the ReadingQuality value, and persist the data to a CSV file.
+/// Demonstrates generating DataMatrix barcodes, reading their ReadingQuality, and persisting the results.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates sample barcodes, reads each one,
-    /// extracts the reading quality, and writes the information to a CSV file.
+    /// Entry point of the example. Generates barcodes, reads them, extracts ReadingQuality, and writes to a CSV file.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for sample barcodes
-        string tempFolder = Path.Combine(Path.GetTempPath(), "DataMatrixSample_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary folder to store generated barcode images and the output CSV.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "DataMatrixDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Sample data texts for DataMatrix barcodes
-        List<string> sampleTexts = new List<string>
-        {
-            "Sample001",
-            "DataMatrixTest",
-            "1234567890"
-        };
+        // Sample data strings that will be encoded into DataMatrix barcodes.
+        List<string> texts = new List<string> { "ABC123", "DataMatrixTest", "1234567890" };
+        List<string> imagePaths = new List<string>();
 
-        // Generate DataMatrix barcode images and collect file paths
-        List<string> barcodeFiles = new List<string>();
-        foreach (string text in sampleTexts)
+        // ----------------------------------------------------------------------
+        // Generate DataMatrix barcode images for each sample text.
+        // ----------------------------------------------------------------------
+        foreach (string txt in texts)
         {
-            string filePath = Path.Combine(tempFolder, $"DM_{text}.png");
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DataMatrix, text))
+            string imgPath = Path.Combine(tempFolder, txt + ".png");
+            using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.DataMatrix, txt))
             {
-                // Optional: set XDimension for better visibility
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                // Set the module size (pixel dimension) for better readability.
+                gen.Parameters.Barcode.XDimension.Pixels = 4;
+                gen.Save(imgPath, BarCodeImageFormat.Png);
             }
-            barcodeFiles.Add(filePath);
+            imagePaths.Add(imgPath);
         }
 
-        // Prepare output CSV file to store reading quality values
-        string csvPath = Path.Combine(tempFolder, "reading_quality.csv");
-        using (StreamWriter writer = new StreamWriter(csvPath, false))
-        {
-            writer.WriteLine("FileName,CodeText,ReadingQuality");
+        // Path of the CSV file that will act as a stand‑in for a database table.
+        string outputCsv = Path.Combine(tempFolder, "ReadingQuality.csv");
 
-            // Read each barcode and extract ReadingQuality
-            foreach (string file in barcodeFiles)
+        // ----------------------------------------------------------------------
+        // Read each barcode image, extract ReadingQuality, and write to CSV.
+        // ----------------------------------------------------------------------
+        using (StreamWriter writer = new StreamWriter(outputCsv, false))
+        {
+            // Write CSV header.
+            writer.WriteLine("FileName,ReadingQuality");
+
+            foreach (string imgPath in imagePaths)
             {
-                if (!File.Exists(file))
+                if (!File.Exists(imgPath))
                 {
-                    Console.WriteLine($"File not found: {file}");
+                    Console.WriteLine($"File not found: {imgPath}");
                     continue;
                 }
 
-                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.DataMatrix))
+                // Initialize the reader for DataMatrix symbology.
+                using (BarCodeReader reader = new BarCodeReader(imgPath, DecodeType.DataMatrix))
                 {
+                    // Iterate through all detected barcodes in the image.
                     foreach (BarCodeResult result in reader.ReadBarCodes())
                     {
-                        double quality = result.ReadingQuality;
-                        string line = $"{Path.GetFileName(file)},{result.CodeText},{quality}";
-                        writer.WriteLine(line);
-                        Console.WriteLine(line);
+                        // Process only DataMatrix results (extra safety check).
+                        if (result.CodeTypeName.Equals("DataMatrix", StringComparison.OrdinalIgnoreCase))
+                        {
+                            double quality = result.ReadingQuality;
+                            writer.WriteLine($"{Path.GetFileName(imgPath)},{quality}");
+                            Console.WriteLine($"Processed {Path.GetFileName(imgPath)} - ReadingQuality: {quality}");
+                        }
                     }
                 }
             }
         }
 
-        // In a real scenario, replace the CSV storage with database insertion logic, e.g.:
-        // using (SqlConnection conn = new SqlConnection(connectionString))
-        // {
-        //     conn.Open();
-        //     foreach (var record in records)
-        //     {
-        //         using (SqlCommand cmd = new SqlCommand("INSERT INTO BarcodeQuality (FileName, CodeText, ReadingQuality) VALUES (@file, @text, @quality)", conn))
-        //         {
-        //             cmd.Parameters.AddWithValue("@file", record.FileName);
-        //             cmd.Parameters.AddWithValue("@text", record.CodeText);
-        //             cmd.Parameters.AddWithValue("@quality", record.ReadingQuality);
-        //             cmd.ExecuteNonQuery();
-        //         }
-        //     }
-        // }
+        Console.WriteLine($"Reading qualities saved to: {outputCsv}");
 
-        Console.WriteLine($"Reading quality data saved to: {csvPath}");
+        // Note: In a real scenario, replace the CSV file write with actual database insertion logic.
     }
 }

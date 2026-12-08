@@ -1,77 +1,68 @@
-// Title: Demonstrate QR barcode generation, recognition, and confidence warning
-// Description: This example creates a QR code image, reads it back, and logs a warning when the detection confidence is moderate, advising image enhancement.
-// Category-Description: Shows how to use Aspose.BarCode for barcode generation and recognition, focusing on confidence evaluation. Key classes include BarcodeGenerator, BarCodeReader, and BarCodeResult. Typical use cases involve validating barcode readability and prompting image quality improvements, a common need for developers integrating barcode scanning in applications.
+// Title: Generate and Recognize a Code128 Barcode with Confidence Warning
+// Description: This example generates a Code128 barcode, saves it as a PNG image, then reads it back while logging a warning if the recognition confidence is moderate, advising image enhancement.
+// Category-Description: Demonstrates basic Aspose.BarCode generation and recognition workflows. It showcases the use of BarcodeGenerator, BarCodeReader, and related classes to create, save, and decode barcodes, a common requirement for inventory, shipping, and point‑of‑sale systems. Developers often need to handle confidence levels and suggest image improvements for reliable scanning.
 // Prompt: Log a warning when BarCodeResult.Confidence equals Confidence.Moderate and suggest image enhancement to the user.
-// Tags: qr, barcode generation, barcode recognition, png, aspose.barcode, confidence
+// Tags: code128, generation, recognition, png, barcodegenerator, barcodeimageformat, barcodereader, barcoderecognition
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.BarCode;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates QR barcode generation, reading, and confidence evaluation using Aspose.BarCode.
+/// Demonstrates barcode generation, saving, reading, and confidence handling using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR barcode, reads it, and warns if confidence is moderate.
+    /// Entry point of the example. Generates a Code128 barcode, reads it, and logs confidence information.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary folder and file path for the barcode image
+        // Create a temporary folder for the sample barcode image
         string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
+        string imagePath = Path.Combine(tempFolder, "sample_barcode.png");
 
-        // Generate a simple QR barcode image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
+        // Generate a simple Code128 barcode and save it as PNG
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully
-        if (!File.Exists(barcodePath))
+        // Read the barcode from the generated image
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // Set up the reader to decode all supported barcode types
-        BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-        using (var reader = new BarCodeReader(barcodePath, decodeType))
-        {
-            // Read all barcodes found in the image
-            BarCodeResult[] results = reader.ReadBarCodes();
-            if (results == null || results.Length == 0)
+            foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine("No barcodes detected.");
-                return;
-            }
-
-            // Iterate through each detected barcode and output its details
-            foreach (BarCodeResult result in results)
-            {
-                Console.WriteLine($"Detected barcode: Type={result.CodeTypeName}, Text={result.CodeText}, Confidence={result.Confidence}");
-                // Log a warning if the confidence level is moderate
+                // Log a warning if confidence is moderate; otherwise display confidence and decoded text
                 if (result.Confidence == BarCodeConfidence.Moderate)
                 {
-                    Console.WriteLine("Warning: Moderate confidence detected. Consider enhancing the image (e.g., increase resolution, improve contrast).");
+                    Console.WriteLine("Warning: Moderate confidence detected. Consider enhancing the image for better recognition.");
+                }
+                else
+                {
+                    Console.WriteLine($"Confidence: {result.Confidence}, CodeText: {result.CodeText}");
                 }
             }
         }
 
-        // Clean up temporary files and folder; ignore any errors during cleanup
+        // Clean up temporary files
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            if (File.Exists(imagePath))
+            {
+                File.Delete(imagePath);
+            }
+            if (Directory.Exists(tempFolder))
+            {
+                Directory.Delete(tempFolder, true);
+            }
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program outcome
+            // Ignore any cleanup errors
         }
     }
 }

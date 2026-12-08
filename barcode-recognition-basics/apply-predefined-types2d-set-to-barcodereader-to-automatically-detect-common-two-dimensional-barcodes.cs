@@ -1,81 +1,101 @@
-// Title: Detect and read common 2D barcodes using BarCodeReader Types2D preset
-// Description: This example generates QR, DataMatrix, and PDF417 barcodes, saves them to temporary files, and then uses BarCodeReader with the predefined Types2D set to automatically detect and decode those 2‑dimensional barcodes.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition within the 2‑dimensional symbology category. It showcases the use of BarcodeGenerator for creating QR, DataMatrix, and PDF417 images, and BarCodeReader with DecodeType.Types2D to recognize multiple 2D symbologies in a single pass. Developers working with scanning applications, document processing, or inventory systems often need to generate and read various 2D barcodes efficiently; this example provides a concise reference for those common tasks.
+// Title: Detect and decode common 2D barcodes using BarCodeReader with Types2D preset
+// Description: This example generates QR, DataMatrix, and Aztec barcodes, saves them as PNG images, and then reads them back using the predefined Types2D decode set to automatically detect these 2‑dimensional symbologies.
+// Category-Description: Demonstrates Aspose.BarCode 2D barcode generation and recognition. It showcases the BarcodeGenerator for creating images and BarCodeReader with DecodeType.Types2D for bulk detection of common 2D symbologies. Developers working with scanning applications, inventory systems, or mobile capture can use these APIs to quickly generate test barcodes and validate recognition pipelines.
 // Prompt: Apply the predefined Types2D set to BarCodeReader to automatically detect common two‑dimensional barcodes.
-// Tags: barcode, 2d, qrcode, datamatrix, pdf417, generation, recognition, aspose.barcode, decode, types2d
+// Tags: qr, datamatrix, aztec, barcode detection, png, barcodegenerator, barcodereader, decodetype
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating QR, DataMatrix, and PDF417 barcodes and reading them using the Types2D preset.
+/// Demonstrates generating and reading 2D barcodes (QR, DataMatrix, Aztec) using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, saves them, and reads them back using BarCodeReader with DecodeType.Types2D.
-    /// </summary>
+    /// Entry point. Generates sample barcodes, reads them with the Types2D preset, and cleans up temporary files.
+/// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the generated barcode images.
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for sample barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define the barcode samples: type, text, and output file name.
-        var samples = new (BaseEncodeType encodeType, string text, string fileName)[]
+        // Prepare a list to hold generated image file paths
+        List<string> barcodeFiles = new List<string>();
+
+        // Define sample 2D barcode types and corresponding texts
+        var samples = new (BaseEncodeType EncodeType, string Text)[]
         {
-            (EncodeTypes.QR, "Hello QR", "qr.png"),
-            (EncodeTypes.DataMatrix, "Hello DataMatrix", "datamatrix.png"),
-            (EncodeTypes.Pdf417, "Hello PDF417", "pdf417.png")
+            (EncodeTypes.QR, "Sample QR Code"),
+            (EncodeTypes.DataMatrix, "Sample DataMatrix"),
+            (EncodeTypes.Aztec, "Sample Aztec Code")
         };
 
-        // Generate each barcode image and save it as PNG.
+        // Generate barcode images and store their file paths
         foreach (var sample in samples)
         {
-            string filePath = Path.Combine(tempFolder, sample.fileName);
-            using (BarcodeGenerator generator = new BarcodeGenerator(sample.encodeType, sample.text))
+            string filePath = Path.Combine(tempFolder, $"{sample.EncodeType}.png");
+            using (BarcodeGenerator generator = new BarcodeGenerator(sample.EncodeType, sample.Text))
             {
+                // Set pixel size for better readability
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
+            barcodeFiles.Add(filePath);
         }
 
-        Console.WriteLine("Generated barcodes in: " + tempFolder);
-        Console.WriteLine();
-
-        // Read each generated image using the Types2D preset to auto‑detect 2D barcodes.
-        foreach (var sample in samples)
+        // Read the generated barcodes using the predefined Types2D set
+        foreach (string file in barcodeFiles)
         {
-            string filePath = Path.Combine(tempFolder, sample.fileName);
-            if (!File.Exists(filePath))
+            if (!File.Exists(file))
             {
-                Console.WriteLine($"File not found: {filePath}");
+                Console.WriteLine($"File not found: {file}");
                 continue;
             }
 
-            using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.Types2D))
+            try
             {
-                Console.WriteLine($"Reading {sample.fileName}:");
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                if (results.Length == 0)
+                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.Types2D))
                 {
-                    Console.WriteLine("  No barcode detected.");
-                }
-                else
-                {
-                    // Output each detected barcode's type and decoded text.
-                    foreach (BarCodeResult result in results)
+                    Console.WriteLine($"Reading file: {Path.GetFileName(file)}");
+                    foreach (BarCodeResult result in reader.ReadBarCodes())
                     {
-                        Console.WriteLine($"  {result.CodeTypeName}: {result.CodeText}");
+                        Console.WriteLine($"Detected Type: {result.CodeTypeName}");
+                        Console.WriteLine($"Decoded Text: {result.CodeText}");
                     }
                 }
             }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"Failed to load image '{file}': {ex.Message}");
+            }
         }
 
-        // Optional cleanup:
-        // Directory.Delete(tempFolder, true);
+        // Clean up temporary files and folder
+        try
+        {
+            foreach (string file in barcodeFiles)
+            {
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                }
+            }
+            if (Directory.Exists(tempFolder))
+            {
+                Directory.Delete(tempFolder, true);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Cleanup error: {ex.Message}");
+        }
     }
 }

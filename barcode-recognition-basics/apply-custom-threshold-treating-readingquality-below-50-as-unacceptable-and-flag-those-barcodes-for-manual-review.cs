@@ -1,44 +1,46 @@
-// Title: Barcode generation and quality evaluation with manual review flag
-// Description: Generates sample barcodes, reads them using Aspose.BarCode, and flags any barcode whose reading quality is below 50 for manual review.
-// Category-Description: This example demonstrates core Aspose.BarCode operations: barcode generation (BarcodeGenerator) and recognition (BarCodeReader, BarCodeResult). It shows how to create barcodes of various symbologies, assess their reading quality, and implement custom quality thresholds—common tasks for developers building automated scanning solutions that require quality control and exception handling.
+// Title: Barcode generation, recognition, and quality threshold evaluation
+// Description: This example generates Code128, QR, and DataMatrix barcodes, reads them back, and evaluates the reading quality, flagging scans with quality below 50 for manual review.
+// Category-Description: Shows how to use Aspose.BarCode's generation and recognition APIs—BarcodeGenerator, BarCodeReader, and BarCodeResult—to create barcodes, decode them, and assess scan quality. Common in batch processing, inventory systems, and quality‑control pipelines where developers need to detect unreliable reads and trigger manual verification. Suitable for developers searching for end‑to‑end barcode handling patterns in C#.
 // Prompt: Apply a custom threshold treating ReadingQuality below 50 as unacceptable and flag those barcodes for manual review.
-// Tags: barcode generation, barcode recognition, reading quality, manual review, aspose.barcode, c#, code128, qr, interleaved2of5
+// Tags: barcode generation, barcode recognition, readingquality, quality threshold, flagging, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating barcodes, reading them, and flagging low‑quality scans for manual review.
+/// Demonstrates barcode generation, recognition, and quality assessment using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates temporary barcodes, evaluates their reading quality, and cleans up.
+    /// Entry point. Generates sample barcodes, reads them, evaluates reading quality,
+    /// and flags any barcode with a quality score below the defined threshold.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for sample barcodes
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary folder for sample barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // List to hold generated barcode image file paths
+        // List to hold generated file paths
         List<string> barcodeFiles = new List<string>();
 
-        // Generate sample barcode images of different symbologies
-        GenerateBarcode(tempFolder, "Code128Sample", EncodeTypes.Code128, "ABC123456");
-        GenerateBarcode(tempFolder, "QrSample", EncodeTypes.QR, "https://example.com");
-        GenerateBarcode(tempFolder, "Interleaved2of5Sample", EncodeTypes.Interleaved2of5, "12345678");
+        // Generate sample barcodes of different symbologies
+        GenerateBarcode(EncodeTypes.Code128, "Sample123", Path.Combine(tempFolder, "code128.png"));
+        GenerateBarcode(EncodeTypes.QR, "https://example.com", Path.Combine(tempFolder, "qr.png"));
+        GenerateBarcode(EncodeTypes.DataMatrix, "DM12345", Path.Combine(tempFolder, "datamatrix.png"));
 
-        // Collect generated file paths (PNG files) into the list
-        foreach (string file in Directory.GetFiles(tempFolder, "*.png"))
-        {
-            barcodeFiles.Add(file);
-        }
+        // Add generated file paths to the collection for later processing
+        barcodeFiles.Add(Path.Combine(tempFolder, "code128.png"));
+        barcodeFiles.Add(Path.Combine(tempFolder, "qr.png"));
+        barcodeFiles.Add(Path.Combine(tempFolder, "datamatrix.png"));
 
-        // Read each barcode and evaluate its reading quality
+        // Process each barcode image: read, display details, and apply quality threshold
         foreach (string filePath in barcodeFiles)
         {
             if (!File.Exists(filePath))
@@ -47,48 +49,63 @@ class Program
                 continue;
             }
 
-            // Use BarCodeReader to decode all supported barcode types in the image
-            using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
+            // Initialize a reader that supports all barcode types
+            using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
             {
+                // Iterate over all detected barcodes in the image
                 foreach (BarCodeResult result in reader.ReadBarCodes())
                 {
                     double quality = result.ReadingQuality;
+                    bool flagForReview = quality < 50.0; // Custom threshold
 
-                    // Flag barcodes with quality below 50; otherwise mark as OK
-                    string message = quality < 50
-                        ? $"[FLAG] Low quality ({quality}) - manual review required. File: {Path.GetFileName(filePath)}, Type: {result.CodeTypeName}, Text: {result.CodeText}"
-                        : $"[OK] Quality ({quality}) - File: {Path.GetFileName(filePath)}, Type: {result.CodeTypeName}, Text: {result.CodeText}";
+                    Console.WriteLine($"File: {Path.GetFileName(filePath)}");
+                    Console.WriteLine($"  Symbology: {result.CodeTypeName}");
+                    Console.WriteLine($"  CodeText: {result.CodeText}");
+                    Console.WriteLine($"  ReadingQuality: {quality}");
 
-                    Console.WriteLine(message);
+                    if (flagForReview)
+                    {
+                        Console.WriteLine("  --> Flagged for manual review (quality below threshold)");
+                    }
                 }
             }
         }
 
-        // Clean up temporary folder; ignore any errors as OS will eventually remove it
+        // Clean up temporary files and folder
         try
         {
+            foreach (string file in barcodeFiles)
+            {
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                }
+            }
             Directory.Delete(tempFolder, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // If deletion fails, ignore – folder will be cleaned up by the OS later
+            Console.WriteLine($"Cleanup error: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Generates a barcode image using the specified symbology and saves it as PNG.
+    /// Generates a barcode image using the specified symbology and text.
     /// </summary>
-    /// <param name="folder">Destination folder for the image file.</param>
-    /// <param name="fileName">Base name for the image file (without extension).</param>
-    /// <param name="encodeType">Symbology to encode.</param>
-    /// <param name="codeText">Text to encode in the barcode.</param>
-    private static void GenerateBarcode(string folder, string fileName, BaseEncodeType encodeType, string codeText)
+    /// <param name="encodeType">The barcode symbology to encode.</param>
+    /// <param name="codeText">The data to encode in the barcode.</param>
+    /// <param name="outputPath">The file path where the image will be saved.</param>
+    static void GenerateBarcode(BaseEncodeType encodeType, string codeText, string outputPath)
     {
-        string filePath = Path.Combine(folder, fileName + ".png");
-        using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            // No additional parameters needed; default settings provide adequate quality
-            generator.Save(filePath, BarCodeImageFormat.Png);
+            // Optional visual parameters
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+            generator.Parameters.Resolution = 300f;
+
+            // Save the generated barcode as a PNG image
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
     }
 }

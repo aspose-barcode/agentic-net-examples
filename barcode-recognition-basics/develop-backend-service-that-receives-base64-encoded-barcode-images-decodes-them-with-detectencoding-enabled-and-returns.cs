@@ -1,8 +1,8 @@
-// Title: QR Code Generation, Base64 Encoding, and Decoding with DetectEncoding
-// Description: Demonstrates generating a QR code containing Unicode text, converting the image to a Base64 string, then decoding it back while enabling automatic encoding detection.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating QR codes, BarCodeReader for decoding, and the DetectEncoding setting for handling Unicode data. Developers building services that need to exchange barcode images as Base64 strings—such as web APIs, mobile back‑ends, or document processing pipelines—can follow this pattern to reliably encode and decode barcodes.
+// Title: Generate and Decode QR Code from Base64 with Encoding Detection
+// Description: Demonstrates creating a QR code, converting it to a Base64 string, then decoding it while automatically detecting Unicode encoding.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for recognizing them, and the DetectEncoding setting for handling Unicode text. Typical scenarios include backend services that receive barcode images as Base64, need to decode them reliably, and return the embedded data.
 // Prompt: Develop a backend service that receives base64‑encoded barcode images, decodes them with DetectEncoding enabled, and returns decoded text.
-// Tags: qr, unicode, base64, barcode-generation, barcode-recognition, detectencoding, aspnet, csharp
+// Tags: qr, barcode, generation, recognition, base64, detectencoding, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,54 +10,75 @@ using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR code with Unicode text, encodes the image to Base64,
-/// then decodes the Base64 string back to an image and reads the barcode using DetectEncoding.
+/// Example program that generates a QR code, encodes it to Base64, and decodes it with automatic encoding detection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the generate‑encode‑decode‑read workflow.
+    /// Entry point. Generates a QR code, converts it to Base64, and decodes it.
     /// </summary>
     static void Main()
     {
-        // Define sample Unicode text to be encoded into the QR code.
-        string sampleText = "مرحبا Aspose";
+        // Sample text to encode into the QR code
+        string originalText = "Hello, Aspose!";
 
-        // Generate a QR code image and obtain its Base64 representation.
-        string base64Image;
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, sampleText))
+        // Generate a QR code image and obtain its Base64 representation
+        string base64Image = GenerateBarcodeBase64(originalText);
+
+        // Decode the Base64 image back to text, with Unicode detection enabled
+        DecodeBarcodeBase64(base64Image);
+    }
+
+    /// <summary>
+    /// Generates a QR code for the specified text and returns the image as a Base64 string.
+    /// </summary>
+    /// <param name="text">The text to encode into the QR code.</param>
+    /// <returns>Base64-encoded PNG image of the generated QR code.</returns>
+    static string GenerateBarcodeBase64(string text)
+    {
+        // Initialize a QR code generator with the provided text
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, text))
         {
-            // Set the module size (pixel dimension) for better readability.
+            // Configure the X-dimension (module size) for better readability
             generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-            // Save the generated barcode to a memory stream in PNG format.
+            // Save the generated barcode to a memory stream in PNG format
             using (MemoryStream ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0;
-
-                // Convert the image bytes to a Base64 string.
                 byte[] imageBytes = ms.ToArray();
-                base64Image = Convert.ToBase64String(imageBytes);
+
+                // Convert the image bytes to a Base64 string for transport or storage
+                return Convert.ToBase64String(imageBytes);
             }
         }
+    }
 
-        // Decode the Base64 string back to a byte array representing the image.
-        byte[] decodedBytes = Convert.FromBase64String(base64Image);
-        using (MemoryStream imageStream = new MemoryStream(decodedBytes))
+    /// <summary>
+    /// Decodes a Base64-encoded barcode image, enabling automatic Unicode encoding detection.
+    /// </summary>
+    /// <param name="base64Image">Base64 string representing the barcode image.</param>
+    static void DecodeBarcodeBase64(string base64Image)
+    {
+        // Convert the Base64 string back to raw image bytes
+        byte[] imageBytes = Convert.FromBase64String(base64Image);
+
+        // Create a seekable memory stream from the image bytes for the reader
+        using (MemoryStream ms = new MemoryStream(imageBytes))
         {
-            // Initialize a barcode reader for QR codes with DetectEncoding enabled.
-            using (BarCodeReader reader = new BarCodeReader(imageStream, DecodeType.QR))
+            // Initialize the reader to auto-detect any supported barcode symbology
+            using (BarCodeReader reader = new BarCodeReader(ms, DecodeType.AllSupportedTypes))
             {
+                // Enable automatic detection of Unicode encoding in the decoded text
                 reader.BarcodeSettings.DetectEncoding = true;
 
-                // Iterate through all detected barcodes and output the decoded text.
+                // Iterate through all detected barcodes in the image
                 foreach (BarCodeResult result in reader.ReadBarCodes())
                 {
+                    Console.WriteLine($"Detected Code Type: {result.CodeTypeName}");
                     Console.WriteLine($"Decoded Text: {result.CodeText}");
                 }
             }

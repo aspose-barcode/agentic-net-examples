@@ -1,78 +1,66 @@
-// Title: QR Code Generation and Reading with Quality Evaluation
-// Description: Demonstrates generating a QR code image, reading it back, and evaluating the reading quality to automatically accept strong results.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Typical scenarios include validating barcode quality in automated workflows, where developers need to decide whether to trust decoded data based on the ReadingQuality metric.
+// Title: QR Code Generation and Strong-Quality Reading Demo
+// Description: Demonstrates generating a QR barcode, reading it, and automatically accepting data when the reading quality is 100 (strong).
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating QR codes and BarCodeReader for decoding them, highlighting how to evaluate ReadingQuality to decide acceptance. Developers working with barcode scanning often need to filter results based on quality metrics, making this pattern common in validation workflows.
 // Prompt: Treat ReadingQuality 100 as strong and automatically accept the decoded data without additional verification.
-// Tags: qr code,generation,recognition,readingquality,aspose.barcode,csharp
+// Tags: qr, barcode generation, barcode recognition, readingquality, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Example program that creates a QR code, reads it, and evaluates the reading quality.
+/// Demonstrates QR code generation, reading, and quality‑based acceptance using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Generates a QR code image, reads it, and decides whether to accept the data automatically based on quality.
+    /// Entry point. Generates a QR code, reads it, and prints acceptance based on reading quality.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder to store the generated barcode image.
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a unique temporary folder to store the barcode image
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        string barcodePath = Path.Combine(tempDir, "sample.png");
 
-        // Define the full path for the barcode image file.
-        string imagePath = Path.Combine(tempFolder, "sample.png");
-
-        // Generate a QR code image containing the text "HelloWorld".
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "HelloWorld"))
+        // Generate a QR barcode image with the text "HelloWorld"
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "HelloWorld"))
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the image file was successfully created.
-        if (!File.Exists(imagePath))
+        // Read the barcode from the generated image and evaluate its reading quality
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // Read the barcode from the image and evaluate its reading quality.
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.QR))
-        {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            BarCodeResult[] results = reader.ReadBarCodes();
+            foreach (BarCodeResult result in results)
             {
-                double quality = result.ReadingQuality;
-
-                Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                Console.WriteLine($"CodeText: {result.CodeText}");
-                Console.WriteLine($"ReadingQuality: {quality}");
-
-                // Treat a reading quality of 100 as strong and accept the data automatically.
-                if (quality == 100)
+                // Accept the result automatically when quality is 100 (strong)
+                if (result.ReadingQuality == 100)
                 {
-                    Console.WriteLine("Strong quality detected – data accepted automatically.");
+                    Console.WriteLine($"Accepted (Strong quality): {result.CodeText}");
                 }
                 else
                 {
-                    Console.WriteLine("Reading quality below strong – additional verification may be required.");
+                    Console.WriteLine($"Rejected (Quality {result.ReadingQuality}): {result.CodeText}");
                 }
             }
         }
 
-        // Clean up temporary files and directory.
+        // Clean up temporary files and directory
         try
         {
-            File.Delete(imagePath);
-            Directory.Delete(tempFolder);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program outcome.
+            // Ignored – cleanup failures should not crash the program
         }
     }
 }

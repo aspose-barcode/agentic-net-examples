@@ -1,12 +1,13 @@
-// Title: Validate barcode symbology detection in a combined image
-// Description: Generates Code128, QR, and DataMatrix barcodes, merges them into a single bitmap, and checks that the Aspose.BarCode reader correctly identifies each symbology.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use BarcodeGenerator to create different barcode types, combine them with Aspose.Drawing, and then employ BarCodeReader with DecodeType.AllSupportedTypes to detect multiple symbologies in one image. Developers often need to process documents or photos containing several barcodes and verify that each expected type is recognized.
+// Title: Validate Detected Barcode Symbologies in a Mixed Image
+// Description: The example creates several barcode images, merges them into a single picture, reads the combined image and checks that each expected symbology type is detected.
+// Category-Description: This sample belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use BarcodeGenerator to create barcodes, combine images with Aspose.Drawing, and employ BarCodeReader with DecodeType.AllSupportedTypes to recognize multiple symbologies in one image. Developers often need to generate test data, batch‑process mixed barcode scans, or verify that recognition pipelines correctly identify all expected types.
 // Prompt: Validate that FoundBarCodes collection contains expected symbology types after processing a mixed barcode image.
-// Tags: barcode, symbology, generation, recognition, mixed-image, aspose.barcode
+// Tags: barcode, symbology, generation, recognition, mixed-image, validation, aspose.barcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Linq;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
@@ -14,139 +15,158 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating multiple barcode types, combining them into a single image,
-/// and validating that the Aspose.BarCode reader detects all expected symbologies.
+/// Demonstrates generating multiple barcodes, combining them, and validating detected symbologies.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates temporary barcode images, merges them, reads back the combined image,
-    /// and verifies that each expected barcode type is found.
+    /// Entry point. Generates barcodes, creates a mixed image, validates detected symbologies, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working folder for generated images
-        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeMixed_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workFolder);
+        // Create a temporary folder for all generated files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "MixedBarcode_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for individual barcode images and the combined image
-        string code128Path = Path.Combine(workFolder, "code128.png");
-        string qrPath = Path.Combine(workFolder, "qr.png");
-        string dataMatrixPath = Path.Combine(workFolder, "datamatrix.png");
-        string combinedPath = Path.Combine(workFolder, "combined.png");
-
-        // -------------------- Generate Code128 barcode --------------------
-        using (var genCode128 = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Define barcode specifications (type, text, output file name)
+        var specs = new List<(BaseEncodeType Encode, string Text, string FileName)>
         {
-            genCode128.Parameters.Barcode.XDimension.Pixels = 2f;
-            using (Bitmap bmp = genCode128.GenerateBarCodeImage())
-            {
-                bmp.Save(code128Path, ImageFormat.Png);
-            }
-        }
-
-        // -------------------- Generate QR barcode --------------------
-        using (var genQR = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
-        {
-            genQR.Parameters.Barcode.XDimension.Pixels = 2f;
-            using (Bitmap bmp = genQR.GenerateBarCodeImage())
-            {
-                bmp.Save(qrPath, ImageFormat.Png);
-            }
-        }
-
-        // -------------------- Generate DataMatrix barcode --------------------
-        using (var genDM = new BarcodeGenerator(EncodeTypes.DataMatrix, "DM123"))
-        {
-            genDM.Parameters.Barcode.XDimension.Pixels = 2f;
-            using (Bitmap bmp = genDM.GenerateBarCodeImage())
-            {
-                bmp.Save(dataMatrixPath, ImageFormat.Png);
-            }
-        }
-
-        // -------------------- Combine the three barcodes into one image --------------------
-        using (Bitmap bmp1 = new Bitmap(code128Path))
-        using (Bitmap bmp2 = new Bitmap(qrPath))
-        using (Bitmap bmp3 = new Bitmap(dataMatrixPath))
-        {
-            int combinedWidth = bmp1.Width + bmp2.Width + bmp3.Width;
-            int maxHeight = Math.Max(bmp1.Height, Math.Max(bmp2.Height, bmp3.Height));
-
-            using (Bitmap combined = new Bitmap(combinedWidth, maxHeight))
-            {
-                using (Graphics g = Graphics.FromImage(combined))
-                {
-                    // Fill background with white
-                    g.Clear(Aspose.Drawing.Color.White);
-                    int offsetX = 0;
-
-                    // Draw each barcode side by side
-                    g.DrawImage(bmp1, offsetX, 0);
-                    offsetX += bmp1.Width;
-                    g.DrawImage(bmp2, offsetX, 0);
-                    offsetX += bmp2.Width;
-                    g.DrawImage(bmp3, offsetX, 0);
-                }
-
-                // Save the merged image
-                combined.Save(combinedPath, ImageFormat.Png);
-            }
-        }
-
-        // Verify that the combined image was successfully created
-        if (!File.Exists(combinedPath))
-        {
-            Console.WriteLine("Combined image was not created.");
-            return;
-        }
-
-        // Define the set of expected symbology names (case‑insensitive)
-        var expected = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "Code128",
-            "QR",
-            "DataMatrix"
+            (EncodeTypes.Code128, "ABC123", "code128.png"),
+            (EncodeTypes.QR, "https://example.com", "qr.png"),
+            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png"),
+            (EncodeTypes.Pdf417, "PDF417 Sample Text", "pdf417.png")
         };
 
-        // -------------------- Read and validate barcodes from the combined image --------------------
-        using (var reader = new BarCodeReader(combinedPath, DecodeType.AllSupportedTypes))
+        var imagePaths = new List<string>();
+
+        // Generate individual barcode images and collect their paths
+        foreach (var spec in specs)
         {
-            // Perform detection of all supported barcode types
-            reader.ReadBarCodes();
-            BarCodeResult[] found = reader.FoundBarCodes;
-
-            Console.WriteLine($"Found barcodes count: {reader.FoundCount}");
-            foreach (var result in found)
-            {
-                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-                // Remove the found symbology from the expected set
-                expected.Remove(result.CodeTypeName);
-            }
-
-            // Report validation outcome
-            if (expected.Count == 0)
-            {
-                Console.WriteLine("Validation succeeded: all expected symbologies were found.");
-            }
-            else
-            {
-                Console.WriteLine("Validation failed: missing symbologies:");
-                foreach (var missing in expected)
-                {
-                    Console.WriteLine(missing);
-                }
-            }
+            string filePath = Path.Combine(tempFolder, spec.FileName);
+            GenerateBarcode(filePath, spec.Encode, spec.Text);
+            imagePaths.Add(filePath);
         }
 
-        // -------------------- Cleanup temporary files (optional) --------------------
+        // Combine the individual barcode images into one mixed image
+        string mixedPath = Path.Combine(tempFolder, "mixed.png");
+        CombineImages(imagePaths, mixedPath);
+
+        // Read the mixed image and validate that each expected symbology is found
+        ValidateFoundBarCodes(mixedPath, new List<string> { "Code128", "QR", "DataMatrix", "PDF417" });
+
+        // Cleanup temporary files and folder
         try
         {
-            Directory.Delete(workFolder, true);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore any errors during cleanup
+            // Ignored - cleanup failure should not affect program outcome
+        }
+    }
+
+    /// <summary>
+    /// Generates a barcode image using the specified encoding type and text.
+    /// </summary>
+    /// <param name="path">File path where the image will be saved.</param>
+    /// <param name="encodeType">Barcode symbology to encode.</param>
+    /// <param name="codeText">Text to encode in the barcode.</param>
+    static void GenerateBarcode(string path, BaseEncodeType encodeType, string codeText)
+    {
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
+        {
+            // Common visual parameters
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
+
+            // Save the generated barcode as PNG
+            generator.Save(path, BarCodeImageFormat.Png);
+        }
+    }
+
+    /// <summary>
+    /// Combines multiple barcode images vertically with spacing into a single image.
+    /// </summary>
+    /// <param name="imagePaths">List of file paths to individual barcode images.</param>
+    /// <param name="outputPath">File path for the combined image.</param>
+    static void CombineImages(List<string> imagePaths, string outputPath)
+    {
+        var bitmaps = new List<Bitmap>();
+        int maxWidth = 0;
+        int totalHeight = 0;
+        int spacing = 10; // pixels between images
+
+        // Load each image, clone it, and compute layout dimensions
+        foreach (var imgPath in imagePaths)
+        {
+            using (var bmp = new Bitmap(imgPath))
+            {
+                var clone = new Bitmap(bmp.Width, bmp.Height);
+                using (var g = Graphics.FromImage(clone))
+                {
+                    g.DrawImage(bmp, 0, 0, bmp.Width, bmp.Height);
+                }
+                bitmaps.Add(clone);
+                if (bmp.Width > maxWidth) maxWidth = bmp.Width;
+                totalHeight += bmp.Height;
+            }
+        }
+
+        // Add spacing to total height
+        totalHeight += spacing * (bitmaps.Count - 1);
+
+        // Create the combined bitmap and draw each cloned image
+        using (var combined = new Bitmap(maxWidth, totalHeight))
+        {
+            using (var graphics = Graphics.FromImage(combined))
+            {
+                graphics.Clear(Color.White);
+                int yOffset = 0;
+                foreach (var bmp in bitmaps)
+                {
+                    graphics.DrawImage(bmp, 0, yOffset, bmp.Width, bmp.Height);
+                    yOffset += bmp.Height + spacing;
+                }
+            }
+
+            // Save the combined image as PNG
+            combined.Save(outputPath, ImageFormat.Png);
+        }
+
+        // Dispose all cloned bitmaps
+        foreach (var bmp in bitmaps)
+        {
+            bmp.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Reads a barcode image, extracts all detected symbologies, and reports whether each expected type was found.
+    /// </summary>
+    /// <param name="imagePath">Path to the image containing one or more barcodes.</param>
+    /// <param name="expectedTypes">List of symbology names that should be detected.</param>
+    static void ValidateFoundBarCodes(string imagePath, List<string> expectedTypes)
+    {
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"Image file not found: {imagePath}");
+            return;
+        }
+
+        // Initialize the reader to decode all supported barcode types
+        using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        {
+            reader.ReadBarCodes();
+
+            Console.WriteLine($"FoundCount: {reader.FoundCount}");
+            var foundTypes = new HashSet<string>(reader.FoundBarCodes.Select(r => r.CodeTypeName));
+
+            // Report presence/absence for each expected symbology
+            foreach (var expected in expectedTypes)
+            {
+                bool present = foundTypes.Contains(expected);
+                Console.WriteLine($"{expected}: {(present ? "Found" : "Missing")}");
+            }
         }
     }
 }

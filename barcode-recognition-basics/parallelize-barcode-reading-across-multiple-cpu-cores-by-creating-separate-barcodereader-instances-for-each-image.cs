@@ -1,114 +1,94 @@
-// Title: Parallel Barcode Reading Using Multiple CPU Cores
-// Description: Demonstrates how to generate several barcode images and read them concurrently across all processor cores using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with ProcessorSettings for high‑performance, parallel recognition. Typical scenarios include bulk scanning of documents, automated inventory checks, and large‑scale data extraction where developers need to maximize CPU utilization while handling multiple image files.
+// Title: Parallel barcode reading using multiple CPU cores
+// Description: Demonstrates generating several Code128 barcode images, then reading them concurrently across all processor cores.
+// Category-Description: This example belongs to the Aspose.BarCode multi‑threaded processing category. It shows how to configure BarCodeReader's ProcessorSettings for parallel execution, use Parallel.ForEach, and work with BarcodeGenerator and BarCodeReader classes—common tasks when handling bulk barcode recognition in high‑throughput applications.
 // Prompt: Parallelize barcode reading across multiple CPU cores by creating separate BarCodeReader instances for each image.
-// Tags: barcode, parallel, multithreading, generation, recognition, aspose.barcode, csharp, cpu‑cores
+// Tags: code128, barcode generation, barcode recognition, parallel processing, multithreading, aspose.barcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using System.Diagnostics;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Generates a set of barcode images and reads them in parallel using all available CPU cores.
+/// Sample program that generates barcode images and reads them in parallel using all available CPU cores.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary barcode files, configures multithreaded reading,
-    /// processes each image concurrently, and cleans up resources.
+    /// Entry point of the application.
+    /// Generates sample Code128 barcodes, configures multithreaded recognition, processes the images in parallel,
+    /// and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // ----------------------------------------------------------------------
-        // 1. Prepare a unique temporary folder for the generated barcode images.
-        // ----------------------------------------------------------------------
+        // Create a dedicated temporary folder for sample barcodes
         string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // ---------------------------------------------------------------
-        // 2. Define a collection of barcode specifications (symbology + text).
-        // ---------------------------------------------------------------
-        var samples = new List<(BaseEncodeType encodeType, string text)>
-        {
-            (EncodeTypes.Code128, "CODE128"),
-            (EncodeTypes.QR, "https://example.com"),
-            (EncodeTypes.DataMatrix, "DM12345"),
-            (EncodeTypes.Pdf417, "PDF417 Sample"),
-            (EncodeTypes.Aztec, "Aztec123")
-        };
+        // Sample data for barcode generation
+        var samples = new List<string> { "12345", "ABCDE", "987654321", "HelloWorld", "Test123" };
+        var imageFiles = new List<string>();
 
-        // ---------------------------------------------------------------
-        // 3. Generate barcode images and store their file paths.
-        // ---------------------------------------------------------------
-        var generatedFiles = new List<string>();
-        foreach (var (encodeType, text) in samples)
+        // Generate barcode images and collect their file paths
+        foreach (string text in samples)
         {
-            string filePath = Path.Combine(tempFolder, $"{encodeType.TypeName}_{Guid.NewGuid().ToString("N")}.png");
-            using (var generator = new BarcodeGenerator(encodeType, text))
+            string filePath = Path.Combine(tempFolder, $"{text}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, text))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            generatedFiles.Add(filePath);
+            imageFiles.Add(filePath);
         }
 
-        // ---------------------------------------------------------------
-        // 4. Enable Aspose.BarCode's internal thread pool to use all cores.
-        // ---------------------------------------------------------------
+        // Enable multithreaded recognition using all available cores
         BarCodeReader.ProcessorSettings.UseAllCores = true;
         BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
 
-        Console.WriteLine("Starting parallel barcode reading...");
+        // Set up parallel options to limit degree of parallelism to the number of processors
+        var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
 
-        var stopwatch = Stopwatch.StartNew();
-
-        // ---------------------------------------------------------------
-        // 5. Read each barcode image in parallel, creating a separate
-        //    BarCodeReader instance per file to avoid thread‑safety issues.
-        // ---------------------------------------------------------------
-        Parallel.ForEach(generatedFiles, filePath =>
+        // Parallel reading of barcodes
+        Parallel.ForEach(imageFiles, parallelOptions, file =>
         {
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                return;
-            }
-
             try
             {
-                using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
+                // Each thread creates its own BarCodeReader instance for the current image
+                using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
                 {
-                    var results = reader.ReadBarCodes();
+                    BarCodeResult[] results = reader.ReadBarCodes();
                     foreach (var result in results)
                     {
-                        Console.WriteLine($"File: {Path.GetFileName(filePath)} | Type: {result.CodeTypeName} | Text: {result.CodeText}");
+                        Console.WriteLine($"{Path.GetFileName(file)} => {result.CodeTypeName}: {result.CodeText}");
                     }
                 }
             }
             catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
             {
-                Console.WriteLine($"Skipping unreadable file: {filePath}");
+                // Handle cases where the image cannot be loaded (e.g., corrupted file)
+                Console.WriteLine($"Skipping unreadable file '{Path.GetFileName(file)}': {ex.Message}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing {filePath}: {ex.Message}");
+                // Log any other unexpected errors during processing
+                Console.WriteLine($"Error processing '{Path.GetFileName(file)}': {ex.Message}");
             }
         });
 
-        stopwatch.Stop();
-        Console.WriteLine($"Parallel reading completed in {stopwatch.ElapsedMilliseconds} ms");
-
-        // ---------------------------------------------------------------
-        // 6. Clean up temporary files and folder.
-        // ---------------------------------------------------------------
-        foreach (var file in generatedFiles)
+        // Clean up temporary files and directory
+        try
         {
-            try { File.Delete(file); } catch { }
+            foreach (var file in imageFiles)
+            {
+                File.Delete(file);
+            }
+            Directory.Delete(tempFolder);
         }
-        try { Directory.Delete(tempFolder, true); } catch { }
+        catch
+        {
+            // Ignored - cleanup failure should not affect program exit
+        }
     }
 }

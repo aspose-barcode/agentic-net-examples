@@ -1,8 +1,8 @@
-// Title: Demonstrate checksum validation handling for Code39 barcodes
-// Description: This example generates a Code39 barcode with a checksum, then tampers the image to cause a checksum mismatch, showing how to detect failures using ChecksumValidation.On.
-// Category-Description: Shows Aspose.BarCode checksum validation for optional checksum symbologies. It uses BarcodeGenerator, BarCodeReader, and related settings to illustrate generating a barcode, modifying it, and handling validation results. Developers working with 1D barcodes often need to verify data integrity and handle checksum errors gracefully.
+// Title: Checksum Validation Demo for Code39 Barcodes
+// Description: Demonstrates generating a Code39 barcode without checksum and reading it with checksum validation both disabled and enabled, showing handling of checksum failures.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It illustrates how to work with optional checksum symbologies using the BarcodeGenerator and BarCodeReader classes. Developers commonly need to generate barcodes, control checksum settings, and validate them during scanning, especially when handling checksum failures gracefully.
 // Prompt: Implement error handling for checksum failures when ChecksumValidation.On is set for optional checksum symbologies.
-// Tags: barcode symbology, checksum validation, code39, generation, recognition, error handling, aspose.barcode
+// Tags: barcode symbology, checksum validation, code39, generation, recognition, aspose.barcode, image output
 
 using System;
 using System.IO;
@@ -13,89 +13,95 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program demonstrating checksum validation handling for Code39 barcodes using Aspose.BarCode.
+/// Demonstrates barcode generation without checksum and subsequent reading with checksum validation
+/// enabled and disabled, handling possible checksum failures.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a barcode, tampers it, and reads both images with different checksum validation settings.
+    /// Entry point of the example. Generates a Code39 barcode, reads it with different checksum
+    /// validation settings, and cleans up the temporary image file.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for generated images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "ChecksumDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Prepare a temporary file path for the generated barcode image
+        string tempPath = Path.Combine(Path.GetTempPath(), "ChecksumDemo.png");
 
-        // Define file paths for the original and tampered barcode images
-        string originalPath = Path.Combine(tempFolder, "code39.png");
-        string tamperedPath = Path.Combine(tempFolder, "code39_tampered.png");
-
-        // Generate Code39 barcode with checksum enabled
-        using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.Code39, "123456"))
+        // ------------------------------------------------------------
+        // Generate a Code39 barcode without an optional checksum
+        // ------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "12345"))
         {
-            gen.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
-            gen.Parameters.Barcode.XDimension.Pixels = 2;
-            gen.Save(originalPath, BarCodeImageFormat.Png);
+            // Disable checksum for the optional checksum symbology
+            generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.No;
+            // Save the barcode image as PNG
+            generator.Save(tempPath, BarCodeImageFormat.Png);
+            Console.WriteLine($"Barcode saved to: {tempPath}");
         }
 
-        // Tamper the image to cause a checksum mismatch
-        if (File.Exists(originalPath))
+        // ------------------------------------------------------------
+        // Read the barcode with checksum validation set to Default (no validation)
+        // ------------------------------------------------------------
+        Console.WriteLine("\nReading with ChecksumValidation.Default (no validation):");
+        using (var reader = new BarCodeReader(tempPath, DecodeType.Code39))
         {
-            using (Bitmap bmp = (Bitmap)Image.FromFile(originalPath))
+            // Set checksum validation mode to Default (no validation)
+            reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
+            var results = reader.ReadBarCodes();
+
+            if (results.Length == 0)
             {
-                // Change a single pixel to corrupt the barcode
-                bmp.SetPixel(0, 0, Color.Red);
-                bmp.Save(tamperedPath, ImageFormat.Png);
+                Console.WriteLine("No barcode detected.");
             }
-        }
-        else
-        {
-            Console.WriteLine("Generated barcode image not found.");
-            return;
-        }
-
-        // Read original barcode with default checksum validation (should succeed)
-        if (File.Exists(originalPath))
-        {
-            using (BarCodeReader reader = new BarCodeReader(originalPath, DecodeType.Code39))
+            else
             {
-                reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                foreach (var result in results)
                 {
-                    Console.WriteLine("[Default] CodeType: " + result.CodeTypeName);
-                    Console.WriteLine("[Default] CodeText: " + result.CodeText);
-                    Console.WriteLine("[Default] 1D CheckSum: " + result.Extended.OneD.CheckSum);
+                    Console.WriteLine($"CodeType: {result.CodeTypeName}");
+                    Console.WriteLine($"CodeText: {result.CodeText}");
                 }
             }
         }
 
-        // Read tampered barcode with checksum validation ON (should fail)
-        if (File.Exists(tamperedPath))
+        // ------------------------------------------------------------
+        // Read the barcode with checksum validation set to On (validation enabled)
+        // ------------------------------------------------------------
+        Console.WriteLine("\nReading with ChecksumValidation.On (validation enabled):");
+        using (var reader = new BarCodeReader(tempPath, DecodeType.Code39))
         {
-            using (BarCodeReader reader = new BarCodeReader(tamperedPath, DecodeType.Code39))
-            {
-                reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
-                BarCodeResult[] results = reader.ReadBarCodes();
+            // Enable checksum validation; expect failure because checksum was not generated
+            reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
+            var results = reader.ReadBarCodes();
 
-                // Handle possible checksum failure
-                if (results.Length == 0)
+            if (results.Length == 0)
+            {
+                // Handle checksum validation failure gracefully
+                Console.WriteLine("Checksum validation failed: no barcode returned.");
+            }
+            else
+            {
+                foreach (var result in results)
                 {
-                    Console.WriteLine("Checksum validation failed: no barcode detected.");
-                }
-                else
-                {
-                    foreach (BarCodeResult result in results)
-                    {
-                        Console.WriteLine("[On] CodeType: " + result.CodeTypeName);
-                        Console.WriteLine("[On] CodeText: " + result.CodeText);
-                        Console.WriteLine("[On] 1D CheckSum: " + result.Extended.OneD.CheckSum);
-                    }
+                    Console.WriteLine($"CodeType: {result.CodeTypeName}");
+                    Console.WriteLine($"CodeText: {result.CodeText}");
                 }
             }
         }
-        else
+
+        // ------------------------------------------------------------
+        // Clean up the temporary barcode image file
+        // ------------------------------------------------------------
+        try
         {
-            Console.WriteLine("Tampered barcode image not found.");
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+                Console.WriteLine($"\nTemporary file deleted: {tempPath}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to delete temporary file: {ex.Message}");
         }
     }
 }

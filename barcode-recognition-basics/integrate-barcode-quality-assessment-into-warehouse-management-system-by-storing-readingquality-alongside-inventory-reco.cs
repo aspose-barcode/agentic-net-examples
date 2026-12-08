@@ -1,103 +1,102 @@
-// Title: Barcode Quality Assessment for Inventory Items
-// Description: Demonstrates generating Code128 barcodes for inventory items, reading them with Aspose.BarCode, and capturing the reading quality metric for storage.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to use BarcodeGenerator to create barcodes and BarCodeReader to decode them while retrieving the ReadingQuality property. Typical use cases include quality control in warehouse management, inventory tracking, and ensuring scan reliability. Developers often need to generate barcodes, assess their readability, and store quality metrics alongside business data.
+// Title: Barcode Quality Assessment Demo for Warehouse Inventory
+// Description: Demonstrates generating Code128 barcodes, reading them, and capturing the ReadingQuality metric for each inventory item, then persisting the data as JSON.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader to decode them, and retrieve the ReadingQuality property from BarCodeResult. Developers building inventory or warehouse management systems often need to validate barcode readability and store quality metrics alongside product records.
 // Prompt: Integrate barcode quality assessment into a warehouse management system by storing ReadingQuality alongside inventory records.
-// Tags: code128, barcode-generation, barcode-recognition, reading-quality, inventory-management, aspose.barcode
+// Tags: barcode, code128, generation, recognition, readingquality, json, inventory, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
-namespace BarcodeQualityAssessment
+namespace BarcodeQualityDemo
 {
     /// <summary>
-    /// Represents an inventory item with associated barcode information and reading quality.
-    /// </summary>
-    public class InventoryItem
-    {
-        /// <summary>
-        /// Unique identifier of the inventory item.
-        /// </summary>
-        public int Id { get; set; }
-
-        /// <summary>
-        /// Human‑readable name of the inventory item.
-        /// </summary>
-        public string Name { get; set; }
-
-        /// <summary>
-        /// File path to the generated barcode image.
-        /// </summary>
-        public string BarcodePath { get; set; }
-
-        /// <summary>
-        /// Integer representation of the barcode reading quality (0‑100).
-        /// </summary>
-        public int ReadingQuality { get; set; }
-    }
-
-    /// <summary>
-    /// Entry point for the barcode quality assessment example.
+    /// Demonstrates barcode generation, recognition, and quality assessment for inventory items.
     /// </summary>
     class Program
     {
         /// <summary>
-        /// Generates barcodes for sample inventory items, reads them to obtain quality metrics,
-        /// and outputs the results to the console.
+        /// Entry point. Generates barcodes for a list of inventory items, reads them back to obtain the reading quality,
+        /// and saves the enriched inventory data to a JSON file.
         /// </summary>
         static void Main()
         {
-            // Initialize sample inventory data.
+            // Define a sample inventory with IDs and barcode values.
             var items = new List<InventoryItem>
             {
-                new InventoryItem { Id = 1, Name = "Widget A", BarcodePath = "" },
-                new InventoryItem { Id = 2, Name = "Gadget B", BarcodePath = "" },
-                new InventoryItem { Id = 3, Name = "Device C", BarcodePath = "" }
+                new InventoryItem { Id = "Item001", Barcode = "1234567890" },
+                new InventoryItem { Id = "Item002", Barcode = "ABCDEFGHIJ" },
+                new InventoryItem { Id = "Item003", Barcode = "9876543210" }
             };
 
-            // Process each inventory item: generate a barcode, evaluate its reading quality, and store the results.
+            // Process each inventory item individually.
             foreach (var item in items)
             {
                 // Create a temporary file path for the barcode image.
-                string tempFile = Path.Combine(Path.GetTempPath(), $"barcode_{item.Id}.png");
+                string imagePath = Path.Combine(Path.GetTempPath(), $"{item.Id}.png");
 
                 // Generate a Code128 barcode image and save it as PNG.
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"ITEM{item.Id:D4}"))
+                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, item.Barcode))
                 {
                     generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
                     generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-                    generator.Save(tempFile, BarCodeImageFormat.Png);
+                    generator.Save(imagePath, BarCodeImageFormat.Png);
                 }
 
-                // Initialize quality variable.
-                double quality = 0.0;
-
-                // Read the generated barcode and capture the reading quality.
-                using (var reader = new BarCodeReader(tempFile, DecodeType.AllSupportedTypes))
+                // Verify that the image was successfully created.
+                if (!File.Exists(imagePath))
                 {
-                    foreach (var result in reader.ReadBarCodes())
+                    Console.WriteLine($"Failed to generate barcode for {item.Id}");
+                    continue;
+                }
+
+                // Read the barcode from the image and capture its reading quality.
+                using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+                {
+                    BarCodeResult[] results = reader.ReadBarCodes();
+                    if (results.Length > 0)
                     {
-                        // Use the first detected result's quality metric.
-                        quality = result.ReadingQuality;
-                        break;
+                        BarCodeResult result = results[0];
+                        item.ReadingQuality = result.ReadingQuality;
+                        Console.WriteLine($"Item: {item.Id}, Barcode: {item.Barcode}, ReadingQuality: {item.ReadingQuality}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"No barcode detected for {item.Id}");
                     }
                 }
 
-                // Store the barcode path and rounded quality value back into the inventory item.
-                item.BarcodePath = tempFile;
-                item.ReadingQuality = (int)Math.Round(quality);
+                // Clean up the temporary image file.
+                try
+                {
+                    File.Delete(imagePath);
+                }
+                catch
+                {
+                    // Ignore any errors that occur during deletion.
+                }
             }
 
-            // Output the inventory records with their associated barcode reading quality.
-            Console.WriteLine("Inventory Records with Barcode Reading Quality:");
-            foreach (var item in items)
-            {
-                Console.WriteLine($"Id: {item.Id}, Name: {item.Name}, Barcode: {item.BarcodePath}, ReadingQuality: {item.ReadingQuality}");
-            }
+            // Serialize the enriched inventory list to JSON and write it to a temporary file.
+            string jsonPath = Path.Combine(Path.GetTempPath(), "inventory.json");
+            string json = JsonSerializer.Serialize(items, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(jsonPath, json);
+            Console.WriteLine($"Inventory records saved to {jsonPath}");
         }
+    }
+
+    /// <summary>
+    /// Represents an inventory item with an identifier, barcode value, and associated reading quality metric.
+    /// </summary>
+    class InventoryItem
+    {
+        public string Id { get; set; }
+        public string Barcode { get; set; }
+        public double ReadingQuality { get; set; }
     }
 }

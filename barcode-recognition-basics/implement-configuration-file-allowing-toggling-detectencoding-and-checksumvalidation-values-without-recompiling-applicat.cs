@@ -1,18 +1,19 @@
-// Title: Toggle Barcode Reader Settings via Configuration File
-// Description: Demonstrates reading a configuration file to set DetectEncoding and ChecksumValidation for the Aspose.BarCode reader without recompiling the application.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create a QR code and BarCodeReader to decode it, highlighting how developers can control reader behavior (encoding detection and checksum validation) via external configuration. Typical scenarios include dynamic adjustment of decoding options in production environments without code changes.
+// Title: Barcode generation and reading with configurable detection settings
+// Description: Demonstrates generating a QR code, saving it as PNG, and reading it back while using a configuration file to toggle DetectEncoding and ChecksumValidation without recompiling.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Developers often need to adjust settings such as DetectEncoding and ChecksumValidation at runtime, and this pattern illustrates how to externalize those options in a simple configuration file for flexible deployment.
 // Prompt: Implement a configuration file allowing toggling DetectEncoding and ChecksumValidation values without recompiling the application.
-// Tags: barcode, symbology, configuration, detection, checksum, aspose.barcode, generation, recognition, qr, csharp
+// Tags: qr,barcode,generation,recognition,configuration,detectencoding,checksumvalidation,aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that generates a QR code, reads configuration settings,
-/// applies them to the barcode reader, and decodes the generated image.
+/// Sample program that generates a QR barcode, reads it back, and applies runtime-configurable
+/// detection settings (DetectEncoding and ChecksumValidation) from a plain‑text configuration file.
 /// </summary>
 class Program
 {
@@ -22,25 +23,26 @@ class Program
     static void Main()
     {
         // ------------------------------------------------------------
-        // Step 1: Prepare configuration file with default values
+        // 1. Load or create configuration file with default settings.
         // ------------------------------------------------------------
-        string configPath = Path.Combine(Path.GetTempPath(), "barcode_config.txt");
+        string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "barcodeConfig.txt");
         if (!File.Exists(configPath))
         {
+            // Create a default config file if none exists.
             File.WriteAllText(configPath,
-                "DetectEncoding=true\r\nChecksumValidation=On");
+                "DetectEncoding=true\r\nChecksumValidation=Default");
         }
 
         // ------------------------------------------------------------
-        // Step 2: Load configuration values
+        // 2. Parse configuration values.
         // ------------------------------------------------------------
-        bool detectEncoding = false;
+        bool detectEncoding = true;
         ChecksumValidation checksumValidation = ChecksumValidation.Default;
 
         foreach (string line in File.ReadAllLines(configPath))
         {
             if (string.IsNullOrWhiteSpace(line) || !line.Contains("="))
-                continue;
+                continue; // Skip empty or malformed lines.
 
             string[] parts = line.Split(new[] { '=' }, 2);
             string key = parts[0].Trim();
@@ -48,41 +50,36 @@ class Program
 
             if (key.Equals("DetectEncoding", StringComparison.OrdinalIgnoreCase))
             {
-                if (bool.TryParse(value, out bool boolVal))
-                    detectEncoding = boolVal;
+                bool.TryParse(value, out detectEncoding);
             }
             else if (key.Equals("ChecksumValidation", StringComparison.OrdinalIgnoreCase))
             {
-                if (Enum.TryParse<ChecksumValidation>(value, true, out var enumVal))
-                    checksumValidation = enumVal;
+                if (Enum.TryParse<ChecksumValidation>(value, true, out var parsed))
+                    checksumValidation = parsed;
             }
         }
 
         // ------------------------------------------------------------
-        // Step 3: Create temporary folder for barcode image
+        // 3. Generate a sample QR barcode and save it as a PNG file.
         // ------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(),
-            "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
-
-        // ------------------------------------------------------------
-        // Step 4: Generate a sample QR code image
-        // ------------------------------------------------------------
-        using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.QR, "Sample Text"))
+        string barcodePath = Path.Combine(Path.GetTempPath(), "sampleQR.png");
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "مثال"))
         {
-            gen.Parameters.Barcode.XDimension.Pixels = 4;
-            gen.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.XDimension.Pixels = 4; // Set module size.
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
         // ------------------------------------------------------------
-        // Step 5: Read the barcode using configuration-driven settings
+        // 4. Read the barcode using the settings from the configuration file.
         // ------------------------------------------------------------
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.QR))
+        BaseDecodeType decodeType = DecodeType.QR;
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, decodeType))
         {
+            // Apply runtime-configurable settings.
             reader.BarcodeSettings.DetectEncoding = detectEncoding;
             reader.BarcodeSettings.ChecksumValidation = checksumValidation;
 
+            // Iterate through all detected barcodes (only one in this case).
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
                 Console.WriteLine($"CodeType: {result.CodeTypeName}");
@@ -91,16 +88,11 @@ class Program
         }
 
         // ------------------------------------------------------------
-        // Step 6: Clean up temporary files
+        // 5. Clean up the generated image file (optional).
         // ------------------------------------------------------------
-        try
+        if (File.Exists(barcodePath))
         {
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program exit
+            try { File.Delete(barcodePath); } catch { /* Ignored */ }
         }
     }
 }

@@ -1,55 +1,53 @@
 // Title: Replace barcode image source with a new in‑memory bitmap
-// Description: Demonstrates how to generate a barcode, save it to a memory stream, load a new bitmap from that stream, and replace the BarCodeReader's image source using SetBarCodeImage.
-// Category-Description: This example belongs to the Aspose.BarCode image manipulation and recognition category. It shows how to work with in‑memory images using the BarcodeGenerator, Bitmap, MemoryStream, and BarCodeReader classes. Typical use cases include processing dynamically created or transformed barcode images without writing to disk, a common requirement for web services and automated CI pipelines.
+// Description: This example generates a Code128 barcode, copies it onto a blank bitmap, and then reads the barcode using SetBarCodeImage. It shows how to work with in‑memory images without saving to disk.
+// Category-Description: Aspose.BarCode examples for barcode generation and recognition. The sample uses BarcodeGenerator to create a barcode, Aspose.Drawing Bitmap for image manipulation, and BarCodeReader with SetBarCodeImage to decode from a bitmap. Developers often need to process barcodes directly in memory for web services, batch processing, or UI rendering where file I/O is undesirable.
 // Prompt: Replace the current bitmap source using SetBarCodeImage to process a different in‑memory image.
-// Tags: barcode, code128, setbarcodeimage, in-memory, bitmap, memorystream, aspnet, aspose.barcode, image-processing
+// Tags: barcode symbology, generation, recognition, setbarcodeimage, in-memory, code128, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates replacing the BarCodeReader's image source with a different in‑memory bitmap.
+/// Demonstrates replacing the barcode image source with a new in‑memory bitmap and decoding it.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates a barcode, creates a new bitmap from a memory stream,
-    /// and reads the barcode using the replaced image source.
+    /// Entry point. Generates a barcode, draws it onto a new bitmap, and reads it using SetBarCodeImage.
     /// </summary>
     static void Main()
     {
-        // Generate a Code128 barcode image as a bitmap
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
+        // Generate the original barcode image (Code128, value "ABC123")
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "ABC123"))
         {
             using (Bitmap originalBitmap = generator.GenerateBarCodeImage())
             {
-                // Save the generated bitmap to a memory stream in PNG format
-                using (MemoryStream ms = new MemoryStream())
+                // Create a new blank bitmap that will serve as the new image source
+                using (Bitmap newBitmap = new Bitmap(300, 150, PixelFormat.Format32bppArgb))
                 {
-                    originalBitmap.Save(ms, ImageFormat.Png);
-                    ms.Position = 0; // Reset stream position for reading
-
-                    // Load a new bitmap from the memory stream (represents a different in‑memory image)
-                    using (Bitmap newBitmap = new Bitmap(ms))
+                    // Draw the original barcode onto the new bitmap
+                    using (Graphics graphics = Graphics.FromImage(newBitmap))
                     {
-                        // Initialize a BarCodeReader without an initial image source
-                        using (BarCodeReader reader = new BarCodeReader())
-                        {
-                            // Replace the reader's source with the new bitmap
-                            reader.SetBarCodeImage(newBitmap);
-                            // Configure the reader to look for Code128 barcodes only
-                            reader.SetBarCodeReadType(DecodeType.Code128);
+                        graphics.Clear(Color.White); // Fill background with white
+                        graphics.DrawImage(originalBitmap, 0, 0, originalBitmap.Width, originalBitmap.Height);
+                    }
 
-                            Console.WriteLine("Reading barcode from replaced bitmap source:");
-                            // Iterate through all detected barcodes and output their type and text
-                            foreach (BarCodeResult result in reader.ReadBarCodes())
-                            {
-                                Console.WriteLine($"{result.CodeTypeName}:{result.CodeText}");
-                            }
+                    // Initialize a barcode reader and set the new bitmap as its source
+                    using (BarCodeReader reader = new BarCodeReader())
+                    {
+                        reader.SetBarCodeImage(newBitmap);               // Use the in‑memory bitmap
+                        reader.SetBarCodeReadType(DecodeType.Code128);   // Restrict decoding to Code128
+
+                        Console.WriteLine("Decoded results from the new bitmap:");
+                        // Iterate through all detected barcodes and output their type and text
+                        foreach (BarCodeResult result in reader.ReadBarCodes())
+                        {
+                            Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
                         }
                     }
                 }

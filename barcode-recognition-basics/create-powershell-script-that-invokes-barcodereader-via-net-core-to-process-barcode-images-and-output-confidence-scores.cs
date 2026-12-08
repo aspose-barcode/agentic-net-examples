@@ -1,3 +1,9 @@
+// Title: Generate and read a barcode image, then output confidence scores
+// Description: This example creates a QR code image (if none provided), generates a PowerShell script to invoke the program, and uses BarCodeReader to decode the barcode and display confidence scores.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition in .NET Core. It shows how to use BarcodeGenerator to create a barcode, BarCodeReader with DecodeType.AllSupportedTypes for detection, and accesses result properties such as Confidence and ReadingQuality. Developers working with barcode scanning, automation scripts, or CI pipelines often need to generate sample images and programmatically read them, making this pattern useful for testing and integration scenarios.
+// Prompt: Create a PowerShell script that invokes BarCodeReader via .NET Core to process barcode images and output confidence scores.
+// Tags: barcode generation, barcode recognition, confidence score, powershell, .net core, aspose.barcode
+
 using System;
 using System.IO;
 using Aspose.BarCode;
@@ -6,55 +12,88 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
+/// <summary>
+/// Demonstrates generating a barcode, creating a PowerShell script to invoke the reader,
+/// and printing barcode type, text, confidence, and reading quality.
+/// </summary>
 class Program
 {
-    static void Main()
+    /// <summary>
+    /// Entry point. Accepts an optional image path argument; otherwise generates a QR code,
+    /// writes a PowerShell script to call this executable, and reads the barcode displaying confidence scores.
+    /// </summary>
+    /// <param name="args">Command‑line arguments; first argument may be a path to an existing barcode image.</param>
+    static void Main(string[] args)
     {
-        // Create a unique temporary folder
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        string imagePath;
 
-        // Paths for the generated barcode image and the PowerShell script
-        string barcodeImagePath = Path.Combine(tempFolder, "sample_barcode.png");
-        string psScriptPath = Path.Combine(tempFolder, "ReadBarcodes.ps1");
-
-        // Generate a sample barcode image
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        // Determine the barcode image to process: use provided path or generate a sample QR code.
+        if (args.Length > 0 && File.Exists(args[0]))
         {
-            generator.Save(barcodeImagePath, BarCodeImageFormat.Png);
+            imagePath = args[0];
+        }
+        else
+        {
+            // Create a temporary directory for the sample image and PowerShell script.
+            string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            imagePath = Path.Combine(tempDir, "sample.png");
+
+            // Generate a QR code image with sample text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
+            {
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+            }
+
+            // Build a PowerShell script that calls this executable with the generated image.
+            string exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+            string scriptPath = Path.Combine(tempDir, "ReadBarcode.ps1");
+            string scriptContent = $"$exePath = \"{exePath}\"{Environment.NewLine}& $exePath \"{imagePath}\"";
+            File.WriteAllText(scriptPath, scriptContent);
+            Console.WriteLine($"Generated PowerShell script at: {scriptPath}");
         }
 
-        // Determine the path to the Aspose.BarCode assembly
-        string assemblyPath = typeof(BarcodeGenerator).Assembly.Location;
+        // Verify that the image file exists before attempting to read it.
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"Image file not found: {imagePath}");
+            return;
+        }
 
-        // Build the PowerShell script content
-        string psScript = $@"
-# PowerShell script to read barcodes and output confidence scores
-$assemblyPath = '{assemblyPath}'
-Add-Type -Path $assemblyPath
+        // Initialize the barcode reader for all supported symbologies.
+        using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        {
+            // Configure quality settings: disallow incorrect barcodes.
+            reader.QualitySettings.AllowIncorrectBarcodes = false;
 
-$imagePath = '{barcodeImagePath}'
+            BarCodeResult[] results;
+            try
+            {
+                // Attempt to read all barcodes from the image.
+                results = reader.ReadBarCodes();
+            }
+            catch (RecognitionAbortedException ex)
+            {
+                Console.WriteLine($"Recognition aborted: {ex.Message}");
+                return;
+            }
 
-$reader = New-Object Aspose.BarCode.BarCodeRecognition.BarCodeReader($imagePath, [Aspose.BarCode.DecodeType]::AllSupportedTypes)
-$results = $reader.ReadBarCodes()
-foreach ($result in $results) {{
-    Write-Output ""CodeText: $($result.CodeText)""
-    Write-Output ""CodeType: $($result.CodeTypeName)""
-    Write-Output ""Confidence: $($result.Confidence)""
-    Write-Output ""ReadingQuality: $($result.ReadingQuality)""
-}}
-";
+            // If no barcodes were detected, inform the user.
+            if (results.Length == 0)
+            {
+                Console.WriteLine("No barcodes detected.");
+                return;
+            }
 
-        // Write the PowerShell script to file
-        File.WriteAllText(psScriptPath, psScript);
-
-        // Output information for the user
-        Console.WriteLine("Generated barcode image at:");
-        Console.WriteLine(barcodeImagePath);
-        Console.WriteLine();
-        Console.WriteLine("PowerShell script created at:");
-        Console.WriteLine(psScriptPath);
-        Console.WriteLine();
-        Console.WriteLine("Run the script with PowerShell Core to see confidence scores.");
+            // Output details for each detected barcode, including confidence scores.
+            foreach (var result in results)
+            {
+                Console.WriteLine($"Type: {result.CodeTypeName}");
+                Console.WriteLine($"Text: {result.CodeText}");
+                Console.WriteLine($"Confidence: {result.Confidence}");
+                Console.WriteLine($"ReadingQuality: {result.ReadingQuality}");
+                Console.WriteLine();
+            }
+        }
     }
 }

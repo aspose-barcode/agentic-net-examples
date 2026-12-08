@@ -1,8 +1,8 @@
-// Title: Real‑time barcode detection with rotation handling
-// Description: Generates a QR code, rotates the image, and demonstrates barcode recognition on both the original and rotated images.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, Bitmap and Graphics for image manipulation, and BarCodeReader for detecting barcodes in images. Typical scenarios include validating barcode readability after image transformations and providing real‑time feedback in UI components.
+// Title: Real-time barcode detection using FoundBarCodes property
+// Description: Generates a Code128 barcode, saves it to a temporary file, and reads it multiple times while displaying detection results via the FoundBarCodes collection.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use the BarcodeGenerator class to create barcodes and the BarCodeReader class to recognize them. Developers commonly need to generate barcodes for labeling and then validate or extract information from images in real‑time scenarios, often iterating over the FoundBarCodes collection to obtain detailed results such as type, text, region, and angle.
 // Prompt: Design a UI component that displays real‑time barcode detection results using FoundBarCodes property updates.
-// Tags: qr, barcode, generation, recognition, rotation, aspose.barcode, csharp
+// Tags: code128, barcode generation, barcode recognition, foundbarcodes, real-time detection, aspose.barcode, c#
 
 using System;
 using System.IO;
@@ -13,107 +13,70 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation, image rotation, and barcode recognition using Aspose.BarCode.
+/// Demonstrates generating a barcode, reading it multiple times, and outputting real‑time detection results using the FoundBarCodes property.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR code, rotates it, reads both images, and outputs detection results.
+    /// Entry point of the example. Generates a barcode image, reads it repeatedly, and prints detection details to the console.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder to store the generated barcode image.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for the original and rotated barcode images
-        string originalPath = Path.Combine(tempFolder, "barcode.png");
-        string rotatedPath = Path.Combine(tempFolder, "barcode_rotated.png");
+        // Define the full path for the barcode image file.
+        string barcodePath = Path.Combine(tempFolder, "sample_barcode.png");
 
-        // Generate a QR barcode image and save it to the original path
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Demo123"))
+        // Generate a simple Code128 barcode and save it as a PNG file.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            generator.Save(originalPath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Rotate the generated image by 45 degrees and save the result
-        if (File.Exists(originalPath))
+        // Verify that the barcode image was successfully created.
+        if (!File.Exists(barcodePath))
         {
-            using (var sourceBmp = new Bitmap(originalPath))
+            Console.WriteLine("Failed to generate barcode image.");
+            return;
+        }
+
+        // Perform multiple read attempts to demonstrate how FoundBarCodes updates after each read.
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            // Initialize the reader for all supported barcode types.
+            using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
             {
-                using (var rotatedBmp = new Bitmap(sourceBmp.Width, sourceBmp.Height))
+                // Execute the recognition process.
+                reader.ReadBarCodes();
+
+                // Output the number of barcodes found in this attempt.
+                Console.WriteLine($"Attempt {attempt}: FoundCount = {reader.FoundCount}");
+
+                // Iterate through each detected barcode and display detailed information.
+                foreach (BarCodeResult result in reader.FoundBarCodes)
                 {
-                    using (var graphics = Graphics.FromImage(rotatedBmp))
-                    {
-                        // Fill background with white to avoid transparent corners
-                        graphics.Clear(Color.White);
-
-                        // Move origin to center, rotate, then move back
-                        graphics.TranslateTransform(sourceBmp.Width / 2f, sourceBmp.Height / 2f);
-                        graphics.RotateTransform(45f);
-                        graphics.TranslateTransform(-sourceBmp.Width / 2f, -sourceBmp.Height / 2f);
-
-                        // Draw the original image onto the rotated canvas
-                        graphics.DrawImage(sourceBmp, 0, 0, sourceBmp.Width, sourceBmp.Height);
-                    }
-                    rotatedBmp.Save(rotatedPath, ImageFormat.Png);
+                    var rect = result.Region.Rectangle;
+                    Console.WriteLine($"  Type: {result.CodeTypeName}");
+                    Console.WriteLine($"  Text: {result.CodeText}");
+                    Console.WriteLine($"  Region: X={rect.X}, Y={rect.Y}, Width={rect.Width}, Height={rect.Height}");
+                    Console.WriteLine($"  Angle: {result.Region.Angle}");
                 }
             }
         }
 
-        // Read and display detection results for the original image
-        Console.WriteLine("Reading original barcode image:");
-        ReadAndDisplay(originalPath);
-
-        // Read and display detection results for the rotated image
-        Console.WriteLine("\nReading rotated barcode image:");
-        ReadAndDisplay(rotatedPath);
-
-        // Cleanup temporary files and folder
+        // Clean up temporary files and directories.
         try
         {
-            if (File.Exists(originalPath)) File.Delete(originalPath);
-            if (File.Exists(rotatedPath)) File.Delete(rotatedPath);
-            Directory.Delete(tempFolder, true);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignored - cleanup failures should not crash the program
-        }
-    }
-
-    /// <summary>
-    /// Reads a barcode image, performs recognition, and writes detection details to the console.
-    /// </summary>
-    /// <param name="imagePath">Path to the image file containing barcodes.</param>
-    static void ReadAndDisplay(string imagePath)
-    {
-        // Verify that the image file exists before attempting to read it
-        if (!File.Exists(imagePath))
-        {
-            Console.WriteLine($"File not found: {imagePath}");
-            return;
-        }
-
-        // Initialize the barcode reader for all supported types
-        using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
-        {
-            // Perform recognition; results are stored in FoundBarCodes collection
-            reader.ReadBarCodes();
-
-            // Output the total number of barcodes found
-            Console.WriteLine($"FoundCount: {reader.FoundCount}");
-
-            // Iterate through each detected barcode and display its details
-            foreach (BarCodeResult result in reader.FoundBarCodes)
-            {
-                Console.WriteLine($"Type: {result.CodeTypeName}");
-                Console.WriteLine($"Text: {result.CodeText}");
-                var rect = result.Region.Rectangle;
-                Console.WriteLine($"Region - X:{rect.X}, Y:{rect.Y}, Width:{rect.Width}, Height:{rect.Height}");
-                Console.WriteLine($"Angle: {result.Region.Angle}");
-                Console.WriteLine("---");
-            }
+            // Ignored - cleanup failure should not affect program exit.
         }
     }
 }

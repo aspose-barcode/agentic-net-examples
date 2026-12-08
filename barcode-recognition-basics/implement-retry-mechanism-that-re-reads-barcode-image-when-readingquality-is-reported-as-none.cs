@@ -1,121 +1,88 @@
-// Title: Barcode reading with retry on low reading quality
-// Description: Demonstrates generating a Code128 barcode, reading it, and retrying when the reading quality is reported as None.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Developers often need to handle cases where the scanner reports poor quality (ReadingQuality = None) and implement retry logic to improve reliability in automated processing pipelines.
+// Title: Barcode reading with quality‑based retry mechanism
+// Description: Demonstrates how to read a barcode image and retry with higher quality settings when the initial read reports no quality.
+// Category-Description: This example belongs to the Aspose.BarCode reading category, showcasing the BarCodeReader class combined with QualitySettings. It illustrates a common scenario where developers need to improve barcode detection reliability by adjusting reading quality on subsequent attempts. Typical use cases include batch processing of scanned images where initial reads may fail due to low image quality.
 // Prompt: Implement a retry mechanism that re‑reads a barcode image when ReadingQuality is reported as None.
-// Tags: code128, barcode generation, barcode recognition, readingquality, retry, aspose.barcode, c#
+// Tags: barcode, reading, quality, retry, aspose.barcode, barcodereader
 
 using System;
 using System.IO;
 using Aspose.BarCode;
-using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates generating a barcode image, reading it with Aspose.BarCode,
-/// and retrying the read operation when the reported <c>ReadingQuality</c> is None.
+/// Sample program that reads a barcode from an image file and retries with higher
+/// quality settings if the reading quality is reported as None (0).
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary barcode image,
-    /// attempts to read it up to a maximum number of retries,
-    /// and cleans up temporary files.
+    /// Entry point of the application. Accepts an optional image path argument,
+    /// validates the file, and attempts to read the barcode up to three times
+    /// with increasing quality presets.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments; the first argument can be the image file path.</param>
+    static void Main(string[] args)
     {
-        // Create a temporary folder for the demo
-        string tempFolder = Path.Combine(Path.GetTempPath(), "RetryDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Determine the image path: use the first argument if provided, otherwise default to "barcode.png".
+        string imagePath = args.Length > 0 ? args[0] : "barcode.png";
 
-        // Path for the generated barcode image
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
-
-        // Generate a simple Code128 barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Verify that the specified file exists before attempting to read.
+        if (!File.Exists(imagePath))
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
-
-        // Verify that the image was created successfully
-        if (!File.Exists(barcodePath))
-        {
-            Console.WriteLine("Failed to create barcode image.");
+            Console.WriteLine($"File not found: {imagePath}");
             return;
         }
 
-        const int maxAttempts = 3;
-        bool success = false;
+        const int maxAttempts = 3;                         // Maximum number of retry attempts.
+        BaseDecodeType decodeType = DecodeType.AllSupportedTypes; // Allow detection of any supported barcode type.
+        BarCodeResult[] results = null;                    // Holds the results of each read operation.
 
-        // Retry loop: attempt to read the barcode up to maxAttempts times
+        // Loop through the allowed number of attempts, adjusting quality settings each time.
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
-            using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
+            using (BarCodeReader reader = new BarCodeReader(imagePath, decodeType))
             {
-                BarCodeResult[] results;
-                try
+                // Set the quality preset based on the current attempt number.
+                switch (attempt)
                 {
-                    // Attempt to read all barcodes from the image
-                    results = reader.ReadBarCodes();
+                    case 1:
+                        reader.QualitySettings = QualitySettings.HighPerformance;
+                        break;
+                    case 2:
+                        reader.QualitySettings = QualitySettings.HighQuality;
+                        break;
+                    case 3:
+                        reader.QualitySettings = QualitySettings.MaxQuality;
+                        break;
                 }
-                catch (Exception ex)
+
+                // Perform the barcode reading operation.
+                results = reader.ReadBarCodes();
+
+                bool anyNoneQuality = false; // Tracks whether any result reported ReadingQuality == None (0).
+
+                // Iterate over each detected barcode and output its details.
+                foreach (BarCodeResult result in results)
                 {
-                    // Log any exception and abort further attempts
-                    Console.WriteLine($"Attempt {attempt}: Exception during reading - {ex.Message}");
+                    Console.WriteLine($"Attempt {attempt}: Type={result.CodeTypeName}, Text={result.CodeText}, ReadingQuality={result.ReadingQuality}");
+                    if (result.ReadingQuality == 0) // 0 corresponds to ReadingQuality.None.
+                    {
+                        anyNoneQuality = true;
+                    }
+                }
+
+                // If no result has None quality and at least one barcode was found, exit the retry loop.
+                if (!anyNoneQuality && results.Length > 0)
+                {
+                    Console.WriteLine("Barcode read successfully with acceptable quality.");
                     break;
                 }
-
-                if (results == null || results.Length == 0)
+                // If this was the final attempt, inform the user that the maximum attempts were reached.
+                else if (attempt == maxAttempts)
                 {
-                    // No barcodes detected; treat as low quality and possibly retry
-                    Console.WriteLine($"Attempt {attempt}: No barcodes detected.");
-                }
-                else
-                {
-                    bool anyNone = false;
-
-                    // Output details for each detected barcode
-                    foreach (var result in results)
-                    {
-                        Console.WriteLine($"Attempt {attempt}: Type={result.CodeTypeName}, Text={result.CodeText}, ReadingQuality={result.ReadingQuality}");
-                        if (result.ReadingQuality == 0) // 0 corresponds to ReadingQuality.None
-                            anyNone = true;
-                    }
-
-                    // If none of the results have ReadingQuality.None, stop retrying
-                    if (!anyNone)
-                    {
-                        Console.WriteLine("Reading quality acceptable, stopping retries.");
-                        success = true;
-                        break;
-                    }
-                }
-
-                // Provide feedback about retry status
-                if (attempt < maxAttempts)
-                {
-                    Console.WriteLine("ReadingQuality is None, retrying...");
-                }
-                else
-                {
-                    Console.WriteLine("Maximum attempts reached.");
+                    Console.WriteLine("Maximum attempts reached; reading quality remains None.");
                 }
             }
         }
-
-        // Cleanup temporary files and directories
-        try
-        {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program exit
-        }
-
-        // Final outcome message
-        Console.WriteLine(success ? "Barcode read successfully." : "Failed to obtain acceptable reading quality.");
     }
 }

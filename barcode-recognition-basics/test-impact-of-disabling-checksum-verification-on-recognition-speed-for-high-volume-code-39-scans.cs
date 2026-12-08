@@ -1,8 +1,8 @@
-// Title: Impact of Checksum Validation on Code 39 Recognition Speed
-// Description: Demonstrates how disabling checksum verification affects the time required to read multiple Code 39 barcodes using Aspose.BarCode.
-// Category-Description: This example belongs to the barcode generation and recognition category of Aspose.BarCode. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with QualitySettings and ChecksumValidation to control recognition behavior. Developers often need to balance accuracy and performance when processing high‑volume scans, making checksum settings a common tuning point.
+// Title: Benchmark Code 39 checksum validation impact on recognition speed
+// Description: Demonstrates generating a set of Code 39 barcodes, then measuring the time required to read them with checksum validation enabled and disabled. Shows how disabling checksum can affect performance in high‑volume scanning scenarios.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition performance category. It illustrates using BarcodeGenerator to create barcodes and BarCodeReader with BarcodeSettings.ChecksumValidation to control checksum verification. Typical use cases include optimizing scan throughput for large batches of Code 39 symbols where checksum validation may be optional. Developers often need to benchmark and decide whether to enable checksum checks for speed versus data integrity.
 // Prompt: Test impact of disabling checksum verification on recognition speed for high‑volume Code 39 scans.
-// Tags: code39, checksum, performance, barcode, generation, recognition, aspose.barcode
+// Tags: code39, checksum, performance, benchmark, barcode generation, barcode recognition, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,93 +12,96 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an example that measures the effect of enabling or disabling checksum validation
-/// on the speed of reading Code 39 barcodes.
+/// Generates a small set of Code 39 barcodes and benchmarks the recognition time
+/// with checksum validation turned on and off. Useful for evaluating the performance
+/// impact of checksum verification in high‑volume scanning scenarios.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates sample Code 39 barcodes, measures reading times with checksum
-    /// validation on and off, and outputs the results.
+    /// Entry point of the example. Creates temporary barcode images, runs two
+    /// recognition benchmarks (checksum on/off), outputs the elapsed times,
+    /// and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "ChecksumTest_" + Guid.NewGuid().ToString("N"));
+        // Number of barcodes to generate for the benchmark
+        const int barcodeCount = 5;
+
+        // Create a unique temporary folder to store generated barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Code39Benchmark_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample Code39 barcodes and store file paths
+        // Store file paths of generated barcodes
         List<string> barcodeFiles = new List<string>();
-        for (int i = 1; i <= 5; i++)
+
+        // Generate barcode images
+        for (int i = 0; i < barcodeCount; i++)
         {
-            string text = "CODE" + i;
-            string filePath = Path.Combine(tempFolder, $"Code39_{i}.png");
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code39, text))
+            string codeText = "CODE" + i;
+            string filePath = Path.Combine(tempFolder, $"code39_{i}.png");
+
+            // Create a Code 39 barcode with checksum enabled
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code39, codeText))
             {
-                // Set X-dimension to 2 pixels for a compact barcode
-                generator.Parameters.Barcode.XDimension.Pixels = 2;
+                generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
+
             barcodeFiles.Add(filePath);
         }
 
-        // Measure reading time with checksum validation enabled (default)
-        TimeSpan timeOn = MeasureReading(barcodeFiles, ChecksumValidation.On);
-        Console.WriteLine($"Reading with ChecksumValidation.On took: {timeOn.TotalMilliseconds} ms");
+        // Benchmark recognition with checksum validation ON
+        Stopwatch swOn = new Stopwatch();
+        swOn.Start();
+        foreach (string file in barcodeFiles)
+        {
+            using (var reader = new BarCodeReader(file, DecodeType.Code39))
+            {
+                // Enable checksum verification
+                reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
 
-        // Measure reading time with checksum validation disabled
-        TimeSpan timeOff = MeasureReading(barcodeFiles, ChecksumValidation.Off);
-        Console.WriteLine($"Reading with ChecksumValidation.Off took: {timeOff.TotalMilliseconds} ms");
+                // Iterate through all detected barcodes (no further processing needed)
+                foreach (var result in reader.ReadBarCodes())
+                {
+                    // Intentionally left blank
+                }
+            }
+        }
+        swOn.Stop();
 
-        // Cleanup temporary files and folder
+        // Benchmark recognition with checksum validation OFF
+        Stopwatch swOff = new Stopwatch();
+        swOff.Start();
+        foreach (string file in barcodeFiles)
+        {
+            using (var reader = new BarCodeReader(file, DecodeType.Code39))
+            {
+                // Disable checksum verification
+                reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Off;
+
+                // Iterate through all detected barcodes (no further processing needed)
+                foreach (var result in reader.ReadBarCodes())
+                {
+                    // Intentionally left blank
+                }
+            }
+        }
+        swOff.Stop();
+
+        // Output benchmark results
+        Console.WriteLine($"Processed {barcodeCount} Code39 barcodes.");
+        Console.WriteLine($"Checksum Validation ON  : {swOn.ElapsedMilliseconds} ms");
+        Console.WriteLine($"Checksum Validation OFF : {swOff.ElapsedMilliseconds} ms");
+
+        // Cleanup generated files and temporary folder
         foreach (var file in barcodeFiles)
         {
             try { File.Delete(file); } catch { }
         }
         try { Directory.Delete(tempFolder, true); } catch { }
-    }
-
-    /// <summary>
-    /// Reads a collection of barcode image files using the specified checksum validation setting
-    /// and returns the elapsed time.
-    /// </summary>
-    /// <param name="files">List of barcode image file paths.</param>
-    /// <param name="validation">Checksum validation mode (On or Off).</param>
-    /// <returns>TimeSpan representing the total reading duration.</returns>
-    static TimeSpan MeasureReading(List<string> files, ChecksumValidation validation)
-    {
-        Stopwatch sw = new Stopwatch();
-        sw.Start();
-
-        // Iterate through each file and perform barcode recognition
-        foreach (string file in files)
-        {
-            if (!File.Exists(file))
-                continue;
-
-            using (BarCodeReader reader = new BarCodeReader(file, DecodeType.Code39))
-            {
-                // Apply the requested checksum validation setting
-                reader.BarcodeSettings.ChecksumValidation = validation;
-
-                // Use a high‑performance preset to focus on speed comparison
-                reader.QualitySettings = QualitySettings.HighPerformance;
-
-                // Perform the read operation
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                // Access result properties to ensure the read operation is exercised
-                foreach (BarCodeResult result in results)
-                {
-                    string codeText = result.CodeText;
-                    string codeType = result.CodeTypeName;
-                }
-            }
-        }
-
-        sw.Stop();
-        return sw.Elapsed;
     }
 }

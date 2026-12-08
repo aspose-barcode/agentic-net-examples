@@ -1,8 +1,8 @@
-// Title: Read barcodes from a remote image via network stream
-// Description: Demonstrates how to download a barcode image from a URL and decode it using Aspose.BarCode without saving the file locally.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, showcasing the use of BarCodeReader to process images supplied as streams. Typical use cases include reading barcodes from web services, cloud storage, or any remote source where persisting the image is unnecessary. Developers often need to work with HttpClient, streams, and the SetBarCodeImage method to integrate barcode scanning into network‑based workflows.
+// Title: Read barcode from remote image via network stream
+// Description: Demonstrates downloading a barcode image from a URL and decoding it using Aspose.BarCode without saving the file locally.
+// Category-Description: This example belongs to the Aspose.BarCode image recognition category, showing how to use BarCodeReader to process image data supplied through a stream. Typical use cases include reading barcodes from web services, cloud storage, or any remote source where persisting the image to disk is undesirable. Developers often need to work with HttpClient, MemoryStream, and the SetBarCodeImage method to feed image bytes directly into the recognition engine.
 // Prompt: Provide a network stream to SetBarCodeImage for reading barcodes from remote image data without saving locally.
-// Tags: barcode recognition, network stream, httpclient, setbarcodeimage, aspnet, aspose.barcode
+// Tags: barcode, recognition, httpclient, memorystream, setbarcodeimage, aspnet, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,47 +11,84 @@ using Aspose.BarCode;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates reading barcodes from a remote image using a network stream.
+/// Demonstrates reading a barcode from a remote image using a network stream.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Downloads an image from a URL, feeds it to BarCodeReader via a stream, and prints detected barcodes.
+    /// Entry point. Downloads a barcode image from a URL, feeds it to BarCodeReader via a stream, and outputs detected codes.
     /// </summary>
-    /// <param name="args">Optional first argument specifying the image URL.</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine the image URL: use the first command‑line argument if provided, otherwise fall back to a default.
-        string imageUrl = args.Length > 0 ? args[0] : "https://example.com/barcode.png";
+        // URL of the barcode image to download
+        const string imageUrl = "https://example.com/barcode.png";
 
-        try
+        // Create an HttpClient for sending the request
+        using (var httpClient = new HttpClient())
         {
-            // Create an HttpClient to fetch the remote image.
-            using (HttpClient client = new HttpClient())
+            HttpResponseMessage response;
+            try
             {
-                // Synchronously request the image data.
-                using (HttpResponseMessage response = client.GetAsync(imageUrl).Result)
+                // Synchronously get the response (for simplicity in this example)
+                response = httpClient.GetAsync(imageUrl).Result;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to download image: {ex.Message}");
+                return;
+            }
+
+            // Verify that the HTTP request succeeded
+            if (!response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"HTTP request failed with status code {response.StatusCode}");
+                return;
+            }
+
+            // Obtain the response content as a stream
+            using (var netStream = response.Content.ReadAsStreamAsync().Result)
+            {
+                // Copy the network stream into a MemoryStream for random access
+                using (var memoryStream = new MemoryStream())
                 {
-                    // Throw if the HTTP request was not successful.
-                    response.EnsureSuccessStatusCode();
+                    netStream.CopyTo(memoryStream);
 
-                    // Obtain the response content as a stream without writing to disk.
-                    using (Stream imageStream = response.Content.ReadAsStreamAsync().Result)
+                    // Ensure the downloaded image is not empty
+                    if (memoryStream.Length == 0)
                     {
-                        // Initialize the barcode reader.
-                        using (BarCodeReader reader = new BarCodeReader())
+                        Console.WriteLine("Downloaded image is empty.");
+                        return;
+                    }
+
+                    // Reset position to the beginning before reading
+                    memoryStream.Position = 0;
+
+                    // Initialize the barcode reader
+                    using (var reader = new BarCodeReader())
+                    {
+                        // Provide the image data via the memory stream
+                        reader.SetBarCodeImage(memoryStream);
+
+                        BarCodeResult[] results;
+                        try
                         {
-                            // Supply the image stream to the reader.
-                            reader.SetBarCodeImage(imageStream);
+                            // Perform barcode detection
+                            results = reader.ReadBarCodes();
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error during barcode reading: {ex.Message}");
+                            return;
+                        }
 
-                            // Perform barcode detection.
-                            BarCodeResult[] results = reader.ReadBarCodes();
-
-                            // Output the number of barcodes found.
-                            Console.WriteLine($"Read {results.Length} barcode(s) from network stream:");
-
-                            // Iterate through each result and display its type and decoded text.
-                            foreach (BarCodeResult result in results)
+                        // Output the results
+                        if (results.Length == 0)
+                        {
+                            Console.WriteLine("No barcodes detected.");
+                        }
+                        else
+                        {
+                            foreach (var result in results)
                             {
                                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
                             }
@@ -59,11 +96,6 @@ class Program
                     }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Report any errors that occurred during the download or recognition process.
-            Console.WriteLine($"Error processing barcode image from URL '{imageUrl}': {ex.Message}");
         }
     }
 }

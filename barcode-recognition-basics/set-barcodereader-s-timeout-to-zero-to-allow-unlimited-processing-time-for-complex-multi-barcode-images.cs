@@ -1,8 +1,8 @@
-// Title: Unlimited barcode reading timeout example
-// Description: Demonstrates setting BarCodeReader.Timeout to zero for unlimited processing time when reading complex images containing multiple barcodes.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating how to configure the BarCodeReader for extended processing. It uses BarCodeReader, BarcodeGenerator, and related image classes to generate, combine, and decode QR and Code128 barcodes. Developers often need to adjust timeout settings for large or dense barcode images to prevent premature aborts.
+// Title: Unlimited Timeout for BarCodeReader with Multi‑Barcode Image
+// Description: Demonstrates setting BarCodeReader.Timeout to zero, allowing unlimited processing time when decoding a complex image that contains multiple barcodes.
+// Category-Description: This example belongs to the Aspose.BarCode reading and generation category. It showcases how to generate different barcode symbologies, combine them into a single image, and then use BarCodeReader (key API class) to decode all supported types. Developers often need to handle images with many barcodes or high‑resolution scans, where the default timeout may be insufficient; setting Timeout to zero removes this limitation.
 // Prompt: Set BarCodeReader's TimeOut to zero to allow unlimited processing time for complex multi‑barcode images.
-// Tags: barcode, timeout, unlimited, multibarcode, qrcode, code128, generation, recognition, aspose.barcode, csharp
+// Tags: barcode, barcode generation, barcode reading, timeout, unlimited, aspose.barcode, multi-barcode, png
 
 using System;
 using System.IO;
@@ -12,104 +12,90 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating QR and Code128 barcodes, combining them, and reading them with an unlimited timeout.
+/// Generates two different barcodes, combines them into a single image,
+/// and reads all barcodes using an unlimited timeout setting.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates barcodes, combines them, reads them with unlimited timeout, and cleans up temporary files.
+    /// Entry point of the example. Creates temporary files, generates barcodes,
+    /// combines them, reads them with unlimited timeout, and cleans up resources.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for all generated files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarCodeDemo_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary folder for sample files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for the individual and combined barcode images
-        string qrPath = Path.Combine(tempFolder, "qr.png");
-        string code128Path = Path.Combine(tempFolder, "code128.png");
+        // Paths for the generated barcode images and the combined image
+        string barcodePath1 = Path.Combine(tempFolder, "code1.png");
+        string barcodePath2 = Path.Combine(tempFolder, "code2.png");
         string combinedPath = Path.Combine(tempFolder, "combined.png");
 
-        // Generate a QR Code image
-        using (var qrGenerator = new BarcodeGenerator(EncodeTypes.QR, "Hello QR"))
+        // Generate first barcode (Code128) and save as PNG
+        using (var generator1 = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
         {
-            qrGenerator.Save(qrPath, BarCodeImageFormat.Png);
+            generator1.Save(barcodePath1, BarCodeImageFormat.Png);
         }
 
-        // Generate a Code128 barcode image
-        using (var code128Generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // Generate second barcode (QR) and save as PNG
+        using (var generator2 = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            code128Generator.Save(code128Path, BarCodeImageFormat.Png);
+            generator2.Save(barcodePath2, BarCodeImageFormat.Png);
         }
 
-        // Combine the two barcode images side by side into a single image
-        using (Bitmap img1 = new Bitmap(qrPath))
-        using (Bitmap img2 = new Bitmap(code128Path))
+        // Load the two barcode images and combine them side by side
+        using (var img1 = (Bitmap)Image.FromFile(barcodePath1))
+        using (var img2 = (Bitmap)Image.FromFile(barcodePath2))
         {
-            int combinedWidth = img1.Width + img2.Width;
-            int combinedHeight = Math.Max(img1.Height, img2.Height);
-            using (Bitmap combined = new Bitmap(combinedWidth, combinedHeight))
+            // Calculate combined dimensions with a small margin
+            int combinedWidth = img1.Width + img2.Width + 20; // extra spacing
+            int combinedHeight = Math.Max(img1.Height, img2.Height) + 20;
+
+            using (var combinedBitmap = new Bitmap(combinedWidth, combinedHeight))
             {
-                using (Graphics g = Graphics.FromImage(combined))
+                using (var graphics = Graphics.FromImage(combinedBitmap))
                 {
-                    g.DrawImage(img1, 0, 0);
-                    g.DrawImage(img2, img1.Width, 0);
+                    // Fill background with white
+                    graphics.Clear(Aspose.Drawing.Color.White);
+                    // Draw first barcode
+                    graphics.DrawImage(img1, 10, 10, img1.Width, img1.Height);
+                    // Draw second barcode next to the first one
+                    graphics.DrawImage(img2, img1.Width + 20, 10, img2.Width, img2.Height);
                 }
-                combined.Save(combinedPath, Aspose.Drawing.Imaging.ImageFormat.Png);
+
+                // Save the combined image to disk
+                combinedBitmap.Save(combinedPath, ImageFormat.Png);
             }
         }
 
-        // Verify that the combined image was successfully created
-        if (!File.Exists(combinedPath))
+        // Read barcodes from the combined image with unlimited timeout
+        using (var reader = new BarCodeReader(combinedPath, DecodeType.AllSupportedTypes))
         {
-            Console.WriteLine("Failed to create combined barcode image.");
-            Cleanup(tempFolder);
-            return;
-        }
+            // Setting Timeout to zero disables the time limit for processing
+            reader.Timeout = 0;
 
-        // Read barcodes from the combined image with unlimited timeout (Timeout = 0)
-        using (BarCodeReader reader = new BarCodeReader(combinedPath, DecodeType.QR, DecodeType.Code128))
-        {
-            reader.Timeout = 0; // Unlimited processing time
-            try
+            // Retrieve all detected barcodes
+            BarCodeResult[] results = reader.ReadBarCodes();
+
+            Console.WriteLine($"Barcodes found: {results.Length}");
+            foreach (var result in results)
             {
-                BarCodeResult[] results = reader.ReadBarCodes();
-                Console.WriteLine($"Found {reader.FoundCount} barcode(s).");
-                foreach (BarCodeResult result in reader.FoundBarCodes)
-                {
-                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-                }
-            }
-            catch (RecognitionAbortedException ex)
-            {
-                Console.WriteLine($"Recognition aborted: {ex.Message}");
+                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files and folder
-        Cleanup(tempFolder);
-    }
-
-    /// <summary>
-    /// Deletes all files in the specified folder and removes the folder itself.
-    /// </summary>
-    /// <param name="folderPath">The path of the folder to clean up.</param>
-    static void Cleanup(string folderPath)
-    {
+        // Clean up temporary files (optional)
         try
         {
-            if (Directory.Exists(folderPath))
-            {
-                foreach (string file in Directory.GetFiles(folderPath))
-                {
-                    File.Delete(file);
-                }
-                Directory.Delete(folderPath);
-            }
+            File.Delete(barcodePath1);
+            File.Delete(barcodePath2);
+            File.Delete(combinedPath);
+            Directory.Delete(tempFolder);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
+            // Ignore any cleanup errors
         }
     }
 }

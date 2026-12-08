@@ -1,62 +1,56 @@
-// Title: Demonstrate checksum validation for Code 39 barcode reading
-// Description: Shows how to generate a Code 39 barcode with checksum enabled, then read it with checksum validation turned on using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It illustrates the use of BarcodeGenerator, BarCodeReader, and related settings such as EnableChecksum and ChecksumValidation for optional symbologies like Code 39. Developers often need to enable checksum validation when reading barcodes to ensure data integrity, especially for symbologies that support optional checksums.
+// Title: Read Code 39 barcode with checksum validation enabled
+// Description: Demonstrates generating a Code 39 barcode with checksum enabled, then reading it while validating the checksum.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It shows how to use BarcodeGenerator to create a barcode, configure optional symbology settings such as checksum, and then employ BarCodeReader with BarcodeSettings.ChecksumValidation to ensure data integrity. Developers working with 1D symbologies like Code 39 often need to enable checksum validation to detect transcription errors.
 // Prompt: Configure BarcodeSettings.ChecksumValidation to On for optional symbologies like Code 39 before reading.
-// Tags: barcode symbology, checksum validation, code39, generation, recognition, aspose.barcode, csharp
+// Tags: code39, checksum, barcode, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code 39 barcode with checksum enabled,
-/// then reads it back with checksum validation turned on.
+/// Generates a Code 39 barcode with checksum enabled, reads it back with checksum validation,
+/// and cleans up the temporary image file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode image, reads it with checksum validation,
-    /// displays the results, and cleans up the temporary file.
+    /// Entry point of the example. Executes barcode generation, reading, and cleanup.
     /// </summary>
     static void Main()
     {
-        // Define a temporary file path for the generated barcode image
-        string tempPath = Path.Combine(Path.GetTempPath(), "Code39Sample.png");
+        // ------------------------------------------------------------
+        // Prepare a temporary file path for the barcode image.
+        // ------------------------------------------------------------
+        string tempPath = Path.GetTempPath();
+        string imageFile = Path.Combine(tempPath, "code39.png");
 
         // ------------------------------------------------------------
-        // Generate a Code 39 barcode with checksum enabled
+        // Generate a Code 39 barcode with checksum enabled.
         // ------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "123456"))
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code39, "123456"))
         {
-            // Set barcode dimensions
+            // Set the X‑dimension (module width) to 2 pixels.
             generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Enable checksum generation for the barcode
+            // Enable checksum calculation for the barcode.
             generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
 
-            // Save the barcode image to the temporary file
-            generator.Save(tempPath, BarCodeImageFormat.Png);
-        }
-
-        // Verify that the barcode image was successfully created
-        if (!File.Exists(tempPath))
-        {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
+            // Save the generated barcode as a PNG image.
+            generator.Save(imageFile, BarCodeImageFormat.Png);
         }
 
         // ------------------------------------------------------------
-        // Read the barcode with checksum validation turned on
+        // Read the barcode image with checksum validation turned on.
         // ------------------------------------------------------------
-        using (var reader = new BarCodeReader(tempPath, DecodeType.Code39))
+        using (BarCodeReader reader = new BarCodeReader(imageFile, DecodeType.Code39))
         {
-            // Enable checksum validation for optional symbologies like Code 39
+            // Activate checksum validation for optional symbologies.
             reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
 
-            // Iterate through all detected barcodes (should be one in this case)
+            // Iterate through all detected barcodes (only one expected here).
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
                 Console.WriteLine($"CodeType: {result.CodeTypeName}");
@@ -67,15 +61,18 @@ class Program
         }
 
         // ------------------------------------------------------------
-        // Clean up the temporary barcode image file
+        // Clean up the temporary image file.
         // ------------------------------------------------------------
-        try
+        if (File.Exists(imageFile))
         {
-            File.Delete(tempPath);
-        }
-        catch
-        {
-            // Ignore any errors that occur during cleanup
+            try
+            {
+                File.Delete(imageFile);
+            }
+            catch
+            {
+                // Ignore any cleanup errors to avoid breaking the example flow.
+            }
         }
     }
 }

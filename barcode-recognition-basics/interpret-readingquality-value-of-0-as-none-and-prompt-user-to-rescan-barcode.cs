@@ -1,71 +1,59 @@
-// Title: Demonstrate ReadingQuality Evaluation and Rescan Prompt for Code128 Barcode
-// Description: Generates a Code128 barcode, reads it, checks the ReadingQuality value, and prompts the user to rescan when quality is none (0).
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader with QualitySettings to decode them. Developers often need to assess reading quality to decide whether a barcode scan is reliable, and this pattern is common in inventory, logistics, and point‑of‑sale applications.
+// Title: QR Barcode Generation and Reading Quality Evaluation
+// Description: Generates a QR code, reads it, and reports the reading quality, treating a quality of 0 as none and prompting for a rescan.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use the BarcodeGenerator class to create a QR barcode image and the BarCodeReader class to decode it. Typical use cases include creating barcodes for inventory, tickets, or authentication and validating scan quality in automated systems. Developers often need to assess ReadingQuality to decide whether a barcode scan is reliable.
 // Prompt: Interpret a ReadingQuality value of 0 as none and prompt the user to rescan the barcode.
-// Tags: barcode symbology, generation, recognition, readingquality, code128, aspose.barcode
+// Tags: qr,barcode,generation,recognition,readingquality,aspose.barcode,csharp,console
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that creates a Code128 barcode, reads it, and evaluates the reading quality.
-/// If the quality is reported as zero, the user is prompted to rescan the barcode.
+/// Demonstrates QR barcode generation, reading, and quality assessment using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the example. Generates a QR code, reads it, and evaluates its reading quality.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Create a temporary folder to store the generated barcode image.
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "sample.png");
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // --------------------------------------------------------------------
-        // Generate a simple Code128 barcode and save it as a PNG file.
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Generate a simple QR barcode image and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test"))
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // --------------------------------------------------------------------
-        // Read the barcode from the image and evaluate its reading quality.
-        // --------------------------------------------------------------------
-        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        // Read the barcode from the saved image and evaluate its reading quality
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
         {
-            // Apply a standard quality preset (optional but demonstrates API usage).
-            reader.QualitySettings = QualitySettings.NormalQuality;
-
             BarCodeResult[] results = reader.ReadBarCodes();
 
             if (results.Length == 0)
             {
-                // No barcode detected – advise the user to scan again.
-                Console.WriteLine("No barcode detected. Please rescan the barcode.");
+                Console.WriteLine("No barcode detected.");
             }
             else
             {
-                // Process each detected barcode.
                 foreach (BarCodeResult result in results)
                 {
                     double quality = result.ReadingQuality;
 
+                    // Interpret a quality of 0 as none and prompt for a rescan
                     if (quality == 0)
                     {
-                        // Quality of zero indicates "none" – prompt for a rescan.
                         Console.WriteLine("Reading quality is none. Please rescan the barcode.");
                     }
                     else
                     {
-                        // Output detailed information for a successful read.
                         Console.WriteLine($"Reading quality: {quality}");
                         Console.WriteLine($"Code Type: {result.CodeTypeName}");
                         Console.WriteLine($"Code Text: {result.CodeText}");
@@ -74,19 +62,16 @@ class Program
             }
         }
 
-        // --------------------------------------------------------------------
-        // Clean up temporary files and directories.
-        // --------------------------------------------------------------------
+        // Clean up temporary files and folder
         try
         {
-            if (File.Exists(imagePath))
-                File.Delete(imagePath);
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignored – cleanup failures should not affect program outcome.
+            // Ignored - cleanup failure should not affect program outcome
         }
     }
 }

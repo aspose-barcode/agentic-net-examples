@@ -1,8 +1,8 @@
-// Title: Read and Log Barcodes from a Generated QR Image
-// Description: This example generates a QR code image, reads all barcodes from it, and logs each barcode's text and type to the console.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition workflow. Uses BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and BarCodeResult for accessing decoded data. Typical use cases include generating QR codes, scanning images for multiple symbologies, and extracting barcode information in .NET applications. Developers often need to iterate over detection results to process each barcode's content and type.
+// Title: Read and Log Barcodes from a Generated QR Code Image
+// Description: This example generates a QR code barcode, saves it as a PNG image, then uses Aspose.BarCode to read the barcode and logs each detected barcode's text and type.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition workflows. It showcases the BarcodeGenerator for creating barcodes, BarCodeReader for scanning images, and BarCodeResult for accessing decoded information. Typical use cases include automated scanning of documents, validating generated barcodes, and integrating barcode data into business processes. Developers working with barcode imaging often need to generate, persist, and subsequently read barcodes programmatically.
 // Prompt: Invoke ReadBarCodes and iterate over the BarCodeResult array to log each barcode's text and type.
-// Tags: qr,barcode,read,recognition,generation,aspobarcodes,decode,code-text,code-type
+// Tags: barcode, qr code, generation, recognition, read, log, aspose.barcode, c#, console
 
 using System;
 using System.IO;
@@ -11,50 +11,48 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates generating a QR code, reading it back, and outputting each detected barcode's text and type.
+/// Demonstrates generating a QR code, reading it back, and logging the results.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the sample. Generates a QR barcode, reads it, and logs results.
+    /// Entry point of the example. Generates a QR code, reads it, and outputs barcode details.
     /// </summary>
     static void Main()
     {
-        // Create a temporary directory for the sample barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // Create a temporary folder for the demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "ReadDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define the full path for the generated barcode image
-        string barcodePath = Path.Combine(tempDir, "sample.png");
+        // Path for the generated barcode image
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // Generate a QR barcode and save it to a file
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "HelloWorld"))
+        // Generate a QR code barcode and save it as PNG
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
         {
-            // Set the module size (pixel dimension) for the QR code
             generator.Parameters.Barcode.XDimension.Pixels = 4;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify the file was created before attempting to read it
+        // Verify the file exists before attempting to read
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Read barcodes from the generated image using the most permissive decode type
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
+        // Read barcodes from the generated image
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
         {
             BarCodeResult[] results = reader.ReadBarCodes();
 
-            // Check whether any barcodes were detected
             if (results == null || results.Length == 0)
             {
-                Console.WriteLine("No barcodes were detected.");
+                Console.WriteLine("No barcodes detected.");
             }
             else
             {
-                // Iterate over each detection result and log its text and symbology name
+                // Iterate over each detected barcode and log its text and type
                 foreach (BarCodeResult result in results)
                 {
                     Console.WriteLine($"CodeText: {result.CodeText}");
@@ -63,11 +61,11 @@ class Program
             }
         }
 
-        // Clean up temporary files and directory
+        // Clean up temporary files
         try
         {
             File.Delete(barcodePath);
-            Directory.Delete(tempDir);
+            Directory.Delete(tempFolder);
         }
         catch
         {

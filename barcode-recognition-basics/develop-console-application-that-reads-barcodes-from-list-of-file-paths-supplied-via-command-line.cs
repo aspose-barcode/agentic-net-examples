@@ -1,105 +1,116 @@
-// Title: Read and Generate Barcodes from Command‑Line File Paths
-// Description: Demonstrates how to generate sample barcodes when no input is provided and then read barcodes from image files supplied via command‑line arguments.
-// Category-Description: This example belongs to the Aspose.BarCode reading and generation category, showcasing the use of BarcodeGenerator for creating PNG images and BarCodeReader for extracting barcode data. Typical use cases include batch processing of scanned documents or automated verification of barcode assets. Developers often need to handle multiple symbologies, manage temporary files, and gracefully handle missing or unreadable images.
+// Title: Read Barcodes from Files Specified via Command Line
+// Description: Demonstrates how to read barcodes from image files whose paths are supplied as command‑line arguments, generating sample images when none are provided.
+// Category-Description: This example belongs to the Aspose.BarCode reading and generation category. It showcases the use of BarcodeGenerator to create sample barcodes and BarCodeReader to recognize any supported symbology from image files. Typical use cases include batch processing of scanned documents, automated inventory checks, and validation of barcode data in CI pipelines. Developers often need to work with EncodeTypes, DecodeType, BarCodeImageFormat, and BarCodeResult classes to generate and decode barcodes efficiently.
 // Prompt: Develop a console application that reads barcodes from a list of file paths supplied via command line.
-// Tags: barcode symbology, read, generate, png, barcodegenerator, barcodereader
+// Tags: barcode, symbology, read, console, aspose.barcode, generation, recognition
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Console application that generates sample barcodes (if none provided) and reads barcodes from image files supplied via command line.
+/// Console application that reads barcodes from image files supplied via command line.
+/// If no arguments are provided, it generates sample barcode images in a temporary folder
+/// and then reads them back to demonstrate the workflow.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Parses command‑line arguments, optionally creates sample barcode images, and reads barcodes from each file.
+    /// Entry point of the application.
     /// </summary>
-    /// <param name="args">Array of file paths to process.</param>
+    /// <param name="args">Array of file paths to be processed. If empty, sample barcodes are generated.</param>
     static void Main(string[] args)
     {
-        // List to hold all file paths that will be processed
-        List<string> filesToProcess = new List<string>();
+        // Collection of file paths that will be processed
+        List<string> filesToRead = new List<string>();
+        bool generatedTempFiles = false;
+        string tempFolder = string.Empty;
 
-        // If command‑line arguments are present, treat them as file paths
-        if (args.Length > 0)
+        if (args.Length == 0)
         {
-            foreach (string arg in args)
+            // No command‑line arguments – generate sample barcode images in a temporary folder
+            tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempFolder);
+            generatedTempFiles = true;
+
+            // Sample data: each entry defines the text, symbology, and output file name
+            var sampleData = new[]
             {
-                if (!string.IsNullOrWhiteSpace(arg))
+                new { Text = "ABC123", Encode = EncodeTypes.Code128, FileName = "code128.png" },
+                new { Text = "9876543210", Encode = EncodeTypes.QR, FileName = "qr.png" }
+            };
+
+            // Generate each sample barcode and add its path to the processing list
+            foreach (var item in sampleData)
+            {
+                string filePath = Path.Combine(tempFolder, item.FileName);
+                using (var generator = new BarcodeGenerator(item.Encode, item.Text))
                 {
-                    filesToProcess.Add(arg);
+                    generator.Save(filePath, BarCodeImageFormat.Png);
                 }
+                filesToRead.Add(filePath);
             }
         }
         else
         {
-            // No arguments supplied – generate sample barcodes in a temporary folder
-            string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(tempFolder);
-
-            // Define sample barcodes to generate (type, text, file name)
-            var samples = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
-            {
-                (EncodeTypes.Code128, "Sample123", "code128.png"),
-                (EncodeTypes.QR, "https://example.com", "qr.png"),
-                (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
-            };
-
-            // Generate each sample barcode and add its path to the processing list
-            foreach (var sample in samples)
-            {
-                string filePath = Path.Combine(tempFolder, sample.fileName);
-                using (var generator = new BarcodeGenerator(sample.encodeType, sample.codeText))
-                {
-                    generator.Save(filePath, BarCodeImageFormat.Png);
-                }
-                filesToProcess.Add(filePath);
-            }
+            // Use the file paths supplied by the user
+            filesToRead.AddRange(args);
         }
 
-        // Iterate over each file path and attempt to read barcodes
-        foreach (string filePath in filesToProcess)
+        // Process each file: attempt to read all supported barcodes
+        foreach (string path in filesToRead)
         {
-            if (!File.Exists(filePath))
+            if (!File.Exists(path))
             {
-                Console.WriteLine($"File not found: {filePath}");
+                Console.WriteLine($"File not found: {path}");
                 continue;
             }
 
             try
             {
-                // Initialize the barcode reader for the current image
-                using (var reader = new BarCodeReader(filePath))
+                using (var reader = new BarCodeReader(path, DecodeType.AllSupportedTypes))
                 {
-                    bool anyFound = false;
+                    BarCodeResult[] results = reader.ReadBarCodes();
 
-                    // Read all barcodes present in the image
-                    foreach (BarCodeResult result in reader.ReadBarCodes())
+                    if (results.Length == 0)
                     {
-                        anyFound = true;
-                        Console.WriteLine($"{Path.GetFileName(filePath)}: {result.CodeTypeName} - {result.CodeText}");
+                        Console.WriteLine($"No barcodes detected in file: {Path.GetFileName(path)}");
                     }
-
-                    // If no barcodes were detected, inform the user
-                    if (!anyFound)
+                    else
                     {
-                        Console.WriteLine($"{Path.GetFileName(filePath)}: No barcodes detected.");
+                        // Output each detected barcode's type and decoded text
+                        foreach (BarCodeResult result in results)
+                        {
+                            Console.WriteLine($"{Path.GetFileName(path)}: {result.CodeTypeName} - {result.CodeText}");
+                        }
                     }
                 }
             }
-            // Specific handling for image loading failures
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            catch (ArgumentException ex)
             {
-                Console.WriteLine($"Unable to load image '{filePath}': {ex.Message}");
+                // Handles cases where the file cannot be loaded as an image
+                Console.WriteLine($"Failed to load image '{Path.GetFileName(path)}': {ex.Message}");
             }
-            // General error handling for unexpected issues
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing '{filePath}': {ex.Message}");
+                // General error handling for unexpected issues
+                Console.WriteLine($"Error processing '{Path.GetFileName(path)}': {ex.Message}");
+            }
+        }
+
+        // Clean up generated temporary files, if any were created
+        if (generatedTempFiles && Directory.Exists(tempFolder))
+        {
+            try
+            {
+                Directory.Delete(tempFolder, true);
+            }
+            catch
+            {
+                // Ignore cleanup errors to avoid terminating the program
             }
         }
     }

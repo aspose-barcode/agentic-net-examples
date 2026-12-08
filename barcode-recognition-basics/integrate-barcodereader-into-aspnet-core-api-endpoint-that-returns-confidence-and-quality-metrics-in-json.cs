@@ -1,88 +1,79 @@
-// Title: ASP.NET Core API barcode reader returning confidence and quality metrics
-// Description: Demonstrates generating a Code128 barcode, reading it with BarCodeReader, and outputting confidence and reading quality as JSON.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, showcasing how to use BarCodeGenerator, BarCodeReader, and related quality settings. Typical use cases include validating barcode readability in web services, extracting confidence scores, and providing structured JSON responses for client applications. Developers often need to generate barcodes, read them, and expose metrics via APIs.
+// Title: ASP.NET Core API Barcode Reader Example with Confidence and Quality Metrics
+// Description: Demonstrates generating a Code128 barcode, reading it with Aspose.BarCode, and outputting confidence and quality metrics in JSON format.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases key API classes such as BarcodeGenerator, BarCodeReader, and DecodeType, illustrating typical use cases like creating barcodes, extracting data, and evaluating read quality—common tasks for developers building scanning or verification services.
 // Prompt: Integrate BarCodeReader into an ASP.NET Core API endpoint that returns confidence and quality metrics in JSON.
-// Tags: barcode, code128, confidence, readingquality, json, aspnetcore, apirest, aspose.barcode, barcodereader, barcodelibrary
+// Tags: barcode, code128, confidence, quality, json, aspnetcore, apireader, aspose.barcode
 
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample console application that generates a barcode, reads it, and outputs confidence and quality metrics in JSON format.
+/// Demonstrates generating a barcode, reading it with Aspose.BarCode, and outputting confidence and quality metrics as JSON.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the program. Generates a temporary barcode image, reads it using BarCodeReader,
-    /// and writes JSON strings containing the barcode text, confidence, and reading quality to the console.
+    /// Entry point. Generates a barcode image, reads it, collects confidence and quality metrics, and prints JSON.
     /// </summary>
     static void Main()
     {
-        // Create a temporary directory for the sample barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "sample.png");
+        // Create a temporary folder for the sample barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "sample.png");
 
-        // Generate a Code128 barcode image and save it as PNG
+        // Generate a simple Code128 barcode image
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;   // Set barcode foreground color
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;        // Set background color
+            generator.Save(imagePath, BarCodeImageFormat.Png);                  // Save as PNG
         }
 
-        // Verify the image file exists before attempting to read
-        if (!File.Exists(barcodePath))
+        // Verify that the barcode image was created successfully
+        if (!File.Exists(imagePath))
         {
-            Console.WriteLine($"Error: Barcode image not found at '{barcodePath}'.");
+            Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Read the barcode and output confidence and reading quality as JSON
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
+        // Read the barcode and collect confidence and quality metrics
+        var resultsInfo = new List<BarcodeInfo>();
+        using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
         {
-            // Ensure incorrect barcodes are not allowed (default behavior)
-            reader.QualitySettings.AllowIncorrectBarcodes = false;
-
-            // Perform the barcode recognition
-            BarCodeResult[] results = reader.ReadBarCodes();
-
-            // If no barcodes were detected, output an error JSON
-            if (results.Length == 0)
+            foreach (var result in reader.ReadBarCodes())
             {
-                Console.WriteLine("{\"error\":\"No barcodes detected.\"}");
-                return;
-            }
-
-            // Iterate over each detected barcode and output its details in JSON format
-            foreach (var result in results)
-            {
-                string json = $"{{\"codeText\":\"{EscapeJson(result.CodeText)}\",\"confidence\":\"{result.Confidence}\",\"readingQuality\":{result.ReadingQuality}}}";
-                Console.WriteLine(json);
+                var info = new BarcodeInfo
+                {
+                    CodeType = result.CodeTypeName,
+                    CodeText = result.CodeText,
+                    Confidence = result.Confidence.ToString(),
+                    ReadingQuality = result.ReadingQuality
+                };
+                resultsInfo.Add(info);
             }
         }
 
-        // Clean up temporary files
-        try
-        {
-            File.Delete(barcodePath);
-            Directory.Delete(tempDir);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program outcome
-        }
+        // Serialize the results to formatted JSON and output to console
+        var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+        string json = JsonSerializer.Serialize(resultsInfo, jsonOptions);
+        Console.WriteLine(json);
     }
 
-    // Simple JSON string escaper for barcode text
-    static string EscapeJson(string s)
+    /// <summary>
+    /// Simple DTO for serializing barcode read results.
+    /// </summary>
+    private class BarcodeInfo
     {
-        if (string.IsNullOrEmpty(s))
-            return string.Empty;
-
-        return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        public string CodeType { get; set; }
+        public string CodeText { get; set; }
+        public string Confidence { get; set; }
+        public double ReadingQuality { get; set; }
     }
 }

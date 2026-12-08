@@ -1,8 +1,8 @@
-// Title: Demonstrate aborting barcode recognition using Aspose.BarCode
-// Description: Shows how to generate a Code128 barcode, start a recognition task, abort it, and verify that the abort was detected.
-// Category-Description: This example belongs to the Aspose.BarCode recognition category, illustrating the use of BarCodeReader, the Abort method, and handling RecognitionAbortedException. Developers working with barcode scanning often need to cancel long‑running recognition operations, for instance when a user cancels an action or a timeout occurs. The snippet demonstrates typical patterns for initiating recognition, aborting it, and cleaning up resources, which are common in unit‑test scenarios and interactive applications.
+// Title: Demonstrate aborting barcode recognition with Aspose.BarCode
+// Description: This example generates a QR barcode, starts recognition, aborts it after a short delay, and verifies that the abort stops processing within a defined time limit.
+// Category-Description: Shows how to use Aspose.BarCode's BarCodeReader abort functionality, part of the barcode recognition control flow category. It illustrates creating a BarcodeGenerator, reading with BarCodeReader, handling RecognitionAbortedException, and measuring execution time—common tasks for developers needing responsive scanning or cancellation support.
 // Prompt: Create unit tests that verify Abort method successfully stops recognition within a specified time frame.
-// Tags: barcode symbology, recognition, abort, aspose.barcode, code128, unit-test, exception handling, async
+// Tags: qr, abort, recognition, aspose.barcode, barcodegeneration, barcoderecognition, unit-test, cancellation
 
 using System;
 using System.IO;
@@ -14,76 +14,92 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program demonstrating aborting barcode recognition with Aspose.BarCode.
+/// Sample program demonstrating aborting barcode recognition using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Executes the abort demonstration.
+    /// Generates a QR barcode, attempts to read it, aborts the read operation, and validates the abort timing.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    static async Task Main(string[] args)
     {
-        // Create a temporary folder for the test files
-        string tempDir = Path.Combine(Path.GetTempPath(), "AbortTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "barcode.png");
+        // Create a temporary folder for the sample barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AbortTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "sample.png");
 
-        // Generate a simple Code128 barcode image
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
+        // Generate a QR barcode and save it to the temporary folder
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "AbortTest"))
         {
             generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Variable to capture whether the abort was detected
-        bool abortDetected = false;
-
-        // Open a reader for the generated image and start recognition in a separate task
-        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        // Verify the image was created successfully
+        if (!File.Exists(imagePath))
         {
-            var readTask = Task.Run(() =>
+            Console.WriteLine("Failed to create barcode image.");
+            return;
+        }
+
+        // Perform recognition with abort capability
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.QR))
+        {
+            Stopwatch totalWatch = new Stopwatch();
+            totalWatch.Start();
+
+            // Start recognition in a separate task to allow aborting
+            Task<string> readTask = Task.Run(() =>
             {
                 try
                 {
-                    // Attempt to read barcodes (this call will be aborted)
-                    var results = reader.ReadBarCodes();
+                    reader.ReadBarCodes();
+                    return "Recognition completed without abort.";
                 }
-                catch (RecognitionAbortedException)
+                catch (RecognitionAbortedException ex)
                 {
-                    // Expected exception when abort is successful
-                    abortDetected = true;
+                    return $"Recognition aborted. Exception reported execution time: {ex.ExecutionTime} ms.";
                 }
                 catch (Exception ex)
                 {
-                    // Log any unexpected exceptions
-                    Console.WriteLine("Unexpected exception: " + ex.Message);
+                    return $"Recognition failed with unexpected error: {ex.Message}";
                 }
             });
 
-            // Small bounded wait before aborting (ensures the read operation has started)
-            Stopwatch sw = Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < 10) { }
-
-            // Abort the recognition process
+            // Wait a short period then request abort
+            await Task.Delay(100);
             reader.Abort();
 
-            // Wait for the reading task to complete
-            readTask.Wait();
+            // Await the recognition task to capture the result message
+            string resultMessage = await readTask;
+            totalWatch.Stop();
+
+            Console.WriteLine(resultMessage);
+            Console.WriteLine($"Total elapsed time measured by Stopwatch: {totalWatch.ElapsedMilliseconds} ms.");
+
+            // Simple verification: abort should happen within 500 ms
+            if (totalWatch.ElapsedMilliseconds <= 500)
+            {
+                Console.WriteLine("Test passed: Abort stopped recognition within the expected time frame.");
+            }
+            else
+            {
+                Console.WriteLine("Test failed: Abort did not stop recognition quickly enough.");
+            }
         }
 
-        // Output the result of the abort verification
-        Console.WriteLine(abortDetected ? "Abort succeeded" : "Abort failed");
-
-        // Clean up temporary files and directory
+        // Clean up temporary files and folder
         try
         {
             if (File.Exists(imagePath))
                 File.Delete(imagePath);
-            if (Directory.Exists(tempDir))
-                Directory.Delete(tempDir);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Suppress any cleanup exceptions
+            // Ignored - cleanup failure should not affect test result
         }
     }
 }

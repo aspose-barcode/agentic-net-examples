@@ -1,97 +1,97 @@
-// Title: Multi-format barcode generation and recognition example
-// Description: Demonstrates generating Code128 and DataMatrix barcodes, combining them into a single image, and recognizing both symbologies in one scan.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, Bitmap manipulation for image composition, and BarCodeReader with MultiDecodeType to detect multiple symbologies in a single image. Developers often need to process mixed barcode types in batch workflows, inventory systems, or document scanning pipelines.
+// Title: Multi-Decode Barcode Recognition for Code128 and DataMatrix in a Single Image
+// Description: Demonstrates how to generate Code128 and DataMatrix barcodes, combine them into one image, and configure MultiDecodeType to recognize both symbologies simultaneously.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, Bitmap handling with Aspose.Drawing, and BarCodeReader with MultiDecodeType for multi‑symbology detection. Developers often need to process images containing multiple barcode types, and this pattern illustrates the typical workflow of combining, saving, and decoding such images.
 // Prompt: Configure MultyDecodeType with Code128 and DataMatrix, then recognize both types in a single image.
-// Tags: barcode, code128, datamatrix, multidecode, generation, recognition, aspose.barcode
+// Tags: barcode, multidecode, code128, datamatrix, generation, recognition, aspose.barcode, aspose.drawing, image processing
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating Code128 and DataMatrix barcodes, combining them, and recognizing both using MultiDecodeType.
+/// Example program that generates Code128 and DataMatrix barcodes, merges them into a single image,
+/// and uses <see cref="MultiDecodeType"/> to recognize both barcode types in one pass.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary barcodes, merges them, and reads them back.
+    /// Entry point of the example. Executes barcode generation, image composition, multi‑type decoding,
+    /// and cleanup of temporary resources.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for all generated files
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // Create a unique temporary folder for generated files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for individual and combined barcode images
-        string code128Path = Path.Combine(tempDir, "code128.png");
-        string dataMatrixPath = Path.Combine(tempDir, "datamatrix.png");
-        string combinedPath = Path.Combine(tempDir, "combined.png");
-
-        // Generate a Code128 barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "CODE128TEXT"))
+        // -------------------- Generate Code128 barcode --------------------
+        Bitmap code128Bmp;
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "CODE128"))
         {
-            generator.Save(code128Path, BarCodeImageFormat.Png);
-        }
-
-        // Generate a DataMatrix barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "DM123456"))
-        {
-            generator.Save(dataMatrixPath, BarCodeImageFormat.Png);
-        }
-
-        // Combine the two barcode images side by side into a single image
-        using (var bmp1 = new Bitmap(code128Path))
-        using (var bmp2 = new Bitmap(dataMatrixPath))
-        {
-            int width = bmp1.Width + bmp2.Width;
-            int height = Math.Max(bmp1.Height, bmp2.Height);
-            using (var combined = new Bitmap(width, height))
+            using (var ms = new MemoryStream())
             {
-                using (var graphics = Graphics.FromImage(combined))
-                {
-                    graphics.DrawImage(bmp1, 0, 0);                 // Draw Code128 on the left
-                    graphics.DrawImage(bmp2, bmp1.Width, 0);       // Draw DataMatrix on the right
-                }
-                combined.Save(combinedPath, ImageFormat.Png);
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0;
+                code128Bmp = new Bitmap(ms);
             }
         }
 
-        // Verify that the combined image was successfully created
-        if (!File.Exists(combinedPath))
+        // -------------------- Generate DataMatrix barcode --------------------
+        Bitmap dataMatrixBmp;
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "DMATRIX"))
         {
-            Console.WriteLine("Combined image was not created.");
-            return;
+            using (var ms = new MemoryStream())
+            {
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0;
+                dataMatrixBmp = new Bitmap(ms);
+            }
         }
 
-        // Configure MultiDecodeType to recognize both Code128 and DataMatrix symbologies
+        // -------------------- Combine both barcodes into a single image --------------------
+        int combinedWidth = code128Bmp.Width + dataMatrixBmp.Width;
+        int combinedHeight = Math.Max(code128Bmp.Height, dataMatrixBmp.Height);
+        string combinedPath = Path.Combine(tempFolder, "combined.png");
+        using (var combined = new Bitmap(combinedWidth, combinedHeight))
+        {
+            using (var graphics = Graphics.FromImage(combined))
+            {
+                // Draw Code128 on the left
+                graphics.DrawImage(code128Bmp, 0, 0);
+                // Draw DataMatrix on the right
+                graphics.DrawImage(dataMatrixBmp, code128Bmp.Width, 0);
+            }
+            combined.Save(combinedPath, ImageFormat.Png);
+        }
+
+        // Release individual barcode bitmaps
+        code128Bmp.Dispose();
+        dataMatrixBmp.Dispose();
+
+        // -------------------- Configure MultiDecodeType for both symbologies --------------------
         var multiDecode = new MultiDecodeType(DecodeType.Code128, DecodeType.DataMatrix);
 
-        // Read all barcodes from the combined image using the configured MultiDecodeType
+        // -------------------- Recognize both barcode types from the combined image --------------------
         using (var reader = new BarCodeReader(combinedPath, multiDecode))
         {
-            var results = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes read: {results.Length}");
-            foreach (var result in results)
+            foreach (var result in reader.ReadBarCodes())
             {
                 Console.WriteLine($"{result.CodeTypeName}:{result.CodeText}");
             }
         }
 
-        // Cleanup temporary files and directory (optional)
+        // -------------------- Clean up temporary files and folder --------------------
         try
         {
-            File.Delete(code128Path);
-            File.Delete(dataMatrixPath);
             File.Delete(combinedPath);
-            Directory.Delete(tempDir);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore any errors during cleanup
+            // Ignored: cleanup failures are non‑critical for this demo
         }
     }
 }

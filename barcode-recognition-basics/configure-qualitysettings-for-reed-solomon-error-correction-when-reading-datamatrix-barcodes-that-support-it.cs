@@ -1,6 +1,6 @@
 // Title: Configure QualitySettings for Reed‑Solomon error correction when reading DataMatrix barcodes
-// Description: Demonstrates how to generate a DataMatrix barcode and read it using high‑quality settings that enable Reed‑Solomon error correction.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows the use of BarcodeGenerator for creating DataMatrix (ECC200) symbols and BarCodeReader with QualitySettings to improve decoding robustness. Developers working with error‑correction capable symbologies often need to adjust quality presets to handle damaged or low‑contrast images.
+// Description: Demonstrates generating a DataMatrix barcode with ECC200 (Reed‑Solomon) error correction and reading it using high‑quality settings to ensure proper error correction.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating DataMatrix symbols, BarCodeReader for decoding, and QualitySettings for controlling decoding precision. Developers working with 2D barcodes often need to configure error‑correction handling and high‑quality decoding to improve reliability in real‑world scanning scenarios.
 // Prompt: Configure QualitySettings for Reed‑Solomon error correction when reading DataMatrix barcodes that support it.
 // Tags: datamatrix, reed-solomon, error-correction, qualitysettings, barcode-generation, barcode-recognition, c#
 
@@ -11,81 +11,76 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Generates a DataMatrix barcode and reads it using high‑quality settings to enable Reed‑Solomon error correction.
+/// Example program that generates a DataMatrix barcode with ECC200 error correction
+/// and reads it using high‑quality settings to demonstrate Reed‑Solomon handling.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary DataMatrix image, reads it with enhanced quality settings,
-    /// outputs the decoded information, and cleans up temporary files.
+    /// Entry point of the example. Generates, reads, and cleans up a temporary DataMatrix barcode image.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Create a temporary folder for the sample barcode image
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "DataMatrixDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "datamatrix.png");
+        // Prepare temporary file path for the generated DataMatrix barcode
+        string tempPath = Path.GetTempPath();
+        string barcodeFile = Path.Combine(tempPath, "datamatrix_sample.png");
 
-        // --------------------------------------------------------------------
-        // Generate a DataMatrix barcode (ECC200 supports Reed‑Solomon error correction)
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "Hello Aspose"))
+        // Generate a DataMatrix barcode with ECC200 (Reed‑Solomon) error correction
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "Sample123"))
         {
-            // Optional: set module size (X‑dimension) for better visibility
-            generator.Parameters.Barcode.XDimension.Point = 2f;
+            // Use a standard ECC200 version (square 32x32)
+            generator.Parameters.Barcode.DataMatrix.Version = DataMatrixVersion.ECC200_32x32;
+            generator.Parameters.Barcode.DataMatrix.EccType = DataMatrixEccType.Ecc200;
 
-            // Save the generated barcode as a PNG image
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            // Save the barcode image to a PNG file
+            generator.Save(barcodeFile, BarCodeImageFormat.Png);
         }
 
-        // --------------------------------------------------------------------
-        // Read the barcode with QualitySettings configured for high‑quality decoding
-        // --------------------------------------------------------------------
-        using (var reader = new BarCodeReader(imagePath, DecodeType.DataMatrix))
+        // Verify that the barcode image was created
+        if (!File.Exists(barcodeFile))
         {
-            // Apply a high‑quality preset to enable robust Reed‑Solomon error‑correction processing
+            Console.WriteLine("Failed to create the barcode image.");
+            return;
+        }
+
+        // Prepare the decode type for DataMatrix
+        BaseDecodeType decodeType = DecodeType.DataMatrix;
+
+        // Read the barcode with high-quality settings to ensure Reed‑Solomon correction is used
+        using (BarCodeReader reader = new BarCodeReader(barcodeFile, decodeType))
+        {
+            // Apply a high-quality preset (includes Reed‑Solomon handling for 2D barcodes)
             reader.QualitySettings = QualitySettings.HighQuality;
 
-            // Optionally, fine‑tune specific quality options (commented out as examples)
-            // reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
-            // reader.QualitySettings.InverseImage = InverseImageMode.Enabled;
+            // Ensure incorrect barcodes are not allowed (default, but set explicitly for clarity)
+            reader.QualitySettings.AllowIncorrectBarcodes = false;
 
-            // Perform the recognition
+            // Perform the reading
             BarCodeResult[] results = reader.ReadBarCodes();
 
-            // ----------------------------------------------------------------
-            // Output the results
-            // ----------------------------------------------------------------
             if (results.Length == 0)
             {
                 Console.WriteLine("No barcode detected.");
             }
             else
             {
-                foreach (var result in results)
+                foreach (BarCodeResult result in results)
                 {
-                    Console.WriteLine($"Code Text: {result.CodeText}");
-                    Console.WriteLine($"Symbology: {result.CodeTypeName}");
-                    Console.WriteLine($"Reading Quality: {result.ReadingQuality}");
+                    Console.WriteLine($"CodeText: {result.CodeText}");
+                    Console.WriteLine($"ReadingQuality: {result.ReadingQuality}");
+                    Console.WriteLine($"Confidence: {result.Confidence}");
                 }
             }
         }
 
-        // --------------------------------------------------------------------
-        // Clean up temporary files
-        // --------------------------------------------------------------------
+        // Clean up the temporary barcode image
         try
         {
-            if (File.Exists(imagePath))
-                File.Delete(imagePath);
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
+            File.Delete(barcodeFile);
         }
         catch
         {
-            // Ignore cleanup errors
+            // Ignore any cleanup errors
         }
     }
 }
