@@ -1,62 +1,65 @@
-// Title: Barcode generation with automatic bar height fallback
-// Description: Demonstrates how to generate barcodes using Aspose.BarCode where the BarHeight property falls back to automatic sizing when set to zero.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameters such as XDimension and BarHeight. Typical scenarios include creating PNG barcode images with either fixed or automatic bar heights, a common requirement for dynamic image generation in web and desktop applications.
+// Title: Barcode Generation with Automatic or Custom Bar Height
+// Description: Demonstrates generating Code128 barcodes using Aspose.BarCode, showing how to let the library calculate bar height automatically when BarHeight is zero, or set a custom height.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameters such as XDimension and BarHeight. Typical scenarios include creating barcodes for labels, receipts, or inventory systems where developers may need either automatic sizing or explicit control over bar dimensions.
 // Prompt: Implement fallback logic to use automatic bar height when BarHeight property is set to zero.
-// Tags: code128, barheight, automatic-height, png, barcodegenerator, aspose.barcode, generation
+// Tags: barcode, code128, barheight, automatic, custom, generation, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation with optional automatic bar height using Aspose.BarCode.
+/// Provides an example of generating barcodes with optional custom bar height using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates two barcode images: one with automatic height and one with a fixed height.
+    /// Entry point of the example. Generates two barcodes: one with automatic height and one with a custom height.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for output files
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Create a temporary directory to store generated barcode images
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Example 1: BarHeight set to zero (fallback to automatic height)
-        GenerateBarcode("AUTOHEIGHT", 0f, Path.Combine(outputDir, "AutoHeight.png"));
+        // Define output file paths for automatic and custom height barcodes
+        string pathAuto = Path.Combine(tempDir, "barcode_auto.png");
+        string pathCustom = Path.Combine(tempDir, "barcode_custom.png");
 
-        // Example 2: BarHeight set to a specific value (fixed height)
-        GenerateBarcode("FIXEDHEIGHT", 80f, Path.Combine(outputDir, "FixedHeight.png"));
+        // Generate barcode with automatic height (BarHeight = 0)
+        GenerateBarcode("AutoHeight", 0f, pathAuto);
+        // Generate barcode with a custom height of 80 points
+        GenerateBarcode("CustomHeight", 80f, pathCustom);
 
-        // Inform the user where the images were saved
-        Console.WriteLine("Barcodes generated in: " + outputDir);
+        // Inform the user where the images have been saved
+        Console.WriteLine($"Generated barcodes saved to: {tempDir}");
     }
 
-    /// <summary>
-    /// Generates a barcode image using the specified text, bar height, and output path.
-    /// If <paramref name="barHeight"/> is zero, the generator uses its automatic height calculation.
-    /// </summary>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <param name="barHeight">Desired bar height in pixels; zero triggers automatic height.</param>
-    /// <param name="outputPath">Full file path where the PNG image will be saved.</param>
     static void GenerateBarcode(string codeText, float barHeight, string outputPath)
     {
-        // Use Code128 as the symbology for this example
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        try
         {
-            // Set a reasonable XDimension (module width) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-            // Apply BarHeight only if a positive value is provided; otherwise, let the generator decide
-            if (barHeight > 0f)
+            // Initialize the barcode generator for Code128 symbology
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                generator.Parameters.Barcode.BarHeight.Pixels = barHeight;
-            }
+                // Set the X-dimension (module width) to 2 points
+                generator.Parameters.Barcode.XDimension.Point = 2f;
 
-            // Save the generated barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+                // Apply custom bar height only if a positive value is provided; otherwise, let the library use automatic height
+                if (barHeight > 0f)
+                {
+                    generator.Parameters.Barcode.BarHeight.Point = barHeight;
+                }
+
+                // Save the generated barcode image in PNG format
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Output any errors encountered during barcode generation
+            Console.WriteLine($"Error generating barcode '{codeText}': {ex.Message}");
         }
     }
 }

@@ -1,8 +1,8 @@
 // Title: Batch decode Australia Post barcodes from TIFF images using multithreading
-// Description: Demonstrates generating a set of Australia Post barcodes, saving them as TIFF files, and decoding them concurrently with multiple threads.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and ProcessorSettings for parallel processing. Typical scenarios include high‑volume barcode scanning, automated document processing, and performance‑critical applications where developers need to leverage multi‑core CPUs to speed up barcode recognition.
+// Description: Demonstrates generating sample Australia Post barcodes, saving them as TIFF files, and decoding them concurrently with multiple CPU cores.
+// Category-Description: This example belongs to the Aspose.BarCode batch processing category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for recognition, and the ProcessorSettings class to enable multi‑core execution. Typical scenarios include high‑throughput barcode scanning of image collections, automated mail sorting, and bulk data extraction where developers need efficient, parallel decoding of image files.
 // Prompt: Perform batch decoding of Australia Post barcodes from a set of TIFF images using multi‑threading.
-// Tags: australia post, barcode, batch, decoding, multithreading, tiff, aspose.barcode
+// Tags: barcode symbology, decoding, tiff, multithreading, aspose.barcode, australia post
 
 using System;
 using System.IO;
@@ -13,105 +13,106 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Generates a collection of Australia Post barcode images and decodes them in parallel.
+/// Sample program that generates a set of Australia Post barcode TIFF images
+/// and decodes them in parallel using all available processor cores.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the sample. Creates temporary TIFF files, configures multithreaded decoding,
-    /// processes each image concurrently, and cleans up the temporary resources.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Create a unique temporary folder for the sample images
-        // --------------------------------------------------------------------
+        // -----------------------------------------------------------------
+        // 1. Create a unique temporary folder for the sample TIFF images.
+        // -----------------------------------------------------------------
         string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // --------------------------------------------------------------------
-        // Define sample Australia Post codetexts (valid FCC 62 examples)
-        // --------------------------------------------------------------------
-        List<string> codeTexts = new List<string>
+        // -----------------------------------------------------------------
+        // 2. Generate sample Australia Post barcode TIFF images.
+        // -----------------------------------------------------------------
+        List<string> barcodeFiles = new List<string>();
+        for (int i = 0; i < 5; i++)
         {
-            "6201234567ASPOSE",
-            "6209876543TEST1",
-            "6205555555DEMO2",
-            "6201111111SAMPLE",
-            "6202222222EXAMP"
-        };
+            string filePath = Path.Combine(tempFolder, $"AustraliaPost_{i + 1}.tiff");
+            string codeText = $"6201234567ASPOSE{i}";
 
-        // --------------------------------------------------------------------
-        // Generate barcode images (TIFF) and collect file paths
-        // --------------------------------------------------------------------
-        List<string> imageFiles = new List<string>();
-        foreach (string text in codeTexts)
-        {
-            string filePath = Path.Combine(tempFolder, $"{text}.tiff");
-            using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, text))
+            // Use BarcodeGenerator to create an Australia Post barcode.
+            using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, codeText))
             {
                 generator.Parameters.Barcode.XDimension.Pixels = 4f;
                 generator.Parameters.Barcode.BarHeight.Pixels = 50f;
                 generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
                 generator.Save(filePath, BarCodeImageFormat.Tiff);
             }
-            imageFiles.Add(filePath);
+
+            barcodeFiles.Add(filePath);
         }
 
-        // --------------------------------------------------------------------
-        // Enable multithreading for the barcode reader
-        // --------------------------------------------------------------------
+        // -----------------------------------------------------------------
+        // 3. Enable multi‑threading for barcode reading.
+        // -----------------------------------------------------------------
         BarCodeReader.ProcessorSettings.UseAllCores = true;
         BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
 
-        // --------------------------------------------------------------------
-        // Batch decode using Parallel.ForEach
-        // --------------------------------------------------------------------
-        Parallel.ForEach(imageFiles, file =>
+        // -----------------------------------------------------------------
+        // 4. Decode the barcodes in parallel.
+        // -----------------------------------------------------------------
+        Parallel.ForEach(barcodeFiles, filePath =>
         {
-            if (!File.Exists(file))
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"File not found: {file}");
+                Console.WriteLine($"File not found: {filePath}");
                 return;
             }
 
             try
             {
-                using (var reader = new BarCodeReader(file, DecodeType.AustraliaPost))
+                // Initialize BarCodeReader for Australia Post symbology.
+                using (var reader = new BarCodeReader(filePath, DecodeType.AustraliaPost))
                 {
                     reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.CTable;
-                    BarCodeResult[] results = reader.ReadBarCodes();
 
-                    if (results.Length == 0)
+                    // Iterate through all detected barcodes in the image.
+                    foreach (var result in reader.ReadBarCodes())
                     {
-                        Console.WriteLine($"No barcode detected in {Path.GetFileName(file)}");
-                    }
-                    else
-                    {
-                        foreach (var result in results)
+                        // Synchronize console output to avoid interleaved lines.
+                        lock (Console.Out)
                         {
-                            Console.WriteLine($"File: {Path.GetFileName(file)} | CodeText: {result.CodeText}");
+                            Console.WriteLine($"File: {Path.GetFileName(filePath)}");
+                            Console.WriteLine($"  CodeType: {result.CodeTypeName}");
+                            Console.WriteLine($"  CodeText: {result.CodeText}");
                         }
                     }
                 }
             }
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            catch (ArgumentException ex)
             {
-                Console.WriteLine($"Skipping unsupported file {Path.GetFileName(file)}: {ex.Message}");
+                Console.WriteLine($"Skipping file {Path.GetFileName(filePath)}: {ex.Message}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error processing {Path.GetFileName(file)}: {ex.Message}");
+                Console.WriteLine($"Error processing {Path.GetFileName(filePath)}: {ex.Message}");
             }
         });
 
-        // --------------------------------------------------------------------
-        // Cleanup: delete temporary files and folder
-        // --------------------------------------------------------------------
-        foreach (string file in imageFiles)
+        // -----------------------------------------------------------------
+        // 5. Cleanup temporary files and folder.
+        // -----------------------------------------------------------------
+        try
         {
-            try { File.Delete(file); } catch { }
+            foreach (var file in barcodeFiles)
+            {
+                if (File.Exists(file))
+                    File.Delete(file);
+            }
+
+            Directory.Delete(tempFolder, true);
         }
-        try { Directory.Delete(tempFolder, true); } catch { }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Cleanup error: {ex.Message}");
+        }
     }
 }

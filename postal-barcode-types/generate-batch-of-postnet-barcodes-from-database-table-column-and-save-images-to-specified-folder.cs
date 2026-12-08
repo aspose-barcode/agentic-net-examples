@@ -1,64 +1,66 @@
-// Title: Generate Postnet barcodes and save as PNG images
-// Description: This example creates Postnet barcodes for a collection of numeric strings and writes each barcode to a PNG file in a uniquely named temporary directory.
-// Category-Description: Demonstrates batch barcode generation using Aspose.BarCode for the Postnet symbology. It showcases the BarcodeGenerator class, EncodeTypes enumeration, and image saving with BarCodeImageFormat. Typical scenarios include generating postal barcodes from database values for shipping labels or bulk printing.
+// Title: Batch generation of Postnet barcodes and saving as PNG files
+// Description: Demonstrates how to generate multiple Postnet barcodes from a list (simulating a database column) and save each barcode image to a temporary folder.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.Postnet. It shows typical batch processing steps: configuring barcode parameters, iterating over data rows, and exporting images in PNG format. Developers working with postal barcodes often need to automate creation of large numbers of barcodes from database sources for shipping labels or tracking.
 // Prompt: Generate a batch of Postnet barcodes from a database table column and save images to a specified folder.
-// Tags: postnet, barcode, generation, png, aspose.barcode, batch, image, c#, encode
+// Tags: postnet, barcode, batch generation, image output, aspose.barcode, png
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates Postnet barcodes from a list of codes and saves them as PNG images.
+/// Example program that creates a batch of Postnet barcode images and saves them to a folder.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates barcodes, saves them, and writes progress to the console.
+    /// Entry point of the application. Generates Postnet barcodes from simulated database values.
     /// </summary>
     static void Main()
     {
-        // Sample data that would normally come from a database column
+        // Simulated database values for Postnet barcodes (numeric strings)
         List<string> postnetCodes = new List<string>
         {
-            "123456",
             "1159628792",
+            "1234567890",
             "9876543210",
-            "55555",
-            "00123"
+            "0012345678",
+            "5555555555"
         };
 
-        // Create a unique output folder in the system temporary directory
-        string outputFolder = Path.Combine(Path.GetTempPath(), "PostnetBarcodes_" + Guid.NewGuid().ToString("N"));
+        // Create a dedicated output folder in the system temporary directory
+        string outputFolder = Path.Combine(Path.GetTempPath(), "PostnetBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
-        Console.WriteLine("Saving barcodes to: " + outputFolder);
+        Console.WriteLine($"Saving barcodes to: {outputFolder}");
 
         int index = 1;
-        // Iterate over each code and generate a barcode image
-        foreach (string code in postnetCodes)
+        // Iterate over each code and generate a corresponding barcode image
+        foreach (string codeText in postnetCodes)
         {
-            // Build the file path for the current barcode image
-            string filePath = Path.Combine(outputFolder, $"Postnet_{index}.png");
-
-            // Initialize the barcode generator with Postnet symbology and the current code
-            using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, code))
+            // Generate Postnet barcode using Aspose.BarCode
+            using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, codeText))
             {
-                // Configure typical Postnet parameters
-                generator.Parameters.Barcode.XDimension.Pixels = 3f;          // Width of a single module
-                generator.Parameters.Barcode.BarHeight.Pixels = 50f;        // Overall bar height
-                generator.Parameters.Barcode.Postal.ShortBarHeight.Pixels = 20f; // Height of short bars
+                // Set common visual parameters for the barcode
+                generator.Parameters.Barcode.XDimension.Pixels = 3f;          // Width of the smallest bar
+                generator.Parameters.Barcode.BarHeight.Pixels = 50f;        // Overall height of the barcode
+                generator.Parameters.Barcode.Postal.ShortBarHeight.Pixels = 20f; // Height of short bars specific to postal symbologies
 
-                // Save the generated barcode as a PNG file
+                // Build a sequential file name for the output image
+                string fileName = $"Postnet_{index:D3}.png";
+                string filePath = Path.Combine(outputFolder, fileName);
+
+                // Save the generated barcode as a PNG image
                 generator.Save(filePath, BarCodeImageFormat.Png);
+                Console.WriteLine($"Generated: {filePath}");
             }
-
-            Console.WriteLine($"Generated barcode {index}: {code}");
             index++;
         }
 
-        Console.WriteLine("Barcode generation completed.");
+        // Note: In a real implementation, the 'postnetCodes' list would be populated
+        // by reading a database table column using ADO.NET (e.g., SqlConnection, SqlCommand).
+        // The database access code is omitted here because the required packages are not
+        // available in the snippet runner environment.
     }
 }

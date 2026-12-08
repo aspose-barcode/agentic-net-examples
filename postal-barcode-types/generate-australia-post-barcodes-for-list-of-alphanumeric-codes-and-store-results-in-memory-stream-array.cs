@@ -1,69 +1,70 @@
-// Title: Generate Australia Post barcodes to memory streams
-// Description: Demonstrates creating Australia Post barcodes for a set of alphanumeric codes and storing each image in a memory stream.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on the Australia Post symbology. It shows how to configure barcode parameters such as X‑dimension, bar height, and encoding table using the BarcodeGenerator class, then save the output to PNG format in memory. Developers working with postal barcode standards often need to generate images on‑the‑fly for batch processing, web services, or PDF embedding, and this snippet illustrates the typical workflow with Aspose.BarCode.
+// Title: Generate Australia Post barcodes and store in memory streams
+// Description: Demonstrates creating Australia Post barcodes from a list of alphanumeric codes and saving each image as a PNG in a MemoryStream.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.AustraliaPost. It shows setting visual parameters, selecting the appropriate encoding table for customer information, and exporting the result to in‑memory PNG images. Developers working with postal symbologies often need to generate barcodes programmatically for batch processing or integration with document workflows.
 // Prompt: Generate Australia Post barcodes for a list of alphanumeric codes and store results in a memory stream array.
-// Tags: australia post, barcode, generation, png, memory stream, aspose.barcode, encode types
+// Tags: australia post, barcode generation, png, aspose.barcode, generation, memorystream
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating Australia Post barcodes and storing them in memory streams.
+/// Example program that generates Australia Post barcodes from a set of codes
+/// and stores each PNG image in a <see cref="MemoryStream"/> collection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates barcodes for predefined codes and returns them as an array of <see cref="MemoryStream"/> objects.
+    /// Entry point. Creates barcodes, writes diagnostic information, and cleans up resources.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Define a list of sample Australia Post codes (FCC 59 with CTable customer info)
-        List<string> codes = new List<string>
+        // Define sample Australia Post codes (FCC + DPID + optional customer info)
+        var codes = new List<string>
         {
-            "5901234567AB",
-            "5902345678CD",
-            "5903456789EF",
-            "5904567890GH",
-            "5905678901IJ"
+            "1100000000",               // FCC 11, no customer info
+            "5901234567AB",             // FCC 59, 2 CTable chars
+            "6201234567ASPO",           // FCC 62, 5 CTable chars
+            "6201234567",               // FCC 62, no customer info
+            "5901234567XYZ12"           // FCC 59, 5 CTable chars (max)
         };
 
-        // Collection to hold the generated memory streams
-        List<MemoryStream> streams = new List<MemoryStream>();
+        // Collection that will hold the generated barcode images in memory
+        var barcodeStreams = new List<MemoryStream>();
 
-        // Iterate over each code and generate a barcode image
-        foreach (string code in codes)
+        // Iterate over each code and generate the corresponding barcode
+        foreach (var code in codes)
         {
-            // Create a generator for the Australia Post barcode symbology
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, code))
+            // Create a generator for the Australia Post symbology
+            using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, code))
             {
-                // Configure basic appearance: X‑dimension and bar height
+                // Configure visual appearance
                 generator.Parameters.Barcode.XDimension.Pixels = 4;
                 generator.Parameters.Barcode.BarHeight.Pixels = 50;
 
-                // Use the CTable encoding table (allows letters and digits)
+                // Use CTable encoding when customer information is present
                 generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
 
                 // Save the barcode image to a memory stream in PNG format
-                MemoryStream ms = new MemoryStream();
+                var ms = new MemoryStream();
                 generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for later reading
-
-                // Add the stream to the collection
-                streams.Add(ms);
+                ms.Position = 0; // Reset position for downstream consumers
+                barcodeStreams.Add(ms);
             }
         }
 
-        // Convert the list of streams to an array for easier consumption
-        MemoryStream[] barcodeStreams = streams.ToArray();
+        // Output diagnostic information about the generated barcodes
+        Console.WriteLine($"Generated {barcodeStreams.Count} Australia Post barcode images in memory.");
+        for (int i = 0; i < barcodeStreams.Count; i++)
+        {
+            Console.WriteLine($"Barcode {i + 1}: Size = {barcodeStreams[i].Length} bytes");
+        }
 
-        Console.WriteLine($"Generated {barcodeStreams.Length} Australia Post barcode images in memory.");
-
-        // Clean up: dispose each memory stream after use
-        foreach (MemoryStream ms in barcodeStreams)
+        // Release all memory streams
+        foreach (var ms in barcodeStreams)
         {
             ms.Dispose();
         }

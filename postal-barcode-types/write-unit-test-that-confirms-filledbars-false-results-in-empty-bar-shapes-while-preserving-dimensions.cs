@@ -1,8 +1,8 @@
-// Title: Demonstrate FilledBars Property Effect on Barcode Rendering
-// Description: Shows how setting the FilledBars property to false creates barcodes with empty (hollow) bars while keeping the overall image dimensions unchanged.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, BarcodeParameters, and the FilledBars setting. Developers often need to toggle filled versus empty bars for visual styling or printing requirements, and this snippet demonstrates the typical workflow for generating PNG images and comparing results.
+// Title: Barcode FilledBars Property Test
+// Description: Demonstrates generating a Code128 barcode with filled and empty bars and verifies that setting FilledBars to false produces empty bar shapes while preserving the image dimensions.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize bar appearance using the BarcodeGenerator class and its Parameters.Barcode.FilledBars property. Typical use cases include creating barcodes with hollow bars for visual styling or printing requirements. Developers often need to toggle bar fill, adjust dimensions, and validate output images in automated tests.
 // Prompt: Write a unit test that confirms FilledBars false results in empty bar shapes while preserving dimensions.
-// Tags: barcode, code128, filledbars, emptybars, image-comparison, aspnet, aspose.barcode, png, unit-test
+// Tags: barcode, code128, filledbars, generation, unit-test, aspose.barcode, image-processing
 
 using System;
 using System.IO;
@@ -12,94 +12,91 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates the effect of the FilledBars property on barcode rendering.
+/// Program that runs a simple test to compare filled and empty barcode bar images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates two barcodes (filled and empty bars), compares their dimensions and pixel data, and reports the result.
+    /// Entry point. Generates barcodes with filled and empty bars, runs the test, and outputs the result.
     /// </summary>
     static void Main()
     {
-        // Generate barcode with filled bars (default behavior)
-        Bitmap filledBitmap;
-        using (var generatorFilled = new BarcodeGenerator(EncodeTypes.Code128, "TEST123"))
-        {
-            // Explicitly set FilledBars to true (default)
-            generatorFilled.Parameters.Barcode.FilledBars = true;
-            using (var msFilled = new MemoryStream())
-            {
-                // Save the barcode image to a memory stream in PNG format
-                generatorFilled.Save(msFilled, BarCodeImageFormat.Png);
-                msFilled.Position = 0;
-                using (var bmp = new Bitmap(msFilled))
-                {
-                    // Clone the bitmap to keep it after the stream is disposed
-                    filledBitmap = new Bitmap(bmp);
-                }
-            }
-        }
+        const string codeText = "ASPOSE";
 
-        // Generate barcode with empty (hollow) bars
-        Bitmap emptyBitmap;
-        using (var generatorEmpty = new BarcodeGenerator(EncodeTypes.Code128, "TEST123"))
-        {
-            // Disable filled bars to produce empty bar shapes
-            generatorEmpty.Parameters.Barcode.FilledBars = false;
-            using (var msEmpty = new MemoryStream())
-            {
-                // Save the barcode image to a memory stream in PNG format
-                generatorEmpty.Save(msEmpty, BarCodeImageFormat.Png);
-                msEmpty.Position = 0;
-                using (var bmp = new Bitmap(msEmpty))
-                {
-                    // Clone the bitmap to keep it after the stream is disposed
-                    emptyBitmap = new Bitmap(bmp);
-                }
-            }
-        }
+        // Execute the FilledBars test and capture the result.
+        bool testPassed = RunFilledBarsTest(codeText);
 
-        // Verify that both images have the same dimensions
-        bool dimensionsEqual = filledBitmap.Width == emptyBitmap.Width && filledBitmap.Height == emptyBitmap.Height;
-        // Verify that the pixel data differs (filled vs. empty bars)
-        bool imagesDiffer = !BitmapsAreEqual(filledBitmap, emptyBitmap);
-
-        // Output test result
-        if (dimensionsEqual && imagesDiffer)
-        {
-            Console.WriteLine("PASS: FilledBars false produces empty bars while preserving dimensions.");
-        }
-        else
-        {
-            Console.WriteLine("FAIL: Test conditions not met.");
-            Console.WriteLine($"Dimensions equal: {dimensionsEqual}");
-            Console.WriteLine($"Images differ: {imagesDiffer}");
-        }
-
-        // Release bitmap resources
-        filledBitmap.Dispose();
-        emptyBitmap.Dispose();
+        // Report the outcome to the console.
+        Console.WriteLine(testPassed
+            ? "PASSED: FilledBars false produces empty bars with same dimensions."
+            : "FAILED: Test did not meet expectations.");
     }
 
     /// <summary>
-    /// Compares two bitmaps pixel by pixel.
+    /// Generates two barcodes (filled and empty) and verifies that dimensions match while at least one pixel differs.
     /// </summary>
-    /// <param name="bmp1">First bitmap.</param>
-    /// <param name="bmp2">Second bitmap.</param>
-    /// <returns>True if the bitmaps are identical; otherwise, false.</returns>
-    static bool BitmapsAreEqual(Bitmap bmp1, Bitmap bmp2)
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <returns>True if the test conditions are met; otherwise, false.</returns>
+    static bool RunFilledBarsTest(string codeText)
     {
-        if (bmp1.Width != bmp2.Width || bmp1.Height != bmp2.Height)
-            return false;
-
-        for (int y = 0; y < bmp1.Height; y++)
+        // Generate barcode with filled bars (default true) and capture its dimensions.
+        Bitmap filledBitmap;
+        int filledWidth, filledHeight;
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            for (int x = 0; x < bmp1.Width; x++)
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.Parameters.Barcode.FilledBars = true;
+            using (filledBitmap = generator.GenerateBarCodeImage())
             {
-                if (bmp1.GetPixel(x, y) != bmp2.GetPixel(x, y))
-                    return false;
+                filledWidth = filledBitmap.Width;
+                filledHeight = filledBitmap.Height;
+                // Clone bitmap to keep it after disposing the generator.
+                filledBitmap = (Bitmap)filledBitmap.Clone();
             }
         }
-        return true;
+
+        // Generate barcode with empty bars (FilledBars = false) and capture its dimensions.
+        Bitmap emptyBitmap;
+        int emptyWidth, emptyHeight;
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        {
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.Parameters.Barcode.FilledBars = false;
+            using (emptyBitmap = generator.GenerateBarCodeImage())
+            {
+                emptyWidth = emptyBitmap.Width;
+                emptyHeight = emptyBitmap.Height;
+                // Clone bitmap to keep it after disposing the generator.
+                emptyBitmap = (Bitmap)emptyBitmap.Clone();
+            }
+        }
+
+        // Verify that both images have identical dimensions.
+        if (filledWidth != emptyWidth || filledHeight != emptyHeight)
+            return false;
+
+        // Verify that at least one pixel differs: filled bar pixel should be black, empty bar pixel should not be black.
+        bool differenceFound = false;
+        for (int y = 0; y < filledHeight && !differenceFound; y++)
+        {
+            for (int x = 0; x < filledWidth && !differenceFound; x++)
+            {
+                var filledColor = filledBitmap.GetPixel(x, y);
+                var emptyColor = emptyBitmap.GetPixel(x, y);
+                bool filledIsBlack = filledColor.ToArgb() == Aspose.Drawing.Color.Black.ToArgb();
+                bool emptyIsBlack = emptyColor.ToArgb() == Aspose.Drawing.Color.Black.ToArgb();
+
+                if (filledIsBlack && !emptyIsBlack)
+                {
+                    differenceFound = true;
+                }
+            }
+        }
+
+        // Dispose of bitmap resources.
+        using (filledBitmap) { }
+        using (emptyBitmap) { }
+
+        return differenceFound;
     }
 }

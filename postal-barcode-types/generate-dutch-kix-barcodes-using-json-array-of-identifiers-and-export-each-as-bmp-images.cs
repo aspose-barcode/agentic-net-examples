@@ -1,36 +1,40 @@
-// Title: Generate Dutch KIX barcodes from JSON identifiers and save as BMP
-// Description: This example reads a JSON array of identifier strings, creates Dutch KIX barcodes for each, and saves them as BMP image files in a temporary folder.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation using the BarcodeGenerator class with EncodeTypes.DutchKIX. Typical scenarios include batch creation of barcode images from data sources such as JSON, XML, or databases, and exporting them to common image formats for printing or digital use. Developers working with barcode symbologies often need to configure dimensions, output paths, and handle input parsing, which this example illustrates.
+// Title: Generate Dutch KIX barcodes from JSON identifiers and save as BMP files
+// Description: The example reads a JSON array of identifier strings, creates a Dutch KIX barcode for each, and writes the images as BMP files to a temporary folder.
+// Category-Description: This sample belongs to the batch barcode generation category of Aspose.BarCode. It demonstrates how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to convert a collection of data values into barcode images. Typical scenarios include bulk creation of barcodes for inventory, shipping labels, or product tracking, where developers need to parse input data (e.g., JSON) and export each barcode in a specific image format.
 // Prompt: Generate Dutch KIX barcodes using a JSON array of identifiers and export each as BMP images.
-// Tags: dutchkix, barcode, generation, bmp, json, aspose.barcode, csharp
+// Tags: dutchkix, barcode, generation, json, bmp, aspose.barcode, batch, image-export
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that generates Dutch KIX barcodes from a JSON array and saves them as BMP files.
+/// Demonstrates how to generate Dutch KIX barcodes from a JSON array of identifiers
+/// and save each barcode as a BMP image using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the example. Parses JSON, generates barcodes, and writes BMP files.
     /// </summary>
     static void Main()
     {
-        // Sample JSON array containing the identifiers to encode as barcodes
-        string json = "[\"123456ASPOSE\",\"9876543210\",\"ABCDEF\"]";
+        // Sample JSON array of identifiers
+        string json = "[\"123456ASPOSE\",\"9876543210\",\"AB12CD34\"]";
 
-        // Parse the JSON string into a string array; handle any parsing errors gracefully
-        string[] identifiers;
+        // Deserialize JSON into a list of strings
+        List<string> identifiers;
         try
         {
-            identifiers = JsonSerializer.Deserialize<string[]>(json);
+            identifiers = JsonSerializer.Deserialize<List<string>>(json);
             if (identifiers == null)
-                throw new ArgumentException("JSON does not contain a valid array.");
+            {
+                Console.WriteLine("No identifiers found in JSON.");
+                return;
+            }
         }
         catch (Exception ex)
         {
@@ -38,30 +42,40 @@ class Program
             return;
         }
 
-        // Create a unique temporary output folder for the generated BMP images
-        string outputFolder = Path.Combine(Path.GetTempPath(), "DutchKIX_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Create a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "DutchKIX_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Iterate over each identifier, generate a barcode, and save it as a BMP file
-        for (int i = 0; i < identifiers.Length; i++)
+        // Iterate over each identifier and generate a barcode
+        for (int i = 0; i < identifiers.Count; i++)
         {
             string codeText = identifiers[i];
-            string filePath = Path.Combine(outputFolder, $"DutchKIX_{i}.bmp");
 
-            // Initialize the barcode generator with Dutch KIX symbology and the current identifier
-            using (var generator = new BarcodeGenerator(EncodeTypes.DutchKIX, codeText))
+            // Ensure the filename is safe for the file system
+            string safeFileName = string.Join("_", codeText.Split(Path.GetInvalidFileNameChars()));
+            string filePath = Path.Combine(outputDir, safeFileName + ".bmp");
+
+            try
             {
-                // Optional: configure barcode dimensions (pixel size and height)
-                generator.Parameters.Barcode.XDimension.Pixels = 4;
-                generator.Parameters.Barcode.BarHeight.Pixels = 50;
+                // Initialize the barcode generator for Dutch KIX symbology
+                using (var generator = new BarcodeGenerator(EncodeTypes.DutchKIX, codeText))
+                {
+                    // Optional: adjust barcode dimensions
+                    generator.Parameters.Barcode.XDimension.Pixels = 4;
+                    generator.Parameters.Barcode.BarHeight.Pixels = 50;
 
-                // Save the generated barcode image as BMP to the specified file path
-                generator.Save(filePath, BarCodeImageFormat.Bmp);
+                    // Save the generated barcode as a BMP image
+                    generator.Save(filePath, BarCodeImageFormat.Bmp);
+                }
+
+                Console.WriteLine($"Generated barcode for '{codeText}' at: {filePath}");
             }
-
-            Console.WriteLine($"Generated barcode for '{codeText}' at: {filePath}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error generating barcode for '{codeText}': {ex.Message}");
+            }
         }
 
-        Console.WriteLine("All barcodes have been generated.");
+        Console.WriteLine($"All barcodes saved to: {outputDir}");
     }
 }

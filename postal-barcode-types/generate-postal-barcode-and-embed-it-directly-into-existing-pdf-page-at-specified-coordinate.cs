@@ -1,78 +1,81 @@
-// Title: Generate and embed a postal barcode into a PDF
-// Description: Demonstrates creating a Postnet postal barcode image and placing it at a specific location on a new PDF page.
-// Category-Description: This example belongs to the Aspose.BarCode for .NET PDF integration category. It shows how to use BarcodeGenerator (Aspose.BarCode.Generation) to produce a barcode image, retrieve its dimensions, and embed the image into an Aspose.Pdf Document at a defined coordinate. Typical use cases include adding shipping barcodes to invoices, labels, or reports where precise placement on a PDF is required.
+// Title: Generate and embed a Postnet barcode into a PDF
+// Description: Demonstrates how to create a Postnet postal barcode image and place it on a PDF page at a specific coordinate.
+// Category-Description: This example belongs to the Aspose.BarCode and Aspose.Pdf integration category. It shows how to use BarcodeGenerator (Aspose.BarCode.Generation) to produce a barcode image, convert its size to PDF points, and embed the image into a PDF document (Aspose.Pdf). Typical scenarios include adding postal barcodes to shipping labels or invoices where precise placement on a page is required. Developers often need to combine barcode generation with PDF manipulation to automate document workflows.
 // Prompt: Generate a postal barcode and embed it directly into an existing PDF page at a specified coordinate.
-// Tags: postnet, postal barcode, pdf embedding, image placement, aspose.barcode, aspose.pdf, csharp
+// Tags: postnet, barcode, pdf, embed, aspose.barcode, aspose.pdf, image, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 using Aspose.Pdf;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Postnet postal barcode and embedding it into a PDF at a specific position.
+/// Example program that creates a Postnet barcode and inserts it into a PDF document at a defined location.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates the barcode, calculates its size, and adds it to a PDF document.
+    /// Entry point. Generates the barcode, calculates its size in PDF points, and adds it to a new PDF page.
     /// </summary>
     static void Main()
     {
-        // Define the output PDF file path in the current working directory.
-        string outputPdf = Path.Combine(Directory.GetCurrentDirectory(), "PostalBarcodeInPdf.pdf");
+        // Path where the resulting PDF will be saved
+        string pdfPath = "PostalBarcode.pdf";
 
-        // Postal barcode data (example using Postnet format).
-        string postalCode = "1159628792";
+        // Barcode configuration
+        const int resolution = 300;          // DPI for barcode image generation
+        const int leftPosition = 100;        // Horizontal offset from the left edge (points)
+        const int bottomPosition = 200;      // Vertical offset from the bottom edge (points)
+        const string postalCode = "1159628792"; // Sample Postnet code to encode
 
-        // Initialize the barcode generator for the Postnet symbology with the provided data.
+        // Initialize the barcode generator for the Postnet symbology
         using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, postalCode))
         {
-            // Set a high resolution to ensure the generated image is sharp.
-            generator.Parameters.Resolution = 300;
+            // Set image resolution (affects size and quality)
+            generator.Parameters.Resolution = resolution;
 
-            // Optionally adjust the module (bar) size in pixels.
-            generator.Parameters.Barcode.XDimension.Pixels = 3;
-
-            // Generate the barcode image as a bitmap to obtain its pixel dimensions.
+            // Generate a bitmap to obtain the pixel dimensions of the barcode
             using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Save the barcode image to a memory stream in PNG format.
-                using (var imageStream = new MemoryStream())
+                // Store the barcode image in a memory stream in PNG format
+                using (var barcodeStream = new MemoryStream())
                 {
-                    generator.Save(imageStream, BarCodeImageFormat.Png);
-                    imageStream.Position = 0; // Reset stream position for reading.
+                    generator.Save(barcodeStream, BarCodeImageFormat.Png);
+                    barcodeStream.Position = 0; // Reset stream position for reading
 
-                    // Create a new PDF document.
-                    using (var pdfDoc = new Document())
-                    {
-                        // Add a blank page to the document.
-                        var page = pdfDoc.Pages.Add();
+                    // Create a new PDF document and add a blank page
+                    var pdfDoc = new Document();
+                    var page = pdfDoc.Pages.Add();
 
-                        // Convert bitmap dimensions from pixels to PDF points (1 point = 1/72 inch).
-                        double widthPoints = (bitmap.Width * 72.0) / generator.Parameters.Resolution;
-                        double heightPoints = (bitmap.Height * 72.0) / generator.Parameters.Resolution;
+                    // Convert bitmap dimensions from pixels to PDF points (1 point = 1/72 inch)
+                    double widthPoints = (bitmap.Width * 72.0) / resolution;
+                    double heightPoints = (bitmap.Height * 72.0) / resolution;
 
-                        // Define the lower‑left corner where the image will be placed (in points).
-                        double left = 100;   // X coordinate.
-                        double bottom = 200; // Y coordinate.
+                    // Calculate rectangle coordinates (PDF origin is lower‑left)
+                    double llx = leftPosition;                     // lower‑left X
+                    double lly = bottomPosition;                   // lower‑left Y
+                    double urx = leftPosition + widthPoints;       // upper‑right X
+                    double ury = bottomPosition + heightPoints;    // upper‑right Y
 
-                        // Create a rectangle that represents the image bounds on the PDF page.
-                        var rect = new Aspose.Pdf.Rectangle(left, bottom, left + widthPoints, bottom + heightPoints);
+                    // Convert to PDF coordinate system where Y=0 is at the top of the page
+                    double pageHeight = page.Rect.Height;
+                    var pdfRect = new Aspose.Pdf.Rectangle(
+                        llx,
+                        pageHeight - ury,
+                        urx,
+                        pageHeight - lly);
 
-                        // Insert the barcode image into the page at the specified rectangle.
-                        page.AddImage(imageStream, rect);
+                    // Embed the barcode image into the PDF page at the calculated rectangle
+                    page.AddImage(barcodeStream, pdfRect);
 
-                        // Save the populated PDF to the file system.
-                        pdfDoc.Save(outputPdf);
-                    }
+                    // Save the final PDF document to disk
+                    pdfDoc.Save(pdfPath);
                 }
             }
         }
 
-        // Inform the user where the PDF has been saved.
-        Console.WriteLine($"PDF with postal barcode saved to: {outputPdf}");
+        Console.WriteLine($"PDF with postal barcode saved to: {pdfPath}");
     }
 }

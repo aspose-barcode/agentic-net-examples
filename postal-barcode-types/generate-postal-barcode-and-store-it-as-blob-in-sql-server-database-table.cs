@@ -1,64 +1,71 @@
-// Title: Generate Postnet barcode and store as BLOB
-// Description: Creates a Postnet postal barcode, saves it to a binary file representing a BLOB, and demonstrates how to insert it into a SQL Server table.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to generate postal symbologies (Postnet) and handle the resulting image as binary data for storage in databases. It uses BarcodeGenerator, EncodeTypes, BarCodeImageFormat, and shows typical use cases such as persisting barcode images in SQL Server. Developers working with barcode generation and data persistence can reference this pattern.
+// Title: Generate Australian Post Barcode and Store as BLOB
+// Description: Demonstrates creating an Australia Post postal barcode, converting it to PNG, and saving the image bytes as a binary BLOB.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator with EncodeTypes.AustraliaPost, configure visual parameters, and obtain raw image data for storage. Typical use cases include generating postal barcodes for mailing systems and persisting them in databases (e.g., SQL Server varbinary columns). Developers often need to convert barcodes to byte arrays for BLOB storage or further processing.
 // Prompt: Generate a postal barcode and store it as a BLOB in a SQL Server database table.
-// Tags: postnet, barcode generation, sql server, blob, image, aspose.barcode, png
+// Tags: australia post,postal barcode,blob,sql server,aspose.barcode,generation,png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a Postnet barcode, converting it to a byte array,
-/// and persisting it as a BLOB (binary large object) for database storage.
+/// Example program that creates an Australian Post barcode,
+/// converts it to a PNG image, and writes the image bytes to a BLOB file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, saves it as a binary file,
-    /// and includes a commented-out sample for inserting the BLOB into SQL Server.
+    /// Entry point of the example. Generates the barcode and saves the image bytes.
     /// </summary>
     static void Main()
     {
-        // The text to encode in the barcode.
-        string codeText = "123456789";
+        // Define sample Australian Post barcode text (FCC=11, DPID=00000000, no customer info)
+        string codeText = "1100000000";
 
-        // Initialize the barcode generator with Postnet symbology.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, codeText))
+        // Create a BarcodeGenerator for the AustraliaPost symbology
+        using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, codeText))
         {
-            // Adjust the short bar height for better visual appearance.
-            generator.Parameters.Barcode.Postal.ShortBarHeight.Point = 5f;
+            // Optional: set encoding table for customer information
+            generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
 
-            // Use a memory stream to capture the generated image.
+            // Optional visual settings: black bars on white background
+            generator.Parameters.Barcode.BarColor = Color.Black;
+            generator.Parameters.BackColor = Color.White;
+
+            // Render the barcode to a memory stream in PNG format
             using (var ms = new MemoryStream())
             {
-                // Save the barcode image to the memory stream in PNG format.
                 generator.Save(ms, BarCodeImageFormat.Png);
+                byte[] imageBytes = ms.ToArray(); // Obtain the raw PNG bytes
 
-                // Convert the stream contents to a byte array (BLOB).
-                byte[] imageBytes = ms.ToArray();
-
-                // Write the BLOB to a file for demonstration purposes.
-                File.WriteAllBytes("barcode_blob.bin", imageBytes);
-                Console.WriteLine("Barcode generated and saved as BLOB to 'barcode_blob.bin'.");
-
-                // Example of inserting the BLOB into a SQL Server table (commented out).
+                // -----------------------------------------------------------------
+                // Store the image bytes as a BLOB.
+                // In a production scenario you would insert imageBytes into a
+                // varbinary column using SqlConnection. The code below is
+                // commented out because SqlClient may not be available in the runner.
+                // -----------------------------------------------------------------
                 /*
-                using (var connection = new SqlConnection("Data Source=SERVER;Initial Catalog=Database;Integrated Security=True"))
+                using (var connection = new System.Data.SqlClient.SqlConnection("your-connection-string"))
                 {
                     connection.Open();
-                    using (var command = new SqlCommand(
-                        "INSERT INTO Barcodes (CodeText, Symbology, ImageData) VALUES (@code, @sym, @img)", connection))
+                    using (var command = new System.Data.SqlClient.SqlCommand(
+                        "INSERT INTO Barcodes (CodeText, Symbology, ImageBlob) VALUES (@code, @sym, @blob)", connection))
                     {
                         command.Parameters.AddWithValue("@code", codeText);
-                        command.Parameters.AddWithValue("@sym", "Postnet");
-                        command.Parameters.Add("@img", SqlDbType.VarBinary, imageBytes.Length).Value = imageBytes;
+                        command.Parameters.AddWithValue("@sym", "AustraliaPost");
+                        command.Parameters.Add("@blob", System.Data.SqlDbType.VarBinary, imageBytes.Length).Value = imageBytes;
                         command.ExecuteNonQuery();
                     }
                 }
                 */
+
+                // For demonstration purposes, write the BLOB to a local file.
+                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "postal_barcode_blob.bin");
+                File.WriteAllBytes(outputPath, imageBytes);
+                Console.WriteLine($"Barcode image saved as BLOB to: {outputPath}");
             }
         }
     }

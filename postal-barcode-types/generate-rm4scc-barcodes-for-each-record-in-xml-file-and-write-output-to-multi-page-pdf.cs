@@ -1,12 +1,12 @@
-// Title: Generate RM4SCC barcodes from XML records and save to a multi‑page PDF
-// Description: This example reads up to four record values from an XML file, creates RM4SCC barcode images for each, and compiles them into a PDF where each barcode occupies a separate page.
-// Category-Description: Demonstrates Aspose.BarCode and Aspose.Pdf integration for barcode generation and PDF creation. The sample uses BarcodeGenerator (EncodeTypes.RM4SCC) to produce PNG images, then adds them to a Document via Aspose.Pdf. Typical use cases include batch barcode printing, report generation, and automated document workflows where developers need to convert data records into printable barcodes within PDF files.
+// Title: Generate RM4SCC Barcodes from XML and Export to Multi‑Page PDF
+// Description: Demonstrates reading codes from an XML file, creating RM4SCC barcodes, and compiling them into a multi‑page PDF document.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator (EncodeTypes.RM4SCC) together with Aspose.Pdf to produce printable barcode documents. Typical scenarios include batch barcode creation from data sources such as XML, CSV, or databases, and exporting the results to PDF for distribution or archival. Developers working with barcode automation often need to combine barcode rendering with PDF composition, and this snippet illustrates the core API workflow.
 // Prompt: Generate RM4SCC barcodes for each record in an XML file and write output to a multi‑page PDF.
-// Tags: rm4scc, barcode, pdf, xml, aspose.barcode, aspose.pdf, generation, image, batch
+// Tags: rm4scc, barcode generation, xml, pdf, aspose.barcode, aspose.pdf, multi-page, c#
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 using Aspose.BarCode;
@@ -14,95 +14,98 @@ using Aspose.BarCode.Generation;
 using Aspose.Pdf;
 
 /// <summary>
-/// Demonstrates generating RM4SCC barcodes from XML records and exporting them to a multi‑page PDF using Aspose.BarCode and Aspose.Pdf.
+/// Reads barcode data from an XML file, generates RM4SCC barcodes,
+/// and writes them to a multi‑page PDF document.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Reads record values from an XML file, creates barcode images, and writes them to a PDF.
+    /// Entry point of the example. Executes the XML parsing, barcode generation,
+    /// PDF creation, and cleanup steps.
     /// </summary>
-    /// <param name="args">Optional command‑line argument specifying the path to the XML file.</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine XML input path (use first argument or default to "records.xml")
-        string xmlPath = args.Length > 0 ? args[0] : "records.xml";
+        // Define the path to the source XML file.
+        string xmlPath = "records.xml";
 
-        // If the XML file does not exist, create a sample file with up to five records
+        // If the XML file does not exist, create a sample file with a few records.
         if (!File.Exists(xmlPath))
         {
             var sampleXml = new XDocument(
                 new XElement("Records",
-                    new XElement("Record", "123456"),
-                    new XElement("Record", "ABCDEF"),
-                    new XElement("Record", "7890GH"),
-                    new XElement("Record", "LMNOPQ"),
-                    new XElement("Record", "RSTUVW")
+                    new XElement("Record", new XElement("Code", "123456ASPOSE")),
+                    new XElement("Record", new XElement("Code", "ABCDEF1234")),
+                    new XElement("Record", new XElement("Code", "9876543210")),
+                    new XElement("Record", new XElement("Code", "ZXCVBNM123"))
                 )
             );
             sampleXml.Save(xmlPath);
-            Console.WriteLine($"Sample XML created at '{xmlPath}'.");
         }
 
-        // Load records from the XML file
+        // Load the XML document and extract non‑empty barcode strings.
         XDocument doc = XDocument.Load(xmlPath);
-        List<string> codes = doc.Root?
+        IEnumerable<string> codes = doc.Root
             .Elements("Record")
-            .Select(e => e.Value.Trim())
-            .Where(v => !string.IsNullOrEmpty(v))
-            .ToList() ?? new List<string>();
+            .Select(r => (string)r.Element("Code"))
+            .Where(c => !string.IsNullOrWhiteSpace(c));
 
-        if (codes.Count == 0)
-        {
-            Console.WriteLine("No records found to process.");
-            return;
-        }
-
-        // Limit processing to a maximum of 4 items (evaluation mode restriction)
-        int maxItems = Math.Min(codes.Count, 4);
-        var selectedCodes = codes.Take(maxItems).ToList();
-
-        // Prepare a list to hold barcode image streams in memory
+        // Limit the number of generated pages to avoid excessively large PDFs.
+        const int maxPages = 4;
         var barcodeStreams = new List<MemoryStream>();
+        int count = 0;
 
-        // Generate a PNG barcode image for each selected code
-        foreach (string code in selectedCodes)
+        // Generate a PNG image for each barcode and store it in memory.
+        foreach (string code in codes)
         {
-            var generator = new BarcodeGenerator(EncodeTypes.RM4SCC, code);
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Parameters.Barcode.BarHeight.Pixels = 50;
+            if (count >= maxPages) break;
 
-            var ms = new MemoryStream();
-            generator.Save(ms, BarCodeImageFormat.Png);
-            ms.Position = 0; // Reset stream position for later reading
-            barcodeStreams.Add(ms);
-        }
-
-        // Create a PDF document and add each barcode image as a separate page
-        string pdfPath = "RM4SCC_Barcodes.pdf";
-        using (var pdfDoc = new Document())
-        {
-            for (int i = 0; i < barcodeStreams.Count; i++)
+            using (var generator = new BarcodeGenerator(EncodeTypes.RM4SCC, code))
             {
-                var page = pdfDoc.Pages.Add();
-                var stream = barcodeStreams[i];
+                // Configure visual appearance of the barcode.
+                generator.Parameters.Barcode.XDimension.Pixels = 4;
+                generator.Parameters.Barcode.BarHeight.Pixels = 50;
 
-                // Define a rectangle that covers the full page
-                var rect = new Aspose.Pdf.Rectangle(0, 0, page.PageInfo.Width, page.PageInfo.Height);
-
-                // Add the barcode image to the page, scaling it to fill the page
-                page.AddImage(stream, rect, (int)page.PageInfo.Width, (int)page.PageInfo.Height, true);
+                var ms = new MemoryStream();
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0; // Reset stream position for later reading.
+                barcodeStreams.Add(ms);
             }
 
-            // Save the assembled PDF to disk
+            count++;
+        }
+
+        // Define the output PDF file path.
+        string pdfPath = "RM4SCC_Barcodes.pdf";
+
+        // Create a PDF document and add one page per barcode image.
+        using (var pdfDoc = new Document())
+        {
+            foreach (var stream in barcodeStreams)
+            {
+                var page = pdfDoc.Pages.Add();
+
+                var img = new Aspose.Pdf.Image
+                {
+                    ImageStream = stream,
+                    FixWidth = 200,
+                    FixHeight = 200,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+
+                page.Paragraphs.Add(img);
+            }
+
             pdfDoc.Save(pdfPath);
         }
 
-        // Dispose all memory streams to release resources
-        foreach (var ms in barcodeStreams)
+        // Release all memory streams used for barcode images.
+        foreach (var stream in barcodeStreams)
         {
-            ms.Dispose();
+            stream.Dispose();
         }
 
-        Console.WriteLine($"PDF with {maxItems} barcode page(s) saved to '{pdfPath}'.");
+        // Inform the user where the PDF was saved.
+        Console.WriteLine($"Generated PDF with {barcodeStreams.Count} page(s) at '{Path.GetFullPath(pdfPath)}'.");
     }
 }

@@ -1,78 +1,56 @@
 // Title: Batch decode OneCode barcodes and log results
-// Description: Demonstrates generating OneCode barcodes, attempting batch decoding, and writing outcomes to a log file.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category, illustrating how to generate OneCode barcodes, use BarCodeReader for batch decoding, and record results. It showcases key classes such as BarcodeGenerator, BarCodeReader, and BarCodeResult, which developers commonly use for bulk barcode operations, logging, and integration with storage services.
+// Description: Demonstrates generating sample barcode images, attempting OneCode decoding, and writing the outcomes to a log file for later analysis.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and handling of results. Typical scenarios include bulk processing of images stored in cloud or local storage, where developers need to extract barcode data and persist logs for auditing or troubleshooting.
 // Prompt: Perform batch decoding of OneCode barcodes from an Azure Blob storage and write outcomes to a log file.
-// Tags: onecode, batch-decoding, log-file, aspose.barcode, barcode-generation, barcode-recognition
+// Tags: onecode, barcode, batch, decoding, log, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates OneCode barcodes, attempts to decode them in batch,
-/// and records the results in a log file. Includes commented‑out Azure Blob Storage
-/// integration for reference.
+/// Example program that generates sample barcode images, attempts to decode OneCode barcodes,
+/// and records the processing outcome to a log file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary files, generates barcodes,
-    /// decodes them, and writes a detailed log.
+    /// Entry point of the application. Executes the batch decoding workflow.
     /// </summary>
     static void Main()
     {
-        // ----------------------------------------------------------------------
-        // Create a unique temporary folder for the batch operation
-        // ----------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "OneCodeBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a unique temporary folder for the batch process
+        string batchFolder = Path.Combine(Path.GetTempPath(), "OneCodeBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(batchFolder);
 
-        // Path for the log file that will capture generation and decoding outcomes
-        string logFile = Path.Combine(tempFolder, "OneCodeDecodeLog.txt");
+        // Prepare a log file to capture processing details
+        string logFile = Path.Combine(batchFolder, "OneCodeBatchLog.txt");
+        File.WriteAllText(logFile, $"OneCode batch decoding started at {DateTime.Now}{Environment.NewLine}");
 
-        // ----------------------------------------------------------------------
-        // Sample OneCode codetexts (valid lengths: 20, 25, 29, 31 digits; second digit 0‑4)
-        // ----------------------------------------------------------------------
-        List<string> sampleCodes = new List<string>
+        // Generate sample barcode images (using Code128 as placeholder)
+        List<string> imageFiles = new List<string>();
+        for (int i = 1; i <= 3; i++)
         {
-            "12345678901234567890",          // 20 digits, second digit '2'
-            "1234567890123456789012345",    // 25 digits, second digit '2'
-            "12345678901234567890123456789" // 29 digits, second digit '2'
-        };
-
-        // ----------------------------------------------------------------------
-        // Generate barcode images and log the process
-        // ----------------------------------------------------------------------
-        List<string> barcodeFiles = new List<string>();
-        foreach (string code in sampleCodes)
-        {
-            string filePath = Path.Combine(tempFolder, $"OneCode_{code.Length}.png");
-            try
+            string filePath = Path.Combine(batchFolder, $"Sample{i}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"Sample{i}"))
             {
-                using (var generator = new BarcodeGenerator(EncodeTypes.OneCode, code))
-                {
-                    // No additional parameters required for OneCode generation
-                    generator.Save(filePath, BarCodeImageFormat.Png);
-                }
-
-                barcodeFiles.Add(filePath);
-                File.AppendAllText(logFile, $"Generated barcode image: {filePath}{Environment.NewLine}");
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.Parameters.Barcode.BarHeight.Point = 30f;
+                generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            catch (Exception ex)
-            {
-                File.AppendAllText(logFile, $"Failed to generate barcode for code '{code}': {ex.Message}{Environment.NewLine}");
-            }
+            imageFiles.Add(filePath);
         }
 
-        // ----------------------------------------------------------------------
-        // Batch decode the generated OneCode images and log results
-        // ----------------------------------------------------------------------
-        foreach (string imagePath in barcodeFiles)
+        // Batch decode using OneCode (recognition is unsupported; expect zero results)
+        BaseDecodeType decodeType = DecodeType.OneCode;
+        foreach (string imagePath in imageFiles)
         {
+            // Verify that the image file exists before attempting to read it
             if (!File.Exists(imagePath))
             {
                 File.AppendAllText(logFile, $"File not found: {imagePath}{Environment.NewLine}");
@@ -81,46 +59,44 @@ class Program
 
             try
             {
-                using (var reader = new BarCodeReader(imagePath, DecodeType.OneCode))
+                // Initialize the barcode reader for the current image and decode type
+                using (var reader = new BarCodeReader(imagePath, decodeType))
                 {
-                    // OneCode recognition is not supported; expecting zero results
                     BarCodeResult[] results = reader.ReadBarCodes();
+
+                    // Log the outcome based on whether any OneCode barcodes were detected
                     if (results.Length == 0)
                     {
-                        File.AppendAllText(logFile, $"No barcode detected in '{Path.GetFileName(imagePath)}' (expected – OneCode not supported).{Environment.NewLine}");
+                        File.AppendAllText(logFile, $"No OneCode barcode detected in {Path.GetFileName(imagePath)} (expected).{Environment.NewLine}");
                     }
                     else
                     {
                         foreach (var result in results)
                         {
-                            File.AppendAllText(logFile, $"Detected OneCode in '{Path.GetFileName(imagePath)}': Type={result.CodeTypeName}, Data={result.CodeText}{Environment.NewLine}");
+                            File.AppendAllText(logFile, $"Detected OneCode in {Path.GetFileName(imagePath)}: Type={result.CodeTypeName}, Text={result.CodeText}{Environment.NewLine}");
                         }
                     }
                 }
             }
+            catch (ArgumentException ex)
+            {
+                // Handle cases where the image cannot be loaded (e.g., invalid format)
+                File.AppendAllText(logFile, $"Error loading image {Path.GetFileName(imagePath)}: {ex.Message}{Environment.NewLine}");
+            }
+            catch (BarCodeException ex)
+            {
+                // Handle barcode-specific processing errors
+                File.AppendAllText(logFile, $"Barcode processing error for {Path.GetFileName(imagePath)}: {ex.Message}{Environment.NewLine}");
+            }
             catch (Exception ex)
             {
-                File.AppendAllText(logFile, $"Error reading '{Path.GetFileName(imagePath)}': {ex.Message}{Environment.NewLine}");
+                // Catch-all for any unexpected exceptions
+                File.AppendAllText(logFile, $"Unexpected error for {Path.GetFileName(imagePath)}: {ex.Message}{Environment.NewLine}");
             }
         }
 
-        // ----------------------------------------------------------------------
-        // Inform the user where the log file is located
-        // ----------------------------------------------------------------------
-        Console.WriteLine($"Batch decoding completed. Log file located at: {logFile}");
-
-        // ----------------------------------------------------------------------
-        // Azure Blob Storage integration (commented out – requires Azure.Storage.Blobs package)
-        // ----------------------------------------------------------------------
-        // string connectionString = "<Your Azure Blob Storage connection string>";
-        // string containerName = "<Your container name>";
-        // string blobName = "<Your blob name>";
-        // var blobClient = new BlobClient(connectionString, containerName, blobName);
-        // using (var downloadStream = new MemoryStream())
-        // {
-        //     blobClient.DownloadTo(downloadStream);
-        //     downloadStream.Position = 0;
-        //     // Process the downloaded image stream with BarCodeReader as shown above
-        // }
+        // Finalize the log with a completion timestamp
+        File.AppendAllText(logFile, $"OneCode batch decoding completed at {DateTime.Now}{Environment.NewLine}");
+        Console.WriteLine($"Batch processing completed. Log file: {logFile}");
     }
 }

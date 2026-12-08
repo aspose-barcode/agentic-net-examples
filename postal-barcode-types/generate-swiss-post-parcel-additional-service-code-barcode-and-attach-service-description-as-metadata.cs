@@ -1,8 +1,8 @@
 // Title: Generate Swiss Post Parcel Additional Service Barcode with Metadata
-// Description: Demonstrates creating a Swiss Post Parcel barcode that encodes an additional service code and attaches a human‑readable service description as a caption.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.SwissPostParcel to produce parcel service barcodes. Typical use cases include logistics and shipping applications where additional service codes (e.g., insurance, cash on delivery) must be encoded and displayed alongside the barcode. Developers often need to customize dimensions, hide the code text, and add caption metadata, which this sample shows.
+// Description: Demonstrates how to create a Swiss Post Parcel barcode that encodes an additional service code and attaches a human‑readable service description as caption metadata.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It shows how to use BarcodeGenerator with EncodeTypes.SwissPostParcel to produce a barcode, customize its appearance, add caption metadata, and then verify the result using BarCodeReader. Developers working with postal services, logistics, or any scenario requiring Swiss Post Parcel barcodes will find this pattern useful for encoding service codes and displaying accompanying information.
 // Prompt: Generate a Swiss Post Parcel additional service code barcode and attach the service description as metadata.
-// Tags: swisspost, parcel, additionalservice, barcode, generation, png, caption, metadata
+// Tags: swisspost, parcel, additional-service, barcode, generation, recognition, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,47 +12,61 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Swiss Post Parcel barcode for an additional service
-/// and adds the service description as a caption metadata.
+/// Example program that generates a Swiss Post Parcel additional service barcode
+/// and reads it back to verify the encoded data.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Generates the barcode, saves it as PNG, and writes the output path to the console.
+    /// Entry point. Generates the barcode, saves it, and decodes it for verification.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory and ensure it exists
+        // Prepare a temporary output directory for the generated image
         string outputDir = Path.Combine(Path.GetTempPath(), "SwissPostAdditionalService");
-        Directory.CreateDirectory(outputDir);
-
-        // Service code to encode and its human‑readable description
-        string serviceCode = "0327";
-        string description = "AR";
-
-        // Full file path for the generated PNG image
-        string filePath = Path.Combine(outputDir, "AdditionalService.png");
-
-        // Create a barcode generator for Swiss Post Parcel with the specified service code
-        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, serviceCode))
+        if (!Directory.Exists(outputDir))
         {
-            // Set barcode visual parameters
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;               // Width of a single module
-            generator.Parameters.Barcode.BarHeight.Pixels = 40f;              // Height of the barcode bars
-            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None; // Hide the encoded text
-
-            // Configure the caption that will hold the service description
-            generator.Parameters.CaptionAbove.Visible = true;                 // Show caption above the barcode
-            generator.Parameters.CaptionAbove.Alignment = TextAlignment.Left; // Align caption to the left
-            generator.Parameters.CaptionAbove.Text = description;            // Set caption text
-            generator.Parameters.CaptionAbove.Font.Size.Pixels = 24f;        // Font size for the caption
-
-            // Save the barcode image as PNG
-            generator.Save(filePath, BarCodeImageFormat.Png);
+            Directory.CreateDirectory(outputDir);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to: {filePath}");
+        // Define the additional service code and its human‑readable description
+        string serviceCode = "0327"; // Return receipt (AR)
+        string serviceDescription = "AR";
+
+        // Build the full file path for the PNG image
+        string outputPath = Path.Combine(outputDir, "SwissPostAdditionalService.png");
+
+        // Generate the Swiss Post Parcel additional service barcode
+        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, serviceCode))
+        {
+            // Configure barcode dimensions
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+
+            // Suppress the default human‑readable code text
+            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None;
+
+            // Add the service description as a caption above the barcode
+            generator.Parameters.CaptionAbove.Visible = true;
+            generator.Parameters.CaptionAbove.Alignment = TextAlignment.Left;
+            generator.Parameters.CaptionAbove.Text = serviceDescription;
+            generator.Parameters.CaptionAbove.Font.Size.Pixels = 24f;
+            generator.Parameters.CaptionAbove.Font.Style = Aspose.Drawing.FontStyle.Bold;
+
+            // Save the generated barcode image as PNG
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+        }
+
+        Console.WriteLine($"Barcode saved to: {outputPath}");
+
+        // Read back the barcode to verify that it was encoded correctly
+        using (var reader = new BarCodeReader(outputPath, DecodeType.SwissPostParcel))
+        {
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                Console.WriteLine($"Decoded Type: {result.CodeTypeName}");
+                Console.WriteLine($"Decoded Text: {result.CodeText}");
+            }
+        }
     }
 }

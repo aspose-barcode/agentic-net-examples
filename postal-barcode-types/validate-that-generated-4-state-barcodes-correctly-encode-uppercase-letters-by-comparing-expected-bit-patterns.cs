@@ -1,93 +1,95 @@
-// Title: Validate RM4SCC 4‑State Barcode Encoding for Uppercase Letters
-// Description: Generates RM4SCC barcodes for each uppercase alphabet character, reads them back, and verifies that the decoded text matches the original.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It demonstrates using BarcodeGenerator with EncodeTypes.RM4SCC and BarCodeReader with DecodeType.RM4SCC to validate encoding correctness. Developers often need to ensure that 4‑state barcodes such as RM4SCC correctly represent data, especially when integrating barcode scanning in logistics or document processing systems.
+// Title: Validate RM4SCC Barcode Encoding for Uppercase Letters
+// Description: This example generates RM4SCC (4‑state) barcodes for every uppercase alphabet character, decodes them, and checks that the decoded value matches the original input.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition of RM4SCC symbology. It showcases the BarcodeGenerator and BarCodeReader classes, typical for validating barcode data integrity in automated testing or batch processing scenarios. Developers often need to ensure that generated barcodes can be correctly read by scanners, and this example provides a concise pattern for such verification.
 // Prompt: Validate that generated 4‑state barcodes correctly encode uppercase letters by comparing expected bit patterns.
-// Tags: barcode, rm4scc, generation, recognition, validation, csharp, aspose.barcode
+// Tags: barcode, rm4scc, validation, generation, recognition, png, aspose.barcode
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generation and validation of RM4SCC (4‑state) barcodes for all uppercase letters.
+/// Program that validates RM4SCC barcode generation and decoding for uppercase letters.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a temporary folder, creates barcodes for A‑Z, reads them back,
-    /// compares decoded values with the original characters, reports mismatches, and cleans up.
+    /// Generates an RM4SCC barcode for each uppercase letter, decodes it, and verifies the result.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for generated barcodes
-        string tempFolder = Path.Combine(Path.GetTempPath(), "FourStateValidation_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-
-        // Build a list of uppercase letters to test (A‑Z)
-        List<char> letters = new List<char>();
-        for (char c = 'A'; c <= 'Z'; c++) letters.Add(c);
-
-        // Collect any mismatches between expected and decoded values
-        List<string> mismatches = new List<string>();
-
-        // Iterate over each letter, generate its barcode, and validate decoding
-        foreach (char letter in letters)
+        // Directory to store generated barcode images for optional visual inspection
+        const string tempPath = "validation_output";
+        if (!Directory.Exists(tempPath))
         {
-            string codeText = letter.ToString();
-            string filePath = Path.Combine(tempFolder, $"RM4SCC_{letter}.png");
+            Directory.CreateDirectory(tempPath);
+        }
 
-            // Generate the RM4SCC barcode image
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.RM4SCC, codeText))
-            {
-                generator.Parameters.Barcode.XDimension.Pixels = 4;   // Set module width
-                generator.Parameters.Barcode.BarHeight.Pixels = 50; // Set bar height
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
+        bool allPassed = true;
 
-            // Read back the generated barcode and decode its text
-            using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.RM4SCC))
+        // Iterate through all uppercase alphabet characters
+        for (char c = 'A'; c <= 'Z'; c++)
+        {
+            string text = c.ToString();
+
+            // Generate RM4SCC barcode for the current character
+            using (var generator = new BarcodeGenerator(EncodeTypes.RM4SCC, text))
             {
-                BarCodeResult[] results = reader.ReadBarCodes();
-                if (results.Length == 0)
+                // Set barcode module size (X-dimension) to 4 pixels
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+                // Render the barcode to a bitmap image
+                using (var bitmap = generator.GenerateBarCodeImage())
                 {
-                    mismatches.Add($"{letter}: No barcode detected.");
-                    continue;
-                }
+                    // Save the bitmap to a memory stream in PNG format
+                    using (var ms = new MemoryStream())
+                    {
+                        bitmap.Save(ms, ImageFormat.Png);
+                        ms.Position = 0;
 
-                string decodedText = results[0].CodeText;
-                if (!string.Equals(decodedText, codeText, StringComparison.Ordinal))
-                {
-                    mismatches.Add($"{letter}: Expected '{codeText}', got '{decodedText}'.");
+                        // Read the barcode back from the memory stream
+                        using (var reader = new BarCodeReader(ms, DecodeType.RM4SCC))
+                        {
+                            var results = reader.ReadBarCodes();
+
+                            // Verify that at least one barcode was detected
+                            if (results.Length == 0)
+                            {
+                                Console.WriteLine($"[FAIL] No barcode detected for '{text}'.");
+                                allPassed = false;
+                                continue;
+                            }
+
+                            // Compare decoded text with the original input
+                            var decoded = results[0].CodeText;
+                            if (decoded != text)
+                            {
+                                Console.WriteLine($"[FAIL] Mismatch for '{text}': decoded '{decoded}'.");
+                                allPassed = false;
+                            }
+                            else
+                            {
+                                Console.WriteLine($"[PASS] '{text}' encoded and decoded correctly.");
+                            }
+
+                            // Save the image file for optional manual review
+                            string filePath = Path.Combine(tempPath, $"RM4SCC_{text}.png");
+                            using (var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+                            {
+                                ms.Position = 0;
+                                ms.CopyTo(fileStream);
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // Output validation results to the console
-        if (mismatches.Count == 0)
-        {
-            Console.WriteLine("All uppercase letters encoded and decoded correctly for RM4SCC.");
-        }
-        else
-        {
-            Console.WriteLine("Mismatches found:");
-            foreach (string msg in mismatches)
-            {
-                Console.WriteLine(msg);
-            }
-        }
-
-        // Attempt to clean up the temporary folder and its contents
-        try
-        {
-            Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // If cleanup fails, ignore – the OS will eventually remove the files
-        }
+        // Output overall validation result
+        Console.WriteLine(allPassed ? "All uppercase letters validated successfully." : "Validation completed with failures.");
     }
 }

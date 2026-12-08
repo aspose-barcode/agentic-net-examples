@@ -1,12 +1,11 @@
-// Title: Barcode Generation with JSON Logging
-// Description: Demonstrates generating a QR barcode using Aspose.BarCode and logging generation parameters and results to a JSON file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to create barcodes, configure key parameters (such as XDimension and error correction level), and persist operation details in a structured JSON log. Developers working with barcode creation, image output, and audit trails can use this pattern to capture metadata for debugging, reporting, or compliance purposes.
+// Title: Generate QR barcode and log generation details to JSON
+// Description: Demonstrates creating a QR barcode with Aspose.BarCode, saving the image, and recording the parameters and outcome in a structured JSON log file.
+// Category-Description: This example belongs to the Aspose.BarCode generation and logging category. It showcases the use of BarcodeGenerator, EncodeTypes, and image format classes to produce barcodes, while also illustrating how to capture execution details in JSON for auditing or debugging. Developers working with barcode creation, customization, and automated reporting will find this pattern useful for integrating barcode generation into CI pipelines or backend services.
 // Prompt: Implement logging of barcode generation parameters and outcomes to a structured JSON log file.
-// Tags: qr, barcode, generation, json, logging, aspose.barcode, png
+// Tags: qr,barcode generation,json logging,aspose.barcode,output image,encode types
 
 using System;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using System.Reflection;
 using Aspose.BarCode;
@@ -14,42 +13,30 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Represents a log entry for a barcode generation operation.
-/// </summary>
-class LogEntry
-{
-    public string Timestamp { get; set; }
-    public string Symbology { get; set; }
-    public string CodeText { get; set; }
-    public float XDimensionPixels { get; set; }
-    public string ErrorLevel { get; set; }
-    public string OutputPath { get; set; }
-    public bool Success { get; set; }
-    public string Message { get; set; }
-}
-
-/// <summary>
-/// Demo program that generates a QR barcode and writes a JSON log.
+/// Example program that generates a QR barcode, saves it as an image, and logs the operation details to a JSON file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the barcode, logs details, and writes output files.
+    /// Entry point of the application. Performs barcode generation and logging.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary output folder.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Prepare the output directory where the image and log will be stored
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        if (!Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
 
-        // Define the path for the JSON log file.
-        string logFilePath = Path.Combine(outputDir, "barcode_log.json");
+        // Define the path for the JSON log file
+        string logPath = Path.Combine(outputDir, "barcode_log.json");
 
-        // Sample barcode data.
+        // Sample barcode data
         string symbologyName = "QR";
-        string codeText = "Aspose.BarCode JSON Log Demo";
+        string codeText = "Sample QR Code";
 
-        // Resolve the symbology enum value via reflection.
+        // Resolve the symbology name to the corresponding EncodeTypes value using reflection
         FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
         if (field == null)
         {
@@ -58,54 +45,54 @@ class Program
         }
         BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
 
-        // Determine the output image file path.
-        string imagePath = Path.Combine(outputDir, $"{encodeType.TypeName}.png");
+        // Define the output image file path
+        string imagePath = Path.Combine(outputDir, $"sample_{symbologyName.ToLower()}.png");
 
-        // Initialize the log entry with basic information.
-        LogEntry log = new LogEntry
-        {
-            Timestamp = DateTime.UtcNow.ToString("o"),
-            Symbology = encodeType.TypeName,
-            CodeText = codeText,
-            OutputPath = imagePath,
-            Success = false
-        };
+        bool success = false;
+        string errorMessage = null;
 
         try
         {
-            // Create the barcode generator with the selected symbology and text.
+            // Generate the barcode with the specified symbology and text
             using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
             {
-                // Configure barcode appearance and error correction.
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
-                generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
-                generator.Parameters.Barcode.BarColor = Color.Black;
-                generator.Parameters.BackColor = Color.White;
+                // Configure barcode appearance and layout parameters
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.Parameters.Barcode.BarHeight.Point = 50f;
+                generator.Parameters.Barcode.Padding.Left.Point = 5f;
+                generator.Parameters.Barcode.Padding.Top.Point = 5f;
+                generator.Parameters.Barcode.Padding.Right.Point = 5f;
+                generator.Parameters.Barcode.Padding.Bottom.Point = 5f;
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-                // Save the generated barcode as a PNG image.
+                // Save the generated barcode image as PNG
                 generator.Save(imagePath, BarCodeImageFormat.Png);
-
-                // Populate additional log details after successful generation.
-                log.XDimensionPixels = generator.Parameters.Barcode.XDimension.Pixels;
-                log.ErrorLevel = generator.Parameters.Barcode.QR.ErrorLevel.ToString();
-                log.Success = true;
-                log.Message = "Barcode generated successfully.";
             }
+
+            success = true;
         }
         catch (Exception ex)
         {
-            // Capture any errors that occurred during generation.
-            log.Success = false;
-            log.Message = $"Error: {ex.Message}";
+            // Capture any errors that occur during barcode generation
+            success = false;
+            errorMessage = ex.Message;
+            Console.WriteLine($"Error generating barcode: {ex.Message}");
         }
 
-        // Serialize the log entry to formatted JSON and append it to the log file.
-        var options = new JsonSerializerOptions { WriteIndented = true };
-        string json = JsonSerializer.Serialize(log, options);
-        File.AppendAllText(logFilePath, json + Environment.NewLine, Encoding.UTF8);
+        // Build a log entry containing timestamp, input parameters, output path, and status
+        var logEntry = new
+        {
+            Timestamp = DateTime.UtcNow,
+            Symbology = symbologyName,
+            CodeText = codeText,
+            OutputPath = imagePath,
+            Success = success,
+            ErrorMessage = errorMessage
+        };
 
-        // Output the locations of the generated files for verification.
-        Console.WriteLine($"Barcode image: {imagePath}");
-        Console.WriteLine($"Log file: {logFilePath}");
+        // Serialize the log entry to JSON and append it to the log file
+        string json = JsonSerializer.Serialize(logEntry);
+        File.AppendAllText(logPath, json + Environment.NewLine);
     }
 }

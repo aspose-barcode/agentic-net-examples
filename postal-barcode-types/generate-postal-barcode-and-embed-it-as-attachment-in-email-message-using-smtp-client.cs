@@ -1,17 +1,14 @@
-// Title: Generate Swiss Post Parcel barcode and embed as email attachment
-// Description: Demonstrates creating a Swiss Post Parcel barcode image and attaching it to an email saved via SMTP pickup directory.
-// Category-Description: This example belongs to the Aspose.BarCode generation and email integration category. It shows how to use BarcodeGenerator (Aspose.BarCode.Generation) to produce a barcode image, then use System.Net.Mail to compose a MailMessage with an Attachment, and finally deliver the message using SmtpClient with SpecifiedPickupDirectory. Developers working with postal barcodes, automated email reports, or document workflows often need to generate barcode graphics and embed them in emails without sending through an actual SMTP server.
+// Title: Generate Swiss Post Parcel barcode and attach to email
+// Description: Demonstrates creating a Swiss Post Parcel barcode image and embedding it as an attachment in an email saved via SMTP pickup directory.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use BarcodeGenerator with EncodeTypes.SwissPostParcel, configure barcode dimensions, export to PNG, and integrate the image into a System.Net.Mail message. Typical use cases include automating postal barcode creation for shipping labels and attaching them to emails for downstream processing. Developers often need to combine barcode generation with email APIs to streamline logistics workflows.
 // Prompt: Generate a postal barcode and embed it as an attachment in an email message using SMTP client.
-// Tags: postal barcode, swisspostparcel, barcode generation, email attachment, smtp client, aspose.barcode, png
+// Tags: barcode generation, swisspostparcel, email attachment, smtp, png, aspose.barcode
 
 using System;
 using System.IO;
-using System.Net;
 using System.Net.Mail;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
 /// Demonstrates generating a Swiss Post Parcel barcode and attaching it to an email saved via SMTP pickup directory.
@@ -19,56 +16,59 @@ using Aspose.Drawing.Imaging;
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, creates the email with attachment, and saves the .eml file.
+    /// Entry point. Creates the barcode, saves it to a memory stream, builds an email with the barcode as an attachment, and stores the email in a pickup folder.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder that will act as the SMTP pickup directory
-        string pickupFolder = Path.Combine(Path.GetTempPath(), "EmailPickup_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(pickupFolder);
+        // The text to encode in the postal barcode.
+        string codeText = "RM999605013CH";
 
-        // Initialize the barcode generator for Swiss Post Parcel symbology with the required data string
-        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, "98.34.123456.12345678"))
+        // Initialize the barcode generator for Swiss Post Parcel symbology.
+        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, codeText))
         {
-            // Configure visual appearance: set module size and bar height
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-            generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+            // Set barcode visual parameters.
+            generator.Parameters.Barcode.XDimension.Pixels = 2;   // Width of a single module.
+            generator.Parameters.Barcode.BarHeight.Pixels = 40; // Height of the barcode bars.
 
-            // Render the barcode to an in‑memory PNG stream
-            using (var barcodeStream = new MemoryStream())
+            // Render the barcode to a memory stream in PNG format.
+            using (var ms = new MemoryStream())
             {
-                generator.Save(barcodeStream, BarCodeImageFormat.Png);
-                barcodeStream.Position = 0; // Reset stream position for reading
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0; // Reset stream position for reading.
 
-                // Build the email message and attach the barcode image
+                // Create the email message.
                 using (var message = new MailMessage())
                 {
                     message.From = new MailAddress("sender@example.com");
                     message.To.Add(new MailAddress("recipient@example.com"));
                     message.Subject = "Postal Barcode Attachment";
-                    message.Body = "Please find the generated postal barcode attached.";
+                    message.Body = "Please find the postal barcode attached.";
 
-                    // Create an attachment from the barcode stream
-                    var attachment = new Attachment(barcodeStream, "SwissPostBarcode.png", "image/png");
+                    // Attach the barcode image.
+                    var attachment = new Attachment(ms, "barcode.png", "image/png");
                     message.Attachments.Add(attachment);
 
-                    // Configure the SMTP client to write the .eml file to the pickup folder instead of sending
+                    // Define a temporary pickup directory for the SMTP client.
+                    string pickupDir = Path.Combine(Path.GetTempPath(), "MailPickup");
+                    Directory.CreateDirectory(pickupDir);
+
+                    // Configure and use the SMTP client to save the email to the pickup folder.
                     using (var client = new SmtpClient())
                     {
                         client.DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory;
-                        client.PickupDirectoryLocation = pickupFolder;
-                        client.Send(message);
+                        client.PickupDirectoryLocation = pickupDir;
+                        try
+                        {
+                            client.Send(message);
+                            Console.WriteLine($"Email saved to pickup directory: {pickupDir}");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Failed to send email: {ex.Message}");
+                        }
                     }
-
-                    // Clear attachments to release the stream before disposing the message
-                    message.Attachments.Clear();
                 }
-
-                // Explicitly dispose the barcode stream after the email has been saved
-                barcodeStream.Dispose();
             }
         }
-
-        Console.WriteLine("Email with barcode attachment has been saved to: " + pickupFolder);
     }
 }

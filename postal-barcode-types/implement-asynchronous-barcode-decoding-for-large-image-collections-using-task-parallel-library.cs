@@ -1,8 +1,8 @@
-// Title: Asynchronous Barcode Decoding for Large Image Collections Using TPL
-// Description: Demonstrates generating sample barcode images and decoding them asynchronously with the Task Parallel Library to efficiently handle many files.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Typical scenarios include batch processing of scanned documents, inventory management, and bulk image analysis where developers need high‑throughput barcode extraction using multi‑core CPUs.
+// Title: Asynchronous barcode decoding for large image collections
+// Description: This example generates several barcode images and then decodes them concurrently using Aspose.BarCode's multithreaded processor settings.
+// Category-Description: Shows how to use Aspose.BarCode generation and recognition APIs together with the Task Parallel Library to efficiently process many images. It covers BarcodeGenerator, BarCodeReader, processor settings, and high‑performance quality settings—common tasks for developers handling bulk barcode scanning in batch jobs or server‑side services.
 // Prompt: Implement asynchronous barcode decoding for large image collections using Task Parallel Library.
-// Tags: barcode, decoding, async, task parallel library, aspose.barcode, generation, recognition, image processing
+// Tags: barcode, generation, recognition, async, tpl, png, code128, qr, datamatrix, pdf417, aztec
 
 using System;
 using System.IO;
@@ -15,106 +15,94 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample program that generates a few barcode images and then decodes them asynchronously
-/// using the Task Parallel Library (TPL). The example demonstrates how to configure
-/// Aspose.BarCode for multi‑core processing and how to clean up temporary resources.
+/// Demonstrates asynchronous decoding of a collection of barcode images using Aspose.BarCode and TPL.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates sample barcodes, runs asynchronous
-    /// decoding tasks, and cleans up temporary files.
+    /// Entry point. Generates sample barcodes, decodes them in parallel, and cleans up temporary files.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static async Task Main(string[] args)
+    static void Main(string[] args)
     {
-        // --------------------------------------------------------------------
         // Create a dedicated temporary folder for sample barcodes
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // --------------------------------------------------------------------
-        // Define barcode specifications to generate (type, text, file name)
-        // --------------------------------------------------------------------
-        var specs = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
+        // Define sample barcodes to generate (type, text, file name)
+        var samples = new List<(BaseEncodeType encode, string text, string fileName)>
         {
-            (EncodeTypes.Code128, "ABC123456", "code128.png"),
+            (EncodeTypes.Code128, "ABC123", "code128.png"),
             (EncodeTypes.QR, "https://example.com", "qr.png"),
-            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
+            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png"),
+            (EncodeTypes.Pdf417, "PDF417DATA", "pdf417.png"),
+            (EncodeTypes.Aztec, "AztecData", "aztec.png")
         };
 
-        var barcodeFiles = new List<string>();
+        var filePaths = new List<string>();
 
-        // --------------------------------------------------------------------
-        // Generate sample barcode images and collect their file paths
-        // --------------------------------------------------------------------
-        foreach (var spec in specs)
+        // Generate barcode images and collect their file paths
+        foreach (var (encode, text, fileName) in samples)
         {
-            string filePath = Path.Combine(tempFolder, spec.fileName);
-            using (var generator = new BarcodeGenerator(spec.encodeType, spec.codeText))
+            string path = Path.Combine(tempFolder, fileName);
+            using (var generator = new BarcodeGenerator(encode, text))
             {
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.Save(path, BarCodeImageFormat.Png);
             }
-            barcodeFiles.Add(filePath);
+            filePaths.Add(path);
         }
 
-        // --------------------------------------------------------------------
-        // Configure Aspose.BarCode to use all available CPU cores for reading
-        // --------------------------------------------------------------------
+        // Configure multithreading for barcode reading (use all CPU cores)
         BarCodeReader.ProcessorSettings.UseAllCores = true;
         BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
 
-        // --------------------------------------------------------------------
-        // Asynchronously decode all barcode images using TPL
-        // --------------------------------------------------------------------
+        // Asynchronously decode each barcode image using TPL
         var decodeTasks = new List<Task>();
-        foreach (string file in barcodeFiles)
+        foreach (var file in filePaths)
         {
-            // Each file is processed on a thread‑pool thread
-            decodeTasks.Add(Task.Run(() => DecodeBarcodeAsync(file)));
+            var task = Task.Run(() =>
+            {
+                if (!File.Exists(file))
+                {
+                    Console.WriteLine($"File not found: {file}");
+                    return;
+                }
+
+                try
+                {
+                    using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+                    {
+                        // Use high‑performance quality settings for faster processing
+                        reader.QualitySettings = QualitySettings.HighPerformance;
+                        var results = reader.ReadBarCodes();
+
+                        // Output each decoded result
+                        foreach (var result in results)
+                        {
+                            Console.WriteLine($"File: {Path.GetFileName(file)} - Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                        }
+                    }
+                }
+                catch (ArgumentException ex)
+                {
+                    Console.WriteLine($"Failed to read {file}: {ex.Message}");
+                }
+            });
+            decodeTasks.Add(task);
         }
 
         // Wait for all decoding tasks to complete
-        await Task.WhenAll(decodeTasks);
+        Task.WaitAll(decodeTasks.ToArray());
 
-        // --------------------------------------------------------------------
-        // Clean up temporary files and folder
-        // --------------------------------------------------------------------
-        foreach (string file in barcodeFiles)
+        // Clean up generated files
+        foreach (var file in filePaths)
         {
             try { File.Delete(file); } catch { }
         }
+
+        // Remove the temporary folder
         try { Directory.Delete(tempFolder, true); } catch { }
-    }
 
-    /// <summary>
-    /// Reads a barcode image file and writes the decoded results to the console.
-    /// </summary>
-    /// <param name="imagePath">Full path to the barcode image.</param>
-    static void DecodeBarcodeAsync(string imagePath)
-    {
-        if (!File.Exists(imagePath))
-        {
-            Console.WriteLine($"File not found: {imagePath}");
-            return;
-        }
-
-        try
-        {
-            // Initialize the reader for all supported barcode types
-            using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
-            {
-                BarCodeResult[] results = reader.ReadBarCodes();
-                foreach (var result in results)
-                {
-                    Console.WriteLine($"File: {Path.GetFileName(imagePath)} | Type: {result.CodeTypeName} | Text: {result.CodeText}");
-                }
-            }
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Failed to read '{imagePath}': {ex.Message}");
-        }
+        Console.WriteLine("Processing completed.");
     }
 }

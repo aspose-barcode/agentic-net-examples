@@ -1,102 +1,138 @@
 // Title: Generate Postal Barcode with Custom Colors from JSON
-// Description: Demonstrates creating a Planet postal barcode, applying colors defined in a JSON configuration, and saving the result as a JPEG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to customize barcode appearance using the BarcodeGenerator class. It covers deserialization of color settings from JSON, conversion to System.Drawing.Color, and applying those colors to background, bars, border, and text. Developers often need such customizations for branding or visual integration of barcodes into documents and applications.
+// Description: Demonstrates loading a JSON color configuration, applying custom bar and background colors to a Planet (postal) barcode, and saving it as a JPEG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to customize barcode appearance using the BarcodeGenerator class, EncodeTypes enumeration, and BarCodeImageFormat. Typical use cases include branding, visual integration, and meeting specific printing requirements where custom colors and dimensions are needed. Developers often need to read external configuration (e.g., JSON) to apply dynamic styling before exporting the barcode to common image formats.
 // Prompt: Generate a postal barcode using a custom color scheme defined in a JSON configuration and save as JPEG.
-// Tags: barcode, symbology, generation, jpeg, json, color, aspose.barcode, planet
+// Tags: postal barcode, color customization, json configuration, jpeg output, aspose.barcode, barcode generation
 
 using System;
 using System.IO;
 using System.Text.Json;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Planet postal barcode with colors defined in a JSON configuration
-/// and saves the barcode as a JPEG image.
+/// Example program that reads a JSON file to configure custom colors and optional short bar height,
+/// generates a Planet (postal) barcode, and saves it as a JPEG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Simple POCO representing the color configuration read from JSON.
+    /// Simple POCO representing the JSON color configuration.
     /// </summary>
     class ColorConfig
     {
-        public string BackColor { get; set; }
-        public string BarColor { get; set; }
-        public string BorderColor { get; set; }
-        public string TextColor { get; set; }
+        public string BarColorHex { get; set; }
+        public string BackColorHex { get; set; }
+        public float? ShortBarHeight { get; set; }
     }
 
     /// <summary>
-    /// Parses a hexadecimal color string (e.g., "#FF00AA") into an Aspose.Drawing.Color.
+    /// Parses a hexadecimal color string (e.g., "#FF112233" or "112233") into an Aspose.Drawing.Color.
     /// </summary>
     /// <param name="hex">Hexadecimal color string.</param>
     /// <returns>Corresponding Color object.</returns>
     static Color ParseHexColor(string hex)
     {
-        if (string.IsNullOrEmpty(hex))
+        if (string.IsNullOrWhiteSpace(hex))
             throw new ArgumentException("Hex color string is null or empty.");
 
         // Remove leading '#' if present.
         hex = hex.TrimStart('#');
 
-        if (hex.Length != 6)
-            throw new ArgumentException("Hex color must be 6 characters.");
-
-        int r = Convert.ToInt32(hex.Substring(0, 2), 16);
-        int g = Convert.ToInt32(hex.Substring(2, 2), 16);
-        int b = Convert.ToInt32(hex.Substring(4, 2), 16);
-        return Color.FromArgb(r, g, b);
+        // 6 characters = RGB, 8 characters = ARGB.
+        if (hex.Length == 6)
+        {
+            int r = Convert.ToInt32(hex.Substring(0, 2), 16);
+            int g = Convert.ToInt32(hex.Substring(2, 2), 16);
+            int b = Convert.ToInt32(hex.Substring(4, 2), 16);
+            return Color.FromArgb(r, g, b);
+        }
+        else if (hex.Length == 8)
+        {
+            int a = Convert.ToInt32(hex.Substring(0, 2), 16);
+            int r = Convert.ToInt32(hex.Substring(2, 2), 16);
+            int g = Convert.ToInt32(hex.Substring(4, 2), 16);
+            int b = Convert.ToInt32(hex.Substring(6, 2), 16);
+            return Color.FromArgb(a, r, g, b);
+        }
+        else
+        {
+            throw new ArgumentException($"Invalid hex color format: {hex}");
+        }
     }
 
     /// <summary>
-    /// Entry point. Generates the barcode, applies custom colors, and saves the image.
+    /// Entry point. Loads configuration, generates the barcode with custom colors, and saves it as JPEG.
     /// </summary>
     static void Main()
     {
-        // Sample JSON configuration containing color definitions.
-        string jsonConfig = @"{
-            ""BackColor"": ""#FFFFFF"",
-            ""BarColor"": ""#FF0000"",
-            ""BorderColor"": ""#00FF00"",
-            ""TextColor"": ""#0000FF""
-        }";
+        // Path to the JSON configuration file.
+        string configPath = "colorConfig.json";
 
-        // Deserialize the JSON into a ColorConfig object.
-        ColorConfig config = JsonSerializer.Deserialize<ColorConfig>(jsonConfig);
-        if (config == null)
+        // Verify that the configuration file exists.
+        if (!File.Exists(configPath))
         {
-            Console.WriteLine("Failed to parse color configuration.");
+            Console.WriteLine($"Configuration file not found: {configPath}");
             return;
         }
 
-        // Convert each hex string to a Color instance.
-        Color backColor = ParseHexColor(config.BackColor);
-        Color barColor = ParseHexColor(config.BarColor);
-        Color borderColor = ParseHexColor(config.BorderColor);
-        Color textColor = ParseHexColor(config.TextColor);
+        // Deserialize JSON into ColorConfig object.
+        ColorConfig config;
+        try
+        {
+            string json = File.ReadAllText(configPath);
+            config = JsonSerializer.Deserialize<ColorConfig>(json);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to read or parse configuration: {ex.Message}");
+            return;
+        }
 
-        // Determine the output file path for the generated JPEG.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "PostalBarcode.jpg");
+        // Default colors (fallback) in case JSON does not provide them.
+        Color barColor = Color.Black;
+        Color backColor = Color.White;
 
-        // Create a BarcodeGenerator for the Planet postal symbology with sample data.
+        // Apply colors from configuration, handling any parsing errors.
+        try
+        {
+            if (!string.IsNullOrEmpty(config.BarColorHex))
+                barColor = ParseHexColor(config.BarColorHex);
+            if (!string.IsNullOrEmpty(config.BackColorHex))
+                backColor = ParseHexColor(config.BackColorHex);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Color parsing error: {ex.Message}");
+            return;
+        }
+
+        // Ensure output directory exists.
+        string outputDir = "Output";
+        Directory.CreateDirectory(outputDir);
+        string outputPath = Path.Combine(outputDir, "PostalBarcode.jpg");
+
+        // Create and configure the barcode generator.
         using (var generator = new BarcodeGenerator(EncodeTypes.Planet, "123456"))
         {
-            // Optional size adjustments.
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
-            generator.Parameters.Barcode.Postal.ShortBarHeight.Pixels = 20f;
-
-            // Apply the custom colors to the barcode.
-            generator.Parameters.BackColor = backColor;
+            // Apply custom bar and background colors.
             generator.Parameters.Barcode.BarColor = barColor;
-            generator.Parameters.Border.Color = borderColor;
-            generator.Parameters.Barcode.CodeTextParameters.Color = textColor;
+            generator.Parameters.BackColor = backColor;
 
-            // Save the barcode image as a JPEG file.
+            // Apply optional short bar height if specified in the JSON.
+            if (config.ShortBarHeight.HasValue)
+                generator.Parameters.Barcode.Postal.ShortBarHeight.Point = config.ShortBarHeight.Value;
+
+            // Example size settings (optional adjustments).
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            generator.Parameters.Barcode.BarHeight.Pixels = 50;
+
+            // Save the generated barcode as a JPEG image.
             generator.Save(outputPath, BarCodeImageFormat.Jpeg);
         }
 
-        Console.WriteLine($"Postal barcode saved to: {outputPath}");
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

@@ -1,8 +1,8 @@
 // Title: Barcode generation with retry on temporary file system errors
-// Description: Demonstrates how to generate a Code128 barcode and retry the operation when encountering transient I/O or access errors.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. It illustrates typical scenarios where developers need to handle temporary file system issues such as locked files or permission glitches while saving barcode images, and implement a simple retry mechanism.
+// Description: Demonstrates how to generate a Code128 barcode image with a retry mechanism that handles transient I/O exceptions.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. It illustrates typical scenarios where developers need to create barcode images reliably, handling occasional file system errors such as locked files or insufficient permissions, and implementing retry logic to improve robustness.
 // Prompt: Implement a retry mechanism for barcode generation when encountering temporary file system errors.
-// Tags: barcode generation, retry, ioexception, unauthorizedaccessexception, code128, png, aspose.barcode
+// Tags: barcode generation, retry, io exception, code128, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,82 +10,77 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates barcode generation with a retry mechanism for handling temporary file system errors.
+/// Demonstrates barcode generation with retry logic for handling temporary file system errors.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode and handles success or failure messages.
+    /// Entry point of the example. Generates a barcode and reports success or failure.
     /// </summary>
     static void Main()
     {
         // Text to encode in the barcode
         string text = "Sample12345";
 
-        // Destination path for the generated barcode image (temporary folder)
-        string outputPath = Path.Combine(Path.GetTempPath(), "retry_barcode.png");
+        // Create a temporary folder for the output image
+        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeRetryDemo");
+        Directory.CreateDirectory(outputFolder);
 
-        // Maximum number of retry attempts
-        int maxAttempts = 3;
+        // Full path for the generated barcode image
+        string outputPath = Path.Combine(outputFolder, "barcode.png");
 
-        try
-        {
-            // Attempt to generate the barcode with retry logic
-            GenerateBarcodeWithRetry(text, outputPath, maxAttempts);
-            Console.WriteLine("Barcode generation completed successfully.");
-        }
-        catch (Exception ex)
-        {
-            // Report failure after exhausting retries or encountering a non-retriable error
-            Console.WriteLine($"Barcode generation failed: {ex.Message}");
-        }
+        // Attempt to generate the barcode with up to 3 retries
+        bool success = GenerateBarcodeWithRetry(text, outputPath, maxAttempts: 3);
+
+        // Inform the user of the result
+        Console.WriteLine(success
+            ? $"Barcode generated successfully at: {outputPath}"
+            : "Failed to generate barcode after retries.");
     }
 
     /// <summary>
-    /// Generates a barcode image, retrying on temporary I/O or access errors up to the specified number of attempts.
+    /// Generates a barcode image, retrying on temporary I/O errors.
     /// </summary>
     /// <param name="codeText">The text to encode in the barcode.</param>
     /// <param name="filePath">The file path where the barcode image will be saved.</param>
     /// <param name="maxAttempts">Maximum number of retry attempts.</param>
-    static void GenerateBarcodeWithRetry(string codeText, string filePath, int maxAttempts)
+    /// <returns>True if the barcode was generated successfully; otherwise, false.</returns>
+    static bool GenerateBarcodeWithRetry(string codeText, string filePath, int maxAttempts)
     {
-        // Loop through attempts until success or maxAttempts reached
+        // Loop through the allowed number of attempts
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
             try
             {
-                // Create a barcode generator for Code128 symbology
+                // Create a barcode generator for Code128 and save the image as PNG
                 using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
                 {
-                    // Example parameter: set X dimension (pixel size of the smallest bar)
-                    generator.Parameters.Barcode.XDimension.Pixels = 3;
-
-                    // Save the generated barcode image to the specified path in PNG format
                     generator.Save(filePath, BarCodeImageFormat.Png);
                 }
 
-                // Log success and exit the retry loop
-                Console.WriteLine($"Barcode saved to '{filePath}' on attempt {attempt}.");
+                // Generation succeeded; exit early
+                return true;
+            }
+            catch (IOException ex)
+            {
+                // Log I/O errors which may be transient (e.g., file lock)
+                Console.WriteLine($"Attempt {attempt} failed with I/O error: {ex.Message}");
+
+                // If this was the last allowed attempt, inform the user
+                if (attempt == maxAttempts)
+                {
+                    Console.WriteLine("No more retry attempts left.");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log unexpected errors and abort further retries
+                Console.WriteLine($"Attempt {attempt} failed with unexpected error: {ex.Message}");
                 break;
             }
-            catch (IOException ioEx)
-            {
-                // Log I/O error and decide whether to retry
-                Console.WriteLine($"Attempt {attempt} failed with I/O error: {ioEx.Message}");
-                if (attempt == maxAttempts) throw;
-            }
-            catch (UnauthorizedAccessException uaEx)
-            {
-                // Log access error and decide whether to retry
-                Console.WriteLine($"Attempt {attempt} failed with access error: {uaEx.Message}");
-                if (attempt == maxAttempts) throw;
-            }
-            catch (Exception ex) when (!(ex is IOException) && !(ex is UnauthorizedAccessException))
-            {
-                // Non-retriable exception encountered; rethrow immediately
-                Console.WriteLine($"Attempt {attempt} failed with non-retriable error: {ex.Message}");
-                throw;
-            }
         }
+
+        // All attempts failed
+        return false;
     }
 }

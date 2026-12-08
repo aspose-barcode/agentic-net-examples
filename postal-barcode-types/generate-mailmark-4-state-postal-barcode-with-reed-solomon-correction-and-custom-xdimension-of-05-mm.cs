@@ -1,8 +1,8 @@
-// Title: Generate Mailmark 4‑state barcode with Reed‑Solomon correction and custom XDimension
-// Description: Demonstrates creating a Mailmark 4‑state postal barcode using Aspose.BarCode, setting a 0.5 mm X‑dimension, and saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as Mailmark. It showcases the use of ComplexBarcodeGenerator and MailmarkCodetext classes to configure postal barcodes, apply error‑correction, and customize sizing. Developers working with postal automation, mailing systems, or logistics can refer to this pattern for generating compliant Mailmark symbols.
+// Title: Generate Mailmark 4‑State Barcode with Reed‑Solomon Correction and Custom XDimension
+// Description: This example creates a Mailmark 4‑state postal barcode using Aspose.BarCode, applying Reed‑Solomon error correction and setting the X‑dimension to 0.5 mm.
+// Category-Description: Demonstrates the use of Aspose.BarCode's ComplexBarcodeGenerator to produce Mailmark barcodes, a postal symbology that supports Reed‑Solomon error correction. The example shows how to configure MailmarkCodetext, adjust barcode parameters such as XDimension, and save the result as a PNG image. Ideal for developers needing to integrate postal barcode generation into shipping, logistics, or mailing applications.
 // Prompt: Generate a Mailmark 4‑state postal barcode with Reed‑Solomon correction and custom XDimension of 0.5 mm.
-// Tags: mailmark, postal barcode, 4-state, reed-solomon, xdimension, png, aspose.barcode, complexbarcodegenerator, mailmarkcodetext
+// Tags: mailmark,4-state,barcode,reed-solomon,x-dimension,aspose.barcode,complexbarcode,generation,png
 
 using System;
 using System.IO;
@@ -11,28 +11,30 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that generates a Mailmark 4‑state barcode with Reed‑Solomon error correction
-/// and a custom X‑dimension of 0.5 mm, then saves it as a PNG file.
+/// Demonstrates generating a Mailmark 4‑state barcode with Reed‑Solomon correction and a custom X‑dimension.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates output folder, configures Mailmark data,
-    /// generates the barcode, and writes the result to disk.
+    /// Entry point of the example. Creates the output folder, builds the Mailmark codetext,
+    /// configures the barcode generator, and saves the barcode image.
     /// </summary>
     static void Main()
     {
-        // Define a temporary directory for the generated image.
-        string outputDir = Path.Combine(Path.GetTempPath(), "MailmarkDemo");
-        Directory.CreateDirectory(outputDir);
+        // Prepare a temporary output directory for the generated image
+        string outputDir = Path.Combine(Path.GetTempPath(), "MailmarkExample");
+        if (!Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
 
-        // Full path for the output PNG file.
+        // Define the full file path for the PNG output
         string outputPath = Path.Combine(outputDir, "Mailmark4State.png");
 
-        // Configure the Mailmark codetext with required fields.
-        var mailmark = new MailmarkCodetext
+        // Build the Mailmark 4‑state codetext with required fields
+        MailmarkCodetext mailmark = new MailmarkCodetext
         {
-            Format = 4,                     // 4‑state format.
+            Format = 4,
             VersionID = 1,
             Class = "0",
             SupplychainID = 384224,
@@ -40,17 +42,14 @@ class Program
             DestinationPostCodePlusDPS = "EF61AH8T "
         };
 
-        // Generate the barcode using ComplexBarcodeGenerator.
-        using (var generator = new ComplexBarcodeGenerator(mailmark))
+        // Generate the barcode, set XDimension to 0.5 mm, and save as PNG
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(mailmark))
         {
-            // Set the X‑dimension to 0.5 mm.
             generator.Parameters.Barcode.XDimension.Millimeters = 0.5f;
-
-            // Mailmark 4‑state includes Reed‑Solomon error correction automatically.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
+        // Inform the user where the barcode image was saved
         Console.WriteLine($"Mailmark 4‑state barcode saved to: {outputPath}");
     }
 }

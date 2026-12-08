@@ -1,8 +1,8 @@
-// Title: Generate Planet 2‑state postal barcode with custom XDimension
-// Description: Demonstrates creating a Planet 2‑state postal barcode image, setting a custom X‑dimension while using the default bar height, and saving it as PNG.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure barcode parameters such as XDimension for postal symbologies. It uses the BarcodeGenerator class with EncodeTypes.Planet and shows typical steps: initializing the generator, adjusting parameters, and saving the image. Developers working with postal barcodes often need to customize size metrics while keeping other defaults, making this pattern useful for generating printable barcode assets.
+// Title: Generate Planet 2‑state Postal Barcode with Custom XDimension
+// Description: Creates a Planet 2‑state postal barcode image, applying a custom XDimension while using the default bar height.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to use the BarcodeGenerator class with EncodeTypes.Planet to produce postal barcodes. Typical use cases include creating shipping labels or mail sorting images where the Planet symbology is required. Developers often need to adjust visual parameters such as XDimension while relying on default dimensions for height.
 // Prompt: Generate a Planet 2‑state postal barcode image with custom XDimension and default bar height.
-// Tags: planet barcode, postal symbology, xdimension, barheight, image generation, png, aspose.barcode, csharp
+// Tags: planet, postal, barcode, generation, xdimension, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,36 +11,29 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generation of a Planet 2‑state postal barcode with a custom X‑dimension.
+/// Demonstrates generation of a Planet 2‑state postal barcode with a custom XDimension.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates output folder, generates the barcode, and saves it as PNG.
+    /// Entry point that creates and saves the barcode image.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine the output directory path relative to the current working directory
-        string outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Define the full path for the output PNG file.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "PlanetBarcode.png");
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputDirectory);
-
-        // Build the full file path for the generated barcode image
-        string outputPath = Path.Combine(outputDirectory, "PlanetBarcode.png");
-
-        // Initialize the barcode generator with Planet symbology and sample data
-        using (var generator = new BarcodeGenerator(EncodeTypes.Planet, "123456789"))
+        // Initialize the barcode generator for the Planet symbology with the desired data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Planet, "123456"))
         {
-            // Set a custom XDimension (module width) in pixels; default bar height is retained
-            generator.Parameters.Barcode.XDimension.Pixels = 3f;
+            // Set a custom XDimension (module width) in pixels; bar height remains default.
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
 
-            // Save the generated barcode image as PNG
+            // Save the generated barcode image to the specified path in PNG format.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Output the location of the saved barcode image
-        Console.WriteLine($"Planet barcode image saved to: {outputPath}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"Planet barcode saved to: {outputPath}");
     }
 }
