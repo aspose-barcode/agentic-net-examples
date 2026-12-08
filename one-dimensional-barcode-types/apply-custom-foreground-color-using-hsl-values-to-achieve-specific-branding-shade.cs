@@ -1,44 +1,42 @@
-// Title: Apply Custom Foreground Color to QR Code Using HSL Values
-// Description: Demonstrates how to convert HSL color values to an Aspose.Drawing.Color and apply it as the barcode's foreground color.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating color customization of barcodes. It uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create a QR code with a specific brand color. Developers often need to match corporate branding by setting bar and background colors, and this snippet shows the typical workflow for such customizations.
+// Title: Generate QR Code with Custom HSL Foreground Color
+// Description: Demonstrates creating a QR barcode and applying a branding‑specific foreground color defined by HSL values.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize barcode appearance using the BarcodeGenerator class. It shows setting the BarColor property with a color derived from HSL components, a common requirement for brand‑consistent graphics. Developers often need to generate barcodes in various image formats while matching corporate color schemes.
 // Prompt: Apply a custom foreground color using HSL values to achieve a specific branding shade.
-// Tags: qr code, color customization, hsl, aspose.barcode, barcode generation, png output, aspose.drawing
+// Tags: qr, barcode, color, hsl, aspose.barcode, generation, png, branding
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates a QR code with a custom foreground color derived from HSL values.
+/// Generates a QR barcode and applies a custom foreground color derived from HSL values.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Converts HSL to RGB, configures barcode colors, and saves the image.
+    /// Entry point. Creates a QR code with a branding color and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Define HSL values for the branding shade
+        // Define HSL components for the desired branding shade
         float hue = 210f;          // Hue: 0‑360 degrees
-        float saturation = 0.70f;  // Saturation: 0‑1
-        float lightness = 0.50f;   // Lightness: 0‑1
+        float saturation = 0.75f;  // Saturation: 0‑1
+        float lightness = 0.40f;   // Lightness: 0‑1
 
         // Convert HSL to an Aspose.Drawing.Color instance
         Color brandingColor = ColorFromHsl(hue, saturation, lightness);
 
-        // Build the full output file path in the current working directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "custom_color_barcode.png");
+        // Build the output file path in the current working directory
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode_hsl.png");
+        string codeText = "Branding";
 
-        // Create a QR code generator with the desired text
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Branding"))
+        // Create a QR barcode generator with the specified text
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Apply the custom foreground (bar) color
+            // Apply the custom foreground color to the barcode
             generator.Parameters.Barcode.BarColor = brandingColor;
-
-            // Set the background color to white for contrast
-            generator.Parameters.BackColor = Color.White;
 
             // Save the generated barcode as a PNG image
             generator.Save(outputPath, BarCodeImageFormat.Png);
@@ -61,7 +59,7 @@ class Program
         h = h % 360f;
         if (h < 0) h += 360f;
 
-        // Compute chroma, secondary component, and match value
+        // Compute chroma and intermediate values
         float c = (1f - Math.Abs(2f * l - 1f)) * s;
         float hPrime = h / 60f;
         float x = c * (1f - Math.Abs(hPrime % 2f - 1f));
@@ -93,13 +91,13 @@ class Program
             r1 = c; g1 = 0f; b1 = x;
         }
 
-        // Add the match value to shift RGB into the correct range
+        // Add match value to shift from chroma to final RGB
         float m = l - c / 2f;
         int r = (int)Math.Round((r1 + m) * 255f);
         int g = (int)Math.Round((g1 + m) * 255f);
         int b = (int)Math.Round((b1 + m) * 255f);
 
-        // Return the final color
+        // Return the constructed color
         return Color.FromArgb(r, g, b);
     }
 }

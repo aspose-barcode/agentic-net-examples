@@ -1,8 +1,8 @@
-// Title: Automatic Barcode Size Adjustment Based on Code Text Length
-// Description: Demonstrates how Aspose.BarCode automatically adjusts the barcode image dimensions according to the length of the CodeText without manual size settings.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.Code128. It shows default sizing behavior where the library calculates optimal image width and height based on the supplied CodeText. Developers working with dynamic barcode content often need to generate images that fit varying data lengths without manually calculating dimensions.
+// Title: Automatic barcode size adjustment based on CodeText length
+// Description: Demonstrates how Aspose.BarCode automatically sizes a barcode image according to the length of the supplied CodeText.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.Code128. It shows developers how the library determines optimal image dimensions without manually setting size properties, a common requirement when creating dynamic barcodes for varying data lengths. Typical use cases include generating labels, receipts, or inventory tags where the content length varies.
 // Prompt: Enable automatic size adjustment so dimensions adapt based on the length of CodeText.
-// Tags: barcode, code128, autosize, dimensions, aspnet, aspose.barcode, image generation, png
+// Tags: barcode, autosize, codetext length, code128, generation, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,48 +12,58 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates Code128 barcodes with automatic size adjustment based on the length of the supplied CodeText.
+/// Generates a set of Code128 barcodes with varying CodeText lengths,
+/// allowing Aspose.BarCode to automatically determine the optimal image size.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary barcode images for various CodeText lengths and displays their dimensions.
+    /// Entry point of the demo. Creates an output folder, generates barcodes,
+    /// saves them as PNG files, and writes diagnostic information to the console.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory to store generated barcode images.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AutoSizeBarcodes_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the generated images
+        string outputDir = Path.Combine(Path.GetTempPath(), "AutoSizeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Define a set of CodeText strings with varying lengths.
+        // Define sample CodeText values of different lengths
         string[] codeTexts = new string[]
         {
             "A",
             "ABC123",
-            "LongerCodeTextExample1234567890"
+            "LongerCodeTextExample",
+            "ThisIsAnEvenLongerCodeTextToDemonstrateAutomaticSizing"
         };
 
-        // Iterate over each CodeText, generate a barcode, and save it as PNG.
+        // Iterate over each sample text and generate a barcode image
         foreach (string text in codeTexts)
         {
-            // Build the output file name using the length of the CodeText for easy identification.
+            // Build the output file name using the length of the CodeText
             string filePath = Path.Combine(outputDir, $"barcode_{text.Length}.png");
-
-            // Initialize the BarcodeGenerator with Code128 symbology and the current CodeText.
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, text))
+            try
             {
-                // No explicit size settings – default behavior adapts to CodeText length.
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                // Initialize the generator with Code128 symbology and the current text
+                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, text))
+                {
+                    // No explicit size settings – the library auto-sizes based on CodeText length
+                    using (Bitmap bmp = generator.GenerateBarCodeImage())
+                    {
+                        // Save the generated bitmap as a PNG file
+                        bmp.Save(filePath, ImageFormat.Png);
+                        Console.WriteLine($"Generated '{text}' -> {filePath}");
+                        Console.WriteLine($"  Image size: {bmp.Width}x{bmp.Height} pixels");
+                    }
+                }
             }
-
-            // Load the saved image to retrieve its actual dimensions.
-            using (var img = Image.FromFile(filePath))
+            catch (BarCodeException ex)
             {
-                Console.WriteLine($"Saved '{Path.GetFileName(filePath)}' for CodeText length {text.Length}: {img.Width}x{img.Height} pixels");
+                // Handle any generation errors (e.g., unsupported characters)
+                Console.WriteLine($"Failed to generate barcode for text '{text}': {ex.Message}");
             }
         }
 
-        // Inform the user where all generated barcode images are stored.
-        Console.WriteLine($"All barcode images saved to: {outputDir}");
+        // Inform the user where all barcode images have been saved
+        Console.WriteLine($"All barcodes saved to: {outputDir}");
     }
 }

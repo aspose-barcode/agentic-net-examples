@@ -1,41 +1,44 @@
-// Title: Generate Code128 barcode with custom corporate foreground color
-// Description: Demonstrates how to create a Code128 barcode and apply a custom orange foreground color using a hexadecimal value, then save it as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and color customization. Developers often need to brand barcodes with corporate colors for printed materials, packaging, or digital displays. The snippet shows typical steps: configure barcode parameters, set bar color, and export the image.
+// Title: Custom Foreground Color for Barcode Generation
+// Description: Demonstrates how to set a custom foreground (bar) color using a hexadecimal value when generating a barcode image with Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to create barcodes. Typical scenarios include branding‑consistent barcode creation for packaging, inventory, or marketing materials. Developers often need to customize visual aspects such as colors, fonts, and image formats, and this snippet illustrates the straightforward API calls required.
 // Prompt: Apply custom foreground color using hexadecimal value #FF6600 to match corporate branding.
-// Tags: code128, barcode generation, custom color, png output, aspose.barcode, aspose.drawing
+// Tags: barcode, code128, color, png, aspose.barcode, generation, custom-foreground-color
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with a custom foreground color.
+/// Generates a Code128 barcode with a custom foreground color and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, applies the color, saves the image, and writes the output path.
+    /// Entry point of the example. Creates a temporary output folder, configures the barcode generator,
+    /// applies a corporate orange color to the bars, saves the image, and writes the file location to the console.
     /// </summary>
     static void Main()
     {
-        // Define the text to encode in the barcode
-        string codeText = "123456789";
+        // Prepare a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Determine the full path for the output PNG file
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "custom_color_barcode.png");
+        // Define the full path for the resulting PNG file
+        string outputPath = Path.Combine(outputDir, "barcode.png");
 
-        // Create a BarcodeGenerator for Code128 with the specified text
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Initialize the barcode generator for Code128 with sample data
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Set custom foreground (bar) color using hexadecimal #FF6600 (orange)
+            // Apply the corporate orange foreground color (hex #FF6600) to the barcode bars
             generator.Parameters.Barcode.BarColor = Color.FromArgb(255, 102, 0);
 
-            // Save the generated barcode image as a PNG file
+            // Render and save the barcode image in PNG format
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
         // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        Console.WriteLine("Barcode generated at: " + outputPath);
     }
 }

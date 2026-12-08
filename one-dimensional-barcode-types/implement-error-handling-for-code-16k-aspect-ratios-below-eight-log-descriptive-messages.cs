@@ -1,72 +1,68 @@
-// Title: Code 16K Barcode Generation with Aspect Ratio Validation
-// Description: Demonstrates generating a Code 16K barcode using Aspose.BarCode while enforcing a minimum aspect ratio of 8 and handling invalid values.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameters such as XDimension and Code16K aspect ratio. Typical scenarios include creating high‑density barcodes for inventory or shipping labels where specific size constraints must be met. Developers often need to validate input parameters and log meaningful errors when constraints are violated.
+// Title: Generate Code 16K Barcodes with Aspect Ratio Validation and Error Handling
+// Description: This example creates Code 16K barcodes, validates that the aspect ratio meets the minimum requirement of 8, and logs warnings or errors accordingly.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation focusing on Code 16K symbology. Shows how to configure X‑Dimension, set the AspectRatio property, handle invalid ratios, and catch generation exceptions. Useful for developers needing to produce high‑density barcodes with specific size constraints.
 // Prompt: Implement error handling for Code 16K aspect ratios below eight, log descriptive messages.
-// Tags: code16k, barcode, generation, error handling, aspect ratio, png, aspose.barcode
+// Tags: barcode, code16k, aspectratio, errorhandling, generation, png, aspose.barcode, c#
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates Code 16K barcode generation with aspect‑ratio validation and error handling.
+/// Example program that generates Code 16K barcodes with validated aspect ratios,
+/// demonstrating error handling and logging using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates an output folder and generates barcodes with valid and invalid aspect ratios.
+    /// Entry point of the application. Generates barcodes for a set of aspect ratios,
+    /// skips ratios below the recommended minimum, and logs outcomes.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the generated images
-        string outputDir = Path.Combine(Path.GetTempPath(), "Code16KDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Define a temporary output folder with a unique name.
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Code16K_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
 
-        // Generate a barcode with a valid aspect ratio (>= 8)
-        GenerateCode16K("Aspose.Barcode", 10f, Path.Combine(outputDir, "Code16K_Aspect10.png"));
+        // Aspect ratios to test; values below 8 will be skipped.
+        float[] aspectRatios = new float[] { 5f, 7.5f, 8f, 10f };
 
-        // Attempt to generate a barcode with an invalid aspect ratio (< 8) to trigger error handling
-        GenerateCode16K("Aspose.Barcode", 5f, Path.Combine(outputDir, "Code16K_Aspect5.png"));
-    }
-
-    /// <summary>
-    /// Generates a Code 16K barcode using the specified text and aspect ratio, saving it to the given path.
-    /// Validates that the aspect ratio meets the minimum requirement and logs errors if not.
-    /// </summary>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <param name="aspectRatio">The desired aspect ratio; must be >= 8.</param>
-    /// <param name="outputPath">File path where the barcode image will be saved.</param>
-    static void GenerateCode16K(string codeText, float aspectRatio, string outputPath)
-    {
-        try
+        // Iterate over each aspect ratio.
+        foreach (float ratio in aspectRatios)
         {
-            // Validate aspect ratio before attempting generation
-            if (aspectRatio < 8f)
-                throw new ArgumentOutOfRangeException(nameof(aspectRatio), "Aspect ratio must be greater than or equal to 8 for Code 16K barcodes.");
-
-            // Initialize the barcode generator with Code16K symbology
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code16K, codeText))
+            // Validate the aspect ratio against the minimum recommended value.
+            if (ratio < 8f)
             {
-                // Set barcode visual parameters
-                generator.Parameters.Barcode.XDimension.Pixels = 2;
-                generator.Parameters.Barcode.Code16K.AspectRatio = aspectRatio;
+                Console.WriteLine($"Warning: Aspect ratio {ratio} is below the recommended minimum of 8 for Code 16K. Skipping generation.");
+                continue;
+            }
 
-                // Save the generated barcode as a PNG image
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Barcode generated: {outputPath} (AspectRatio={aspectRatio})");
+            try
+            {
+                // Initialize the barcode generator for Code 16K with sample text.
+                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code16K, "SampleText"))
+                {
+                    // Set barcode visual parameters.
+                    generator.Parameters.Barcode.XDimension.Pixels = 2;
+                    generator.Parameters.Barcode.Code16K.AspectRatio = ratio;
+
+                    // Build the output file path.
+                    string filePath = Path.Combine(outputFolder, $"Code16K_Aspect_{ratio}.png");
+
+                    // Save the generated barcode as a PNG image.
+                    generator.Save(filePath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"Generated barcode with aspect ratio {ratio} at {filePath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log any errors that occur during barcode generation.
+                Console.WriteLine($"Error generating barcode with aspect ratio {ratio}: {ex.Message}");
             }
         }
-        catch (ArgumentOutOfRangeException ex)
-        {
-            // Log validation errors with a clear message
-            Console.WriteLine($"Error generating barcode: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors that may occur during generation
-            Console.WriteLine($"Unexpected error: {ex.Message}");
-        }
+
+        // Indicate that processing of all aspect ratios is complete.
+        Console.WriteLine("Processing completed.");
     }
 }

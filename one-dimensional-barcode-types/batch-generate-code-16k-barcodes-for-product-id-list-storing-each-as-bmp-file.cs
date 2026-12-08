@@ -1,8 +1,8 @@
-// Title: Batch generation of Code 16K barcodes to BMP files
-// Description: Demonstrates how to generate Code 16K barcodes for a list of product identifiers and save each barcode as a BMP image file.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of the BarcodeGenerator class with EncodeTypes.Code16K. It shows typical tasks such as setting barcode parameters (module size, aspect ratio), iterating over a collection of data, and exporting images in BMP format—common operations for developers creating product labeling or inventory systems.
+// Title: Batch generate Code 16K barcodes and save as BMP files
+// Description: Demonstrates how to generate multiple Code 16K barcodes from a list of product IDs and store each barcode as a BMP image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating batch creation of Code 16K symbology using the BarcodeGenerator class. It shows typical usage of EncodeTypes, barcode parameters, and BarCodeImageFormat for saving images, a common requirement for inventory and product labeling systems. Developers often need to automate barcode creation for large datasets, customize dimensions, and output to various image formats.
 // Prompt: Batch generate Code 16K barcodes for product ID list, storing each as BMP file.
-// Tags: code16k, barcode, generation, bmp, aspose.barcode, encode, batch, product-id
+// Tags: code16k, barcode, generation, bmp, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,59 +11,60 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates Code 16K barcodes for a set of product IDs
-/// and saves each barcode as a BMP image in a temporary folder.
+/// Program that batch generates Code 16K barcodes for a set of product IDs and saves them as BMP files.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Iterates over a predefined list of product IDs,
-    /// creates a Code 16K barcode for each, and writes the result to a BMP file.
+    /// Entry point. Creates an output folder, iterates over product IDs, generates barcodes, and writes BMP files.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Define a sample list of product identifiers to encode.
-        List<string> productIds = new List<string>
-        {
-            "12345678901231",
-            "98765432109876",
-            "ABC123DEF456",
-            "00112233445566",
-            "XYZ7890"
-        };
-
-        // Create a unique temporary output folder for the generated images.
+        // Create a unique temporary output folder for the generated images
         string outputFolder = Path.Combine(Path.GetTempPath(), "Code16KBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
-        int count = 0; // Counter for naming output files sequentially.
+        // Sample list of product IDs to be encoded as barcodes
+        List<string> productIds = new List<string>
+        {
+            "1234567890123",
+            "9876543210987",
+            "A1B2C3D4E5F6G7H8I9J0",
+            "CODE16KTEST001",
+            "PRODUCT-XYZ-2023"
+        };
 
-        // Process each product ID, generate a barcode, and save it as BMP.
+        // Iterate through each product ID and generate a corresponding Code 16K barcode
         foreach (string id in productIds)
         {
-            // Initialize the barcode generator with Code 16K symbology and the current ID.
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code16K, id))
+            // Initialize the barcode generator with Code 16K symbology and the current product ID
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, id))
             {
-                // Configure barcode appearance: set module (X) dimension in pixels.
+                // Set the module (X) dimension to 2 pixels for better readability
                 generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-                // Set a recommended aspect ratio (>8) for better readability.
-                generator.Parameters.Barcode.Code16K.AspectRatio = 10f;
+                // Adjust the aspect ratio; values greater than 8 are recommended for Code 16K
+                generator.Parameters.Barcode.Code16K.AspectRatio = 10;
 
-                // Build a unique file name that includes the counter and product ID.
-                string fileName = $"Product_{++count}_{id}.bmp";
-                string filePath = Path.Combine(outputFolder, fileName);
-
-                // Save the generated barcode image in BMP format.
+                // Build a safe file name and save the barcode as a BMP image
+                string filePath = Path.Combine(outputFolder, $"{SanitizeFileName(id)}.bmp");
                 generator.Save(filePath, BarCodeImageFormat.Bmp);
 
-                // Output the location of the saved file for user reference.
-                Console.WriteLine($"Saved barcode for '{id}' to '{filePath}'");
+                // Inform the user about the generated file location
+                Console.WriteLine($"Generated barcode for '{id}' at: {filePath}");
             }
         }
 
-        // Inform the user where all barcode images have been stored.
-        Console.WriteLine($"All barcodes have been saved to: {outputFolder}");
+        Console.WriteLine("Batch generation completed.");
+    }
+
+    // Helper method to replace invalid filename characters with an underscore
+    private static string SanitizeFileName(string name)
+    {
+        foreach (char c in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(c, '_');
+        }
+        return name;
     }
 }

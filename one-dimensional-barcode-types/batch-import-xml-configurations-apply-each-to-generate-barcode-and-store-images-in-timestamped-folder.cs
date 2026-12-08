@@ -1,109 +1,99 @@
 // Title: Batch generate barcodes from XML configurations
-// Description: Demonstrates creating barcode configuration XML files, importing them, generating barcode images, and saving them to a timestamped folder.
-// Category-Description: This example belongs to the Aspose.BarCode generation and XML import/export category. It showcases the use of BarcodeGenerator for creating barcodes, exporting configuration to XML with ExportToXml, and later importing those XML files via ImportFromXml to produce barcode images. Developers often need to store barcode settings, share them across services, or batch‑process multiple configurations, making this pattern a common solution in automated barcode workflows.
+// Description: This example shows how to export barcode generator settings to XML files, import each configuration, generate corresponding barcode images, and save them in a timestamped directory.
+// Category-Description: Aspose.BarCode examples for configuration export/import and batch image generation. It covers the BarcodeGenerator class, its Parameters property for fine‑tuning, ExportToXml/ImportFromXml methods, and saving images with BarCodeImageFormat. Developers use these APIs to automate barcode creation pipelines, migrate settings, or integrate barcode generation into CI/CD workflows.
 // Prompt: Batch import XML configurations, apply each to generate a barcode, and store images in a timestamped folder.
-// Tags: barcode, xml, batch, generation, import, export, png, aspose.barcode, aspose.drawing
+// Tags: barcode, batch, xml, export, import, generation, png, aspose.barcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates sample barcode XML configurations,
-/// imports each configuration, generates a barcode image, and saves
-/// the images to a timestamped output folder.
+/// Demonstrates batch creation of barcodes by exporting generator settings to XML,
+/// re‑importing each configuration, and saving the resulting images in a timestamped folder.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the full workflow:
-    /// 1. Generates temporary XML configuration files.
-    /// 2. Imports each XML file to create a barcode.
-    /// 3. Saves the generated barcode images.
+    /// Entry point of the example. Executes the export‑import‑generate workflow.
     /// </summary>
     static void Main()
     {
         // --------------------------------------------------------------------
-        // 1. Create a temporary folder to store sample XML configuration files.
+        // 1. Create a temporary folder to hold the XML configuration files.
         // --------------------------------------------------------------------
         string configFolder = Path.Combine(Path.GetTempPath(), "BarcodeConfigs_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(configFolder);
 
         // --------------------------------------------------------------------
-        // 2. Define a set of sample barcode configurations (type, text, file name).
+        // 2. Define sample barcode configurations (symbology, text, XML file name).
         // --------------------------------------------------------------------
-        var sampleConfigs = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
+        var samples = new List<(BaseEncodeType encode, string text, string fileName)>
         {
             (EncodeTypes.QR, "Sample QR", "qr.xml"),
-            (EncodeTypes.Code128, "CODE12812345", "code128.xml"),
+            (EncodeTypes.Code128, "CODE128123", "code128.xml"),
             (EncodeTypes.Pdf417, "PDF417 Sample Text", "pdf417.xml")
         };
 
         // --------------------------------------------------------------------
         // 3. Export each configuration to an individual XML file.
         // --------------------------------------------------------------------
-        foreach (var (encodeType, codeText, fileName) in sampleConfigs)
+        foreach (var (encode, text, fileName) in samples)
         {
-            string xmlPath = Path.Combine(configFolder, fileName);
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            using (var generator = new BarcodeGenerator(encode, text))
             {
-                // Example parameter adjustment – set X dimension to 2 pixels.
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                // Example of adjusting a generator parameter (pixel size of X‑dimension).
+                generator.Parameters.Barcode.XDimension.Pixels = 3;
+
+                string xmlPath = Path.Combine(configFolder, fileName);
                 generator.ExportToXml(xmlPath);
             }
         }
 
         // --------------------------------------------------------------------
-        // 4. Prepare a timestamped output folder for the generated barcode images.
+        // 4. Create a timestamped output folder for the generated barcode images.
         // --------------------------------------------------------------------
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+        string outputFolder = Path.Combine(
+            Path.GetTempPath(),
+            "Barcodes_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"));
         Directory.CreateDirectory(outputFolder);
 
         // --------------------------------------------------------------------
-        // 5. Build a list of XML file paths to process (explicit list, no scanning).
+        // 5. Retrieve all XML files that were created in step 3.
         // --------------------------------------------------------------------
-        var xmlFiles = new List<string>();
-        foreach (var (_, _, fileName) in sampleConfigs)
-        {
-            xmlFiles.Add(Path.Combine(configFolder, fileName));
-        }
+        string[] xmlFiles = Directory.GetFiles(configFolder, "*.xml");
 
         // --------------------------------------------------------------------
-        // 6. Import each XML configuration, generate the barcode, and save as PNG.
+        // 6. Process each XML configuration: import, generate barcode, and save as PNG.
         // --------------------------------------------------------------------
-        int index = 1;
-        foreach (string xmlFile in xmlFiles)
+        for (int i = 0; i < xmlFiles.Length; i++)
         {
-            if (!File.Exists(xmlFile))
-            {
-                Console.WriteLine($"Config file not found: {xmlFile}");
-                continue;
-            }
-
+            string xmlPath = xmlFiles[i];
             try
             {
-                using (var generator = BarcodeGenerator.ImportFromXml(xmlFile))
+                using (var generator = BarcodeGenerator.ImportFromXml(xmlPath))
                 {
-                    string imagePath = Path.Combine(outputFolder, $"barcode_{index}.png");
+                    // Build a unique image file name for the current barcode.
+                    string imageFileName = $"barcode_{i + 1}.png";
+                    string imagePath = Path.Combine(outputFolder, imageFileName);
+
+                    // Save the generated barcode image in PNG format.
                     generator.Save(imagePath, BarCodeImageFormat.Png);
                     Console.WriteLine($"Generated barcode saved to: {imagePath}");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to process '{xmlFile}': {ex.Message}");
+                // Log any errors that occur while processing an individual XML file.
+                Console.WriteLine($"Failed to process '{Path.GetFileName(xmlPath)}': {ex.Message}");
             }
-
-            index++;
         }
 
         // --------------------------------------------------------------------
-        // 7. Optional cleanup: remove the temporary configuration folder.
+        // 7. Indicate that the batch processing has finished.
         // --------------------------------------------------------------------
-        // Directory.Delete(configFolder, true);
+        Console.WriteLine("Batch processing completed.");
     }
 }

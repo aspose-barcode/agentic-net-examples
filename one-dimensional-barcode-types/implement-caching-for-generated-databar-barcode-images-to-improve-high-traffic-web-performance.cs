@@ -1,114 +1,96 @@
-// Title: DataBar barcode generation with in‑memory caching
-// Description: Demonstrates generating DataBar barcode images using Aspose.BarCode and caching the resulting PNG bytes in memory to avoid redundant processing.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to create various DataBar symbologies, configure basic rendering parameters, and store the generated images in a simple in‑memory cache. Developers building high‑traffic web services often need to generate barcodes on demand while minimizing CPU and I/O overhead; caching the image bytes is a common technique to improve response times and scalability.
+// Title: Caching DataBar Barcode Images for High‑Traffic Web Scenarios
+// Description: Demonstrates generating DataBar barcodes and caching the resulting PNG images on disk to avoid redundant processing. Useful for web applications that need to serve barcode images efficiently.
+// Category-Description: This example belongs to the Aspose.BarCode image generation and caching category. It shows how to use BarcodeGenerator, set basic barcode parameters, and implement a simple file‑based cache using deterministic hash keys. Developers building high‑traffic services often cache generated barcode images to improve response times and reduce CPU load.
 // Prompt: Implement caching for generated DataBar barcode images to improve high‑traffic web performance.
-// Tags: databar, barcode, caching, aspose.barcode, image generation, png, in-memory cache
+// Tags: databar, barcode, caching, image generation, aspnet, aspose.barcode, png
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Simple thread‑unsafe in‑memory cache for barcode image byte arrays.
-/// </summary>
-class BarcodeCache
-{
-    // Dictionary uses case‑insensitive keys to store generated image data.
-    private readonly Dictionary<string, byte[]> _cache = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Retrieves a cached entry by key or generates and stores it if missing.
-    /// </summary>
-    /// <param name="key">Unique identifier for the cached barcode (e.g., symbology + data).</param>
-    /// <param name="generate">Delegate that creates the barcode image bytes when needed.</param>
-    /// <returns>Byte array containing the PNG image.</returns>
-    public byte[] GetOrAdd(string key, Func<byte[]> generate)
-    {
-        // Return cached data if it already exists.
-        if (_cache.TryGetValue(key, out var data))
-            return data;
-
-        // Generate the image, store it in the cache, then return it.
-        data = generate();
-        _cache[key] = data;
-        return data;
-    }
-}
-
-/// <summary>
-/// Demonstrates generating several DataBar barcodes, caching the images, and writing them to disk.
+/// Demonstrates generating DataBar barcodes and caching the resulting images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo application.
+    /// Entry point. Generates sample DataBar barcodes, caches them, and outputs the cache locations.
     /// </summary>
     static void Main()
     {
-        // Define a collection of DataBar symbologies with associated GS1 code texts and output file names.
-        var items = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
+        // Define a set of sample DataBar barcodes to generate or retrieve from cache.
+        var samples = new (BaseEncodeType encodeType, string codeText)[]
         {
-            (EncodeTypes.DatabarOmniDirectional, "(01)12345678901231", "DatabarOmniDirectional.png"),
-            (EncodeTypes.DatabarStacked, "(01)12345678901231", "DatabarStacked.png"),
-            (EncodeTypes.DatabarLimited, "(01)08888888888888", "DatabarLimited.png"),
-            (EncodeTypes.DatabarExpanded, "(01)12345678901231", "DatabarExpanded.png"),
-            (EncodeTypes.DatabarExpandedStacked, "(01)12345678901231", "DatabarExpandedStacked.png")
+            (EncodeTypes.DatabarOmniDirectional, "(01)12345678901231"),
+            (EncodeTypes.DatabarStackedOmniDirectional, "(01)12345678901231"),
+            (EncodeTypes.DatabarExpanded, "(01)12345678901231")
         };
 
-        // Initialize the in‑memory cache.
-        var cache = new BarcodeCache();
-
-        // Create an output directory in the system temporary folder.
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeCacheDemo");
-        Directory.CreateDirectory(outputDir);
-
-        // Iterate over each barcode definition, generate or retrieve from cache, and save to file.
-        foreach (var (encodeType, codeText, fileName) in items)
+        // Process each sample: obtain a cached image path or generate a new one.
+        foreach (var (encodeType, codeText) in samples)
         {
-            // Build a unique cache key based on symbology type name and the encoded text.
-            string cacheKey = $"{encodeType.TypeName}_{codeText}";
-
-            // Retrieve the image bytes from cache or generate them if not present.
-            byte[] imageBytes = cache.GetOrAdd(cacheKey, () => GenerateBarcodeImage(encodeType, codeText));
-
-            // Write the PNG bytes to the designated file.
-            string filePath = Path.Combine(outputDir, fileName);
-            File.WriteAllBytes(filePath, imageBytes);
-            Console.WriteLine($"Saved barcode to: {filePath}");
+            string imagePath = GetOrCreateBarcodeImage(encodeType, codeText);
+            Console.WriteLine($"Barcode image cached at: {imagePath}");
         }
-
-        Console.WriteLine("All barcodes generated and cached.");
     }
 
     /// <summary>
-    /// Generates a PNG image for the specified DataBar barcode.
+    /// Retrieves a cached barcode image if it exists; otherwise generates the barcode, saves it, and returns the file path.
     /// </summary>
     /// <param name="encodeType">The DataBar symbology to use.</param>
-    /// <param name="codeText">The GS1 code text to encode.</param>
-    /// <returns>Byte array containing the PNG image.</returns>
-    private static byte[] GenerateBarcodeImage(BaseEncodeType encodeType, string codeText)
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <returns>Full path to the cached or newly created PNG image.</returns>
+    private static string GetOrCreateBarcodeImage(BaseEncodeType encodeType, string codeText)
     {
-        // Create a barcode generator with the requested symbology and data.
+        // Create a deterministic cache folder inside the system temporary directory.
+        string cacheFolder = Path.Combine(Path.GetTempPath(), "BarcodeCache");
+        Directory.CreateDirectory(cacheFolder);
+
+        // Compute a hash based on the symbology and the encoded text to ensure unique file names.
+        string hash = ComputeHash(encodeType.ToString() + "|" + codeText);
+        string fileName = $"{encodeType}_{hash}.png";
+        string filePath = Path.Combine(cacheFolder, fileName);
+
+        // If the image already exists in the cache, return its path immediately.
+        if (File.Exists(filePath))
+        {
+            return filePath;
+        }
+
+        // Otherwise, generate the barcode image using Aspose.BarCode.
         using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            // Configure rendering parameters for better visibility.
+            // Set common DataBar parameters: X-dimension and bar height.
             generator.Parameters.Barcode.XDimension.Pixels = 2f;
             generator.Parameters.Barcode.BarHeight.Pixels = 30f;
+            // For stacked types you might adjust AspectRatio, but defaults are sufficient here.
 
-            // Generate the barcode as a bitmap.
-            using (var bitmap = generator.GenerateBarCodeImage())
-            {
-                // Save the bitmap to a memory stream in PNG format.
-                using (var ms = new MemoryStream())
-                {
-                    bitmap.Save(ms, ImageFormat.Png);
-                    return ms.ToArray();
-                }
-            }
+            // Save the generated barcode as a PNG file in the cache folder.
+            generator.Save(filePath, BarCodeImageFormat.Png);
+        }
+
+        return filePath;
+    }
+
+    /// <summary>
+    /// Computes a SHA‑256 hash of the provided input string and returns it as a hexadecimal string.
+    /// </summary>
+    /// <param name="input">The string to hash.</param>
+    /// <returns>Hexadecimal representation of the SHA‑256 hash.</returns>
+    private static string ComputeHash(string input)
+    {
+        using (var sha256 = SHA256.Create())
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(input);
+            byte[] hashBytes = sha256.ComputeHash(bytes);
+            var sb = new StringBuilder();
+            foreach (byte b in hashBytes)
+                sb.Append(b.ToString("x2"));
+            return sb.ToString();
         }
     }
 }

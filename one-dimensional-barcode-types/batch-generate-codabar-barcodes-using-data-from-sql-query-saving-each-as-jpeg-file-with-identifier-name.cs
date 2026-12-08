@@ -1,83 +1,62 @@
-// Title: Batch generate Codabar barcodes from data and save as JPEG files
-// Description: Demonstrates how to create Codabar barcodes for multiple records, using sample data that mimics a SQL query result, and save each barcode as a JPEG file named with its identifier.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the BarcodeGenerator class for Codabar symbology. Typical use cases include bulk barcode creation for inventory, shipping, or ticketing systems where data originates from a database. Developers often need to loop through query results, configure barcode parameters, and export images in common formats such as JPEG.
+// Title: Batch generate Codabar barcodes from simulated SQL data
+// Description: Demonstrates generating a Codabar barcode for each record obtained from a database query and saving each image as a JPEG file with a name based on the record identifier.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.Codabar to create barcodes in bulk. Typical scenarios include inventory labeling, asset tracking, and point‑of‑sale systems where developers need to produce multiple barcode images programmatically from data sources such as SQL databases.
 // Prompt: Batch generate Codabar barcodes using data from a SQL query, saving each as a JPEG file with identifier name.
-// Tags: codabar, barcode, batch, jpeg, sql, generation, aspose.barcode, aspose.drawing
+// Tags: codabar, barcode, batch, jpeg, aspose.barcode, generation, sql, file-output
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an example of batch barcode generation using Codabar symbology.
+/// Provides an example of batch‑generating Codabar barcodes from data that would normally come from a SQL query.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates Codabar barcodes for each data row and saves them as JPEG files.
+    /// Entry point of the example. Simulates retrieving records from a database, creates a Codabar barcode for each,
+    /// and saves the result as a JPEG file named after the record identifier.
     /// </summary>
     static void Main()
     {
-        // NOTE: In a real scenario, replace the sampleData list with a SQL query.
-        // Example of actual database code (requires System.Data.SqlClient and a reachable DB):
-        /*
-        var sampleData = new List<(int Id, string CodeText)>();
-        string connectionString = "your_connection_string";
-        string query = "SELECT Id, CodeText FROM BarcodesTable";
-        using (var connection = new System.Data.SqlClient.SqlConnection(connectionString))
+        // Simulated result set of a SQL query: each tuple contains an identifier and the Codabar code text.
+        List<(string Id, string CodeText)> records = new List<(string, string)>
         {
-            connection.Open();
-            using (var command = new System.Data.SqlClient.SqlCommand(query, connection))
-            using (var reader = command.ExecuteReader())
-            {
-                while (reader.Read())
-                {
-                    int id = reader.GetInt32(0);
-                    string code = reader.GetString(1);
-                    sampleData.Add((id, code));
-                }
-            }
-        }
-        */
-
-        // Sample data to simulate database rows
-        var sampleData = new List<(int Id, string CodeText)>
-        {
-            (1, "A123456A"),
-            (2, "B98765B"),
-            (3, "C001122C"),
-            (4, "D555-6D"),
-            (5, "AABC$D+A")
+            ("Item001", "A12345B"),
+            ("Item002", "C67890D"),
+            ("Item003", "A112233B"),
+            ("Item004", "C445566D"),
+            ("Item005", "A777888B")
         };
 
-        // Create a unique output folder in the system's temporary directory
+        // Create a unique temporary folder to store the generated barcode images.
         string outputFolder = Path.Combine(Path.GetTempPath(), "CodabarBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
-        Console.WriteLine($"Saving barcodes to: {outputFolder}");
 
-        // Iterate over each record and generate a barcode image
-        foreach (var (Id, CodeText) in sampleData)
+        // Iterate over each record, generate a barcode, and save it as a JPEG file.
+        foreach (var record in records)
         {
-            // Build the full file path for the current barcode image
-            string filePath = Path.Combine(outputFolder, $"Barcode_{Id}.jpg");
+            // Build the full file path using the record identifier as the file name.
+            string filePath = Path.Combine(outputFolder, record.Id + ".jpg");
 
-            // Initialize the barcode generator with Codabar symbology and the specific code text
-            using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, CodeText))
+            // Initialize the barcode generator with Codabar symbology and the specific code text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, record.CodeText))
             {
-                // Optional: configure start/stop symbols if needed
+                // Optional: configure start/stop symbols if required.
                 // generator.Parameters.Barcode.Codabar.StartSymbol = CodabarSymbol.A;
-                // generator.Parameters.Barcode.Codabar.StopSymbol = CodabarSymbol.A;
+                // generator.Parameters.Barcode.Codabar.StopSymbol = CodabarSymbol.B;
 
-                // Save the generated barcode as a JPEG file
+                // Save the generated barcode image in JPEG format.
                 generator.Save(filePath, BarCodeImageFormat.Jpeg);
             }
 
-            Console.WriteLine($"Generated barcode for Id {Id} at {filePath}");
+            // Output the location of the generated barcode for verification.
+            Console.WriteLine($"Generated barcode for {record.Id} at {filePath}");
         }
 
+        // Indicate that the batch process has finished.
         Console.WriteLine("Batch generation completed.");
     }
 }

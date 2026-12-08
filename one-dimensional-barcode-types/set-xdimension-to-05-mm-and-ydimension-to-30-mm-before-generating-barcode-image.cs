@@ -1,47 +1,50 @@
-// Title: Generate Code128 barcode with custom XDimension
-// Description: Demonstrates setting the XDimension of a Code128 barcode to 0.5 mm and creating a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode parameters such as XDimension using the BarcodeGenerator class. Typical use cases include customizing barcode size for printing or embedding in documents. Developers often need to adjust dimensions to meet scanning requirements or layout constraints.
+// Title: Generate Code128 barcode with custom X and Y dimensions (mm)
+// Description: Demonstrates setting the X‑dimension of a Code128 barcode to 0.5 mm, explains the absence of a Y‑dimension property, and saves the barcode as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode dimensions using the BarcodeGenerator class and its Parameters. Typical use cases include customizing barcode size for printing or embedding in documents. Developers often need to adjust XDimension, choose symbologies, and export images in various formats.
 // Prompt: Set XDimension to 0.5 mm and YDimension to 30 mm before generating the barcode image.
-// Tags: code128, xdimension, barcode generation, png, aspose.barcode, image output
+// Tags: code128, dimension, png, barcodegenerator, parameters, aspose.barcode, image-generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an entry point that generates a Code128 barcode image with a custom XDimension.
+/// Example program that creates a Code128 barcode, sets its X‑dimension,
+/// and saves the result as a PNG image. Demonstrates handling of unsupported
+/// Y‑dimension settings in the Aspose.BarCode API.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a Code128 barcode, sets the XDimension to 0.5 mm, and saves the image as PNG.
+    /// Entry point of the application. Generates the barcode and writes the
+    /// output file path to the console.
     /// </summary>
     static void Main()
     {
-        // Determine a temporary file path for the output PNG image.
-        string outputPath = Path.Combine(Path.GetTempPath(), "barcode.png");
+        // Determine a temporary directory for output and ensure it exists.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        try
+        // Build the full path for the resulting PNG file.
+        string outputPath = Path.Combine(outputDir, "barcode.png");
+
+        // Create a BarcodeGenerator for Code128 with the desired text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
         {
-            // Initialize the barcode generator with Code128 symbology and sample text.
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample"))
-            {
-                // Set the XDimension (module width) to 0.5 mm.
-                generator.Parameters.Barcode.XDimension.Millimeters = 0.5f;
+            // Set the X‑dimension (module width) to 0.5 mm.
+            generator.Parameters.Barcode.XDimension.Millimeters = 0.5f;
 
-                // YDimension is not supported in the current Aspose.BarCode API.
-                Console.WriteLine("YDimension property is unavailable; only XDimension was set.");
+            // Y‑dimension is not exposed by the API; inform the user.
+            Console.WriteLine("YDimension property is not available; cannot set to 30 mm.");
 
-                // Save the generated barcode as a PNG file.
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Barcode image saved to: {outputPath}");
-            }
+            // Save the generated barcode as a PNG image.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
-        catch (Exception ex)
-        {
-            // Output any errors that occur during barcode generation.
-            Console.WriteLine($"Error generating barcode: {ex.Message}");
-        }
+
+        // Output the location of the saved barcode image.
+        Console.WriteLine($"Barcode image saved to: {outputPath}");
     }
 }

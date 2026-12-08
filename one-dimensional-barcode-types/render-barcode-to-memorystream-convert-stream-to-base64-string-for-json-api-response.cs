@@ -1,8 +1,8 @@
-// Title: Render Barcode to Base64 String for JSON API Response
-// Description: Generates a Code128 barcode, saves it to a memory stream as PNG, and converts the image to a Base64 string suitable for inclusion in a JSON API response.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, demonstrating how to use the BarcodeGenerator class with EncodeTypes and BarCodeImageFormat to create barcode images in memory. Typical use cases include generating barcodes on-the-fly for web services, embedding them in JSON payloads, or returning them to client applications without writing to disk. Developers often need to render barcodes to streams, convert them to Base64, and integrate with REST APIs.
+// Title: Generate Code128 barcode and return Base64 PNG string
+// Description: Demonstrates creating a Code128 barcode, saving it to a memory stream, and converting the image to a Base64 string suitable for JSON API responses.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator with EncodeTypes and BarCodeImageFormat to produce barcode images in memory. Developers often need to embed barcodes in web APIs or JSON payloads, requiring conversion to Base64. The key classes shown are BarcodeGenerator, EncodeTypes, BarCodeImageFormat, and standard .NET streams.
 // Prompt: Render barcode to a MemoryStream, convert the stream to a Base64 string for JSON API response.
-// Tags: code128, barcode generation, base64, memorystream, json, aspnet, aspose.barcode, image format png
+// Tags: code128, barcode, generation, base64, png, memorystream, aspnet, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,31 +10,33 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates rendering a barcode to a memory stream and converting it to a Base64 string for JSON responses.
+/// Demonstrates barcode generation and Base64 conversion for API responses.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Code128 barcode, encodes it as PNG in memory, and outputs the Base64 representation.
+    /// Entry point. Generates a Code128 barcode, saves it as PNG to a memory stream,
+    /// converts the image to a Base64 string, and writes it to the console.
     /// </summary>
-    static void Main()
+    static void Main(string[] args)
     {
-        // Define the data to encode in the barcode.
+        // Define the data to encode and the symbology type.
         string codeText = "12345678";
+        BaseEncodeType encodeType = EncodeTypes.Code128;
 
-        // Initialize the barcode generator with the desired symbology (Code128) and data.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Create a BarcodeGenerator with the specified symbology and data.
+        using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
         {
-            // Create a memory stream to hold the generated PNG image.
-            using (MemoryStream memoryStream = new MemoryStream())
+            // Use a MemoryStream to hold the generated PNG image in memory.
+            using (MemoryStream ms = new MemoryStream())
             {
-                // Save the barcode image into the memory stream in PNG format.
-                generator.Save(memoryStream, BarCodeImageFormat.Png);
+                // Save the barcode image to the memory stream in PNG format.
+                generator.Save(ms, BarCodeImageFormat.Png);
 
-                // Convert the image bytes from the memory stream to a Base64 string.
-                string base64 = Convert.ToBase64String(memoryStream.ToArray());
+                // Convert the image bytes to a Base64 string for JSON transmission.
+                string base64 = Convert.ToBase64String(ms.ToArray());
 
-                // Write the Base64 string to the console (simulating a JSON API response payload).
+                // Output the Base64 string.
                 Console.WriteLine(base64);
             }
         }

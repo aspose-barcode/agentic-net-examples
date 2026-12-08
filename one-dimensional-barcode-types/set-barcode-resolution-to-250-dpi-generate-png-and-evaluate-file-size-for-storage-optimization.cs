@@ -1,8 +1,8 @@
-// Title: Generate Code128 barcode PNG at 250 DPI and check file size
-// Description: Demonstrates setting barcode resolution to 250 DPI, creating a Code128 barcode, saving it as a PNG image, and measuring the resulting file size for storage considerations.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode image resolution using the BarcodeGenerator class, select an output format (PNG) via BarCodeImageFormat, and retrieve file information with System.IO. Developers working on barcode creation, image quality tuning, and storage optimization commonly use these APIs to produce high‑resolution barcodes suitable for printing or digital use.
+// Title: Generate high‑resolution Code128 barcode PNG and check file size
+// Description: Demonstrates setting barcode resolution to 250 DPI, creating a PNG image, and retrieving its file size for storage optimization.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode image parameters such as resolution, select an output format (PNG), and use the BarcodeGenerator class. Typical use cases include creating high‑quality barcodes for printing or digital storage where file size matters. Developers often need to adjust resolution and evaluate resulting image sizes to balance quality and storage constraints.
 // Prompt: Set barcode resolution to 250 DPI, generate PNG, and evaluate file size for storage optimization.
-// Tags: code128, barcode, resolution, png, file size, aspose.barcode, generation
+// Tags: code128, resolution, png, file size, barcode generation, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,40 +10,44 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a Code128 barcode image at 250 DPI,
-/// saves it as PNG, and reports the file size for storage optimization.
+/// Demonstrates generating a Code128 barcode with a custom resolution,
+/// saving it as a PNG file, and reporting the resulting file size.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Accepts optional barcode text argument, creates a temporary
-    /// output folder, generates the barcode, and prints the file location and size.
+    /// Entry point of the example. Creates a temporary directory, generates the barcode,
+    /// saves it, and outputs the file path and size.
     /// </summary>
-    /// <param name="args">Command‑line arguments; first argument is used as barcode text.</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine barcode text: use first argument if provided, otherwise default.
-        string codeText = args.Length > 0 ? args[0] : "12345678";
+        // Define a unique temporary output folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Create a unique temporary folder for the generated image.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Full path for the generated PNG barcode image
+        string barcodePath = Path.Combine(outputDir, "barcode.png");
 
-        // Build the full path for the PNG output file.
-        string outputPath = Path.Combine(outputFolder, "barcode.png");
-
-        // Generate the barcode with 250 DPI resolution and save it as PNG.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Initialize the barcode generator with Code128 symbology and data
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
         {
-            generator.Parameters.Resolution = 250f;               // Set image resolution.
-            generator.Save(outputPath, BarCodeImageFormat.Png);   // Save as PNG.
+            // Set the image resolution to 250 DPI for higher quality
+            generator.Parameters.Resolution = 250f;
+
+            // Save the barcode as a PNG file
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Evaluate the size of the generated file.
-        long fileSize = new FileInfo(outputPath).Length;
-
-        // Output the results to the console.
-        Console.WriteLine($"Barcode generated at: {outputPath}");
-        Console.WriteLine($"File size: {fileSize} bytes");
+        // Verify that the file was created and report its size
+        if (File.Exists(barcodePath))
+        {
+            long fileSize = new FileInfo(barcodePath).Length;
+            Console.WriteLine($"Barcode saved to: {barcodePath}");
+            Console.WriteLine($"File size: {fileSize} bytes");
+        }
+        else
+        {
+            Console.WriteLine("Failed to generate barcode image.");
+        }
     }
 }

@@ -1,6 +1,6 @@
 // Title: Codabar barcode generation with Mod16 checksum and verification
-// Description: Demonstrates how to generate a Codabar barcode using the Mod16 checksum algorithm, save it as a PNG image, and programmatically verify that the checksum matches the expected value.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding them, and the checksum validation features. Typical scenarios include ensuring data integrity for Codabar symbols in logistics, inventory, and healthcare applications where Mod16 checksum is required. Developers often need to generate barcodes with specific checksum modes and validate them during scanning.
+// Description: Demonstrates generating a Codabar barcode using the Mod16 checksum algorithm, saving it as a PNG image, and programmatically verifying that the calculated checksum matches the expected Mod16 value.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes with checksum settings and BarCodeReader for decoding and validating them. Developers commonly use these APIs to ensure data integrity in logistics, inventory, and point‑of‑sale systems where Codabar with Mod16 checksum is required.
 // Prompt: Configure barcode to use Mod16 checksum, generate image, and programmatically verify checksum matches expected Mod16 value.
 // Tags: codabar, checksum, mod16, barcode generation, barcode recognition, png, aspose.barcode, csharp
 
@@ -13,61 +13,64 @@ using Aspose.Drawing;
 
 /// <summary>
 /// Example program that creates a Codabar barcode with a Mod16 checksum,
-/// saves it as an image, and validates the checksum using Aspose.BarCode APIs.
+/// saves it as an image, and validates the checksum by decoding the barcode.
 /// </summary>
 class Program
 {
     /// <summary>
     /// Entry point of the example. Generates the barcode, computes the expected checksum,
-    /// reads the barcode back, and verifies the checksum matches the expected character.
+    /// decodes the image, and compares the actual checksum with the expected value.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary folder and file path for the barcode image
+        // Prepare a unique temporary folder for the generated image
         string tempFolder = Path.Combine(Path.GetTempPath(), "CodabarMod16_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
         string imagePath = Path.Combine(tempFolder, "codabar.png");
 
-        // Base codetext includes start/stop symbols required by Codabar (A...A)
-        string baseCodeText = "A12345A";
+        // Data to encode (digits only for simple checksum calculation)
+        string data = "12345";
 
         // Create a barcode generator for Codabar and configure Mod16 checksum
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Codabar, baseCodeText))
+        using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, data))
         {
-            // Enable checksum generation
+            // Enable checksum calculation
             generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
             // Set the checksum algorithm to Mod16
             generator.Parameters.Barcode.Codabar.ChecksumMode = CodabarChecksumMode.Mod16;
+
+            // Optional: specify start/stop symbols (default is A)
+            generator.Parameters.Barcode.Codabar.StartSymbol = CodabarSymbol.A;
+            generator.Parameters.Barcode.Codabar.StopSymbol = CodabarSymbol.A;
 
             // Save the generated barcode as a PNG image
             generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Compute the expected Mod16 checksum character manually
+        // Compute the expected Mod16 checksum for the original data
         int sum = 0;
-        foreach (char ch in baseCodeText)
+        foreach (char c in data)
         {
-            // Only numeric characters contribute to the checksum calculation
-            if (char.IsDigit(ch))
-                sum += ch - '0';
+            if (char.IsDigit(c))
+                sum += c - '0';
         }
-        int mod16 = sum % 16;
-        char expectedChecksumChar = mod16 < 10 ? (char)('0' + mod16) : (char)('A' + (mod16 - 10));
+        int mod = sum % 16;
+        string expectedChecksum = mod < 10 ? mod.ToString() : mod.ToString("X");
 
-        // Read the barcode image and verify the checksum using the reader
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.Codabar))
+        // Decode the barcode image and verify the checksum
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Codabar))
         {
-            // Enable checksum validation during decoding
-            reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
-
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                string readCodeText = result.CodeText;
-                // Verify that the read code ends with the expected checksum character
-                bool checksumMatches = readCodeText.EndsWith(expectedChecksumChar.ToString(), StringComparison.Ordinal);
-                Console.WriteLine($"Read CodeText: {readCodeText}");
-                Console.WriteLine($"Expected checksum character: {expectedChecksumChar}");
-                Console.WriteLine($"Checksum verification result: {(checksumMatches ? "PASS" : "FAIL")}");
+                // The decoded text includes the checksum digit at the end
+                string decoded = result.CodeText;
+                string actualChecksum = decoded.Length > 0 ? decoded.Substring(decoded.Length - 1) : "";
+                bool matches = string.Equals(actualChecksum, expectedChecksum, StringComparison.OrdinalIgnoreCase);
+
+                Console.WriteLine($"Decoded Text: {decoded}");
+                Console.WriteLine($"Expected Checksum: {expectedChecksum}");
+                Console.WriteLine($"Actual Checksum: {actualChecksum}");
+                Console.WriteLine($"Checksum verification: {(matches ? "PASS" : "FAIL")}");
             }
         }
 
@@ -81,7 +84,7 @@ class Program
         }
         catch
         {
-            // Suppress any exceptions during cleanup
+            // Suppress any cleanup exceptions
         }
     }
 }

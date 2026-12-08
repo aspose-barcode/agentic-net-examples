@@ -1,8 +1,8 @@
-// Title: Set barcode height to 50 mm while preserving aspect ratio
-// Description: Demonstrates how to generate a Code128 barcode image with a specific bar height of 50 mm, leaving the XDimension at its default value to keep the barcode's proportions.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator and its Parameters to control barcode dimensions. Typical use cases include creating printable barcodes with precise size requirements for labels, packaging, or inventory systems. Developers often need to adjust bar height or module size while maintaining aspect ratio, using classes such as BarcodeGenerator, EncodeTypes, and BarCodeImageFormat.
+// Title: Set barcode height to 50 mm while preserving default XDimension
+// Description: Demonstrates how to generate a Code128 barcode image with a specific height of 50 mm, leaving the XDimension at its default value to keep the aspect ratio intact.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to customize barcode dimensions. Typical scenarios include creating barcodes for printing labels or embedding in documents where precise size control is required. Developers often need to adjust height or width while maintaining proportional scaling, and this snippet shows the recommended approach.
 // Prompt: Set barcode height to 50 mm while keeping default XDimension to preserve aspect ratio.
-// Tags: code128, set-height, png, barcodegenerator, aspose.barcode
+// Tags: code128, barcode height, aspect ratio, png output, aspose.barcode, barcode generation
 
 using System;
 using System.IO;
@@ -10,28 +10,29 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Generates a Code128 barcode image with a custom bar height.
+/// Generates a Code128 barcode image with a height of 50 mm, preserving the default XDimension.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates output folder, configures barcode generator, sets bar height, saves PNG file, and writes the result path.
+    /// Entry point. Creates output folder, configures barcode parameters, saves PNG file, and writes the path to console.
     /// </summary>
     static void Main()
     {
-        // Determine the output directory relative to the current working folder
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        // Ensure the directory exists
+        // Determine a temporary directory for the demo output
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
         Directory.CreateDirectory(outputDir);
-        // Build the full file path for the resulting PNG image
+
+        // Full file path for the generated barcode image
         string outputPath = Path.Combine(outputDir, "barcode.png");
 
-        // Initialize the barcode generator with Code128 symbology and the data to encode
+        // Initialize the barcode generator with Code128 symbology and sample data
         using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            // Set bar height to 50 mm while preserving the default XDimension (module width)
+            // Set the barcode height to 50 mm; XDimension remains default to keep aspect ratio
             generator.Parameters.Barcode.BarHeight.Millimeters = 50f;
-            // Save the generated barcode as a PNG file
+
+            // Save the barcode as a PNG image
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 

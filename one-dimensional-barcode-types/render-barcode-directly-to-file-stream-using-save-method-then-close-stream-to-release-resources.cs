@@ -1,39 +1,41 @@
-// Title: Render barcode to file stream using Aspose.BarCode
-// Description: Demonstrates generating a Code128 barcode and saving it directly to a file stream with the Save method, then releasing the stream.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to create barcodes programmatically and write them to a stream. It uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes, common for developers who need to output barcodes to files, memory streams, or network responses without intermediate image objects. Typical use cases include generating shipping labels, tickets, or inventory tags in automated workflows.
+// Title: Render Code128 barcode to PNG file using a FileStream
+// Description: Demonstrates how to generate a Code128 barcode with Aspose.BarCode, save it directly to a FileStream, and write the image to disk.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to create barcodes. Typical scenarios include creating barcode images for inventory, shipping labels, or product packaging, where developers need to write the output directly to a stream for further processing or storage.
 // Prompt: Render barcode directly to a file stream using Save method, then close the stream to release resources.
-// Tags: barcode generation, code128, save to stream, png, aspose.barcode, file output
+// Tags: code128, barcode generation, png, filestream, save, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a Code128 barcode and saves it directly to a file stream.
+/// Provides an entry point that generates a Code128 barcode and saves it as a PNG image using a FileStream.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Generates a barcode, writes it to a PNG file via a FileStream, and reports the saved location.
+    /// Generates a barcode, writes it to a temporary file via a FileStream, and outputs the file location.
     /// </summary>
     static void Main()
     {
-        // Determine the full path for the output PNG file in the current directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
+        // Determine a temporary directory for the output and ensure it exists.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Create a FileStream for writing the barcode image; the using block ensures the stream is closed properly.
-        using (FileStream stream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+        // Build the full path for the PNG file that will hold the barcode image.
+        string filePath = Path.Combine(outputDir, "barcode.png");
+
+        // Create a FileStream in write mode, generate the barcode, and save it directly to the stream.
+        using (FileStream stream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
         {
             // Initialize the barcode generator with Code128 symbology and the desired data.
             BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678");
 
-            // Save the generated barcode directly to the stream in PNG format.
+            // Save the generated barcode image to the stream in PNG format.
             generator.Save(stream, BarCodeImageFormat.Png);
         }
 
         // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        Console.WriteLine($"Barcode saved to: {filePath}");
     }
 }

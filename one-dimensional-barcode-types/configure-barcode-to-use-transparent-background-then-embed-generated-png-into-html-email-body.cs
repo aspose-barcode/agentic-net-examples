@@ -1,8 +1,8 @@
-// Title: Generate transparent Code128 barcode PNG and embed in HTML email body
-// Description: This example creates a Code128 barcode with a transparent background, saves it as a PNG in memory, converts it to Base64, and embeds it into an HTML email body saved to a file.
-// Category-Description: Demonstrates Aspose.BarCode image generation with custom appearance settings, covering barcode generation, image formatting, and embedding graphics in HTML. Uses BarcodeGenerator, BarCodeImageFormat, and Aspose.Drawing.Color classes. Typical for developers who need to create barcodes for emails, reports, or web pages and require transparent backgrounds for seamless integration.
+// Title: Generate Transparent PNG Barcode and Embed in HTML Email
+// Description: Demonstrates creating a Code128 barcode with a transparent background, saving it as a PNG, converting to Base64, and embedding it directly into an HTML email body.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating how to customize barcode appearance using the BarcodeGenerator class, set background transparency, and produce image data suitable for embedding in HTML or email content. Developers often need to generate barcodes on the fly and include them in communications without storing temporary files, making use of MemoryStream, BarCodeImageFormat, and base64 encoding.
 // Prompt: Configure barcode to use transparent background, then embed generated PNG into an HTML email body.
-// Tags: code128, barcode generation, transparent background, png, html email, aspose.barcode, aspose.drawing
+// Tags: code128, transparent background, png, html email, base64, aspose.barcode, barcode generation
 
 using System;
 using System.IO;
@@ -11,26 +11,28 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a barcode with a transparent background,
-/// encodes it as a Base64 PNG, and writes an HTML file containing the image.
+/// Example program that generates a Code128 barcode with a transparent background,
+/// encodes it as a PNG image, and embeds the image into an HTML string suitable for email bodies.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the example. Generates the barcode, converts it to a Base64 string,
+    /// and writes the resulting HTML to the console.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
         // The text to encode in the barcode.
-        string codeText = "1234567890";
+        const string codeText = "1234567890";
 
-        // Initialize the barcode generator for Code128 symbology.
+        // Initialize the barcode generator with Code128 symbology.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Set the background to transparent and the bar color to black.
-            generator.Parameters.BackColor = Aspose.Drawing.Color.Transparent;
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            // Set the barcode background to transparent.
+            generator.Parameters.BackColor = Color.Transparent;
+
+            // Optional: explicitly set the bar (foreground) color to black (default).
+            generator.Parameters.Barcode.BarColor = Color.Black;
 
             // Save the barcode image to a memory stream in PNG format.
             using (var ms = new MemoryStream())
@@ -41,15 +43,11 @@ class Program
                 byte[] imageBytes = ms.ToArray();
                 string base64 = Convert.ToBase64String(imageBytes);
 
-                // Build a simple HTML email body containing the barcode image.
-                string html = $"<html><body><h1>Barcode Email</h1><img src=\"data:image/png;base64,{base64}\" alt=\"Barcode\"/></body></html>";
+                // Build an HTML snippet that includes the barcode as an inline image.
+                string html = $"<html><body><img src=\"data:image/png;base64,{base64}\" alt=\"Barcode\"/></body></html>";
 
-                // Write the HTML content to a file in the current directory.
-                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "email.html");
-                File.WriteAllText(outputPath, html);
-
-                // Inform the user where the HTML file was saved.
-                Console.WriteLine($"HTML email body written to: {outputPath}");
+                // Output the HTML to the console (or capture it for email sending).
+                Console.WriteLine(html);
             }
         }
     }

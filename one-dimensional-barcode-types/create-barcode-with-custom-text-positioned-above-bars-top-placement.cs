@@ -1,8 +1,8 @@
-// Title: Generate Code128 Barcode with Text Above Bars
-// Description: Demonstrates creating a Code128 barcode where the human‑readable text is positioned above the barcode symbols.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class with EncodeTypes, BarCodeImageFormat, and related parameter objects to customize barcode appearance. Typical use cases include adding custom text placement, adjusting font size, and setting spacing for printable barcodes. Developers often need to control these settings to meet branding or labeling requirements.
+// Title: Create Barcode with Text Positioned Above Bars (Code128)
+// Description: Demonstrates generating a Code128 barcode where the human‑readable text is placed above the bars and saving the result as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class with EncodeTypes, CodeLocation, and CodeTextParameters to customize barcode appearance. Typical use cases include creating printable labels, inventory tags, or UI elements where text placement matters. Developers often need to adjust text location, spacing, and output format when integrating barcodes into applications.
 // Prompt: Create a barcode with custom text positioned above the bars (top placement).
-// Tags: code128, barcode generation, text placement, png, aspose.barcode, csharp
+// Tags: barcode, code128, text placement, above, png, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -10,39 +10,33 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with the code text placed above the bars.
+/// Example program that generates a Code128 barcode with the code text placed above the bars
+/// and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates the barcode, saves it as a PNG file, and writes the output path to the console.
+    /// Entry point of the example. Generates the barcode and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory and ensure it exists.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Determine the full path for the output PNG file in the current working directory.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "CustomTextAbove.png");
 
-        // Build the full file path for the resulting PNG image.
-        string outputPath = Path.Combine(outputDir, "barcode_above.png");
-
-        // Create a BarcodeGenerator for Code128 with the desired custom text.
+        // Initialize the barcode generator with Code128 symbology and the desired code text.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "CustomText"))
         {
-            // Position the human‑readable text above the barcode bars.
+            // Set the human‑readable text location to appear above the barcode bars.
             generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Above;
 
-            // Set the spacing between the text and the barcode (5 points).
-            generator.Parameters.Barcode.CodeTextParameters.Space.Point = 5f;
+            // Optionally increase the spacing between the text and the bars for better readability.
+            generator.Parameters.Barcode.CodeTextParameters.Space.Point = 10f;
 
-            // Define the font size for the code text (12 points).
-            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 12f;
-
-            // Save the generated barcode as a PNG image.
+            // Save the generated barcode image to the specified path in PNG format.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
+        // Inform the user where the barcode image has been saved.
         Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

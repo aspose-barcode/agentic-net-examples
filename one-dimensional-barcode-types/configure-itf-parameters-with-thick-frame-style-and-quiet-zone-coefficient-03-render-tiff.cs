@@ -1,8 +1,8 @@
-// Title: ITF14 barcode generation with thick frame and custom quiet zone
-// Description: Demonstrates configuring an ITF14 barcode with a thick frame style and a quiet zone coefficient, then rendering it as a TIFF image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to customize ITF symbology using the BarcodeGenerator class. It shows setting frame border type, border thickness, and quiet zone coefficient—common tasks when tailoring barcodes for packaging or inventory systems. Developers often need to adjust these parameters to meet printing standards and scanner requirements. 
+// Title: Configure ITF14 barcode with thick frame and quiet zone coefficient, render as TIFF
+// Description: Demonstrates how to generate an ITF14 barcode, apply a thick frame border, set the quiet‑zone coefficient, and save the result as a TIFF image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and ITF14 specific parameters such as BorderType, BorderThickness, and QuietZoneCoef. Typical use cases include creating high‑quality ITF14 barcodes for packaging, where a visible frame and precise quiet zone are required. Developers often need to customize visual appearance and output format when integrating barcode creation into .NET applications.
 // Prompt: Configure ITF parameters with thick frame style and quiet zone coefficient 0.3, render TIFF.
-// Tags: itf14, barcode, generation, frame, quietzone, tiff, aspose.barcode
+// Tags: itf14, barcode, generation, border, quietzone, tiff, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,42 +10,53 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating an ITF14 barcode with a thick frame and custom quiet zone, saved as a TIFF image.
+/// Generates an ITF14 barcode with a thick frame border, adjusts the quiet‑zone coefficient,
+/// and saves the image as a TIFF file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the output directory, configures barcode parameters, and saves the image.
+    /// Entry point of the example. Prepares the output folder, configures barcode parameters,
+    /// and writes the resulting TIFF image to disk.
     /// </summary>
     static void Main()
     {
-        // Prepare the output directory where the barcode image will be stored
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
+        // Prepare output directory
+        string outputDir = Path.Combine(Environment.CurrentDirectory, "Output");
         if (!Directory.Exists(outputDir))
         {
             Directory.CreateDirectory(outputDir);
         }
 
-        // Define the full file path for the resulting TIFF image
-        string outputPath = Path.Combine(outputDir, "ITF14_Frame_Thick_QuietZone.tiff");
+        // ITF14 barcode requires 14 digits (last digit is check digit)
+        string codeText = "12345678901231";
 
-        // Create a BarcodeGenerator for ITF14 symbology with the specified data
-        using (var generator = new BarcodeGenerator(EncodeTypes.ITF14, "12345678901231"))
+        // Create generator for ITF14 barcode
+        using (var generator = new BarcodeGenerator(EncodeTypes.ITF14, codeText))
         {
-            // Configure the barcode to use a frame border type
+            // Set X dimension (optional, for visual size)
+            generator.Parameters.Barcode.XDimension.Pixels = 2;
+
+            // Configure thick frame style
             generator.Parameters.Barcode.ITF.BorderType = ITF14BorderType.Frame;
+            generator.Parameters.Barcode.ITF.BorderThickness.Point = 15f; // thick border
 
-            // Set a thick frame border (example: 5 points)
-            generator.Parameters.Barcode.ITF.BorderThickness.Point = 5f;
+            // Quiet zone coefficient: requested 0.3 is invalid (int, minimum 10)
+            int requestedQuietZoneCoef = (int)(0.3 * 10); // example conversion, results in 0
+            if (requestedQuietZoneCoef < 10)
+            {
+                Console.WriteLine("Requested quiet zone coefficient 0.3 is invalid. Using minimum allowed value 10.");
+                generator.Parameters.Barcode.ITF.QuietZoneCoef = 10;
+            }
+            else
+            {
+                generator.Parameters.Barcode.ITF.QuietZoneCoef = requestedQuietZoneCoef;
+            }
 
-            // Set the quiet zone coefficient (minimum valid integer value)
-            generator.Parameters.Barcode.ITF.QuietZoneCoef = 10;
-
-            // Save the generated barcode as a TIFF image
+            // Save as TIFF
+            string outputPath = Path.Combine(outputDir, "ITF14_ThickFrame.tiff");
             generator.Save(outputPath, BarCodeImageFormat.Tiff);
+            Console.WriteLine($"Barcode saved to: {outputPath}");
         }
-
-        // Inform the user where the barcode image has been saved
-        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

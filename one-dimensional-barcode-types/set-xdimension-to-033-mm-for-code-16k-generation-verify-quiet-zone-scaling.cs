@@ -1,77 +1,68 @@
-// Title: Code 16K Barcode Generation with Custom XDimension and Quiet Zone Scaling
-// Description: Demonstrates how to set the XDimension to 0.33 mm for a Code 16K barcode and adjust quiet zone coefficients to observe image width changes.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameter settings such as XDimension and quiet zone coefficients. Developers creating high‑density linear barcodes often need to control module size and quiet zone scaling to meet printing specifications. The snippet shows typical steps: configure parameters, generate PNG images, and compare dimensions.
+// Title: Code 16K barcode generation with custom XDimension and quiet zone scaling
+// Description: Demonstrates setting the XDimension to 0.33 mm for a Code 16K barcode and adjusting quiet zone coefficients to observe width changes.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode dimensions, XDimension, and quiet zone scaling using the BarcodeGenerator class. Typical use cases include fine‑tuning barcode size for printing or scanning requirements. Developers often need to control module size and quiet zones to meet standards and layout constraints.
 // Prompt: Set XDimension to 0.33 mm for Code 16K generation, verify quiet zone scaling.
-// Tags: code16k, xdimension, quietzone, barcode, generation, png, aspose.barcode, c#
+// Tags: code16k, xdimension, quietzone, barcode, generation, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates setting XDimension and quiet zone coefficients for Code 16K barcodes.
+/// Demonstrates generating a Code 16K barcode with a specific XDimension and varying quiet zone coefficients.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates two Code 16K barcodes with different quiet zone scaling,
-    /// saves them as PNG files, and prints their image widths.
+    /// Generates a Code 16K barcode, applies the specified quiet zone coefficient, and returns the image width in pixels.
+    /// </summary>
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <param name="quietCoef">Quiet zone coefficient applied to both left and right sides.</param>
+    /// <returns>Width of the generated barcode image in pixels.</returns>
+    static int GenerateBarcodeWidth(string codeText, int quietCoef)
+    {
+        // Create a barcode generator for Code 16K with the provided text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, codeText))
+        {
+            // Set the module size (XDimension) to 0.33 mm.
+            generator.Parameters.Barcode.XDimension.Millimeters = 0.33f;
+
+            // Apply the quiet zone coefficient to both left and right sides.
+            generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = quietCoef;
+            generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = quietCoef;
+
+            // Save the barcode to a memory stream in PNG format.
+            using (var ms = new MemoryStream())
+            {
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0; // Reset stream position for reading.
+
+                // Load the image from the stream and retrieve its width.
+                using (var bitmap = new Bitmap(ms))
+                {
+                    return bitmap.Width;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Entry point. Generates barcode images with different quiet zone coefficients and prints their pixel widths.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for output images
-        string outputDir = Path.Combine(Path.GetTempPath(), "Code16K_XDimDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        string codeText = "Aspose.Barcode";
 
-        // Define file paths for the two generated images
-        string path10 = Path.Combine(outputDir, "Code16K_QZ10.png");
-        string path20 = Path.Combine(outputDir, "Code16K_QZ20.png");
+        // Generate barcode width with quiet zone coefficient 10.
+        int widthQuiet10 = GenerateBarcodeWidth(codeText, 10);
+        // Generate barcode width with quiet zone coefficient 20.
+        int widthQuiet20 = GenerateBarcodeWidth(codeText, 20);
 
-        // Generate Code 16K barcode with quiet zone coefficient 10
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, "Aspose.Barcode"))
-        {
-            // Set module size to 0.33 mm
-            generator.Parameters.Barcode.XDimension.Millimeters = 0.33f;
-            // Apply quiet zone scaling (left and right) of 10
-            generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = 10;
-            generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = 10;
-            // Save the barcode image as PNG
-            generator.Save(path10, BarCodeImageFormat.Png);
-        }
-
-        // Generate Code 16K barcode with quiet zone coefficient 20
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, "Aspose.Barcode"))
-        {
-            // Set module size to 0.33 mm (same as above)
-            generator.Parameters.Barcode.XDimension.Millimeters = 0.33f;
-            // Apply quiet zone scaling (left and right) of 20
-            generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = 20;
-            generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = 20;
-            // Save the barcode image as PNG
-            generator.Save(path20, BarCodeImageFormat.Png);
-        }
-
-        // Variables to hold image widths for comparison
-        int width10;
-        int width20;
-
-        // Load the first image and retrieve its width
-        using (var bmp10 = new Bitmap(path10))
-        {
-            width10 = bmp10.Width;
-        }
-
-        // Load the second image and retrieve its width
-        using (var bmp20 = new Bitmap(path20))
-        {
-            width20 = bmp20.Width;
-        }
-
-        // Output the measured widths and the difference caused by larger quiet zones
-        Console.WriteLine($"Image width with quiet zone coefficient 10: {width10} px");
-        Console.WriteLine($"Image width with quiet zone coefficient 20: {width20} px");
-        Console.WriteLine($"Width increase due to larger quiet zones: {width20 - width10} px");
+        // Output the results.
+        Console.WriteLine($"Barcode width with quiet zone coefficient 10: {widthQuiet10} pixels");
+        Console.WriteLine($"Barcode width with quiet zone coefficient 20: {widthQuiet20} pixels");
     }
 }

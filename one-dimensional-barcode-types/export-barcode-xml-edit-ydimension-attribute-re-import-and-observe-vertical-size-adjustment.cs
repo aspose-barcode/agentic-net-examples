@@ -1,8 +1,8 @@
-// Title: Export Barcode to XML, Modify BarHeight, and Re‑Import to Adjust Size
-// Description: Demonstrates exporting a barcode definition to XML, editing the BarHeight attribute, re‑importing the XML, and generating a new barcode image with the updated vertical size.
-// Category-Description: This example belongs to the Aspose.BarCode XML manipulation category. It shows how to use BarcodeGenerator to create a barcode, export its definition to XML, modify properties such as BarHeight, and import the modified XML back into a generator. Developers working with dynamic barcode layouts, custom sizing, or persisting barcode configurations will find these APIs—ExportToXml, ImportFromXml, and related XML handling—particularly useful.
-/// Prompt: Export barcode XML, edit YDimension attribute, re‑import, and observe vertical size adjustment.
-/// Tags: barcode, xml, export, import, barheight, code128, aspose.barcode, image, png
+// Title: Export Barcode to XML, Modify YDimension, and Re‑Import to Adjust Height
+// Description: Demonstrates exporting a barcode's configuration to XML, editing the YDimension attribute to change vertical size, re‑importing the XML, and generating a new barcode image with the updated height.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and configuration category. It shows how to use BarcodeGenerator to export settings to XML, manipulate XML elements such as YDimension, and import the modified XML back into a BarcodeGenerator. Developers often need to programmatically adjust barcode dimensions, persist configurations, or integrate with external XML workflows, making these APIs essential for dynamic barcode rendering.
+// Prompt: Export barcode XML, edit YDimension attribute, re‑import, and observe vertical size adjustment.
+// Tags: barcode, xml, ydimension, height, export, import, aspose.barcode, code128, png
 
 using System;
 using System.IO;
@@ -11,95 +11,87 @@ using System.Xml.Linq;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates exporting a barcode to XML, modifying its vertical size (BarHeight),
-/// re‑importing the XML, and comparing the resulting image dimensions.
+/// Example program that exports a barcode configuration to XML, modifies the YDimension,
+/// re‑imports the XML, and compares the resulting image heights.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the barcode generation, XML manipulation,
-    /// and image size comparison workflow.
+    /// Entry point. Generates a barcode, exports its state to XML, edits YDimension,
+    /// re‑imports the XML, and outputs the original and modified image heights.
     /// </summary>
     static void Main()
     {
-        // ------------------------------------------------------------
-        // 0. Prepare a temporary working directory for all files.
-        // ------------------------------------------------------------
-        string workDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // Prepare a temporary working folder for all generated files.
+        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // Define file paths for original, modified images and the XML definition.
-        string originalImagePath = Path.Combine(workDir, "original.png");
-        string modifiedImagePath = Path.Combine(workDir, "modified.png");
-        string xmlPath = Path.Combine(workDir, "barcode.xml");
+        // Define file paths for the original image, modified image, and XML state.
+        string originalImagePath = Path.Combine(workFolder, "original.png");
+        string modifiedImagePath = Path.Combine(workFolder, "modified.png");
+        string xmlPath = Path.Combine(workFolder, "state.xml");
 
-        // ------------------------------------------------------------
-        // 1. Generate the original barcode and export its definition to XML.
-        // ------------------------------------------------------------
+        // 1. Generate the initial barcode and export its configuration to XML.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Save the barcode as a PNG image.
+            // Set module width (XDimension) to 2 points; keep AutoSizeMode at default (None).
+            generator.Parameters.Barcode.XDimension.Point = 2f;
             generator.Save(originalImagePath, BarCodeImageFormat.Png);
-            // Export the barcode settings to an XML file.
             generator.ExportToXml(xmlPath);
         }
 
-        // ------------------------------------------------------------
-        // 2. Load the exported XML and change the BarHeight (vertical size).
-        // ------------------------------------------------------------
+        // 2. Load the exported XML and edit the YDimension (vertical size) element.
         XDocument doc = XDocument.Load(xmlPath);
-        XElement barcodeElem = doc.Descendants("Barcode").FirstOrDefault();
-        if (barcodeElem == null)
+        XElement yDimElement = doc.Descendants("YDimension").FirstOrDefault();
+        if (yDimElement != null)
         {
-            Console.WriteLine("Barcode element not found in XML.");
-            return;
-        }
-
-        // Locate or create the BarHeight element and set its value to 50.
-        XElement barHeightElem = barcodeElem.Element("BarHeight");
-        if (barHeightElem == null)
-        {
-            barHeightElem = new XElement("BarHeight", "50");
-            barcodeElem.Add(barHeightElem);
+            // Update existing YDimension value.
+            yDimElement.Value = "20";
         }
         else
         {
-            barHeightElem.Value = "50";
+            // If YDimension is missing, add it under the <Barcode> element.
+            XElement barcodeElement = doc.Descendants("Barcode").FirstOrDefault();
+            if (barcodeElement != null)
+            {
+                barcodeElement.Add(new XElement("YDimension", "20"));
+            }
         }
-
-        // Save the modified XML back to disk.
         doc.Save(xmlPath);
 
-        // ------------------------------------------------------------
-        // 3. Import the modified XML and generate a new barcode image.
-        // ------------------------------------------------------------
-        using (var generatorModified = BarcodeGenerator.ImportFromXml(xmlPath))
-        {
-            generatorModified.Save(modifiedImagePath, BarCodeImageFormat.Png);
-        }
+        // 3. Import the modified XML back into a BarcodeGenerator and create a new image.
+        BarcodeGenerator modifiedGenerator = BarcodeGenerator.ImportFromXml(xmlPath);
+        modifiedGenerator.Save(modifiedImagePath, BarCodeImageFormat.Png);
 
-        // ------------------------------------------------------------
-        // 4. Load both images to compare their heights (vertical dimensions).
-        // ------------------------------------------------------------
+        // 4. Load both images to compare their heights (vertical size).
         int originalHeight;
         int modifiedHeight;
-
-        using (var bmpOriginal = new Bitmap(originalImagePath))
+        using (Image img = Image.FromFile(originalImagePath))
         {
-            originalHeight = bmpOriginal.Height;
+            originalHeight = img.Height;
+        }
+        using (Image img = Image.FromFile(modifiedImagePath))
+        {
+            modifiedHeight = img.Height;
         }
 
-        using (var bmpModified = new Bitmap(modifiedImagePath))
-        {
-            modifiedHeight = bmpModified.Height;
-        }
+        // Output the height comparison to the console.
+        Console.WriteLine($"Original image height: {originalHeight}");
+        Console.WriteLine($"Modified image height: {modifiedHeight}");
 
-        // Output the results.
-        Console.WriteLine($"Original barcode height: {originalHeight}px");
-        Console.WriteLine($"Modified barcode height (BarHeight=50): {modifiedHeight}px");
-        Console.WriteLine($"Work directory: {workDir}");
+        // 5. Cleanup temporary files and folder (optional).
+        try
+        {
+            File.Delete(originalImagePath);
+            File.Delete(modifiedImagePath);
+            File.Delete(xmlPath);
+            Directory.Delete(workFolder);
+        }
+        catch
+        {
+            // Ignore any errors during cleanup.
+        }
     }
 }

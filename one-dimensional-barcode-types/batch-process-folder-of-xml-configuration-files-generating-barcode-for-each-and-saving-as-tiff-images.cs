@@ -1,119 +1,122 @@
-// Title: Batch generate barcodes from XML configuration files
-// Description: Demonstrates how to read multiple XML files that define barcode symbology and data, generate the corresponding barcodes, and save each as a TIFF image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical scenarios include bulk barcode creation from configuration files, automated document processing, and integration with legacy systems that store barcode definitions in XML. Developers often need to parse configuration data, resolve symbology via reflection, and output images in various formats.
+// Title: Batch generate barcodes from XML configurations
+// Description: Demonstrates reading XML files that define barcode text and symbology, generating corresponding barcodes, and saving them as TIFF images.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator with EncodeTypes to create barcodes from external configuration files. Typical use cases include bulk barcode creation for inventory, shipping labels, or document management systems where barcode parameters are stored in XML. Developers often need to parse configuration data, map symbology names to EncodeTypes, and output images in various formats.
 // Prompt: Batch process a folder of XML configuration files, generating a barcode for each and saving as TIFF images.
-// Tags: barcode, symbology, batch, tiff, xml, generation, aspose.barcode, encode-types
+// Tags: barcode generation, batch processing, xml configuration, tiff output, encode types, aspose.barcode
 
 using System;
 using System.IO;
-using System.Xml;
-using System.Collections.Generic;
+using System.Xml.Linq;
+using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Provides a console application that reads XML configuration files,
-/// generates barcodes according to the specified symbology and text,
-/// and saves each barcode as a TIFF image in an output folder.
+/// Demonstrates batch processing of XML configuration files to generate barcodes and save them as TIFF images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Creates sample XML files, processes each file,
-    /// and generates corresponding TIFF barcode images.
+    /// Entry point. Creates sample XML configs, processes each file, generates a barcode, and saves the image.
     /// </summary>
     static void Main()
     {
         // --------------------------------------------------------------------
-        // Setup: create temporary input and output directories for the demo.
+        // Create a temporary input folder and generate sample XML configuration files
         // --------------------------------------------------------------------
-        string inputFolder = Path.Combine(Path.GetTempPath(), "BarcodeXmlInput_" + Guid.NewGuid().ToString("N"));
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeTiffOutput_" + Guid.NewGuid().ToString("N"));
+        string inputFolder = Path.Combine(Path.GetTempPath(), "BarcodesInput_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(inputFolder);
+
+        // Define sample configurations (file name, barcode text, and symbology)
+        var samples = new[]
+        {
+            new { FileName = "code1.xml", CodeText = "12345678", Symbology = "Code128" },
+            new { FileName = "code2.xml", CodeText = "ABCDEF", Symbology = "QR" },
+            new { FileName = "code3.xml", CodeText = "9876543210", Symbology = "Pdf417" }
+        };
+
+        // Write each sample configuration to an XML file in the input folder
+        foreach (var s in samples)
+        {
+            string filePath = Path.Combine(inputFolder, s.FileName);
+            var doc = new XDocument(
+                new XElement("BarcodeConfig",
+                    new XElement("CodeText", s.CodeText),
+                    new XElement("Symbology", s.Symbology)
+                )
+            );
+            doc.Save(filePath);
+        }
+
+        // --------------------------------------------------------------------
+        // Create a temporary output folder for the generated TIFF images
+        // --------------------------------------------------------------------
+        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodesOutput_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
         // --------------------------------------------------------------------
-        // Generate sample XML configuration files.
-        // Each file contains <EncodeType> and <CodeText> elements.
+        // Process each XML configuration file: read, validate, generate barcode, save
         // --------------------------------------------------------------------
-        List<string> xmlFiles = new List<string>();
-        for (int i = 1; i <= 3; i++)
+        string[] xmlFiles = Directory.GetFiles(inputFolder, "*.xml");
+        foreach (string xmlFile in xmlFiles)
         {
-            string filePath = Path.Combine(inputFolder, $"config{i}.xml");
-            using (StreamWriter writer = new StreamWriter(filePath))
+            if (!File.Exists(xmlFile))
             {
-                writer.WriteLine("<Barcode>");
-                writer.WriteLine($"  <EncodeType>{(i == 1 ? "Code128" : i == 2 ? "QR" : "DataMatrix")}</EncodeType>");
-                writer.WriteLine($"  <CodeText>Sample{i}123</CodeText>");
-                writer.WriteLine("</Barcode>");
-            }
-            xmlFiles.Add(filePath);
-        }
-
-        // --------------------------------------------------------------------
-        // Process each XML file: read configuration, resolve symbology,
-        // generate barcode, and save as TIFF.
-        // --------------------------------------------------------------------
-        foreach (string xmlPath in xmlFiles)
-        {
-            if (!File.Exists(xmlPath))
-            {
-                Console.WriteLine($"File not found: {xmlPath}");
+                Console.WriteLine($"File not found: {xmlFile}");
                 continue;
             }
 
-            string encodeTypeName = null;
-            string codeText = null;
-
-            // Load XML and extract EncodeType and CodeText values.
             try
             {
-                XmlDocument doc = new XmlDocument();
-                doc.Load(xmlPath);
-                XmlNode encodeNode = doc.SelectSingleNode("//EncodeType");
-                XmlNode textNode = doc.SelectSingleNode("//CodeText");
-                if (encodeNode != null) encodeTypeName = encodeNode.InnerText.Trim();
-                if (textNode != null) codeText = textNode.InnerText.Trim();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error reading XML '{xmlPath}': {ex.Message}");
-                continue;
-            }
+                // Load the XML configuration
+                XDocument config = XDocument.Load(xmlFile);
+                XElement root = config.Element("BarcodeConfig");
+                if (root == null)
+                {
+                    Console.WriteLine($"Invalid XML structure in {xmlFile}");
+                    continue;
+                }
 
-            // Validate extracted values.
-            if (string.IsNullOrEmpty(encodeTypeName) || string.IsNullOrEmpty(codeText))
-            {
-                Console.WriteLine($"Invalid configuration in '{xmlPath}'.");
-                continue;
-            }
+                // Extract required elements
+                string codeText = (string)root.Element("CodeText") ?? "";
+                string symbologyName = (string)root.Element("Symbology") ?? "";
 
-            // Resolve the EncodeTypes enum member using reflection.
-            var field = typeof(EncodeTypes).GetField(encodeTypeName);
-            if (field == null)
-            {
-                Console.WriteLine($"Unknown symbology '{encodeTypeName}' in '{xmlPath}'.");
-                continue;
-            }
+                // Validate extracted values
+                if (string.IsNullOrWhiteSpace(codeText) || string.IsNullOrWhiteSpace(symbologyName))
+                {
+                    Console.WriteLine($"Missing CodeText or Symbology in {xmlFile}");
+                    continue;
+                }
 
-            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-            string outputFile = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(xmlPath) + ".tiff");
+                // Resolve symbology name to EncodeTypes enum using reflection
+                FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
+                if (field == null)
+                {
+                    Console.WriteLine($"Unknown symbology '{symbologyName}' in {xmlFile}");
+                    continue;
+                }
 
-            // Generate the barcode and save it as a TIFF image.
-            try
-            {
+                BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+
+                // Generate the barcode and save it as a TIFF image
                 using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
                 {
-                    generator.Save(outputFile, BarCodeImageFormat.Tiff);
+                    string outputFileName = Path.GetFileNameWithoutExtension(xmlFile) + ".tiff";
+                    string outputPath = Path.Combine(outputFolder, outputFileName);
+                    generator.Save(outputPath, BarCodeImageFormat.Tiff);
+                    Console.WriteLine($"Generated barcode saved to {outputPath}");
                 }
-                Console.WriteLine($"Generated TIFF: {outputFile}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to generate barcode for '{xmlPath}': {ex.Message}");
+                Console.WriteLine($"Error processing {xmlFile}: {ex.Message}");
             }
         }
 
-        Console.WriteLine("Batch processing completed.");
+        // --------------------------------------------------------------------
+        // Cleanup: optional removal of temporary folders (uncomment for automatic cleanup)
+        // --------------------------------------------------------------------
+        // Directory.Delete(inputFolder, true);
+        // Directory.Delete(outputFolder, true);
     }
 }

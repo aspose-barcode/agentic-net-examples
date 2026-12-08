@@ -1,8 +1,8 @@
-// Title: Generate 72 DPI Barcode Preview for Web Thumbnails
-// Description: Creates a Code128 barcode image at 72 DPI, suitable for quick preview thumbnails in web applications.
-// Category-Description: This example demonstrates how to use Aspose.BarCode to generate a barcode image with a specific resolution. It covers the BarcodeGenerator class, setting the Resolution parameter, and saving the image in PNG format. Developers often need to create low‑resolution barcode previews for web pages, reports, or email attachments, making this pattern useful for thumbnail generation and performance‑optimized rendering.
+// Title: Generate QR Code preview with 72 DPI resolution
+// Description: Demonstrates creating a QR code image at 72 DPI for fast thumbnail generation.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to configure barcode image resolution using the BarcodeGenerator class. Typical use cases include producing low‑resolution previews for web thumbnails or quick visual checks. Developers often need to adjust the Resolution property and save the result in common image formats such as PNG.
 // Prompt: Set barcode resolution to 72 DPI for quick preview generation in a web thumbnail view.
-// Tags: code128, resolution, preview, thumbnail, png, aspose.barcode, generation
+// Tags: qr, resolution, preview, png, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -10,33 +10,35 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a barcode image at 72 DPI for use as a quick preview thumbnail.
+/// Provides a simple demonstration of generating a QR code image with a custom resolution.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Code128 barcode, sets its resolution to 72 DPI,
-    /// saves it as a PNG file, and writes the output path to the console.
+    /// Entry point of the example. Generates a QR code, sets its resolution to 72 DPI, and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Define the temporary output file path for the generated barcode image.
-        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_preview.png");
+        // Define a temporary output directory for the generated image.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
 
-        // The text to encode in the barcode.
-        string codeText = "1234567890";
+        // Ensure the output directory exists.
+        Directory.CreateDirectory(outputDir);
 
-        // Create a BarcodeGenerator for Code128 symbology with the specified text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Build the full path for the preview image file.
+        string outputPath = Path.Combine(outputDir, "preview.png");
+
+        // Initialize the barcode generator with QR symbology and sample data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample"))
         {
-            // Set the image resolution to 72 DPI for a lightweight preview.
+            // Set the image resolution to 72 DPI for quick preview rendering.
             generator.Parameters.Resolution = 72f;
 
-            // Save the barcode image as a PNG file to the output path.
+            // Save the generated barcode as a PNG image.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Inform the user where the preview image has been saved.
+        Console.WriteLine($"Barcode preview saved to: {outputPath}");
     }
 }

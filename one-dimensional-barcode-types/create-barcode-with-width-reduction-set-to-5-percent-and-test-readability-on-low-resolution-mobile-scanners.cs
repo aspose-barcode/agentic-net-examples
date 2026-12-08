@@ -1,8 +1,8 @@
-// Title: Generate Code128 barcode with 5% width reduction and test low‑resolution readability
-// Description: This example creates a Code128 barcode, applies a 5 percent bar width reduction, saves it as a PNG image, and verifies that it can be read using a low‑resolution (72 dpi) scanner simulation.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition. The example uses BarcodeGenerator to configure barcode appearance (resolution, XDimension, BarWidthReduction) and BarCodeReader to decode the image. Typical use cases include preparing barcodes for mobile devices, low‑resolution scanners, and testing readability under constrained conditions. Developers often need to adjust module size, resolution, and width reduction to meet specific printing or scanning requirements.
+// Title: Generate Code128 Barcode with 5% Width Reduction and Test Low‑Resolution Readability
+// Description: This example creates a Code128 barcode with a 5 percent bar‑width reduction, saves it as a PNG, and verifies that it can be read using a low‑resolution (72 DPI) scanner simulation.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition for quality testing. It uses BarcodeGenerator to configure bar width reduction, resolution, and X‑dimension, then BarCodeReader to decode the image. Developers working on mobile or low‑resolution scanning scenarios often need to adjust these parameters to ensure readability.
 // Prompt: Create a barcode with width reduction set to 5 percent and test readability on low‑resolution mobile scanners.
-// Tags: code128, width-reduction, low-resolution, barcode-generation, barcode-recognition, png, aspose.barcode
+// Tags: code128, width reduction, low resolution, barcode generation, barcode recognition, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,88 +10,79 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation with width reduction and low‑resolution readability testing using Aspose.BarCode.
+/// Demonstrates how to generate a Code128 barcode with a 5 percent bar‑width reduction,
+/// save it as a PNG image, and verify its readability using a low‑resolution scanner simulation.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, saves it, reads it back with low‑resolution settings, and cleans up temporary files.
+    /// Entry point of the example. Generates the barcode, attempts to read it,
+    /// and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare temporary output directory and file path
-        // --------------------------------------------------------------------
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-        string barcodePath = Path.Combine(outputDir, "barcode.png");
+        // Create a unique temporary folder to store the generated barcode image.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string barcodePath = Path.Combine(tempFolder, "barcode.png");
 
-        // --------------------------------------------------------------------
-        // Generate a Code128 barcode with 5% bar width reduction
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // Generate a Code128 barcode with 5% bar width reduction and low resolution (72 DPI).
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "TEST123"))
         {
-            // Simulate a low‑resolution mobile scanner (e.g., 72 DPI)
-            generator.Parameters.Resolution = 72f;
-
-            // Set module size (XDimension) – arbitrary pixel value
-            generator.Parameters.Barcode.XDimension.Pixels = 10f;
-
-            // Apply a 5% bar width reduction (interpreted as 5 points)
+            // Apply a 5% reduction to the bar width.
             generator.Parameters.Barcode.BarWidthReduction.Point = 5f;
 
-            // Save the generated barcode as a PNG image
+            // Simulate a low‑resolution mobile scanner by setting the image resolution.
+            generator.Parameters.Resolution = 72f;
+
+            // Optionally set the module (X) size in pixels.
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+
+            // Save the generated barcode as a PNG file.
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // --------------------------------------------------------------------
-        // Verify that the barcode image was successfully created
-        // --------------------------------------------------------------------
-        if (!File.Exists(barcodePath))
+        // Verify that the barcode image was created before attempting to read it.
+        if (File.Exists(barcodePath))
         {
-            Console.WriteLine("Failed to generate barcode image.");
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // Read the barcode using low‑resolution settings to test readability
-        // --------------------------------------------------------------------
-        BaseDecodeType decodeType = DecodeType.Code128;
-        using (var reader = new BarCodeReader(barcodePath, decodeType))
-        {
-            // Use a high‑performance quality preset for faster decoding
-            reader.QualitySettings = QualitySettings.HighPerformance;
-
-            BarCodeResult[] results = reader.ReadBarCodes();
-            if (results.Length == 0)
+            // Initialize a reader for Code128 barcodes.
+            using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
             {
-                Console.WriteLine("No barcode detected.");
-            }
-            else
-            {
-                foreach (BarCodeResult result in results)
+                bool anyFound = false;
+
+                // Iterate through all detected barcodes in the image.
+                foreach (var result in reader.ReadBarCodes())
                 {
-                    Console.WriteLine($"Detected CodeText: {result.CodeText}");
-                    Console.WriteLine($"Detected Symbology: {result.CodeTypeName}");
+                    anyFound = true;
+                    Console.WriteLine($"Decoded Text: {result.CodeText}");
                     Console.WriteLine($"Reading Quality: {result.ReadingQuality}");
+                }
+
+                // Inform the user if no barcode was detected.
+                if (!anyFound)
+                {
+                    Console.WriteLine("No barcode detected in the generated image.");
                 }
             }
         }
+        else
+        {
+            Console.WriteLine("Failed to generate the barcode image.");
+        }
 
-        // --------------------------------------------------------------------
-        // Clean up generated files (optional)
-        // --------------------------------------------------------------------
+        // Clean up temporary files (optional). Errors during cleanup are ignored.
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(outputDir);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore any errors during cleanup
+            // Ignored: cleanup failures should not interrupt the program flow.
         }
     }
 }

@@ -1,6 +1,6 @@
 // Title: Batch generate Codabar barcodes from CSV with alternating start symbols
-// Description: Demonstrates reading a CSV file, generating a Codabar barcode for each entry, and alternating the start/stop symbols to add visual variety.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing bulk barcode creation using the BarcodeGenerator class with EncodeTypes.Codabar. Typical use cases include preparing large sets of barcodes for inventory, shipping, or retail labeling where different start symbols are desired for visual distinction. Developers often need to read data sources (e.g., CSV files), configure barcode parameters, and save images in common formats like PNG.
+// Description: This example reads a CSV file containing data strings and creates Codabar barcode images, alternating the start/stop symbols to add visual variety.
+// Category-Description: Demonstrates Aspose.BarCode generation for Codabar symbology, using BarcodeGenerator, EncodeTypes, and CodabarSymbol classes. Typical scenarios include bulk barcode creation from data sources such as CSV files for inventory, shipping, or ticketing systems. Developers often need to automate image output in formats like PNG while customizing barcode parameters.
 // Prompt: Batch generate Codabar barcodes from a CSV file, applying alternating start symbols for visual variety.
 // Tags: codabar, barcode, batch, csv, generation, aspose.barcode, png
 
@@ -8,34 +8,37 @@ using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch generation of Codabar barcodes from a CSV file,
-/// applying alternating start/stop symbols for visual variety.
+/// Provides an example of batch generating Codabar barcodes from a CSV file,
+/// applying alternating start/stop symbols for each barcode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Reads a CSV file, creates a Codabar barcode for each line,
-    /// alternates the start/stop symbols, and saves the images to a temporary folder.
+    /// Entry point. Creates a temporary folder, writes sample CSV data,
+    /// reads each line, generates a Codabar barcode with alternating symbols,
+    /// and saves the images as PNG files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the batch process
-        string outputFolder = Path.Combine(Path.GetTempPath(), "CodabarBatch_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the CSV file and generated barcode images
+        string baseFolder = Path.Combine(Path.GetTempPath(), "CodabarBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(baseFolder);
+        string csvPath = Path.Combine(baseFolder, "data.csv");
+        string outputFolder = Path.Combine(baseFolder, "Barcodes");
         Directory.CreateDirectory(outputFolder);
 
-        // Prepare a sample CSV file with codetext values
-        string csvPath = Path.Combine(outputFolder, "data.csv");
-        string[] sampleData = new string[]
+        // Write sample CSV data (one data field per line)
+        string[] sampleData = { "12345", "67890", "24680", "13579", "112233" };
+        using (var writer = new StreamWriter(csvPath))
         {
-            "12345",
-            "67890",
-            "12-34",
-            "56$78",
-            "90/12"
-        };
-        File.WriteAllLines(csvPath, sampleData);
+            foreach (var line in sampleData)
+            {
+                writer.WriteLine(line);
+            }
+        }
 
         // Verify that the CSV file exists before attempting to read it
         if (!File.Exists(csvPath))
@@ -46,47 +49,40 @@ class Program
 
         // Read all lines from the CSV file
         string[] lines = File.ReadAllLines(csvPath);
-
         // Define the set of Codabar start/stop symbols to cycle through
-        CodabarSymbol[] symbols = new CodabarSymbol[]
+        CodabarSymbol[] symbols = { CodabarSymbol.A, CodabarSymbol.B, CodabarSymbol.C, CodabarSymbol.D };
+
+        // Process each line and generate a corresponding barcode image
+        for (int i = 0; i < lines.Length; i++)
         {
-            CodabarSymbol.A,
-            CodabarSymbol.B,
-            CodabarSymbol.C,
-            CodabarSymbol.D
-        };
+            string data = lines[i].Trim();
+            if (string.IsNullOrEmpty(data))
+                continue; // Skip empty lines
 
-        int index = 0;
-        // Process each non‑empty line from the CSV
-        foreach (string rawLine in lines)
-        {
-            string codeText = rawLine.Trim();
-            if (string.IsNullOrEmpty(codeText))
-                continue;
+            // Select a start/stop symbol based on the current index to achieve alternation
+            CodabarSymbol symbol = symbols[i % symbols.Length];
+            // Build the full barcode text including start and stop symbols
+            string codeText = $"{symbol}{data}{symbol}";
 
-            // Select the start/stop symbol based on the current index
-            CodabarSymbol symbol = symbols[index % symbols.Length];
-            string fileName = $"Codabar_{index + 1}_{symbol}.png";
-            string filePath = Path.Combine(outputFolder, fileName);
-
-            // Generate the barcode with the selected symbol
+            // Initialize the barcode generator with Codabar symbology and the composed text
             using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, codeText))
             {
-                // Set module size (pixel width of the smallest bar)
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-                // Apply the alternating start/stop symbols
+                // Apply the selected start/stop symbol to the generator parameters
                 generator.Parameters.Barcode.Codabar.StartSymbol = symbol;
                 generator.Parameters.Barcode.Codabar.StopSymbol = symbol;
 
-                // Save the barcode image as PNG
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
+                // Optional: set the module (X) dimension for better image resolution
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            Console.WriteLine($"Generated: {filePath}");
-            index++;
+                // Construct a unique file name for the output image
+                string fileName = $"barcode_{i + 1}_{symbol}.png";
+                string filePath = Path.Combine(outputFolder, fileName);
+                // Save the barcode as a PNG image
+                generator.Save(filePath, BarCodeImageFormat.Png);
+                Console.WriteLine($"Generated: {filePath}");
+            }
         }
 
-        Console.WriteLine($"All barcodes saved to: {outputFolder}");
+        Console.WriteLine("Batch generation completed.");
     }
 }

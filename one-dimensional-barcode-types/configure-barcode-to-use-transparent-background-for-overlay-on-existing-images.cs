@@ -1,8 +1,8 @@
-// Title: Generate Barcode with Transparent Background and Overlay on Image
-// Description: Demonstrates creating a barcode with a transparent background, compositing it onto an existing image, and saving the combined result as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode generation and image manipulation category. It showcases the use of BarcodeGenerator to produce a barcode image, configuring its background to be transparent, and then using Aspose.Drawing's Bitmap and Graphics classes to overlay the barcode onto another image. Typical use cases include adding barcodes to product photos, documents, or UI elements without obscuring the underlying graphics. Developers often need to combine barcode generation with custom graphics workflows, and this snippet illustrates the essential API calls for such scenarios.
+// Title: Overlay Barcode with Transparent Background on an Image
+// Description: Demonstrates generating a Code128 barcode with a transparent background and drawing it onto an existing PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation and image manipulation category. It shows how to use BarcodeGenerator (Aspose.BarCode.Generation) together with Aspose.Drawing to create a barcode image, set its background to transparent, and overlay it on another image. Typical scenarios include adding barcodes to product photos, documents, or UI elements without obscuring the underlying graphics. Developers often need to combine barcode rendering with custom graphics, control colors, and preserve image transparency.
 // Prompt: Configure barcode to use a transparent background for overlay on existing images.
-// Tags: barcode, code128, transparent background, overlay, image composition, png, aspose.barcode, aspose.drawing, generation
+// Tags: barcode, code128, transparent background, overlay, image, png, aspose.barcode, aspose.drawing, generation
 
 using System;
 using System.IO;
@@ -12,63 +12,72 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a barcode with a transparent background,
-/// overlays it onto a base image, and saves the combined image as PNG.
+/// Example program that creates a barcode with a transparent background
+/// and overlays it onto a base image, saving the result as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the images and writes the output path to the console.
+    /// Entry point of the example. Generates a barcode, merges it with a base image,
+    /// and writes the combined image to a temporary location.
     /// </summary>
     static void Main()
     {
-        // Define dimensions for the base image (200x200 pixels)
-        int baseWidth = 200;
-        int baseHeight = 200;
+        // Define temporary file paths for the base image and the final output.
+        string baseImagePath = Path.Combine(Path.GetTempPath(), "base.png");
+        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_overlay.png");
 
-        // Create a bitmap that will serve as the background canvas
-        using (Bitmap baseImage = new Bitmap(baseWidth, baseHeight))
+        // --------------------------------------------------------------------
+        // Create a simple base image (light gray rectangle) if it does not already exist.
+        // --------------------------------------------------------------------
+        if (!File.Exists(baseImagePath))
         {
-            // Fill the base image with a light gray color
-            using (Graphics gBase = Graphics.FromImage(baseImage))
+            using (var baseBmp = new Bitmap(300, 200))
             {
-                gBase.Clear(Color.FromArgb(200, 200, 200));
-            }
-
-            // Text to encode in the barcode
-            string codeText = "1234567890";
-
-            // Initialize the barcode generator for Code128 symbology
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
-            {
-                // Configure the barcode to have a transparent background
-                generator.Parameters.BackColor = Color.Transparent;
-
-                // Optional: set the color of the bars to black
-                generator.Parameters.Barcode.BarColor = Color.Black;
-
-                // Generate the barcode image as a bitmap
-                using (Bitmap barcodeBmp = generator.GenerateBarCodeImage())
+                using (var g = Graphics.FromImage(baseBmp))
                 {
-                    // Overlay the barcode onto the base image at coordinates (50, 50)
-                    using (Graphics gOverlay = Graphics.FromImage(baseImage))
+                    g.Clear(Color.LightGray);
+                }
+                baseBmp.Save(baseImagePath, ImageFormat.Png);
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // Generate a Code128 barcode with a transparent background and blue bars.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        {
+            generator.Parameters.BackColor = Color.Transparent;   // Make barcode background transparent
+            generator.Parameters.Barcode.BarColor = Color.Blue;   // Set barcode bar color to blue
+
+            // Save the barcode to a memory stream in PNG format (preserves transparency).
+            using (var barcodeStream = new MemoryStream())
+            {
+                generator.Save(barcodeStream, BarCodeImageFormat.Png);
+                barcodeStream.Position = 0; // Reset stream position for reading.
+
+                // --------------------------------------------------------------------
+                // Load the base image and the generated barcode image.
+                // --------------------------------------------------------------------
+                using (var baseBmp = new Bitmap(baseImagePath))
+                {
+                    using (var barcodeBmp = new Bitmap(barcodeStream))
                     {
-                        gOverlay.DrawImage(barcodeBmp, new Point(50, 50));
+                        // Draw the barcode onto the base image at the desired coordinates.
+                        using (var g = Graphics.FromImage(baseBmp))
+                        {
+                            int posX = 50; // X-coordinate for barcode placement
+                            int posY = 50; // Y-coordinate for barcode placement
+                            g.DrawImage(barcodeBmp, posX, posY, barcodeBmp.Width, barcodeBmp.Height);
+                        }
+
+                        // Save the combined image with the overlaid barcode.
+                        baseBmp.Save(outputPath, ImageFormat.Png);
                     }
                 }
             }
-
-            // Determine the output file path in the current working directory
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "output.png");
-
-            // Save the combined image as a PNG file
-            using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-            {
-                baseImage.Save(fs, ImageFormat.Png);
-            }
-
-            // Inform the user where the file was saved
-            Console.WriteLine($"Combined image saved to: {outputPath}");
         }
+
+        Console.WriteLine($"Overlay image saved to: {outputPath}");
     }
 }

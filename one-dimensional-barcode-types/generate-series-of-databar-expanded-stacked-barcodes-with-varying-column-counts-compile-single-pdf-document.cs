@@ -1,8 +1,8 @@
-// Title: Generate DataBar Expanded Stacked Barcodes and Combine into PDF
-// Description: Creates DataBar Expanded Stacked barcodes with different column counts and compiles them into a single PDF file.
-// Category-Description: This example demonstrates how to use Aspose.BarCode to generate DataBar Expanded Stacked symbology and Aspose.Pdf to embed the generated images into a PDF document. It covers barcode parameter configuration, image stream handling, and PDF page composition—common tasks for developers integrating barcode generation into reporting or document automation workflows.
+// Title: Generate DataBar Expanded Stacked barcodes and compile them into a PDF
+// Description: This example creates several DataBar Expanded Stacked barcodes with varying column counts and merges the resulting images into a single PDF file.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation (EncodeTypes.DatabarExpandedStacked) and Aspose.Pdf document creation. Useful for developers who need to produce multiple barcode images and combine them into reports, invoices, or shipping labels. The example highlights the BarcodeGenerator, barcode parameters, and PDF page handling classes.
 // Prompt: Generate series of DataBar Expanded Stacked barcodes with varying column counts, compile single PDF document.
-// Tags: databar, expandedstacked, barcode, pdf, aspose.barcode, aspose.pdf, generation, image, csharp
+// Tags: databar, expandedstacked, barcode, pdf, aspose.barcode, aspose.pdf, image generation, c#
 
 using System;
 using System.IO;
@@ -12,77 +12,85 @@ using Aspose.BarCode.Generation;
 using Aspose.Pdf;
 
 /// <summary>
-/// Demonstrates generating multiple DataBar Expanded Stacked barcodes with varying column counts
-/// and assembling them into a single PDF document using Aspose.BarCode and Aspose.Pdf.
+/// Program that generates DataBar Expanded Stacked barcodes with different column counts
+/// and combines them into a single PDF document.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates barcode images, adds them to a PDF, and saves the result.
+    /// Entry point. Creates barcode images, adds them to a PDF, and saves the result.
     /// </summary>
     static void Main()
     {
-        // Define the output PDF file name.
-        string outputPdf = "DataBarExpandedStacked.pdf";
+        // Create a unique temporary output folder for the generated PDF
+        string outputDir = Path.Combine(Path.GetTempPath(), "DataBarPdfDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Column counts to be applied to each generated barcode.
+        // Define the column counts to use for each barcode (limited to 3 items for PDF evaluation mode)
         int[] columnCounts = new int[] { 4, 6, 8 };
+        int maxItems = Math.Min(columnCounts.Length, 3);
 
-        // List to hold in‑memory streams of generated barcode images.
-        var barcodeStreams = new List<MemoryStream>();
+        // Prepare a list that will hold the in‑memory barcode image streams
+        List<MemoryStream> barcodeStreams = new List<MemoryStream>();
 
-        // Generate a barcode for each column count.
-        foreach (int cols in columnCounts)
+        // Generate a barcode image for each column count
+        for (int i = 0; i < maxItems; i++)
         {
-            // Create a barcode generator for the DataBar Expanded Stacked symbology.
+            int cols = columnCounts[i];
+
+            // Initialize the barcode generator for DataBar Expanded Stacked symbology
             using (var generator = new BarcodeGenerator(EncodeTypes.DatabarExpandedStacked, "(01)12345678901231"))
             {
-                // Set the number of columns for the DataBar barcode.
+                // Set visual parameters: X‑dimension and number of columns
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
                 generator.Parameters.Barcode.DataBar.Columns = cols;
+                // Optional: set rows if desired, e.g., generator.Parameters.Barcode.DataBar.Rows = 3;
 
-                // Save the barcode image to a memory stream in PNG format.
+                // Save the barcode as a PNG image into a memory stream
                 var ms = new MemoryStream();
                 generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for later reading.
-
-                // Store the stream for later PDF insertion.
+                ms.Position = 0; // Reset stream position for later reading
                 barcodeStreams.Add(ms);
             }
         }
 
-        // Create a new PDF document.
+        // Path for the final PDF document
+        string pdfPath = Path.Combine(outputDir, "DataBarExpandedStacked.pdf");
+
+        // Create a new PDF document and add each barcode image as a separate page
         using (var pdfDoc = new Document())
         {
-            // Add a page for each barcode image.
-            foreach (var stream in barcodeStreams)
+            for (int i = 0; i < barcodeStreams.Count; i++)
             {
+                // Add a new page to the PDF
                 var page = pdfDoc.Pages.Add();
 
-                // Create an image object linked to the barcode stream.
-                var img = new Image
+                // Configure the image object with sizing and alignment options
+                var img = new Aspose.Pdf.Image
                 {
-                    ImageStream = stream,
-                    FixWidth = 300,
-                    FixHeight = 150,
+                    ImageStream = barcodeStreams[i],
+                    FixWidth = 200.0,
+                    FixHeight = 100.0,
                     HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new MarginInfo { Top = 20, Bottom = 20 }
                 };
 
-                // Add the image to the page's paragraph collection.
+                // Insert the image into the page's paragraph collection
                 page.Paragraphs.Add(img);
             }
 
-            // Save the assembled PDF to disk.
-            pdfDoc.Save(outputPdf);
+            // Save the assembled PDF to disk
+            pdfDoc.Save(pdfPath);
         }
 
-        // Dispose all memory streams now that the PDF has been saved.
-        foreach (var stream in barcodeStreams)
+        // Release all memory streams now that the PDF has been saved
+        foreach (var ms in barcodeStreams)
         {
-            stream.Dispose();
+            ms.Dispose();
         }
 
-        // Inform the user where the PDF was saved.
-        Console.WriteLine($"PDF saved to {Path.GetFullPath(outputPdf)}");
+        // Inform the user where the PDF was created
+        Console.WriteLine("PDF generated at: " + pdfPath);
     }
 }

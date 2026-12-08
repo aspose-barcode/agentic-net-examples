@@ -1,46 +1,52 @@
-// Title: Generate Code128 Barcode with Verdana Font and Left Text Alignment
-// Description: Demonstrates creating a Code128 barcode, applying a custom Verdana 10‑pt font to the human‑readable text, and aligning the text to the left of the bars.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize barcode text appearance using the BarcodeGenerator class and its CodeTextParameters. Typical use cases include branding, readability enhancements, and meeting design guidelines where specific fonts and text positioning are required. Developers often need to adjust font family, size, and alignment to match corporate style guides.
+// Title: Generate Code128 barcode with Verdana font and left-aligned text
+// Description: Demonstrates creating a Code128 barcode, setting the code text font to Verdana 10 pt, and aligning the text to the left of the bars.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to customize code text appearance using the BarcodeGenerator, CodeTextParameters, and related classes. Typical use cases include branding, readability adjustments, and layout control for printed labels. Developers often need to modify font, size, alignment, and position of the human‑readable text alongside the barcode.
 // Prompt: Create a barcode with custom text font Verdana, size 10 pt, and align text left of the bars.
-// Tags: code128, barcode generation, custom font, text alignment, png output, aspose.barcode, aspose.drawing
+// Tags: code128, barcode generation, custom font, text alignment, png, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with custom font settings and left‑aligned text.
+/// Demonstrates creating a barcode with custom text font and alignment using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates the barcode and saves it as a PNG file.
+    /// Creates the barcode image and saves it to a temporary folder.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the temporary directory.
-        string outputPath = Path.Combine(Path.GetTempPath(), "custom_font_barcode.png");
+        // Define output directory in the system temporary folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Create a BarcodeGenerator for Code128 with the desired data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Full path for the generated PNG image
+        string outputPath = Path.Combine(outputDir, "barcode.png");
+
+        // Initialize the generator for Code128 symbology with sample data
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Enable manual font mode to allow custom font configuration.
+            // Enable manual font mode to apply a custom font size
             generator.Parameters.Barcode.CodeTextParameters.FontMode = FontMode.Manual;
 
-            // Set the font family to Verdana and size to 10 points.
+            // Set the desired font family and size (Verdana, 10 pt)
             generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Verdana";
             generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 10f;
 
-            // Align the human‑readable text to the left side of the barcode.
+            // Align the human‑readable text to the left of the barcode bars
             generator.Parameters.Barcode.CodeTextParameters.Alignment = TextAlignment.Left;
 
-            // Save the generated barcode image as a PNG file.
+            // Position the text below the barcode (default setting)
+            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
+
+            // Save the generated barcode as a PNG file
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Inform the user where the image was saved
+        Console.WriteLine("Barcode image saved to: " + outputPath);
     }
 }

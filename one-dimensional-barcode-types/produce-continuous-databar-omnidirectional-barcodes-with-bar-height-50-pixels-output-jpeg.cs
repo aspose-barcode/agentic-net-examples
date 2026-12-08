@@ -1,13 +1,14 @@
 // Title: Generate DataBar Omnidirectional Barcode as JPEG
-// Description: Demonstrates creating a continuous DataBar Omnidirectional barcode with a specific bar height and saving it as a JPEG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.DatabarOmniDirectional to produce linear barcodes. Typical use cases include encoding GS1-128 data for retail or logistics, customizing barcode dimensions, and exporting to common image formats. Developers often need to adjust size parameters and choose appropriate output formats for integration into documents or web services.
+// Description: Creates a DataBar Omnidirectional barcode with a bar height of 50 pixels and saves it as a JPEG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to produce continuous linear barcodes using the BarcodeGenerator class. It covers setting barcode dimensions, selecting the DatabarOmniDirectional symbology, and exporting the result to a JPEG file—common tasks for developers integrating barcode creation into .NET applications.
 // Prompt: Produce continuous DataBar Omnidirectional barcodes with bar height 50 pixels, output JPEG.
-// Tags: databar, omnidirectional, barcode, generation, jpeg, aspnet, barcodgenerator, encode types
+// Tags: databar, omnidirectional, barcode, generation, jpeg, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
 /// Demonstrates generating a DataBar Omnidirectional barcode and saving it as a JPEG image.
@@ -15,27 +16,32 @@ using Aspose.BarCode.Generation;
 class Program
 {
     /// <summary>
-    /// Entry point that creates the barcode, sets its height, saves the image, and writes the output path.
+    /// Entry point of the example. Creates output directory, configures the barcode generator,
+    /// and saves the generated barcode image.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the system's temporary directory
-        string outputPath = Path.Combine(Path.GetTempPath(), "DataBarOmniDirectional.jpg");
+        // Determine output folder path and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        Directory.CreateDirectory(outputDir);
 
-        // Set the barcode text (example GS1-128 data)
-        string codeText = "(01)12345678901231";
+        // Full path for the resulting JPEG file
+        string outputPath = Path.Combine(outputDir, "DataBarOmniDirectional.jpg");
 
-        // Initialize the barcode generator with the DataBar Omnidirectional symbology and the specified text
-        using (var generator = new BarcodeGenerator(EncodeTypes.DatabarOmniDirectional, codeText))
+        // Initialize the generator with DatabarOmniDirectional symbology and sample data
+        using (var generator = new BarcodeGenerator(EncodeTypes.DatabarOmniDirectional, "(01)12345678901231"))
         {
-            // Configure the bar height to 50 pixels
+            // Set the X-dimension (module width) in pixels
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+
+            // Set the bar height to 50 pixels as required
             generator.Parameters.Barcode.BarHeight.Pixels = 50f;
 
-            // Save the generated barcode as a JPEG image
+            // Save the barcode image as JPEG
             generator.Save(outputPath, BarCodeImageFormat.Jpeg);
         }
 
-        // Output the location of the saved barcode image
+        // Inform the user where the file was saved
         Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

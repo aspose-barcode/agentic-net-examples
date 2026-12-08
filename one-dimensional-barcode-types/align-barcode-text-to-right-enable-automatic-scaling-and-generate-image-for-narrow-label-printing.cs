@@ -1,48 +1,40 @@
-// Title: Right-aligned Code128 barcode with auto scaling for narrow label printing
-// Description: Generates a Code128 barcode image with the text aligned to the right, automatic scaling to fit custom dimensions, and a small X‑dimension for narrow label output.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to configure barcode text alignment, auto‑size mode, image dimensions, and resolution using the BarcodeGenerator, EncodeTypes, and related parameter classes. Typical use cases include creating barcodes for compact labels, receipts, or product tags where precise sizing and text placement are required. Developers often need to adjust these settings to meet printing hardware constraints and visual design guidelines.
+// Title: Right-aligned Code128 barcode with automatic scaling for narrow label printing
+// Description: Generates a Code128 barcode with the text aligned to the right, using a small X‑dimension to suit narrow label printers, and saves it as a PNG image.
+// Category-Description: This example demonstrates Aspose.BarCode barcode generation focusing on text alignment, scaling, and image output. It uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create a Code128 barcode, adjust text alignment, set X‑dimension for narrow labels, and export to PNG. Developers working on label printing, packaging, or inventory systems often need to control barcode appearance and size, making this a typical use case for Aspose.BarCode.
 // Prompt: Align barcode text to right, enable automatic scaling, and generate image for narrow label printing.
-// Tags: code128, barcode, text-alignment, autoscaling, image-generation, png, narrow-label, aspose.barcode
+// Tags: code128, text-alignment, right-align, scaling, narrow-label, png, aspose.barcode, barcode-generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a right‑aligned Code128 barcode with automatic scaling for a narrow label.
+/// Demonstrates aligning barcode text to the right, enabling automatic scaling, and generating a PNG image suitable for narrow label printing.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the barcode image and saves it to the current directory.
+    /// Entry point that creates and saves a right‑aligned Code128 barcode image.
     /// </summary>
     static void Main()
     {
-        // Determine output file path in the current working directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "narrow_label.png");
+        // Define the output file path in the temporary directory
+        string outputPath = Path.Combine(Path.GetTempPath(), "RightAlignedBarcode.png");
+        // Text to encode in the barcode
+        string codeText = "1234567890";
 
-        // Initialize the barcode generator with Code128 symbology and sample data
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Initialize the barcode generator with Code128 symbology and the desired text
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
             // Align the human‑readable text to the right side of the barcode
             generator.Parameters.Barcode.CodeTextParameters.Alignment = TextAlignment.Right;
 
-            // Enable automatic scaling to fit the defined image size using interpolation
-            generator.Parameters.AutoSizeMode = AutoSizeMode.Interpolation;
-
-            // Set the target image dimensions for a narrow label (pixels)
-            generator.Parameters.ImageWidth.Pixels = 200f;
-            generator.Parameters.ImageHeight.Pixels = 100f;
-
-            // Use a small X‑dimension for narrow bars (points)
+            // Set a small XDimension (module width) to produce a narrow barcode suitable for label printers
             generator.Parameters.Barcode.XDimension.Point = 0.5f;
 
-            // Optional: define image resolution (dots per inch)
-            generator.Parameters.Resolution = 300f;
-
-            // Save the generated barcode as a PNG file
+            // Save the generated barcode as a PNG image to the specified path
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 

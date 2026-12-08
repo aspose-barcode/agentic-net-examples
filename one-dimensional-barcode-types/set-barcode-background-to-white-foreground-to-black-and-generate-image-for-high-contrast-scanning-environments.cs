@@ -1,42 +1,47 @@
-// Title: Generate high‑contrast Code128 barcode image
-// Description: Creates a Code128 barcode with a white background and black bars, saving it as a PNG file for optimal scanning in high‑contrast environments.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to configure visual properties of a barcode using the BarcodeGenerator class. Typical use cases include customizing colors for readability, generating images for printing or display, and preparing assets for scanning devices. Developers often need to set background and bar colors, choose image formats, and save the result to a file.
+// Title: Generate high‑contrast Code128 barcode image with white background and black bars
+// Description: Demonstrates how to create a Code128 barcode with a white background and black foreground, suitable for high‑contrast scanning environments.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to customize barcode appearance. Developers often need to adjust colors, size, and format when generating barcodes for printing or screen display, especially for scanners that require high contrast. The snippet shows typical steps: create output folder, configure colors, and save as PNG.
 // Prompt: Set barcode background to white, foreground to black, and generate image for high‑contrast scanning environments.
-// Tags: code128, barcode, color, background, foreground, png, image, generation, aspose.barcode, aspose.drawing
+// Tags: code128, barcode, generation, png, background, foreground, high-contrast, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a high‑contrast Code128 barcode image.
+/// Example program that generates a high‑contrast Code128 barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the barcode, configures colors, saves the PNG, and writes the output path to the console.
+    /// Entry point. Creates a temporary folder, configures barcode colors, and saves the image as PNG.
     /// </summary>
     static void Main()
     {
-        // Define the full path for the output PNG file.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
+        // Define output directory inside the system temporary folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Initialize the barcode generator with Code128 symbology and the desired data.
+        // Full path for the generated barcode image
+        string outputPath = Path.Combine(outputDir, "high_contrast_barcode.png");
+
+        // Initialize the barcode generator with Code128 symbology and sample data
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Set the background color to white for high‑contrast scanning.
-            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+            // Set background to white for high contrast
+            generator.Parameters.BackColor = Color.White;
 
-            // Set the bar (foreground) color to black.
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            // Set barcode (foreground) color to black
+            generator.Parameters.Barcode.BarColor = Color.Black;
 
-            // Save the generated barcode as a PNG image to the specified path.
+            // Save the barcode as a PNG image
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"Barcode saved to {outputPath}");
+        // Inform the user where the image was saved
+        Console.WriteLine($"Barcode image saved to: {outputPath}");
     }
 }

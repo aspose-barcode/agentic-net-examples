@@ -1,29 +1,27 @@
-// Title: Batch QR Code generation from URLs
-// Description: Demonstrates how to generate QR code barcodes for a list of URLs and save each as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating batch creation of barcodes using the BarcodeGenerator class. It shows how to configure barcode parameters such as XDimension and how to output images in PNG format. Developers often need to automate barcode creation for multiple data items like URLs, product IDs, or inventory codes.
+// Title: Batch generate Code128 barcodes from URLs and save as PNG files
+// Description: Demonstrates how to create a barcode for each URL in a list using Aspose.BarCode, saving each image as a PNG file in a temporary folder.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of the BarcodeGenerator class together with EncodeTypes and BarCodeImageFormat to produce barcodes in bulk. Typical scenarios include generating QR codes, product labels, or tracking identifiers from a collection of data items. Developers often need to automate barcode creation for lists of strings, URLs, or IDs, and this pattern provides a straightforward, repeatable approach.
 // Prompt: Batch generate barcodes from a list of URLs, using each URL as CodeText and saving as PNG files.
-// Tags: qr, barcode, batch, png, aspose.barcodes, generation, code-text
+// Tags: barcode symbology, generation, png, aspose.barcode, code128, batch, c#
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Provides an example that generates QR code barcodes for a collection of URLs
-/// and saves each barcode as a PNG image file.
+/// Demonstrates batch generation of Code128 barcodes from a list of URLs.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Iterates over a predefined list of URLs,
-    /// creates a QR code for each, and writes the resulting images to a temporary folder.
+    /// Entry point that creates barcodes for each URL and saves them as PNG files.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Define the list of URLs to be encoded as QR codes.
-        var urls = new List<string>
+        // Define a sample list of URLs to be encoded as barcodes.
+        List<string> urls = new List<string>
         {
             "https://example.com",
             "https://openai.com",
@@ -32,37 +30,34 @@ class Program
             "https://aspose.com"
         };
 
-        // Create a unique temporary directory for the generated barcode images.
-        string outputDir = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-        Console.WriteLine($"Saving barcodes to: {outputDir}");
+        // Create a unique temporary output folder for the generated barcode images.
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
+        Console.WriteLine("Output folder: " + outputFolder);
 
-        // Iterate over each URL, generate a QR code, and save it as a PNG file.
-        for (int i = 0; i < urls.Count; i++)
+        int index = 1;
+        // Iterate over each URL, generate a barcode, and save it as a PNG file.
+        foreach (string url in urls)
         {
-            string url = urls[i];
-            string fileName = $"barcode_{i + 1}.png";
-            string filePath = Path.Combine(outputDir, fileName);
-
+            string filePath = Path.Combine(outputFolder, $"barcode_{index}.png");
             try
             {
-                // Initialize the barcode generator with QR encoding and the current URL as the code text.
-                using (var generator = new BarcodeGenerator(EncodeTypes.QR, url))
+                // Initialize the barcode generator with Code128 symbology and the URL as the code text.
+                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, url))
                 {
-                    // Adjust the size of the QR code modules (pixels per module).
-                    generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
-                    // Save the generated barcode image in PNG format.
+                    // Optional: set any desired parameters here (e.g., dimensions, colors).
                     generator.Save(filePath, BarCodeImageFormat.Png);
                 }
-
-                Console.WriteLine($"Generated: {filePath}");
+                Console.WriteLine($"Generated barcode for URL {index}: {url}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during barcode generation for the current URL.
-                Console.WriteLine($"Failed to generate barcode for '{url}': {ex.Message}");
+                // Log any errors that occur during barcode generation.
+                Console.WriteLine($"Failed to generate barcode for URL {index}: {ex.Message}");
             }
+            index++;
         }
+
+        Console.WriteLine("Barcode generation completed.");
     }
 }
