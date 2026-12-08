@@ -1,61 +1,48 @@
-// Title: Generate Aztec Barcodes with Custom Caption Font
-// Description: Demonstrates how to generate Aztec barcodes and set the caption font to Times New Roman, size 9, for branding purposes.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical scenarios include creating barcodes with customized captions for product labeling, inventory tracking, and marketing materials. Developers often need to adjust caption appearance to match corporate branding guidelines.
+// Title: Set Caption Font for Aztec Barcode using Aspose.BarCode
+// Description: Demonstrates generating an Aztec barcode with a custom caption font (Times New Roman, size 9) and saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create barcodes with branded captions. Typical use cases include adding company branding or product information to barcodes for packaging, inventory, or marketing. Developers often need to customize caption visibility, text, and font to meet branding guidelines.
 // Prompt: Define caption font as Times New Roman, size 9, for all generated Aztec barcodes to match branding.
-// Tags: aztec, barcode, caption, font, times new roman, size 9, aspose.barcode, png, generation
+// Tags: aztec, barcode, caption, font, times new roman, size 9, png, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that generates Aztec barcodes with customized caption fonts.
+/// Generates an Aztec barcode with a custom caption font and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates three Aztec barcodes, each with captions
-    /// using Times New Roman font at 9 points, and saves them as PNG files.
+    /// Entry point of the example. Creates a temporary output folder, configures the barcode generator,
+    /// sets the caption font to Times New Roman size 9, saves the image, and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Create a temporary output directory for the generated barcode images.
+        // Create a unique temporary directory for the output file.
         string outputDir = Path.Combine(Path.GetTempPath(), "AztecDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Generate three barcode images with different sample texts.
-        for (int i = 1; i <= 3; i++)
+        // Define the full path for the generated PNG image.
+        string outputPath = Path.Combine(outputDir, "AztecBarcode.png");
+
+        // Initialize the barcode generator for Aztec symbology with the desired data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Aztec, "Hello World"))
         {
-            // Define the barcode text and the target file path.
-            string codeText = $"AztecSample{i}";
-            string filePath = Path.Combine(outputDir, $"Aztec_{i}.png");
+            // Enable the caption above the barcode and set its text.
+            generator.Parameters.CaptionAbove.Visible = true;
+            generator.Parameters.CaptionAbove.Text = "Brand Caption";
 
-            // Initialize the barcode generator for Aztec symbology.
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Aztec, codeText))
-            {
-                // Set caption font to Times New Roman, size 9 points for both above and below captions.
-                generator.Parameters.CaptionAbove.Font.FamilyName = "Times New Roman";
-                generator.Parameters.CaptionAbove.Font.Size.Point = 9f;
-                generator.Parameters.CaptionBelow.Font.FamilyName = "Times New Roman";
-                generator.Parameters.CaptionBelow.Font.Size.Point = 9f;
+            // Configure the caption font to Times New Roman, size 9 points.
+            generator.Parameters.CaptionAbove.Font.FamilyName = "Times New Roman";
+            generator.Parameters.CaptionAbove.Font.Size.Point = 9f;
 
-                // Make captions visible and assign sample text.
-                generator.Parameters.CaptionAbove.Visible = true;
-                generator.Parameters.CaptionAbove.Text = $"Above {i}";
-                generator.Parameters.CaptionBelow.Visible = true;
-                generator.Parameters.CaptionBelow.Text = $"Below {i}";
-
-                // Save the generated barcode as a PNG file.
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
-
-            // Output the location of the generated file.
-            Console.WriteLine($"Generated: {filePath}");
+            // Save the barcode image as PNG to the specified path.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Indicate that the barcode generation process has completed.
-        Console.WriteLine("Aztec barcode generation completed.");
+        // Output the location of the saved barcode image.
+        Console.WriteLine($"Aztec barcode saved to: {outputPath}");
     }
 }

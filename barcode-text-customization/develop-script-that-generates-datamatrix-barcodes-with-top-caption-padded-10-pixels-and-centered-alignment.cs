@@ -1,56 +1,48 @@
-// Title: Generate DataMatrix barcode with top caption, padding and centered alignment
-// Description: Creates a DataMatrix barcode image with a caption displayed above the barcode, padded by 10 pixels on all sides and centered horizontally.
-// Category-Description: This example demonstrates how to generate barcodes using Aspose.BarCode, specifically customizing a DataMatrix symbology with a caption. It covers the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce PNG output, and shows how to adjust caption visibility, text, alignment, padding, and font settings—common tasks for developers needing branded or annotated barcode images.
+// Title: Generate DataMatrix barcode with top caption
+// Description: Demonstrates how to create a DataMatrix barcode, add a centered top caption with 10‑pixel padding, and save it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and caption parameters. Typical use cases include adding descriptive text above barcodes for labeling products, documents, or inventory items. Developers often need to control caption visibility, alignment, and padding while customizing barcode appearance.
 // Prompt: Develop a script that generates DataMatrix barcodes with top caption padded 10 pixels and centered alignment.
-// Tags: datamatrix, barcode, caption, padding, alignment, aspose.barcode, png, c#
+// Tags: datamatrix, barcode, caption, padding, alignment, png, aspnet, aspose.barcodes
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a DataMatrix barcode with a top caption,
-/// applying uniform 10‑pixel padding and centering the caption text.
+/// Demonstrates generating a DataMatrix barcode with a top caption, custom padding, and centered alignment.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the output folder, configures the barcode,
-    /// saves it as a PNG file, and writes the result path to the console.
+    /// Entry point. Creates output folder, configures the barcode, and saves the image.
     /// </summary>
     static void Main()
     {
-        // Define and create the output directory.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Define a temporary directory to store the generated image
+        string outputDir = Path.Combine(Path.GetTempPath(), "DataMatrixDemo");
         Directory.CreateDirectory(outputDir);
-        string outPath = Path.Combine(outputDir, "DataMatrixWithCaption.png");
 
-        // Initialize the barcode generator for DataMatrix with sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "SampleText"))
+        // Full path for the output PNG file
+        string outputPath = Path.Combine(outputDir, "DataMatrix_WithCaption.png");
+
+        // Initialize the barcode generator for DataMatrix with the desired text
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "Sample123"))
         {
-            // Enable the caption above the barcode and set its text.
+            // Optional: set the module (pixel) size of the barcode
+            generator.Parameters.Barcode.XDimension.Pixels = 2;
+
+            // Enable and configure the top caption
             generator.Parameters.CaptionAbove.Visible = true;
             generator.Parameters.CaptionAbove.Text = "Top Caption";
-
-            // Center the caption horizontally.
             generator.Parameters.CaptionAbove.Alignment = TextAlignment.Center;
+            generator.Parameters.CaptionAbove.Padding.Top.Pixels = 10;
 
-            // Apply uniform 10‑pixel padding on all sides of the caption.
-            generator.Parameters.CaptionAbove.Padding.Left.Pixels = 10f;
-            generator.Parameters.CaptionAbove.Padding.Top.Pixels = 10f;
-            generator.Parameters.CaptionAbove.Padding.Right.Pixels = 10f;
-            generator.Parameters.CaptionAbove.Padding.Bottom.Pixels = 10f;
-
-            // Set the caption font size.
-            generator.Parameters.CaptionAbove.Font.Size.Point = 12f;
-
-            // Save the generated barcode as a PNG image.
-            generator.Save(outPath, BarCodeImageFormat.Png);
+            // Save the generated barcode as a PNG image
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
-        Console.WriteLine($"Barcode saved to {outPath}");
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }
