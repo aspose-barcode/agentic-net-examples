@@ -1,110 +1,128 @@
-// Title: Barcode processing timing example with Aspose.BarCode
-// Description: Demonstrates generating a Code128 barcode, loading it, configuring preprocessing, detecting and decoding while logging elapsed time for each stage.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for recognizing them, and QualitySettings for fine‑tuning preprocessing. Typical use cases include performance profiling of barcode workflows, automated quality checks, and bottleneck identification in high‑throughput scanning applications. Developers often need to measure loading, preprocessing, detection, and decoding times to optimize their solutions.
+// Title: Barcode processing timing example
+// Description: Demonstrates measuring and logging the time taken for loading, preprocessing, detection, and decoding of a barcode image using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to create a QR code with BarcodeGenerator, read it with BarCodeReader, and retrieve results via BarCodeResult. Developers often need to benchmark these stages to optimize performance in scanning applications, batch processing, or real‑time systems.
 // Prompt: Log detailed timing for each processing stage—loading, preprocessing, detection, and decoding—to identify bottlenecks.
-// Tags: barcode, code128, timing, performance, generation, recognition, aspose.barcode, qualitysettings
+// Tags: barcode, timing, performance, generation, recognition, qrcode, aspose.barcode
 
 using System;
 using System.Diagnostics;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation, loading, preprocessing, detection, and decoding while measuring execution time for each stage.
+/// Demonstrates timing of barcode generation, loading, preprocessing, detection, and decoding using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode image, measures processing times, and outputs detection results.
+    /// Entry point of the example. Generates a QR code, measures each processing stage, and outputs timing information.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for the sample image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeTiming_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "sample.png");
+        // Create a temporary directory for the generated barcode image
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeTiming_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Stage 0: Generate a sample Code128 barcode image
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        string barcodePath = Path.Combine(tempDir, "sample.png");
+
+        // Stage: Generation (not timed, just to have an image)
+        try
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample123"))
+            {
+                generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.Save(barcodePath, BarCodeImageFormat.Png);
+            }
         }
-
-        // Verify that the image was created successfully
-        if (!File.Exists(imagePath))
+        catch (Exception ex)
         {
-            Console.WriteLine("Failed to create barcode image.");
+            Console.WriteLine($"Error generating barcode: {ex.Message}");
             return;
         }
 
-        // Stage 1: Loading the image from disk
-        Stopwatch swLoad = Stopwatch.StartNew();
-        using (Bitmap bitmap = new Bitmap(imagePath))
+        if (!File.Exists(barcodePath))
         {
-            swLoad.Stop();
-            Console.WriteLine($"Loading time: {swLoad.ElapsedMilliseconds} ms");
-
-            // Stage 2: Preprocessing – configure reader and quality settings
-            Stopwatch swPreprocess = Stopwatch.StartNew();
-            BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-            using (BarCodeReader reader = new BarCodeReader(bitmap, decodeType))
-            {
-                // Apply a high‑performance preset and fast deconvolution
-                reader.QualitySettings = QualitySettings.HighPerformance;
-                reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
-
-                // Use minimal XDimension mode as an example of preprocessing
-                reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-                reader.QualitySettings.MinimalXDimension = 2f;
-                swPreprocess.Stop();
-                Console.WriteLine($"Preprocessing time: {swPreprocess.ElapsedMilliseconds} ms");
-
-                // Stage 3: Detection & Decoding
-                Stopwatch swDetectDecode = Stopwatch.StartNew();
-                BarCodeResult[] results = null;
-                try
-                {
-                    results = reader.ReadBarCodes();
-                }
-                catch (RecognitionAbortedException ex)
-                {
-                    Console.WriteLine($"Recognition aborted: {ex.Message}");
-                }
-                swDetectDecode.Stop();
-                Console.WriteLine($"Detection+Decoding time: {swDetectDecode.ElapsedMilliseconds} ms");
-
-                // Output detection results
-                if (results != null && results.Length > 0)
-                {
-                    foreach (var result in results)
-                    {
-                        Console.WriteLine($"Detected Type: {result.CodeTypeName}");
-                        Console.WriteLine($"Decoded Text: {result.CodeText}");
-                        var rect = result.Region.Rectangle;
-                        Console.WriteLine($"Region - X:{rect.X}, Y:{rect.Y}, W:{rect.Width}, H:{rect.Height}");
-                        Console.WriteLine($"Orientation Angle: {result.Region.Angle}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No barcode detected.");
-                }
-            }
+            Console.WriteLine("Barcode image not found.");
+            return;
         }
 
-        // Clean up temporary files
+        // Stage: Loading
+        Stopwatch sw = new Stopwatch();
+        sw.Start();
+        byte[] imageBytes;
         try
         {
-            File.Delete(imagePath);
-            Directory.Delete(tempFolder);
+            imageBytes = File.ReadAllBytes(barcodePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading image: {ex.Message}");
+            return;
+        }
+        sw.Stop();
+        Console.WriteLine($"Loading time: {sw.ElapsedMilliseconds} ms");
+
+        // Stage: Preprocessing (reader setup and quality settings)
+        sw.Restart();
+        BarCodeReader reader;
+        try
+        {
+            using (var ms = new MemoryStream(imageBytes))
+            {
+                reader = new BarCodeReader(ms, DecodeType.AllSupportedTypes);
+                // Apply quality settings as preprocessing
+                reader.QualitySettings.BarcodeQuality = BarcodeQualityMode.Normal;
+                reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
+                // Keep the reader for later stages
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error initializing reader: {ex.Message}");
+            return;
+        }
+        sw.Stop();
+        Console.WriteLine($"Preprocessing time: {sw.ElapsedMilliseconds} ms");
+
+        // Stage: Detection (reading barcodes)
+        sw.Restart();
+        BarCodeResult[] results;
+        try
+        {
+            results = reader.ReadBarCodes();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during detection: {ex.Message}");
+            reader.Dispose();
+            return;
+        }
+        sw.Stop();
+        Console.WriteLine($"Detection time: {sw.ElapsedMilliseconds} ms");
+
+        // Stage: Decoding (extracting code texts)
+        sw.Restart();
+        foreach (var result in results)
+        {
+            // Accessing CodeText forces decoding if not already done
+            string codeText = result.CodeText;
+            Console.WriteLine($"Detected [{result.CodeTypeName}]: {codeText}");
+        }
+        sw.Stop();
+        Console.WriteLine($"Decoding time: {sw.ElapsedMilliseconds} ms");
+
+        // Cleanup
+        reader.Dispose();
+        try
+        {
+            Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignored – cleanup failure should not affect program outcome
+            // Ignore cleanup errors
         }
     }
 }

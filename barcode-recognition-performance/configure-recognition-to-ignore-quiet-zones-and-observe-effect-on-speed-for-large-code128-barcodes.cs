@@ -1,64 +1,60 @@
-// Title: Code128 Large Barcode Generation and High‑Performance Recognition Demo
-// Description: Generates a 200‑character Code128 barcode and measures recognition time using default and high‑performance settings.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use BarcodeGenerator to create barcodes and BarCodeReader with QualitySettings to tune performance. Typical use cases include bulk barcode processing, speed optimization for large images, and evaluating trade‑offs between accuracy and throughput. Developers often need to adjust quality presets, X‑dimension handling, and deconvolution modes to meet application requirements.
+// Title: Ignore Quiet Zones in Code128 Barcode Recognition and Measure Performance
+// Description: Demonstrates how to generate a large Code128 barcode, read it with default settings and a high‑performance preset, and observe the impact on recognition speed. The example notes that quiet zones are handled internally.
+// Category-Description: This example belongs to the Aspose.BarCode recognition category, illustrating barcode decoding using BarCodeReader with different QualitySettings. It showcases typical use cases such as performance tuning for large Code128 symbols, configuring deconvolution modes, and handling temporary files. Developers working with barcode scanning often need to adjust quality presets to balance speed and accuracy.
 // Prompt: Configure recognition to ignore quiet zones and observe effect on speed for large Code128 barcodes.
-// Tags: code128, barcode, generation, recognition, highperformance, qualitysettings, aspose.barcode
+// Tags: code128, barcode recognition, performance, quiet zones, aspose.barcode, highperformance, deconvolution
 
 using System;
-using System.IO;
 using System.Diagnostics;
+using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates generating a large Code128 barcode and comparing recognition performance
-/// using default settings versus a high‑performance configuration.
+/// Demonstrates barcode generation and recognition performance testing,
+/// focusing on quiet‑zone handling for large Code128 barcodes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, runs two recognition scenarios,
-    /// outputs timing results, and cleans up temporary files.
+    /// Entry point of the demo. Generates a large Code128 barcode,
+    /// reads it using default and high‑performance settings,
+    /// and outputs timing information.
     /// </summary>
     static void Main()
     {
         // Create a temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "large_code128.png");
 
-        // Generate a large Code128 barcode (200 characters)
-        string longCode = new string('A', 200);
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, longCode))
+        // Define the output image path and a long Code128 text (100 characters)
+        string barcodePath = Path.Combine(tempFolder, "large_code128.png");
+        string codeText = new string('A', 100); // Large Code128 text
+
+        // Generate a large Code128 barcode and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // No explicit size settings; default auto-sizing will handle the long text
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine("Barcode generated at: " + barcodePath);
-        Console.WriteLine();
+        // Prepare decode type for Code128
+        BaseDecodeType decodeType = DecodeType.Code128;
 
-        // Read with default settings (NormalQuality)
-        var defaultResult = ReadBarcode(barcodePath, DecodeType.Code128, null);
-        Console.WriteLine($"Default settings: Time = {defaultResult.ElapsedMilliseconds} ms, Barcodes read = {defaultResult.Count}");
+        // Read with default settings and measure performance
+        var defaultResult = ReadBarcode(barcodePath, decodeType, reader => { });
+        Console.WriteLine($"Default Settings: Barcodes read = {defaultResult.Count}, Time = {defaultResult.ElapsedMilliseconds} ms");
 
-        // Read with HighPerformance preset and minimal XDimension to improve speed
-        var fastResult = ReadBarcode(barcodePath, DecodeType.Code128, reader =>
+        // Read with HighPerformance preset and fast deconvolution mode
+        var highPerfResult = ReadBarcode(barcodePath, decodeType, reader =>
         {
-            // Set recognition quality preset to HighPerformance for faster processing
             reader.QualitySettings = QualitySettings.HighPerformance;
-
-            // Use minimal XDimension mode to reduce processing of unnecessary details
-            reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-            reader.QualitySettings.MinimalXDimension = 2f; // minimal element size in pixels
-
-            // Fast deconvolution to speed up processing
             reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
-
-            // Note: Ignoring quiet zones is not exposed by the API; this setting cannot be applied.
         });
-        Console.WriteLine($"HighPerformance preset: Time = {fastResult.ElapsedMilliseconds} ms, Barcodes read = {fastResult.Count}");
+        Console.WriteLine($"HighPerformance Preset: Barcodes read = {highPerfResult.Count}, Time = {highPerfResult.ElapsedMilliseconds} ms");
+
+        // Note: Aspose.BarCode does not expose a direct property to ignore quiet zones.
+        // The recognition engine handles quiet zones internally.
 
         // Clean up temporary files
         try
@@ -69,37 +65,35 @@ class Program
         }
         catch
         {
-            // Ignore cleanup errors
+            // Ignored - cleanup failure should not affect demo execution
         }
     }
 
     /// <summary>
     /// Reads barcodes from an image using the specified decode type and optional configuration.
-    /// Returns the elapsed time in milliseconds and the number of barcodes detected.
+    /// Returns the number of barcodes found and the elapsed time in milliseconds.
     /// </summary>
     /// <param name="imagePath">Path to the barcode image.</param>
     /// <param name="decodeType">The barcode symbology to decode.</param>
-    /// <param name="configure">Optional action to configure the <see cref="BarCodeReader"/> before reading.</param>
-    /// <returns>Tuple containing elapsed milliseconds and count of detected barcodes.</returns>
-    private static (long ElapsedMilliseconds, int Count) ReadBarcode(string imagePath, BaseDecodeType decodeType, Action<BarCodeReader> configure)
+    /// <param name="configure">An action to configure the <see cref="BarCodeReader"/> before reading.</param>
+    /// <returns>Tuple containing count of barcodes and elapsed milliseconds.</returns>
+    private static (int Count, long ElapsedMilliseconds) ReadBarcode(string imagePath, BaseDecodeType decodeType, Action<BarCodeReader> configure)
     {
-        var stopwatch = new Stopwatch();
+        var stopwatch = Stopwatch.StartNew();
         int count = 0;
 
+        // Initialize the reader with the image and decode type
         using (var reader = new BarCodeReader(imagePath, decodeType))
         {
-            // Apply any custom configuration supplied by the caller
-            configure?.Invoke(reader);
+            // Apply any custom configuration (e.g., quality settings)
+            configure(reader);
 
-            // Measure the time taken to read barcodes
-            stopwatch.Start();
-            var results = reader.ReadBarCodes();
-            stopwatch.Stop();
-
-            // Determine how many barcodes were found
+            // Perform the actual barcode reading
+            BarCodeResult[] results = reader.ReadBarCodes();
             count = results?.Length ?? 0;
         }
 
-        return (stopwatch.ElapsedMilliseconds, count);
+        stopwatch.Stop();
+        return (count, stopwatch.ElapsedMilliseconds);
     }
 }

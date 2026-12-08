@@ -1,93 +1,130 @@
-// Title: Barcode generation and recognition with XDimensionMode toggle
-// Description: Demonstrates creating a Code128 barcode image, then reading it using normal and UseMinimalXDimension XDimension modes to verify successful detection.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, showcasing how to use BarcodeGenerator and BarCodeReader with XDimensionMode settings. Developers often need to adjust XDimension for varying barcode densities; this snippet illustrates typical use cases such as toggling UseMinimalXDimension and setting MinimalXDimension for reliable scanning.
-/// Prompt: Write integration tests confirming barcode recognition succeeds after toggling UseMinimalXDimension correctly.
-/// Tags: barcode, code128, generation, recognition, xdimension, minimalxdimension, aspose.barcode, png
+// Title: Integration test for barcode recognition with XDimension settings
+// Description: Demonstrates generating Code128 barcodes, then reading them using Aspose.BarCode with normal and minimal XDimension modes to verify recognition.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding them, and QualitySettings for configuring XDimension behavior. Typical scenarios include automated testing of barcode readability under different rendering options, a common need for developers integrating barcode scanning into CI pipelines.
+// Prompt: Write integration tests confirming barcode recognition succeeds after toggling UseMinimalXDimension correctly.
+// Tags: barcode, code128, xdimension, minimalxdimension, integration-test, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
+using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode and reading it with different XDimension modes.
+/// Contains the entry point for the barcode integration test example.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a barcode, runs recognition tests, and cleans up temporary files.
+    /// Generates test barcodes, reads them with different XDimension settings, and reports results.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for generated barcodes
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeTest_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for test images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate a Code128 barcode image and save it as PNG
-        string barcodePath = Path.Combine(tempFolder, "code128.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "AsposeTest123"))
+        // Prepare test data: a list of file paths paired with the expected barcode text
+        var testBarcodes = new List<(string FilePath, string CodeText)>();
+        for (int i = 1; i <= 5; i++)
         {
-            // Default settings are sufficient; no need to set XDimension here
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            string codeText = $"TestCode{i:D2}";
+            string filePath = Path.Combine(tempFolder, $"code{i}.png");
+            testBarcodes.Add((filePath, codeText));
+
+            // Generate a Code128 barcode image and save it as PNG
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+            {
+                generator.Save(filePath, BarCodeImageFormat.Png);
+            }
         }
 
-        // Test barcode reading with normal XDimension mode
-        ReadAndValidate("Normal", XDimensionMode.Normal, null, barcodePath);
+        int totalTests = 0;
+        int passedTests = 0;
 
-        // Test barcode reading with UseMinimalXDimension mode and a minimal X dimension value
-        ReadAndValidate("UseMinimalXDimension", XDimensionMode.UseMinimalXDimension, 1f, barcodePath);
+        // Iterate over each generated barcode and run two recognition tests per image
+        foreach (var (filePath, expectedText) in testBarcodes)
+        {
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"File not found: {filePath}");
+                continue;
+            }
 
-        // Clean up temporary files and folder
+            // Test with normal XDimension (default behavior)
+            totalTests++;
+            bool normalResult = ReadAndValidate(filePath, expectedText, XDimensionMode.Normal, 0f);
+            if (normalResult) passedTests++;
+
+            // Test with UseMinimalXDimension enabled and a minimal X dimension value
+            totalTests++;
+            bool minimalResult = ReadAndValidate(filePath, expectedText, XDimensionMode.UseMinimalXDimension, 1f);
+            if (minimalResult) passedTests++;
+        }
+
+        Console.WriteLine($"Integration test completed. Passed {passedTests} of {totalTests} checks.");
+
+        // Clean up temporary files and folder; ignore any errors during deletion
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore cleanup errors
+            // Suppress cleanup exceptions
         }
     }
 
     /// <summary>
-    /// Reads a barcode image using the specified XDimension mode and optional minimal X dimension,
-    /// then outputs the detection results.
+    /// Reads a barcode image using the specified XDimension mode and validates the decoded text.
     /// </summary>
-    /// <param name="modeDescription">Human‑readable description of the XDimension mode being tested.</param>
-    /// <param name="xDimMode">The XDimensionMode to apply to the reader's quality settings.</param>
-    /// <param name="minimalX">Optional minimal X dimension value; null if not applicable.</param>
     /// <param name="imagePath">Path to the barcode image file.</param>
-    static void ReadAndValidate(string modeDescription, XDimensionMode xDimMode, float? minimalX, string imagePath)
+    /// <param name="expectedText">The barcode text that is expected to be decoded.</param>
+    /// <param name="mode">The XDimension mode to apply (Normal or UseMinimalXDimension).</param>
+    /// <param name="minimalXDim">The minimal X dimension value used when <paramref name="mode"/> is <c>UseMinimalXDimension</c>.</param>
+    /// <returns><c>true</c> if the expected text is successfully decoded; otherwise, <c>false</c>.</returns>
+    static bool ReadAndValidate(string imagePath, string expectedText, XDimensionMode mode, float minimalXDim)
     {
-        Console.WriteLine($"Reading with XDimension mode: {modeDescription}");
-        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        try
         {
-            // Apply the selected XDimension mode
-            reader.QualitySettings.XDimension = xDimMode;
-
-            // Apply MinimalXDimension if a value is provided
-            if (minimalX.HasValue)
+            // Initialize the barcode reader for Code128 symbology
+            using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
             {
-                reader.QualitySettings.MinimalXDimension = minimalX.Value;
-            }
+                // Apply the requested XDimension configuration
+                reader.QualitySettings.XDimension = mode;
+                if (mode == XDimensionMode.UseMinimalXDimension)
+                {
+                    reader.QualitySettings.MinimalXDimension = minimalXDim;
+                }
 
-            // Perform barcode detection
-            BarCodeResult[] results = reader.ReadBarCodes();
+                // Perform the recognition
+                BarCodeResult[] results = reader.ReadBarCodes();
+                if (results.Length == 0)
+                {
+                    Console.WriteLine($"[FAIL] No barcodes detected in '{Path.GetFileName(imagePath)}' with mode {mode}.");
+                    return false;
+                }
 
-            // Output detection outcome
-            if (results.Length > 0)
-            {
-                Console.WriteLine($"Success: {results.Length} barcode(s) detected.");
+                // Verify that at least one result matches the expected text
                 foreach (var result in results)
                 {
-                    Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                    if (result.CodeText == expectedText)
+                    {
+                        Console.WriteLine($"[PASS] Detected '{result.CodeText}' in '{Path.GetFileName(imagePath)}' with mode {mode}.");
+                        return true;
+                    }
                 }
+
+                Console.WriteLine($"[FAIL] Expected '{expectedText}' but got different text in '{Path.GetFileName(imagePath)}' with mode {mode}.");
+                return false;
             }
-            else
-            {
-                Console.WriteLine("Failure: No barcodes detected.");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[ERROR] Exception while reading '{Path.GetFileName(imagePath)}' with mode {mode}: {ex.Message}");
+            return false;
         }
     }
 }

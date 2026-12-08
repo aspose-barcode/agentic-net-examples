@@ -1,117 +1,109 @@
-// Title: Barcode detection performance comparison with and without Gaussian blur removal
-// Description: Demonstrates generating sample barcodes, then recognizing them using Aspose.BarCode with default settings and with deconvolution (Gaussian blur removal) to measure impact on detection speed and accuracy.
-// Category-Description: This example belongs to the Aspose.BarCode image preprocessing and recognition category. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader with QualitySettings.Deconvolution to apply Gaussian blur removal, and Stopwatch for performance measurement. Developers often need to evaluate preprocessing techniques to improve barcode detection in low‑quality images, making this a useful reference for performance testing and image enhancement scenarios.
+// Title: Gaussian Blur Removal Preprocessing for QR Barcode Detection
+// Description: Demonstrates generating a QR barcode image and then reading it both with and without Gaussian blur removal preprocessing to compare detection performance.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and QualitySettings with DeconvolutionMode to apply image preprocessing. Typical scenarios include improving read accuracy on blurred images, benchmarking preprocessing impact, and preparing images for robust barcode scanning in automated workflows.
 // Prompt: Preprocess input images with Gaussian blur removal before barcode detection to assess performance impact.
-// Tags: barcode, gaussian blur, deconvolution, performance, recognition, Aspose.BarCode, image preprocessing, barcode generation
+// Tags: qr, barcode, gaussian blur, deconvolution, preprocessing, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
-using System.Diagnostics;
-using System.Collections.Generic;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation and recognition with and without Gaussian blur removal (deconvolution) to compare performance.
+/// Sample program that generates a QR barcode, then reads it with optional Gaussian blur removal preprocessing.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates sample barcodes, runs recognition in two modes, and reports timing results.
+    /// Entry point of the application.
+    /// Generates a QR barcode, reads it without preprocessing, then reads it with fast deconvolution,
+    /// and finally cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for generated barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a unique temporary working folder
+        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // Define sample barcode data: type, text, and output file name
-        var samples = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
-        {
-            (EncodeTypes.QR, "SampleQR123", "qr.png"),
-            (EncodeTypes.Code128, "CODE128TEST", "code128.png"),
-            (EncodeTypes.DataMatrix, "DMATRIX", "datamatrix.png")
-        };
+        // Define the path for the generated barcode image
+        string barcodePath = Path.Combine(workFolder, "sample.png");
 
-        // Generate barcode images and save them as PNG files
-        foreach (var (encodeType, codeText, fileName) in samples)
+        // Generate a QR barcode image and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test123"))
         {
-            string filePath = Path.Combine(tempFolder, fileName);
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
-            {
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine("Barcode images generated in: " + tempFolder);
-        Console.WriteLine();
-
-        // Process each image: compare default recognition vs. deconvolution (blur removal)
-        foreach (var (_, _, fileName) in samples)
+        // Verify that the barcode image was created successfully
+        if (!File.Exists(barcodePath))
         {
-            string filePath = Path.Combine(tempFolder, fileName);
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
-            // ----- Default recognition (no preprocessing) -----
-            string defaultResult = "";
-            long defaultTimeMs = 0;
-            using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
-            {
-                var sw = Stopwatch.StartNew();
-                var barcodes = reader.ReadBarCodes();
-                sw.Stop();
-                defaultTimeMs = sw.ElapsedMilliseconds;
-
-                // Capture the first detected barcode (if any)
-                foreach (var code in barcodes)
-                {
-                    defaultResult = $"Type: {code.CodeTypeName}, Text: {code.CodeText}";
-                    break;
-                }
-            }
-
-            // ----- Recognition with deconvolution (Gaussian blur removal) -----
-            string deconvResult = "";
-            long deconvTimeMs = 0;
-            using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
-            {
-                // Enable deconvolution to mitigate blur effects
-                reader.QualitySettings.Deconvolution = DeconvolutionMode.Normal;
-
-                var sw = Stopwatch.StartNew();
-                var barcodes = reader.ReadBarCodes();
-                sw.Stop();
-                deconvTimeMs = sw.ElapsedMilliseconds;
-
-                // Capture the first detected barcode (if any)
-                foreach (var code in barcodes)
-                {
-                    deconvResult = $"Type: {code.CodeTypeName}, Text: {code.CodeText}";
-                    break;
-                }
-            }
-
-            // Output comparison results for the current file
-            Console.WriteLine($"File: {fileName}");
-            Console.WriteLine($"  Default  -> {defaultResult} (Time: {defaultTimeMs} ms)");
-            Console.WriteLine($"  Deconv   -> {deconvResult} (Time: {deconvTimeMs} ms)");
-            Console.WriteLine();
+            Console.WriteLine("Failed to generate barcode image.");
+            return;
         }
 
-        // Cleanup: delete temporary folder and all generated files
+        // Read the barcode without any preprocessing
+        Console.WriteLine("Reading without preprocessing:");
+        ReadAndReport(barcodePath, useDeconvolution: false);
+
+        // Read the barcode with Gaussian blur removal (fast deconvolution)
+        Console.WriteLine("\nReading with Gaussian blur removal (Deconvolution Fast):");
+        ReadAndReport(barcodePath, useDeconvolution: true);
+
+        // Clean up temporary files and folder
         try
         {
-            Directory.Delete(tempFolder, true);
+            File.Delete(barcodePath);
+            Directory.Delete(workFolder);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine("Cleanup failed: " + ex.Message);
+            // Suppress any cleanup errors
+        }
+    }
+
+    /// <summary>
+    /// Reads a barcode image and optionally applies Gaussian blur removal preprocessing.
+    /// </summary>
+    /// <param name="imagePath">Full path to the barcode image file.</param>
+    /// <param name="useDeconvolution">If true, enables fast deconvolution preprocessing.</param>
+    static void ReadAndReport(string imagePath, bool useDeconvolution)
+    {
+        // Ensure the image file exists before attempting to read
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"Image not found: {imagePath}");
+            return;
+        }
+
+        // Initialize the barcode reader for QR codes
+        using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
+        {
+            // Apply high‑performance quality settings and enable fast deconvolution when requested
+            if (useDeconvolution)
+            {
+                reader.QualitySettings = QualitySettings.HighPerformance;
+                reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
+            }
+
+            // Perform barcode detection
+            BarCodeResult[] results = reader.ReadBarCodes();
+
+            // Report if no barcodes were found
+            if (results.Length == 0)
+            {
+                Console.WriteLine("No barcode detected.");
+                return;
+            }
+
+            // Output details for each detected barcode
+            foreach (BarCodeResult result in results)
+            {
+                Console.WriteLine($"Code Text: {result.CodeText}");
+                Console.WriteLine($"Symbology: {result.CodeTypeName}");
+                Console.WriteLine($"Reading Quality: {result.ReadingQuality}");
+            }
         }
     }
 }

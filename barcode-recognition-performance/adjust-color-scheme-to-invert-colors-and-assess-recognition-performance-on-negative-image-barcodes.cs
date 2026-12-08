@@ -1,8 +1,8 @@
-// Title: Invert barcode image colors and evaluate recognition performance
-// Description: Demonstrates generating a QR barcode, inverting its colors to create a negative‑image, and comparing recognition results with the InverseImage setting enabled and disabled.
-// Category-Description: This example belongs to the Aspose.BarCode image preprocessing and recognition category. It shows how to use BarcodeGenerator to create barcodes, manipulate images with Aspose.Drawing, and employ BarCodeReader with QualitySettings.InverseImage to handle negative‑image barcodes. Developers often need to assess barcode readability under varying color schemes, especially for scanning printed materials with inverted colors.
+// Title: Invert barcode colors and evaluate recognition on negative images
+// Description: Demonstrates generating a QR barcode, creating its negative (color‑inverted) image, and comparing recognition results with and without the InverseImage setting.
+// Category-Description: This example belongs to the Aspose.BarCode image processing and recognition category. It shows how to use BarcodeGenerator to create barcodes, manipulate bitmap colors with Aspose.Drawing, and employ BarCodeReader with InverseImageMode to handle negative‑image barcodes. Developers often need to assess scanner performance on inverted colors, making this pattern useful for testing and preprocessing workflows.
 // Prompt: Adjust color scheme to invert colors and assess recognition performance on negative‑image barcodes.
-// Tags: qr, barcode, image inversion, inverseimage, recognition, aspose.barcode, asposedrawing
+// Tags: qr, barcode, color inversion, negative image, recognition, inverseimage, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
@@ -13,78 +13,118 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR barcode, creates a negative‑image by inverting colors,
-/// and evaluates barcode recognition with different InverseImage settings.
+/// Demonstrates generating a QR barcode, creating an inverted (negative) image,
+/// and evaluating recognition performance with different InverseImage settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the generation, inversion, and recognition steps.
+    /// Entry point of the example. Generates images, runs recognition, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working folder for generated images
-        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeInv_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workFolder);
+        // Create a unique temporary folder for the demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeNegImageDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
         // Define file paths for the original and inverted images
-        string originalPath = Path.Combine(workFolder, "original.png");
-        string invertedPath = Path.Combine(workFolder, "inverted.png");
+        string originalPath = Path.Combine(tempFolder, "original.png");
+        string invertedPath = Path.Combine(tempFolder, "inverted.png");
 
+        // -------------------------------------------------
         // Generate a QR barcode and save it as a PNG file
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Aspose.InverseTest"))
+        // -------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "AsposeDemo"))
         {
+            // Set foreground (barcode) to black and background to white
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+
+            // Save the generated barcode image
             generator.Save(originalPath, BarCodeImageFormat.Png);
         }
 
-        // Invert colors of the generated image to produce a negative‑image
-        using (var bitmap = new Bitmap(originalPath))
+        // Verify that the original image was created successfully
+        if (!File.Exists(originalPath))
         {
-            int width = bitmap.Width;
-            int height = bitmap.Height;
-
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    Color orig = bitmap.GetPixel(x, y);
-                    Color inv = Color.FromArgb(255 - orig.R, 255 - orig.G, 255 - orig.B);
-                    bitmap.SetPixel(x, y, inv);
-                }
-            }
-
-            bitmap.Save(invertedPath, ImageFormat.Png);
+            Console.WriteLine("Failed to create original barcode image.");
+            return;
         }
 
-        // Local function to read a barcode from an image with a specified InverseImage mode
+        // -------------------------------------------------
+        // Create a color‑inverted (negative) version of the image
+        // -------------------------------------------------
+        using (Bitmap originalBmp = new Bitmap(originalPath))
+        {
+            using (Bitmap invertedBmp = new Bitmap(originalBmp.Width, originalBmp.Height, originalBmp.PixelFormat))
+            {
+                for (int y = 0; y < originalBmp.Height; y++)
+                {
+                    for (int x = 0; x < originalBmp.Width; x++)
+                    {
+                        Color srcColor = originalBmp.GetPixel(x, y);
+                        Color invColor = Color.FromArgb(
+                            srcColor.A,
+                            255 - srcColor.R,
+                            255 - srcColor.G,
+                            255 - srcColor.B);
+                        invertedBmp.SetPixel(x, y, invColor);
+                    }
+                }
+
+                // Save the inverted image to disk
+                invertedBmp.Save(invertedPath, ImageFormat.Png);
+            }
+        }
+
+        // Verify that the inverted image was created successfully
+        if (!File.Exists(invertedPath))
+        {
+            Console.WriteLine("Failed to create inverted barcode image.");
+            return;
+        }
+
+        // -------------------------------------------------
+        // Local function to read a barcode image with a specific InverseImage mode
+        // -------------------------------------------------
         void ReadAndReport(string imagePath, InverseImageMode mode, string label)
         {
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"{label}: File not found -> {imagePath}");
-                return;
-            }
-
             using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
             {
-                // Configure the reader to treat the image as inverted or not
+                // Apply the requested inverse image setting
                 reader.QualitySettings.InverseImage = mode;
 
+                // Perform barcode detection
                 BarCodeResult[] results = reader.ReadBarCodes();
-                Console.WriteLine($"{label} (InverseImage={mode}): Barcodes read = {results.Length}");
 
+                // Output the results to the console
+                Console.WriteLine($"{label} - InverseImage: {mode}");
+                Console.WriteLine($"Barcodes read: {results.Length}");
                 foreach (var result in results)
                 {
-                    Console.WriteLine($"  {result.CodeTypeName}: {result.CodeText}");
+                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
                 }
+                Console.WriteLine();
             }
         }
 
-        // Assess recognition on the inverted image with InverseImage disabled and enabled
-        ReadAndReport(invertedPath, InverseImageMode.Disabled, "InvertedImage - Disabled");
-        ReadAndReport(invertedPath, InverseImageMode.Enabled, "InvertedImage - Enabled");
+        // -------------------------------------------------
+        // Evaluate recognition on the original image
+        // -------------------------------------------------
+        ReadAndReport(originalPath, InverseImageMode.Disabled, "Original Image");
+        ReadAndReport(originalPath, InverseImageMode.Enabled, "Original Image");
 
-        // Optional cleanup: delete the temporary working folder
-        // Directory.Delete(workFolder, true);
+        // -------------------------------------------------
+        // Evaluate recognition on the inverted (negative) image
+        // -------------------------------------------------
+        ReadAndReport(invertedPath, InverseImageMode.Disabled, "Inverted Image");
+        ReadAndReport(invertedPath, InverseImageMode.Enabled, "Inverted Image");
+
+        // -------------------------------------------------
+        // Clean up temporary files and folder (optional)
+        // -------------------------------------------------
+        try { File.Delete(originalPath); } catch { }
+        try { File.Delete(invertedPath); } catch { }
+        try { Directory.Delete(tempFolder, true); } catch { }
     }
 }

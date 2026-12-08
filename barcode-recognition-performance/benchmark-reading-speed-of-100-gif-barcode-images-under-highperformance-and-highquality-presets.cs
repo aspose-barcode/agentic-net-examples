@@ -1,26 +1,25 @@
-// Title: Benchmark barcode reading speed for GIF images using HighPerformance and HighQuality presets
-// Description: Demonstrates generating sample GIF barcode images and measuring the time required to read them with different quality settings.
-// Category-Description: This example belongs to the Aspose.BarCode reading performance category. It showcases the use of BarCodeReader, QualitySettings, and related classes to evaluate how HighPerformance and HighQuality presets affect decoding speed. Developers often need to benchmark barcode recognition in bulk processing scenarios to choose the optimal trade‑off between speed and accuracy.
+// Title: Benchmark barcode reading speed for GIF images using Aspose.BarCode presets
+// Description: Demonstrates how to measure the time required to read a set of GIF barcode images with Aspose.BarCode under different quality presets. The example generates sample images, runs the benchmark, and outputs the elapsed time for each preset.
+// Category-Description: This example belongs to the Aspose.BarCode performance benchmarking category, illustrating the use of BarCodeReader with QualitySettings presets (HighPerformance and HighQuality). It shows how to generate barcodes, configure reader quality, and measure processing speed—common tasks for developers optimizing barcode scanning in high‑throughput applications.
 // Prompt: Benchmark reading speed of 100 GIF barcode images under HighPerformance and HighQuality presets.
-// Tags: barcode, reading, performance, gif, highperformance, highquality, aspose.barcode, qualitysettings
+// Tags: barcode, performance, benchmark, gif, highperformance, highquality, aspnet, aspose.barcode, barcodereader, qualitysettings
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
+using System.Diagnostics;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Provides a simple benchmark for reading GIF barcode images using different quality presets.
+/// Provides a benchmark for reading GIF barcode images using different quality presets.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the benchmark application.
-    /// Generates sample GIF barcodes, runs reading benchmarks with HighPerformance and HighQuality settings, and cleans up temporary files.
+    /// Entry point. Generates sample GIF barcodes, benchmarks reading with HighPerformance and HighQuality presets, and outputs the results.
     /// </summary>
     static void Main()
     {
@@ -28,79 +27,75 @@ class Program
         string tempFolder = Path.Combine(Path.GetTempPath(), "Benchmark_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Number of sample images (reduced for safe execution)
-        int sampleCount = 5;
+        // Generate sample GIF barcode images (5 images for demonstration)
         List<string> imageFiles = new List<string>();
-
-        // Generate sample GIF barcode images
-        for (int i = 0; i < sampleCount; i++)
+        for (int i = 1; i <= 5; i++)
         {
             string filePath = Path.Combine(tempFolder, $"barcode_{i}.gif");
-            using (var generator = new BarcodeGenerator(EncodeTypes.QR, $"Sample{i}"))
+            string codeText = $"CODE{i:D3}";
+
+            // Use BarcodeGenerator to create a Code128 barcode and save as GIF
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                // Save each barcode as a GIF image
                 generator.Save(filePath, BarCodeImageFormat.Gif);
             }
+
             imageFiles.Add(filePath);
         }
 
-        // Benchmark reading with HighPerformance preset
-        BenchmarkReading(imageFiles, QualitySettings.HighPerformance, "HighPerformance");
+        // Benchmark reading using the HighPerformance quality preset
+        TimeSpan highPerfTime = BenchmarkReading(imageFiles, QualitySettings.HighPerformance);
+        Console.WriteLine($"HighPerformance preset: {highPerfTime.TotalMilliseconds} ms");
 
-        // Benchmark reading with HighQuality preset
-        BenchmarkReading(imageFiles, QualitySettings.HighQuality, "HighQuality");
+        // Benchmark reading using the HighQuality quality preset
+        TimeSpan highQualTime = BenchmarkReading(imageFiles, QualitySettings.HighQuality);
+        Console.WriteLine($"HighQuality preset: {highQualTime.TotalMilliseconds} ms");
 
-        // Cleanup generated files and temporary folder
-        try
+        // Clean up temporary files and folder
+        foreach (var file in imageFiles)
         {
-            foreach (var file in imageFiles)
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-            }
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder);
+            try { File.Delete(file); } catch { }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
-        }
+        try { Directory.Delete(tempFolder, true); } catch { }
     }
 
     /// <summary>
-    /// Measures the time required to read a collection of barcode images using a specified quality preset.
+    /// Measures the time required to read all barcodes in the provided files using the specified quality preset.
     /// </summary>
-    /// <param name="files">List of image file paths to read.</param>
-    /// <param name="preset">QualitySettings preset to apply during reading.</param>
-    /// <param name="presetName">Friendly name of the preset for reporting.</param>
-    static void BenchmarkReading(List<string> files, QualitySettings preset, string presetName)
+    /// <param name="files">List of image file paths to process.</param>
+    /// <param name="preset">QualitySettings preset to apply to the BarCodeReader.</param>
+    /// <returns>Elapsed time as a <see cref="TimeSpan"/>.</returns>
+    static TimeSpan BenchmarkReading(List<string> files, QualitySettings preset)
     {
         Stopwatch sw = new Stopwatch();
         sw.Start();
 
+        // Iterate through each image file and attempt to read barcodes
         foreach (string file in files)
         {
             if (!File.Exists(file))
-            {
-                Console.WriteLine($"File not found: {file}");
                 continue;
-            }
 
-            // Initialize the barcode reader for all supported types
-            using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+            try
             {
-                // Apply the selected quality preset
-                reader.QualitySettings = preset;
+                // Initialize BarCodeReader with all supported decode types
+                using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+                {
+                    // Apply the requested quality preset
+                    reader.QualitySettings = preset;
 
-                // Read barcodes (results are not used further in this benchmark)
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                // Output the number of barcodes detected per image
-                Console.WriteLine($"{Path.GetFileName(file)} - {results.Length} barcode(s) detected.");
+                    // Perform barcode reading (results are ignored for benchmarking)
+                    reader.ReadBarCodes();
+                }
+            }
+            catch (ArgumentException)
+            {
+                // Log a warning if the image cannot be loaded, but continue processing other files
+                Console.WriteLine($"Warning: Unable to load image '{file}'. Skipping.");
             }
         }
 
         sw.Stop();
-        Console.WriteLine($"Reading with {presetName} preset took {sw.ElapsedMilliseconds} ms for {files.Count} image(s).");
+        return sw.Elapsed;
     }
 }

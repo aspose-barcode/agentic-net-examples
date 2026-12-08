@@ -1,113 +1,101 @@
-// Title: Code39 Barcode Generation and Speed Comparison
-// Description: Generates a set of Code39 barcodes, then measures the time required to read them with default settings versus prioritizing the Code39 symbology.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Typical scenarios include performance testing, batch processing, and validating barcode symbology handling in applications. Developers often need to generate barcodes, read them efficiently, and compare processing times across different decode configurations.
+// Title: Code39 Barcode Generation and Recognition Speed Benchmark
+// Description: Demonstrates generating Code39 barcodes, then measuring the time to read them using default and high‑performance quality settings.
+// Category-Description: This example belongs to the Aspose.BarCode performance tuning category, showcasing how to use BarcodeGenerator for creating barcodes and BarCodeReader with QualitySettings to evaluate processing speed. Developers often need to benchmark different quality presets to optimize read performance in high‑throughput scenarios.
 // Prompt: Configure the library to prioritize Code39 symbology and measure any change in overall processing speed.
-// Tags: barcode symbology, performance, code39, generation, recognition, aspose.barcode
+// Tags: code39, barcode, benchmark, performance, generation, recognition, qualitysettings, png, aspose.barcode
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
+using System.Diagnostics;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating Code39 barcodes and comparing read performance with and without prioritizing the Code39 symbology.
+/// Demonstrates generating Code39 barcodes and benchmarking read performance with different quality settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates barcodes, measures reading speed, and cleans up temporary files.
+    /// Entry point. Generates sample Code39 barcodes, measures reading time with default and high‑performance settings,
+    /// outputs results, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for generated barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Code39Demo_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for generated barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Code39Benchmark_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate a collection of sample Code39 barcode images
-        List<string> barcodeFiles = GenerateBarcodes(tempFolder, 5);
+        // Sample texts to encode as Code39 barcodes
+        string[] texts = { "ABC123", "CODE39", "TEST001", "HELLO", "XYZ789" };
+        string[] imagePaths = new string[texts.Length];
 
-        // Measure reading speed using the default decoder (all symbologies)
-        TimeSpan defaultTime = MeasureReadingSpeed(barcodeFiles, null);
-        Console.WriteLine($"Reading all symbologies time: {defaultTime.TotalMilliseconds} ms");
-
-        // Measure reading speed when prioritizing Code39 symbology
-        BaseDecodeType code39Decode = DecodeType.Code39;
-        TimeSpan code39Time = MeasureReadingSpeed(barcodeFiles, code39Decode);
-        Console.WriteLine($"Reading only Code39 time: {code39Time.TotalMilliseconds} ms");
-
-        // Clean up generated files and temporary directory
-        foreach (string file in barcodeFiles)
+        // Generate Code39 barcode images and store their file paths
+        for (int i = 0; i < texts.Length; i++)
         {
-            try { File.Delete(file); } catch { }
+            string filePath = Path.Combine(tempFolder, $"code39_{i}.png");
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code39, texts[i]))
+            {
+                generator.Save(filePath, BarCodeImageFormat.Png);
+            }
+            imagePaths[i] = filePath;
         }
-        try { Directory.Delete(tempFolder); } catch { }
+
+        // Measure reading time with default quality settings
+        long defaultTicks = MeasureReadingTime(imagePaths, useHighPerformance: false);
+        // Measure reading time with high‑performance preset
+        long highPerfTicks = MeasureReadingTime(imagePaths, useHighPerformance: true);
+
+        // Output benchmark results in milliseconds
+        Console.WriteLine($"Reading time (default quality): {TimeSpan.FromTicks(defaultTicks).TotalMilliseconds:F2} ms");
+        Console.WriteLine($"Reading time (high performance): {TimeSpan.FromTicks(highPerfTicks).TotalMilliseconds:F2} ms");
+
+        // Clean up generated files and temporary folder
+        foreach (var file in imagePaths)
+        {
+            if (File.Exists(file))
+                File.Delete(file);
+        }
+        Directory.Delete(tempFolder, true);
     }
 
     /// <summary>
-    /// Generates a specified number of Code39 barcode images in the given folder.
+    /// Measures the total time required to read a set of barcode images.
     /// </summary>
-    /// <param name="folder">The directory where barcode images will be saved.</param>
-    /// <param name="count">The number of barcode images to generate.</param>
-    /// <returns>A list of file paths for the generated barcode images.</returns>
-    static List<string> GenerateBarcodes(string folder, int count)
-    {
-        var files = new List<string>();
-        for (int i = 1; i <= count; i++)
-        {
-            // Create barcode text and generator for Code39 symbology
-            string codeText = "CODE39-" + i;
-            var generator = new BarcodeGenerator(EncodeTypes.Code39, codeText);
-
-            // Define output file path and save the barcode as PNG
-            string filePath = Path.Combine(folder, $"code39_{i}.png");
-            generator.Save(filePath, BarCodeImageFormat.Png);
-            files.Add(filePath);
-        }
-        return files;
-    }
-
-    /// <summary>
-    /// Measures the time required to read a collection of barcode images using the specified decode type.
-    /// </summary>
-    /// <param name="files">List of barcode image file paths to read.</param>
-    /// <param name="decodeType">Optional decode type to prioritize; if null, all symbologies are considered.</param>
-    /// <returns>The elapsed time taken to process all images.</returns>
-    static TimeSpan MeasureReadingSpeed(List<string> files, BaseDecodeType decodeType)
+    /// <param name="files">Array of image file paths containing barcodes.</param>
+    /// <param name="useHighPerformance">If true, applies the HighPerformance quality preset.</param>
+    /// <returns>Total elapsed ticks for reading all images.</returns>
+    static long MeasureReadingTime(string[] files, bool useHighPerformance)
     {
         Stopwatch sw = new Stopwatch();
         sw.Start();
 
+        // Iterate through each barcode image and read its contents
         foreach (string file in files)
         {
-            try
+            BaseDecodeType decodeType = DecodeType.Code39;
+            using (BarCodeReader reader = new BarCodeReader(file, decodeType))
             {
-                // Choose appropriate BarCodeReader constructor based on decode type
-                if (decodeType == null)
+                if (useHighPerformance)
                 {
-                    using (var reader = new BarCodeReader(file))
-                    {
-                        reader.ReadBarCodes();
-                    }
+                    // Apply a preset that favors speed over quality
+                    reader.QualitySettings = QualitySettings.HighPerformance;
                 }
-                else
+
+                // Read all barcodes in the image
+                BarCodeResult[] results = reader.ReadBarCodes();
+
+                // Output decoded text for demonstration purposes (optional)
+                foreach (BarCodeResult result in results)
                 {
-                    using (var reader = new BarCodeReader(file, decodeType))
-                    {
-                        reader.ReadBarCodes();
-                    }
+                    Console.WriteLine($"Decoded: {result.CodeText}");
                 }
-            }
-            catch (ArgumentException)
-            {
-                Console.WriteLine($"Failed to load image: {file}");
             }
         }
 
         sw.Stop();
-        return sw.Elapsed;
+        return sw.ElapsedTicks;
     }
 }

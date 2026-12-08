@@ -1,103 +1,45 @@
-// Title: Demonstrate AllowIncorrectBarcodes effect on BarCodeResult Confidence
-// Description: Generates a QR code, reads it with AllowIncorrectBarcodes set to false and true, and checks that the Confidence property is None (null equivalent) in both cases.
-// Category-Description: This example belongs to the Aspose.BarCode recognition category, illustrating how QualitySettings.AllowIncorrectBarcodes influences the BarCodeResult.Confidence value. It uses BarcodeGenerator, BarCodeReader, and BarCodeResult classes, common for developers needing to validate barcode confidence when tolerating imperfect scans. Suitable for unit‑test scenarios and CI pipelines.
+// Title: Validate AllowIncorrectBarcodes returns null Confidence
+// Description: Demonstrates how to generate a Code128 barcode, read it with AllowIncorrectBarcodes enabled, and verify that the Confidence property of BarCodeResult is null.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, showcasing the use of BarcodeGenerator, BarCodeReader, and QualitySettings to handle potentially incorrect barcodes. Developers often need to adjust quality settings for tolerant reading and check result metadata such as Confidence when building robust scanning solutions.
 // Prompt: Write unit tests verifying that AllowIncorrectBarcodes returns BarCodeResult.Confidence as null.
-// Tags: barcode, qr, allowincorrectbarcodes, confidence, unit-test, aspose.barcode, generation, recognition
+// Tags: barcode generation, barcode recognition, allowincorrectbarcodes, confidence, code128, aspose.barcode, unit testing
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how the AllowIncorrectBarcodes setting affects the <see cref="BarCodeResult.Confidence"/> value
-/// when reading a generated QR code. The example is useful as a reference for writing unit tests that verify
-/// confidence handling in barcode recognition scenarios.
+/// Demonstrates generating a barcode, reading it with tolerant settings, and verifying that the Confidence value is null.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR code, reads it twice with different
-    /// <c>AllowIncorrectBarcodes</c> settings, and asserts that the confidence reported is <c>None</c>.
+    /// Entry point. Creates a temporary barcode image, runs the verification test, outputs the result, and cleans up.
     /// </summary>
     static void Main()
     {
-        // ----------------------------------------------------------------------
-        // Setup: create a temporary folder and define the output file path
-        // ----------------------------------------------------------------------
+        // Create a temporary folder for generated files
         string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "barcode.png");
 
-        // ----------------------------------------------------------------------
-        // Generate a simple QR code (valid barcode) and save it as PNG
-        // ----------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test"))
+        // Define the full path for the barcode image
+        string barcodePath = Path.Combine(tempFolder, "code128.png");
+
+        // Generate a simple Code128 barcode and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345"))
         {
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // ----------------------------------------------------------------------
-        // Read the barcode with AllowIncorrectBarcodes = false
-        // ----------------------------------------------------------------------
-        BarCodeResult[] resultsFalse;
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
-        {
-            reader.QualitySettings.AllowIncorrectBarcodes = false;
-            resultsFalse = reader.ReadBarCodes();
-        }
+        // Execute the test that verifies Confidence is null when AllowIncorrectBarcodes is true
+        bool testResult = TestAllowIncorrectBarcodes(barcodePath);
+        Console.WriteLine("Test AllowIncorrectBarcodes => Confidence null: " + (testResult ? "PASSED" : "FAILED"));
 
-        // ----------------------------------------------------------------------
-        // Read the barcode with AllowIncorrectBarcodes = true
-        // ----------------------------------------------------------------------
-        BarCodeResult[] resultsTrue;
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
-        {
-            reader.QualitySettings.AllowIncorrectBarcodes = true;
-            resultsTrue = reader.ReadBarCodes();
-        }
-
-        // ----------------------------------------------------------------------
-        // Helper method to assert that the Confidence property is None (i.e., null equivalent)
-        // ----------------------------------------------------------------------
-        void AssertConfidenceIsNone(BarCodeResult result, string scenario)
-        {
-            if (result == null)
-            {
-                Console.WriteLine($"{scenario}: No result returned.");
-                return;
-            }
-
-            // BarCodeConfidence enum default (None) represents lack of confidence.
-            if (result.Confidence == BarCodeConfidence.None)
-            {
-                Console.WriteLine($"{scenario}: Passed (Confidence is None).");
-            }
-            else
-            {
-                Console.WriteLine($"{scenario}: Failed (Confidence = {result.Confidence}).");
-            }
-        }
-
-        // ----------------------------------------------------------------------
-        // Perform assertions for both scenarios
-        // ----------------------------------------------------------------------
-        Console.WriteLine("Testing with AllowIncorrectBarcodes = false");
-        if (resultsFalse.Length > 0)
-            AssertConfidenceIsNone(resultsFalse[0], "AllowIncorrectBarcodes false");
-        else
-            Console.WriteLine("AllowIncorrectBarcodes false: No barcodes detected.");
-
-        Console.WriteLine("Testing with AllowIncorrectBarcodes = true");
-        if (resultsTrue.Length > 0)
-            AssertConfidenceIsNone(resultsTrue[0], "AllowIncorrectBarcodes true");
-        else
-            Console.WriteLine("AllowIncorrectBarcodes true: No barcodes detected.");
-
-        // ----------------------------------------------------------------------
-        // Cleanup temporary files and folder
-        // ----------------------------------------------------------------------
+        // Clean up temporary files and folder
         try
         {
             if (File.Exists(barcodePath))
@@ -106,7 +48,52 @@ class Program
         }
         catch
         {
-            // Ignored - cleanup failure should not affect test outcome
+            // Ignored - cleanup failure should not affect test result
         }
+    }
+
+    /// <summary>
+    /// Reads the specified barcode image with AllowIncorrectBarcodes enabled and checks that each result's Confidence is null.
+    /// </summary>
+    /// <param name="imagePath">Full path to the barcode image file.</param>
+    /// <returns>True if all read results have null Confidence; otherwise false.</returns>
+    static bool TestAllowIncorrectBarcodes(string imagePath)
+    {
+        // Verify that the image file exists before attempting to read
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine("Barcode image not found.");
+            return false;
+        }
+
+        // Initialize the barcode reader for Code128 symbology
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        {
+            // Enable reading of potentially incorrect barcodes
+            reader.QualitySettings.AllowIncorrectBarcodes = true;
+
+            // Perform the read operation
+            BarCodeResult[] results = reader.ReadBarCodes();
+
+            // Ensure that at least one barcode was detected
+            if (results == null || results.Length == 0)
+            {
+                Console.WriteLine("No barcodes were read.");
+                return false;
+            }
+
+            // Verify that the Confidence property is null for each result
+            foreach (BarCodeResult result in results)
+            {
+                if (result.Confidence != null)
+                {
+                    Console.WriteLine($"Barcode '{result.CodeText}' has non-null Confidence: {result.Confidence}");
+                    return false;
+                }
+            }
+        }
+
+        // All checks passed
+        return true;
     }
 }

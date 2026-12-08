@@ -1,8 +1,8 @@
-// Title: QR Code Detection Speed Comparison with XDimension Settings
-// Description: Demonstrates measuring the detection time of a QR code when the XDimension quality setting is set to Normal versus UseMinimalXDimension.
-// Category-Description: This example belongs to the Aspose.BarCode performance testing category. It showcases the use of BarcodeGenerator for QR code creation and BarCodeReader with QualitySettings to adjust XDimension modes. Developers often need to evaluate recognition speed and accuracy when tweaking rendering parameters, especially for high‑throughput scanning scenarios.
+// Title: QR Code Detection Speed Test with UseMinimalXDimension Option
+// Description: Demonstrates measuring the time required to detect a QR code when the UseMinimalXDimension setting is disabled versus enabled.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, focusing on performance tuning of QR code detection. It showcases the BarCodeReader class, QualitySettings.XDimension, and MinimalXDimension properties, which developers commonly adjust to balance detection speed and accuracy in high‑throughput scanning scenarios.
 // Prompt: Evaluate QR code detection speed when UseMinimalXDimension is disabled versus enabled.
-// Tags: qr code, detection speed, xdimension, aspose.barcode, generation, recognition, performance
+// Tags: qr code, detection speed, useminimalxdimension, barcoderecognition, performance, aspose.barcode
 
 using System;
 using System.Diagnostics;
@@ -10,80 +10,86 @@ using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR code, then measures detection time using
-/// normal XDimension and the UseMinimalXDimension mode.
+/// Provides a simple performance comparison for QR code detection with different X‑dimension settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates a QR code image, runs two
-    /// detection tests with different XDimension settings, and outputs the
-    /// elapsed time for each test.
+    /// Entry point. Generates a QR code image, measures detection time with and without UseMinimalXDimension, and outputs the results.
     /// </summary>
     static void Main()
     {
-        // Create a temporary directory to store the generated QR code image.
+        // Create a unique temporary folder for the test files
         string tempDir = Path.Combine(Path.GetTempPath(), "QrSpeedTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "qr.png");
+        string qrFile = Path.Combine(tempDir, "qr.png");
 
-        // Generate QR code image using BarcodeGenerator.
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Aspose QR Test"))
+        // Generate a QR code image and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Aspose QR Speed Test"))
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(qrFile, BarCodeImageFormat.Png);
         }
 
-        // Verify that the image was created successfully.
-        if (!File.Exists(imagePath))
-        {
-            Console.WriteLine("Failed to generate QR code image.");
-            return;
-        }
+        // Measure detection time with UseMinimalXDimension disabled (Normal mode)
+        long timeNormal = MeasureReadTime(qrFile, XDimensionMode.Normal, false, out int countNormal);
 
-        // ------------------------------------------------------------
-        // Test 1: Normal XDimension
-        // ------------------------------------------------------------
-        using (var readerNormal = new BarCodeReader(imagePath, DecodeType.QR))
-        {
-            // Set quality setting to Normal XDimension.
-            readerNormal.QualitySettings.XDimension = XDimensionMode.Normal;
+        // Measure detection time with UseMinimalXDimension enabled
+        long timeMinimal = MeasureReadTime(qrFile, XDimensionMode.UseMinimalXDimension, true, out int countMinimal);
 
-            // Measure detection time.
-            var sw = Stopwatch.StartNew();
-            BarCodeResult[] results = readerNormal.ReadBarCodes();
-            sw.Stop();
+        // Output the performance results
+        Console.WriteLine($"UseMinimalXDimension disabled: Time = {timeNormal} ms, Barcodes read = {countNormal}");
+        Console.WriteLine($"UseMinimalXDimension enabled : Time = {timeMinimal} ms, Barcodes read = {countMinimal}");
 
-            Console.WriteLine($"Normal XDimension: Detected {results.Length} barcode(s) in {sw.ElapsedMilliseconds} ms");
-        }
-
-        // ------------------------------------------------------------
-        // Test 2: UseMinimalXDimension
-        // ------------------------------------------------------------
-        using (var readerMinimal = new BarCodeReader(imagePath, DecodeType.QR))
-        {
-            // Enable minimal XDimension mode and set a custom minimal value.
-            readerMinimal.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-            readerMinimal.QualitySettings.MinimalXDimension = 1f;
-
-            // Measure detection time.
-            var sw = Stopwatch.StartNew();
-            BarCodeResult[] results = readerMinimal.ReadBarCodes();
-            sw.Stop();
-
-            Console.WriteLine($"UseMinimalXDimension: Detected {results.Length} barcode(s) in {sw.ElapsedMilliseconds} ms");
-        }
-
-        // Cleanup temporary files and directory.
+        // Clean up temporary files and folder
         try
         {
-            File.Delete(imagePath);
-            Directory.Delete(tempDir);
+            if (File.Exists(qrFile))
+                File.Delete(qrFile);
+            Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignore any errors during cleanup.
+            // Suppress any cleanup exceptions
         }
+    }
+
+    /// <summary>
+    /// Measures the time required to read barcodes from an image using specified X‑dimension settings.
+    /// </summary>
+    /// <param name="imagePath">Path to the image containing the barcode.</param>
+    /// <param name="mode">The XDimensionMode to apply.</param>
+    /// <param name="setMinimal">Indicates whether MinimalXDimension should be set.</param>
+    /// <param name="barcodesRead">Outputs the number of barcodes detected.</param>
+    /// <returns>Elapsed time in milliseconds.</returns>
+    static long MeasureReadTime(string imagePath, XDimensionMode mode, bool setMinimal, out int barcodesRead)
+    {
+        Stopwatch sw = new Stopwatch();
+
+        // Initialize the barcode reader for QR codes
+        using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
+        {
+            // Apply the requested X‑dimension mode
+            reader.QualitySettings.XDimension = mode;
+
+            // Optionally set MinimalXDimension to a low value for faster detection
+            if (setMinimal)
+            {
+                reader.QualitySettings.MinimalXDimension = 1f;
+            }
+
+            // Start timing, read barcodes, then stop timing
+            sw.Start();
+            BarCodeResult[] results = reader.ReadBarCodes();
+            sw.Stop();
+
+            // Return the count of detected barcodes
+            barcodesRead = results?.Length ?? 0;
+        }
+
+        return sw.ElapsedMilliseconds;
     }
 }

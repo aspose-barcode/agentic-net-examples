@@ -1,8 +1,8 @@
 // Title: Configure Deconvolution for QR Code Recognition in JPEG Images
-// Description: Demonstrates generating a QR code as a JPEG, then reading it with default settings and with deconvolution and low-quality mode to improve detection of blurred images.
-// Category-Description: This example belongs to the Aspose.BarCode image processing and recognition category. It showcases the use of BarcodeGenerator for QR code creation, BarCodeReader for decoding, and the QualitySettings API (DeconvolutionMode, BarcodeQualityMode, XDimensionMode) to enhance recognition of low‑quality or blurred barcodes. Developers working with scanned documents, mobile captures, or any scenario where image quality is suboptimal can reference this pattern to boost decoding reliability.
+// Description: Demonstrates generating a QR code, saving it as a JPEG, and reading it using deconvolution and high-quality settings to improve recognition of blurred images.
+// Category-Description: This example belongs to the Aspose.BarCode image processing and barcode recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and QualitySettings for adjusting deconvolution and barcode quality. Developers often need to fine‑tune these settings when working with low‑resolution or blurred images to achieve reliable detection.
 // Prompt: Configure deconvolution parameters to improve recognition of blurred QR codes in JPEG files.
-// Tags: qr code, deconvolution, quality settings, barcode recognition, jpeg, aspose.barcode, generation, reading
+// Tags: qr code, deconvolution, barcode recognition, jpeg, aspose.barcode, qualitysettings, image processing
 
 using System;
 using System.IO;
@@ -10,91 +10,59 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR code JPEG and shows how to configure deconvolution
-/// and quality settings to improve recognition of blurred QR codes.
+/// Example program that generates a QR code, saves it as a JPEG, and reads it back
+/// using deconvolution and high barcode quality settings to enhance detection of blurred images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR code image, reads it with default and enhanced settings,
-    /// and cleans up temporary files.
+    /// Entry point of the example. Generates a QR code, writes it to a memory stream as JPEG,
+    /// then decodes it with deconvolution and high-quality settings.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-
-        // Define the full path for the generated QR code image
-        string qrImagePath = Path.Combine(tempFolder, "qr_code.jpg");
-
-        // Generate a QR code containing a URL and save it as a JPEG image
+        // Create a QR code generator with the desired text
         using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            // Generation parameters can be adjusted here if needed
-            generator.Save(qrImagePath, BarCodeImageFormat.Jpeg);
-        }
+            // Set QR error correction level to Medium (Level M)
+            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
-        // Verify that the image file was created successfully
-        if (!File.Exists(qrImagePath))
-        {
-            Console.WriteLine("Failed to create QR code image.");
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // Read the QR code using default reader settings (no quality tweaks)
-        // --------------------------------------------------------------------
-        Console.WriteLine("Reading QR code with default settings:");
-        using (var defaultReader = new BarCodeReader(qrImagePath, DecodeType.QR))
-        {
-            var defaultResults = defaultReader.ReadBarCodes();
-            if (defaultResults.Length > 0)
+            // Save the generated QR code to a memory stream in JPEG format
+            using (var imageStream = new MemoryStream())
             {
-                Console.WriteLine($"Detected: {defaultResults[0].CodeText}");
-            }
-            else
-            {
-                Console.WriteLine("No barcode detected.");
-            }
-        }
+                generator.Save(imageStream, BarCodeImageFormat.Jpeg);
+                // Reset stream position to the beginning for reading
+                imageStream.Position = 0;
 
-        // --------------------------------------------------------------------
-        // Read the QR code with deconvolution and low‑quality mode enabled
-        // --------------------------------------------------------------------
-        Console.WriteLine("\nReading QR code with deconvolution and low-quality mode:");
-        using (var reader = new BarCodeReader(qrImagePath, DecodeType.QR))
-        {
-            // Apply quality‑enhancing settings to help recognize blurred images
-            reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
-            reader.QualitySettings.BarcodeQuality = BarcodeQualityMode.Low;
-            // Optionally use minimal X‑dimension mode for finer detection
-            reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
+                // Initialize a barcode reader for QR codes using the JPEG stream
+                BaseDecodeType decodeType = DecodeType.QR;
+                using (var reader = new BarCodeReader(imageStream, decodeType))
+                {
+                    // Configure deconvolution to Fast mode and set barcode quality to High
+                    reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
+                    reader.QualitySettings.BarcodeQuality = BarcodeQualityMode.High;
 
-            var results = reader.ReadBarCodes();
-            if (results.Length > 0)
-            {
-                Console.WriteLine($"Detected: {results[0].CodeText}");
-            }
-            else
-            {
-                Console.WriteLine("No barcode detected even after applying quality settings.");
-            }
-        }
+                    // Attempt to read barcodes from the image
+                    var results = reader.ReadBarCodes();
 
-        // -------------------------------------------------
-        // Clean up temporary files and directories created
-        // -------------------------------------------------
-        try
-        {
-            File.Delete(qrImagePath);
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Suppress any cleanup errors to avoid interrupting the demo flow
+                    // Output the decoding results
+                    if (results.Length > 0)
+                    {
+                        foreach (var result in results)
+                        {
+                            Console.WriteLine($"Decoded text: {result.CodeText}");
+                            Console.WriteLine($"Symbology: {result.CodeTypeName}");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("No barcode detected.");
+                    }
+                }
+            }
         }
     }
 }

@@ -1,8 +1,8 @@
-// Title: Retrieve Barcode Confidence with AllowIncorrectBarcodes
-// Description: Demonstrates generating a Code128 barcode, reading it while allowing potentially incorrect barcodes, and retrieving the confidence value for each detection.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader with QualitySettings.AllowIncorrectBarcodes to detect even doubtful barcodes. Developers often need to assess detection reliability, especially in noisy or low‑quality scans, by examining BarCodeResult.Confidence and ReadingQuality.
+// Title: Retrieve Barcode Confidence with AllowIncorrectBarcodes Setting
+// Description: Demonstrates how to read a barcode image and obtain the Confidence value while toggling the AllowIncorrectBarcodes quality setting to evaluate detection reliability.
+// Category-Description: This example belongs to the Aspose.BarCode reading and quality‑settings category. It showcases the BarCodeReader class together with its QualitySettings property, illustrating typical use cases such as enabling or disabling AllowIncorrectBarcodes to control how strictly the library validates detected symbols. Developers working with barcode recognition often need to assess detection reliability, making the Confidence and ReadingQuality metrics essential for downstream decision‑making.
 // Prompt: Retrieve BarCodeResult.Confidence after allowing incorrect barcodes to assess detection reliability.
-// Tags: barcode, code128, confidence, allowincorrectbarcodes, generation, recognition, aspose.barcode
+// Tags: barcode, confidence, allowincorrectbarcodes, qualitysettings, barcodereader, aspose.barcode, qr, image
 
 using System;
 using System.IO;
@@ -10,57 +10,82 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample program that generates a barcode, reads it with relaxed validation,
-/// and outputs detection confidence information.
+/// Sample program that generates a QR code, reads it twice with different
+/// AllowIncorrectBarcodes settings, and outputs the confidence and reading
+/// quality for each detected barcode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Generates a barcode image, reads it while allowing incorrect barcodes,
-    /// and prints each result's type, text, confidence, and reading quality.
+    /// Entry point of the demo. Generates a barcode, reads it with
+    /// AllowIncorrectBarcodes set to false and true, prints the results,
+    /// and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary folder for the demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // Generate a simple Code128 barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345"))
+        // Path for the generated QR code image
+        string barcodePath = Path.Combine(tempFolder, "sample_qr.png");
+
+        // Generate a simple QR barcode image
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample123"))
         {
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify the generated file exists before attempting to read it
+        // Verify that the image was created successfully
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Initialize the barcode reader for all supported types
+        // ------------------------------------------------------------
+        // Read the barcode with AllowIncorrectBarcodes disabled (strict mode)
+        // ------------------------------------------------------------
+        Console.WriteLine("AllowIncorrectBarcodes: false");
         using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
         {
-            // Enable detection of potentially incorrect barcodes
-            reader.QualitySettings.AllowIncorrectBarcodes = true;
+            // Disable acceptance of incorrectly detected barcodes
+            reader.QualitySettings.AllowIncorrectBarcodes = false;
 
-            // Read all barcodes from the image
+            // Perform the read operation
             BarCodeResult[] results = reader.ReadBarCodes();
 
-            Console.WriteLine($"Barcodes read (AllowIncorrectBarcodes=true): {results.Length}");
+            // Output the number of barcodes found
+            Console.WriteLine($"Barcodes read: {results.Length}");
+
+            // Display details for each detected barcode
             foreach (BarCodeResult result in results)
             {
-                // Output detailed information for each detected barcode
-                Console.WriteLine($"Type: {result.CodeTypeName}");
-                Console.WriteLine($"Text: {result.CodeText}");
-                Console.WriteLine($"Confidence: {result.Confidence}");
-                Console.WriteLine($"ReadingQuality: {result.ReadingQuality}");
-                Console.WriteLine();
+                Console.WriteLine($"{result.CodeTypeName}:{result.CodeText} | Confidence:{result.Confidence} | ReadingQuality:{result.ReadingQuality}");
+            }
+        }
+
+        // ------------------------------------------------------------
+        // Read the barcode with AllowIncorrectBarcodes enabled (lenient mode)
+        // ------------------------------------------------------------
+        Console.WriteLine("AllowIncorrectBarcodes: true");
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
+        {
+            // Enable acceptance of incorrectly detected barcodes
+            reader.QualitySettings.AllowIncorrectBarcodes = true;
+
+            // Perform the read operation
+            BarCodeResult[] results = reader.ReadBarCodes();
+
+            // Output the number of barcodes found
+            Console.WriteLine($"Barcodes read: {results.Length}");
+
+            // Display details for each detected barcode
+            foreach (BarCodeResult result in results)
+            {
+                Console.WriteLine($"{result.CodeTypeName}:{result.CodeText} | Confidence:{result.Confidence} | ReadingQuality:{result.ReadingQuality}");
             }
         }
 
@@ -72,7 +97,7 @@ class Program
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program outcome
+            // Ignored - cleanup failure should not affect demo output
         }
     }
 }

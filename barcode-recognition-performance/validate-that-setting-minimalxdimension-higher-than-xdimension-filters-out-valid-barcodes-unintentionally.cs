@@ -1,82 +1,86 @@
-// Title: Validate MinimalXDimension > XDimension effect on barcode recognition
-// Description: Demonstrates generating a Code128 barcode with a small XDimension and then reading it using normal and minimal XDimension modes to show that setting MinimalXDimension higher than the barcode's XDimension can unintentionally filter out valid barcodes.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with QualitySettings to control XDimension handling. Developers often need to adjust XDimension settings to improve scan reliability across different devices; this snippet illustrates typical usage and pitfalls when configuring MinimalXDimension.
-// Prompt: Validate that setting MinimalXDimension higher than XDimension filters out valid barcodes unintentionally.
-// Tags: code128, xdimension, minimalxdimension, barcode generation, barcode recognition, aspose.barcode
+// Title: Minimal XDimension Filtering Demo
+// Description: Demonstrates how setting MinimalXDimension higher than the barcode's XDimension can unintentionally filter out valid barcodes.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create a barcode, and BarCodeReader with QualitySettings to control XDimension handling. Developers often need to adjust MinimalXDimension to improve detection accuracy for low‑resolution images, but setting it too high may exclude valid barcodes. The example illustrates typical API classes (BarcodeGenerator, BarCodeReader, QualitySettings) and common scenarios in barcode processing pipelines.
+/// Prompt: Validate that setting MinimalXDimension higher than XDimension filters out valid barcodes unintentionally.
+// Tags: barcode symbology, generation, recognition, xdimension, minimalxdimension, code128, png, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates the impact of MinimalXDimension setting on barcode recognition.
+/// Demonstrates the effect of MinimalXDimension settings on barcode recognition.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a barcode, reads it with different XDimension settings, and outputs the results.
+    /// Entry point of the example.
+    /// Generates a Code128 barcode, then attempts to read it with different MinimalXDimension values.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "code128.png");
+        // Create a unique temporary folder for the generated barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "XDimTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Generate a Code128 barcode with a specific (small) XDimension
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE123"))
+        // Full path to the barcode image file
+        string barcodePath = Path.Combine(tempFolder, "barcode.png");
+
+        // Generate a Code128 barcode with a specific XDimension (2 points)
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "AsposeTest"))
         {
-            generator.Parameters.Barcode.XDimension.Point = 2f; // small module size
+            generator.Parameters.Barcode.XDimension.Point = 2f;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Local function to read a barcode with custom quality settings and return the number of recognized barcodes
-        int ReadBarcodeCount(BaseDecodeType decodeType, Action<BarCodeReader> configureReader)
+        // Verify that the barcode image was created successfully
+        if (!File.Exists(barcodePath))
         {
-            if (!File.Exists(barcodePath))
-            {
-                Console.WriteLine("Barcode image not found.");
-                return 0;
-            }
+            Console.WriteLine("Failed to generate barcode image.");
+            return;
+        }
 
-            using (var reader = new BarCodeReader(barcodePath, decodeType))
+        // Local function to read the barcode using a specified MinimalXDimension
+        int ReadBarcode(float minimalXDimension)
+        {
+            using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
             {
-                // Apply caller‑provided quality settings
-                configureReader(reader);
-                BarCodeResult[] results = reader.ReadBarCodes();
-                return results?.Length ?? 0;
+                // Enable the UseMinimalXDimension mode and set the desired minimal value
+                reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
+                reader.QualitySettings.MinimalXDimension = minimalXDimension;
+
+                try
+                {
+                    var results = reader.ReadBarCodes();
+                    return results?.Length ?? 0;
+                }
+                catch (ArgumentException ex)
+                {
+                    Console.WriteLine($"Reading failed: {ex.Message}");
+                    return 0;
+                }
             }
         }
 
-        // Read using normal XDimension mode
-        int normalCount = ReadBarcodeCount(DecodeType.Code128, reader =>
-        {
-            reader.QualitySettings.XDimension = XDimensionMode.Normal;
-        });
+        // Attempt to read with MinimalXDimension lower than the generator's XDimension (expected to succeed)
+        int countLow = ReadBarcode(1f);
+        Console.WriteLine($"Barcodes read with MinimalXDimension=1 (lower): {countLow}");
 
-        // Read using UseMinimalXDimension mode with a MinimalXDimension higher than the generated XDimension
-        int minimalCount = ReadBarcodeCount(DecodeType.Code128, reader =>
-        {
-            reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-            reader.QualitySettings.MinimalXDimension = 5f; // higher than generator's 2 points
-        });
-
-        // Output the recognition results
-        Console.WriteLine($"Barcodes recognized with Normal mode: {normalCount}");
-        Console.WriteLine($"Barcodes recognized with UseMinimalXDimension (MinimalXDimension=5): {minimalCount}");
+        // Attempt to read with MinimalXDimension higher than the generator's XDimension (may filter out the barcode)
+        int countHigh = ReadBarcode(5f);
+        Console.WriteLine($"Barcodes read with MinimalXDimension=5 (higher): {countHigh}");
 
         // Cleanup temporary files and folder
         try
         {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            Directory.Delete(tempDir, true);
+            File.Delete(barcodePath);
+            Directory.Delete(tempFolder);
         }
         catch
         {
-            // Ignore cleanup errors
+            // Ignore any cleanup errors
         }
     }
 }

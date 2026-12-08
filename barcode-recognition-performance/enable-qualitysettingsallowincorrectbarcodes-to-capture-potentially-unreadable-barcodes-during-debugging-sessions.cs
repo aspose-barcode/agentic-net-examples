@@ -1,8 +1,8 @@
-// Title: Demonstrate AllowIncorrectBarcodes setting in Aspose.BarCode
-// Description: Shows how to enable QualitySettings.AllowIncorrectBarcodes to read potentially corrupted QR codes during debugging.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It illustrates creating a QR code with BarcodeGenerator, intentionally corrupting the image, and then using BarCodeReader with different QualitySettings to observe decoding behavior. Developers working with barcode validation, error handling, or debugging unreadable barcodes will find this pattern useful.
+// Title: Demonstrate AllowIncorrectBarcodes setting for barcode debugging
+// Description: Shows how to enable QualitySettings.AllowIncorrectBarcodes to read potentially corrupted Code128 barcodes during debugging.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarCodeReader, QualitySettings, and DecodeType classes. Developers often need to handle imperfect scans or damaged images; enabling AllowIncorrectBarcodes helps capture barcodes that would otherwise be rejected. Ideal for debugging and testing scenarios where barcode integrity is uncertain.
 // Prompt: Enable QualitySettings.AllowIncorrectBarcodes to capture potentially unreadable barcodes during debugging sessions.
-// Tags: qr, barcode, allowincorrectbarcodes, debugging, generation, recognition, aspose.barcode
+// Tags: barcode, debugging, allowincorrectbarcodes, code128, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
@@ -13,93 +13,79 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that demonstrates the effect of the
-/// <c>QualitySettings.AllowIncorrectBarcodes</c> property when reading a
-/// partially corrupted QR code image.
+/// Example program that generates a Code128 barcode, intentionally corrupts it,
+/// and demonstrates the effect of the QualitySettings.AllowIncorrectBarcodes flag
+/// when reading the damaged image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR code, corrupts it,
-    /// and reads it twice – once with <c>AllowIncorrectBarcodes</c> disabled
-    /// and once enabled – printing the decoding results to the console.
+    /// Entry point of the example. Creates temporary files, generates and corrupts a barcode,
+    /// reads it with and without allowing incorrect barcodes, and cleans up resources.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Create a unique temporary folder for the demo files
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the example files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDebug_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Paths for the original and corrupted images
+        // Define file paths for the original and corrupted barcode images
         string originalPath = Path.Combine(tempFolder, "original.png");
         string corruptedPath = Path.Combine(tempFolder, "corrupted.png");
 
-        // --------------------------------------------------------------------
-        // Generate a QR code image and save it as PNG
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
+        // Generate a simple Code128 barcode and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456789"))
         {
             generator.Save(originalPath, BarCodeImageFormat.Png);
         }
 
-        // --------------------------------------------------------------------
-        // Corrupt the image by drawing a black rectangle over part of it
-        // --------------------------------------------------------------------
+        // Corrupt the barcode by drawing a diagonal black line across the image
         using (var bitmap = new Bitmap(originalPath))
         {
             using (var graphics = Graphics.FromImage(bitmap))
             {
-                using (var brush = new SolidBrush(Color.Black))
+                using (var pen = new Pen(Aspose.Drawing.Color.Black, 5f))
                 {
-                    // Draw a small black rectangle at the top-left corner
-                    graphics.FillRectangle(brush, new Rectangle(0, 0, 20, 20));
+                    graphics.DrawLine(pen, 0, 0, bitmap.Width, bitmap.Height);
                 }
             }
-            bitmap.Save(corruptedPath, ImageFormat.Png);
+            bitmap.Save(corruptedPath, Aspose.Drawing.Imaging.ImageFormat.Png);
         }
 
-        // --------------------------------------------------------------------
-        // Attempt to read the corrupted QR code without allowing incorrect barcodes
-        // --------------------------------------------------------------------
-        Console.WriteLine("AllowIncorrectBarcodes: false");
-        using (var reader = new BarCodeReader(corruptedPath, DecodeType.QR))
+        // Local function that reads barcodes from an image using a specific AllowIncorrectBarcodes setting
+        void ReadBarcodes(string imagePath, bool allowIncorrect)
         {
-            // Disallow reading of potentially incorrect barcodes
-            reader.QualitySettings.AllowIncorrectBarcodes = false;
-            var results = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes read: {results.Length}");
-            foreach (var result in results)
+            Console.WriteLine($"Reading \"{Path.GetFileName(imagePath)}\" with AllowIncorrectBarcodes = {allowIncorrect}");
+            using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
             {
-                Console.WriteLine($"{result.CodeTypeName}:{result.CodeText}");
+                // Apply the requested quality setting before reading
+                reader.QualitySettings.AllowIncorrectBarcodes = allowIncorrect;
+
+                // Perform the read operation
+                BarCodeResult[] results = reader.ReadBarCodes();
+                Console.WriteLine($"Barcodes read: {results.Length}");
+
+                // Output each found barcode's type and text
+                foreach (BarCodeResult result in reader.FoundBarCodes)
+                {
+                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+                }
+                Console.WriteLine();
             }
         }
 
-        // --------------------------------------------------------------------
-        // Attempt to read the same corrupted QR code while allowing incorrect barcodes
-        // --------------------------------------------------------------------
-        Console.WriteLine("AllowIncorrectBarcodes: true");
-        using (var reader = new BarCodeReader(corruptedPath, DecodeType.QR))
-        {
-            // Permit reading of barcodes that may be partially corrupted
-            reader.QualitySettings.AllowIncorrectBarcodes = true;
-            var results = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes read: {results.Length}");
-            foreach (var result in results)
-            {
-                Console.WriteLine($"{result.CodeTypeName}:{result.CodeText}");
-            }
-        }
+        // Attempt to read the corrupted image without allowing incorrect barcodes
+        ReadBarcodes(corruptedPath, false);
 
-        // --------------------------------------------------------------------
-        // Clean up temporary files and folder
-        // --------------------------------------------------------------------
+        // Attempt to read the same image while allowing incorrect barcodes
+        ReadBarcodes(corruptedPath, true);
+
+        // Clean up temporary files and directory; ignore any errors during cleanup
         try
         {
-            if (File.Exists(originalPath)) File.Delete(originalPath);
-            if (File.Exists(corruptedPath)) File.Delete(corruptedPath);
-            Directory.Delete(tempFolder, true);
+            File.Delete(originalPath);
+            File.Delete(corruptedPath);
+            Directory.Delete(tempFolder);
         }
         catch
         {

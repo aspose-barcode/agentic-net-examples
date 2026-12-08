@@ -1,160 +1,105 @@
-// Title: Region‑of‑Interest Barcode Scanning with Performance Timing
+// Title: Region‑of‑Interest Barcode Scanning with Performance Measurement
 // Description: Demonstrates how to limit barcode recognition to a central rectangle of an image and compares the processing time against a full‑image scan.
-// Category-Description: This example belongs to the Aspose.BarCode image‑processing category, showcasing the BarCodeReader class with region‑of‑interest support. Typical use cases include speeding up recognition in large images by focusing on expected barcode locations. Developers often need to create composite images, define a Rectangle region, and measure performance gains.
+// Category-Description: This example belongs to the Aspose.BarCode scanning category, showcasing the use of BarCodeReader with a region of interest (ROI). It highlights key API classes such as BarcodeGenerator, BarCodeReader, and Rectangle, which are commonly used for generating barcodes, recognizing them, and optimizing performance by focusing on specific image areas. Developers often need ROI scanning to speed up processing in high‑resolution images or when the barcode location is known.
 // Prompt: Implement region‑of‑interest scanning to limit analysis to a central rectangle and measure time savings.
-// Tags: barcode, region-of-interest, scanning, performance, timing, aspose.barcode, generation, recognition, png, csharp
+// Tags: barcode, qr, region-of-interest, scanning, performance, aspose.barcode, generation, recognition
 
 using System;
 using System.IO;
 using System.Diagnostics;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates region‑of‑interest barcode scanning and performance comparison using Aspose.BarCode.
+/// Demonstrates generating a QR code, scanning it using full‑image and region‑of‑interest methods,
+/// and reporting the time taken for each approach.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a composite image with multiple barcodes, scans it fully and within a central region,
-    /// and outputs detection counts and elapsed time.
+    /// Entry point of the demo. Generates a QR code image, performs two scans (full and ROI),
+    /// outputs results and timing, then cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary working folder for generated files
-        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeRegionDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workFolder);
+        // Create a temporary folder for the demo files
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeRegionDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        string imagePath = Path.Combine(tempDir, "qr.png");
 
-        // Create a composite image that contains several barcodes at different positions
-        string compositePath = Path.Combine(workFolder, "composite.png");
-        CreateCompositeImage(compositePath);
+        // Generate a QR barcode image and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample QR Code Text"))
+        {
+            generator.Save(imagePath, BarCodeImageFormat.Png);
+        }
 
         // Verify that the image was created successfully
-        if (!File.Exists(compositePath))
+        if (!File.Exists(imagePath))
         {
-            Console.WriteLine("Failed to create the composite image.");
+            Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Load the composite image into a bitmap for processing
-        using (Bitmap bitmap = new Bitmap(compositePath))
+        // -------------------------------------------------
+        // Full image scan
+        // -------------------------------------------------
+        Stopwatch swFull = new Stopwatch();
+        using (var readerFull = new BarCodeReader(imagePath, DecodeType.QR))
         {
-            // -------------------------------------------------
-            // Full‑image scan (baseline measurement)
-            // -------------------------------------------------
-            Stopwatch swFull = Stopwatch.StartNew();
-            using (BarCodeReader fullReader = new BarCodeReader(bitmap, DecodeType.AllSupportedTypes))
-            {
-                BarCodeResult[] fullResults = fullReader.ReadBarCodes();
-                swFull.Stop();
+            swFull.Start();                                   // Start timing full scan
+            BarCodeResult[] resultsFull = readerFull.ReadBarCodes();
+            swFull.Stop();                                    // Stop timing
 
-                Console.WriteLine($"Full scan: Detected {fullResults.Length} barcode(s) in {swFull.ElapsedMilliseconds} ms.");
-                foreach (BarCodeResult res in fullResults)
-                {
-                    Console.WriteLine($"  Type: {res.CodeTypeName}, Text: {res.CodeText}");
-                }
+            Console.WriteLine("Full scan results:");
+            foreach (var result in resultsFull)
+            {
+                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
+        }
 
-            // Define a central region that is half the width and height of the image, centered
-            Rectangle region = new Rectangle(
-                bitmap.Width / 4,
-                bitmap.Height / 4,
-                bitmap.Width / 2,
-                bitmap.Height / 2);
+        // -------------------------------------------------
+        // Region‑of‑interest (central rectangle) scan
+        // -------------------------------------------------
+        Stopwatch swRegion = new Stopwatch();
+        using (var bmp = new Bitmap(imagePath))
+        {
+            // Define a rectangle that covers the central half of the image
+            int rectWidth = bmp.Width / 2;
+            int rectHeight = bmp.Height / 2;
+            int rectX = (bmp.Width - rectWidth) / 2;
+            int rectY = (bmp.Height - rectHeight) / 2;
+            var rect = new Rectangle(rectX, rectY, rectWidth, rectHeight);
 
-            // -------------------------------------------------
-            // Region‑limited scan (performance test)
-            // -------------------------------------------------
-            Stopwatch swRegion = Stopwatch.StartNew();
-            using (BarCodeReader regionReader = new BarCodeReader(bitmap, region, DecodeType.AllSupportedTypes))
+            using (var readerRegion = new BarCodeReader(bmp, rect, DecodeType.QR))
             {
-                BarCodeResult[] regionResults = regionReader.ReadBarCodes();
-                swRegion.Stop();
+                swRegion.Start();                              // Start timing ROI scan
+                BarCodeResult[] resultsRegion = readerRegion.ReadBarCodes();
+                swRegion.Stop();                               // Stop timing
 
-                Console.WriteLine($"Region scan: Detected {regionResults.Length} barcode(s) in {swRegion.ElapsedMilliseconds} ms.");
-                foreach (BarCodeResult res in regionResults)
+                Console.WriteLine("Region scan results:");
+                foreach (var result in resultsRegion)
                 {
-                    Console.WriteLine($"  Type: {res.CodeTypeName}, Text: {res.CodeText}");
+                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
                 }
             }
         }
 
-        // Cleanup temporary files and folder
+        // Output timing comparison between full and ROI scans
+        Console.WriteLine($"Full scan time: {swFull.ElapsedMilliseconds} ms");
+        Console.WriteLine($"Region scan time: {swRegion.ElapsedMilliseconds} ms");
+
+        // Cleanup temporary files and directory
         try
         {
-            Directory.Delete(workFolder, true);
+            File.Delete(imagePath);
+            Directory.Delete(tempDir);
         }
         catch
         {
-            // Ignore any errors during cleanup
-        }
-    }
-
-    /// <summary>
-    /// Creates a composite PNG image containing three different barcodes positioned across the canvas.
-    /// </summary>
-    /// <param name="outputPath">File path where the composite image will be saved.</param>
-    static void CreateCompositeImage(string outputPath)
-    {
-        const int canvasWidth = 800;
-        const int canvasHeight = 600;
-
-        using (Bitmap canvas = new Bitmap(canvasWidth, canvasHeight))
-        {
-            using (Graphics g = Graphics.FromImage(canvas))
-            {
-                // Fill background with white
-                g.Clear(Color.White);
-
-                // Generate and draw a Code128 barcode at the top‑left corner
-                DrawBarcode(g, "CODE128-EXAMPLE", EncodeTypes.Code128, 0, 0, 200, 100);
-
-                // Generate and draw a QR code at the center of the canvas
-                DrawBarcode(g, "QR-EXAMPLE", EncodeTypes.QR, 300, 200, 200, 200);
-
-                // Generate and draw a DataMatrix barcode at the bottom‑right corner
-                DrawBarcode(g, "DM-EXAMPLE", EncodeTypes.DataMatrix, 550, 400, 200, 200);
-            }
-
-            // Save the composed image as PNG
-            using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-            {
-                canvas.Save(fs, ImageFormat.Png);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Generates a barcode image using <see cref="BarcodeGenerator"/> and draws it onto the provided graphics surface.
-    /// </summary>
-    /// <param name="g">Graphics surface to draw the barcode on.</param>
-    /// <param name="text">Text to encode in the barcode.</param>
-    /// <param name="encodeType">Symbology type for the barcode.</param>
-    /// <param name="x">X‑coordinate of the top‑left corner where the barcode will be placed.</param>
-    /// <param name="y">Y‑coordinate of the top‑left corner where the barcode will be placed.</param>
-    /// <param name="width">Width of the drawn barcode image.</param>
-    /// <param name="height">Height of the drawn barcode image.</param>
-    static void DrawBarcode(Graphics g, string text, BaseEncodeType encodeType, int x, int y, int width, int height)
-    {
-        using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, text))
-        {
-            // Basic generator settings
-            generator.Parameters.Barcode.XDimension.Point = 2.0f;
-            generator.Parameters.Barcode.FilledBars = false;
-            generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
-
-            // Render barcode to a memory stream and draw it onto the canvas
-            using (MemoryStream ms = new MemoryStream())
-            {
-                generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0;
-                using (Bitmap barcodeBmp = new Bitmap(ms))
-                {
-                    g.DrawImage(barcodeBmp, x, y, width, height);
-                }
-            }
+            // Ignore any cleanup errors
         }
     }
 }

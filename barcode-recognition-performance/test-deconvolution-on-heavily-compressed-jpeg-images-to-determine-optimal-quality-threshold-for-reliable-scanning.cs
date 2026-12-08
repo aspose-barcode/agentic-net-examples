@@ -1,11 +1,12 @@
-// Title: Determine optimal JPEG quality for barcode scanning using deconvolution
-// Description: Generates a Code128 barcode, saves it as JPEG with different compression qualities, and evaluates scanning success using deconvolution.
-// Category-Description: Demonstrates Aspose.BarCode generation and recognition workflows, focusing on image compression effects. Shows how to use BarcodeGenerator, BarCodeReader, QualitySettings, and DeconvolutionMode to assess scan reliability across JPEG quality levels—common for developers optimizing barcode imaging pipelines.
+// Title: Deconvolution Test on JPEG-Compressed QR Barcodes
+// Description: Demonstrates generating a QR barcode, compressing it to several JPEG quality levels, and using Aspose.BarCode deconvolution to evaluate scan reliability.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator for creating barcodes, the BarCodeReader for decoding, and the QualitySettings/DeconvolutionMode APIs for improving read performance on low‑quality images. Developers often use these APIs to fine‑tune scanning of compressed or noisy images in batch processing or automated quality‑control pipelines.
 // Prompt: Test deconvolution on heavily compressed JPEG images to determine optimal quality threshold for reliable scanning.
-// Tags: barcode, deconvolution, jpeg, quality, code128, generation, recognition, aspose.barcode
+// Tags: qr, barcode, deconvolution, jpeg, quality, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
@@ -13,92 +14,121 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a barcode, compresses it to JPEG at various quality levels,
-/// and uses deconvolution to determine the minimum quality that still allows reliable scanning.
+/// Executes a deconvolution test on JPEG‑compressed QR barcodes to find the minimum
+/// quality level that still allows reliable scanning using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the generation, compression, and recognition steps.
+    /// Entry point of the example. Generates a QR code, saves it as JPEGs with
+    /// different quality settings, and attempts to read each image using deconvolution.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder to store generated JPEG test images.
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDeconvolutionTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // --------------------------------------------------------------------
+        // 1. Create a temporary working folder for generated JPEG files.
+        // --------------------------------------------------------------------
+        string workFolder = Path.Combine(Path.GetTempPath(), "DeconvTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // Generate a Code128 barcode and keep it in memory as a PNG bitmap.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
+        // --------------------------------------------------------------------
+        // 2. Define barcode data and encoding type.
+        // --------------------------------------------------------------------
+        string codeText = "TestDeconvolution123";
+        BaseEncodeType encodeType = EncodeTypes.QR;
+
+        // --------------------------------------------------------------------
+        // 3. Generate the base QR barcode image.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            // Set a small X-dimension to improve the barcode's visual quality.
+            // Set a minimal X‑dimension for clearer rendering.
             generator.Parameters.Barcode.XDimension.Point = 2f;
 
-            using (var pngStream = new MemoryStream())
+            using (Bitmap baseBitmap = generator.GenerateBarCodeImage())
             {
-                // Save the barcode as PNG into the memory stream.
-                generator.Save(pngStream, BarCodeImageFormat.Png);
-                pngStream.Position = 0;
+                // ----------------------------------------------------------------
+                // 4. Define JPEG quality levels to test and prepare the JPEG codec.
+                // ----------------------------------------------------------------
+                int[] jpegQualities = new int[] { 100, 80, 60, 40, 20, 10 };
+                List<string> jpegFiles = new List<string>();
 
-                // Load the PNG into a Bitmap object for further processing.
-                using (var bitmap = new Bitmap(pngStream))
+                ImageCodecInfo jpegCodec = Array.Find(ImageCodecInfo.GetImageEncoders(),
+                    c => c.FormatID == ImageFormat.Jpeg.Guid);
+                if (jpegCodec == null)
                 {
-                    // Define the JPEG quality levels that will be tested.
-                    int[] qualities = new int[] { 100, 80, 60, 40, 20, 10 };
+                    Console.WriteLine("JPEG codec not found.");
+                    return;
+                }
 
-                    // Locate the JPEG encoder from the system's image codecs.
-                    ImageCodecInfo jpegCodec = Array.Find(ImageCodecInfo.GetImageEncoders(),
-                        c => c.FormatID == ImageFormat.Jpeg.Guid);
-                    if (jpegCodec == null)
+                // ----------------------------------------------------------------
+                // 5. Save the barcode image as JPEG files with the specified qualities.
+                // ----------------------------------------------------------------
+                foreach (int quality in jpegQualities)
+                {
+                    string jpegPath = Path.Combine(workFolder, $"barcode_q{quality}.jpg");
+                    using (EncoderParameters encoderParams = new EncoderParameters(1))
                     {
-                        Console.WriteLine("JPEG codec not found.");
-                        return;
+                        encoderParams.Param[0] = new EncoderParameter(Encoder.Quality, (long)quality);
+                        baseBitmap.Save(jpegPath, jpegCodec, encoderParams);
+                    }
+                    jpegFiles.Add(jpegPath);
+                }
+
+                // ----------------------------------------------------------------
+                // 6. Prepare the decoder for QR codes.
+                // ----------------------------------------------------------------
+                BaseDecodeType decodeType = DecodeType.QR;
+
+                // ----------------------------------------------------------------
+                // 7. Attempt to read each JPEG file using high‑performance settings
+                //    and fast deconvolution to simulate tough scanning conditions.
+                // ----------------------------------------------------------------
+                foreach (string filePath in jpegFiles)
+                {
+                    if (!File.Exists(filePath))
+                    {
+                        Console.WriteLine($"File not found: {filePath}");
+                        continue;
                     }
 
-                    // Encode the bitmap to JPEG files using each quality setting.
-                    foreach (int q in qualities)
+                    try
                     {
-                        string jpegPath = Path.Combine(tempDir, $"barcode_q{q}.jpg");
-                        using (var encoderParams = new EncoderParameters(1))
+                        using (var reader = new BarCodeReader(filePath, decodeType))
                         {
-                            encoderParams.Param[0] = new EncoderParameter(Encoder.Quality, (long)q);
-                            bitmap.Save(jpegPath, jpegCodec, encoderParams);
-                        }
-                    }
-
-                    // Read each JPEG file back, apply deconvolution, and report whether the barcode is readable.
-                    foreach (int q in qualities)
-                    {
-                        string jpegPath = Path.Combine(tempDir, $"barcode_q{q}.jpg");
-                        if (!File.Exists(jpegPath))
-                        {
-                            Console.WriteLine($"File missing: {jpegPath}");
-                            continue;
-                        }
-
-                        using (var reader = new BarCodeReader(jpegPath, DecodeType.AllSupportedTypes))
-                        {
-                            // Configure the reader for high-quality processing and fast deconvolution.
-                            reader.QualitySettings = QualitySettings.HighQuality;
+                            // Apply performance‑oriented quality settings.
+                            reader.QualitySettings = QualitySettings.HighPerformance;
                             reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
+                            // Simulate low‑quality barcode conditions.
+                            reader.QualitySettings.BarcodeQuality = BarcodeQualityMode.Low;
 
-                            // Attempt to read barcodes from the image.
-                            var results = reader.ReadBarCodes();
+                            BarCodeResult[] results = reader.ReadBarCodes();
                             bool success = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
-                            Console.WriteLine($"JPEG Quality {q}: {(success ? "Success" : "Failure")}");
+                            Console.WriteLine($"JPEG Quality {Path.GetFileNameWithoutExtension(filePath).Split('_')[1]}: {(success ? "Success" : "Failure")}");
                         }
+                    }
+                    catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+                    {
+                        Console.WriteLine($"Failed to load image {Path.GetFileName(filePath)}: {ex.Message}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error processing {Path.GetFileName(filePath)}: {ex.Message}");
                     }
                 }
             }
         }
 
-        // Attempt to delete the temporary folder and its contents; ignore any errors.
+        // --------------------------------------------------------------------
+        // 8. Clean up the temporary working folder (optional).
+        // --------------------------------------------------------------------
         try
         {
-            Directory.Delete(tempDir, true);
+            Directory.Delete(workFolder, true);
         }
         catch
         {
-            // Cleanup errors are non‑critical for this example.
+            // Ignore any errors during cleanup.
         }
     }
 }

@@ -1,73 +1,76 @@
-// Title: Generate barcode image, display raw pixel matrix, and decode with diagnostic mode
-// Description: This example creates a Code128 barcode, prints its raw pixel matrix for debugging, saves the image, and then reads the barcode using Aspose.BarCode with diagnostic settings enabled.
-// Category-Description: Demonstrates core Aspose.BarCode operations such as barcode generation, image handling, raw pixel extraction, and barcode recognition with quality settings. It showcases the BarcodeGenerator, BarCodeReader, and related classes, useful for developers needing to debug detection algorithms or implement custom image analysis.
+// Title: Barcode Generation with Diagnostic Pixel Matrix Output
+// Description: Demonstrates generating a Code128 barcode, printing its raw pixel matrix for debugging, and reading the barcode back using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator class for creating barcodes, the BarCodeReader class for decoding them, and how to access raw image data for diagnostic purposes. Developers often need to verify barcode rendering or troubleshoot detection issues, and this pattern provides a quick way to visualize pixel-level information.
 // Prompt: Develop a diagnostic mode that outputs the raw pixel matrix used for barcode detection when debugging.
-// Tags: barcode, code128, generation, detection, raw pixel matrix, diagnostic mode, aspose.barcode, aspose.drawing
+// Tags: barcode symbology, generation, recognition, diagnostic, pixel-matrix, code128, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code128 barcode, outputs its raw pixel matrix,
-/// saves the image, and reads the barcode using diagnostic mode.
+/// Example program that generates a Code128 barcode, outputs its raw pixel matrix for diagnostic purposes,
+/// and then reads the barcode back using Aspose.BarCode's recognition engine.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs barcode generation, matrix output, image saving,
-    /// and barcode recognition with diagnostic settings.
+    /// Entry point of the example. Generates a barcode, prints a binary pixel matrix, and decodes the barcode.
     /// </summary>
     static void Main()
     {
-        // Define barcode content and symbology
-        string codeText = "123456";
-        BaseEncodeType encodeType = EncodeTypes.Code128;
+        const string codeText = "Diag12345";
 
-        // Create a generator for the specified barcode type
+        // Choose the barcode symbology (Code128) and create a generator instance.
+        BaseEncodeType encodeType = EncodeTypes.Code128;
         using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            // Generate the barcode image with default size settings
-            using (Bitmap bitmap = generator.GenerateBarCodeImage())
+            // Generate the barcode image directly into a Bitmap object (in-memory, no file I/O).
+            using (Bitmap barcodeBitmap = generator.GenerateBarCodeImage())
             {
-                // Output the raw pixel matrix (0 = light, 1 = dark) to the console
-                Console.WriteLine("Raw pixel matrix (0 = light, 1 = dark):");
-                for (int y = 0; y < bitmap.Height; y++)
+                // Output the raw pixel matrix: '1' for dark pixels, '0' for light pixels.
+                Console.WriteLine("Raw pixel matrix (1 = dark, 0 = light):");
+                int width = barcodeBitmap.Width;
+                int height = barcodeBitmap.Height;
+
+                for (int y = 0; y < height; y++)
                 {
-                    for (int x = 0; x < bitmap.Width; x++)
+                    for (int x = 0; x < width; x++)
                     {
-                        Color pixel = bitmap.GetPixel(x, y);
-                        // Simple threshold on the red channel (assuming grayscale image)
-                        int value = pixel.R < 128 ? 1 : 0;
-                        Console.Write(value);
+                        Color pixel = barcodeBitmap.GetPixel(x, y);
+                        int brightness = (pixel.R + pixel.G + pixel.B) / 3;
+                        Console.Write(brightness < 128 ? "1" : "0");
                     }
                     Console.WriteLine();
                 }
 
-                // Save the generated barcode image to a temporary file (optional)
-                string imagePath = Path.Combine(Path.GetTempPath(), "sample_barcode.png");
-                using (var fileStream = new FileStream(imagePath, FileMode.Create, FileAccess.Write))
+                // Save the bitmap to a memory stream in PNG format for the reader.
+                using (var ms = new MemoryStream())
                 {
-                    bitmap.Save(fileStream, ImageFormat.Png);
-                }
-                Console.WriteLine($"Barcode image saved to: {imagePath}");
+                    barcodeBitmap.Save(ms, ImageFormat.Png);
+                    ms.Position = 0;
 
-                // Prepare to read the barcode from the bitmap
-                BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-                using (var reader = new BarCodeReader(bitmap, decodeType))
-                {
-                    // Enable diagnostic mode: allow processing of potentially incorrect barcodes
-                    reader.QualitySettings.AllowIncorrectBarcodes = true;
-
-                    // Perform barcode detection
-                    BarCodeResult[] results = reader.ReadBarCodes();
-                    Console.WriteLine($"Barcodes detected: {results.Length}");
-                    foreach (BarCodeResult result in results)
+                    // Set up the reader to decode Code128 barcodes.
+                    BaseDecodeType decodeType = DecodeType.Code128;
+                    using (var reader = new BarCodeReader(ms, decodeType))
                     {
-                        Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                        // Enable minimal XDimension mode to aid diagnostic detection.
+                        reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
+                        reader.QualitySettings.MinimalXDimension = 1f;
+
+                        // Perform barcode detection.
+                        BarCodeResult[] results = reader.ReadBarCodes();
+                        Console.WriteLine($"Barcodes detected: {results.Length}");
+
+                        // Output each detected barcode's type and text.
+                        foreach (BarCodeResult result in results)
+                        {
+                            Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                        }
                     }
                 }
             }

@@ -1,97 +1,110 @@
-// Title: Benchmark Recognition of Stacked vs Single Linear Barcodes
-// Description: Generates a single Code128 barcode and a stacked DataBar barcode, then measures the elapsed time required to recognize each image using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, illustrating how to use BarcodeGenerator to create barcodes and BarCodeReader with QualitySettings to decode them. Typical scenarios include performance testing, scalability analysis, and benchmarking of different symbologies. Developers often need to evaluate recognition speed for single‑line versus stacked linear barcodes in high‑throughput applications.
+// Title: Benchmark recognition of stacked vs single linear barcodes
+// Description: Demonstrates generating Code128 and DataBarStacked barcodes, then measuring recognition time for each type to assess performance.
+// Category-Description: This example belongs to the Aspose.BarCode performance benchmarking category. It shows how to use BarcodeGenerator to create linear and stacked barcodes, BarCodeReader to decode them, and Stopwatch to measure execution time. Developers working on high‑throughput scanning solutions often need to compare algorithm scalability across different symbologies, making such benchmarks essential for optimization.
 // Prompt: Benchmark recognition of stacked linear barcodes versus single barcodes to evaluate algorithm scalability.
-// Tags: barcode symbology, recognition, performance, benchmark, stacked, linear, aspose.barcode, csharp
+// Tags: barcode, benchmark, performance, code128, databarstacked, recognition, aspose.barcode, stopwatch
 
 using System;
 using System.IO;
 using System.Diagnostics;
-using Aspose.BarCode;
+using System.Collections.Generic;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates benchmarking the recognition speed of single‑line and stacked linear barcodes using Aspose.BarCode.
+/// Generates sample Code128 and DataBarStacked barcodes, then benchmarks their recognition speed.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates barcode images, runs recognition benchmarks, and cleans up temporary files.
+    /// Entry point. Creates temporary barcode images, measures decoding time for each symbology, and outputs average timings.
     /// </summary>
     static void Main()
     {
+        const int sampleCount = 5;
+
         // Create a unique temporary folder for generated barcode images
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBenchmark_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define test data: each tuple contains the encode type, decode type, text to encode, and output file name
-        var testItems = new (BaseEncodeType encodeType, BaseDecodeType decodeType, string codeText, string fileName)[]
-        {
-            // Single linear barcode (Code128)
-            (EncodeTypes.Code128, DecodeType.Code128, "CODE128TEST", "code128.png"),
-            // Stacked linear barcode (DataBar Stacked)
-            (EncodeTypes.DatabarStacked, DecodeType.DatabarStacked, "(01)12345678901231", "databarstacked.png")
-        };
+        var singleBarcodes = new List<string>();
+        var stackedBarcodes = new List<string>();
 
-        // -----------------------------------------------------------------
-        // Generate barcode images for each test item
-        // -----------------------------------------------------------------
-        foreach (var item in testItems)
+        // ------------------------------------------------------------
+        // Generate sample barcodes (single linear and stacked linear)
+        // ------------------------------------------------------------
+        for (int i = 0; i < sampleCount; i++)
         {
-            string filePath = Path.Combine(tempFolder, item.fileName);
-            using (var generator = new BarcodeGenerator(item.encodeType, item.codeText))
+            // ---- Single linear barcode (Code128) ----
+            string code128Path = Path.Combine(tempFolder, $"code128_{i}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"CODE128_{i}"))
             {
-                // Save the generated barcode as a PNG file
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                generator.Save(code128Path, BarCodeImageFormat.Png);
             }
+            singleBarcodes.Add(code128Path);
+
+            // ---- Stacked linear barcode (DataBarStacked) ----
+            // DataBarStacked requires a GS1-formatted codetext
+            string databarPath = Path.Combine(tempFolder, $"databarstacked_{i}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.DatabarStacked, "(01)12345678901231"))
+            {
+                generator.Save(databarPath, BarCodeImageFormat.Png);
+            }
+            stackedBarcodes.Add(databarPath);
         }
 
-        // -----------------------------------------------------------------
-        // Benchmark recognition of each generated barcode
-        // -----------------------------------------------------------------
-        Console.WriteLine("Barcode Recognition Benchmark (elapsed milliseconds):");
-        foreach (var item in testItems)
+        // ------------------------------------------------------------
+        // Benchmark recognition of single Code128 barcodes
+        // ------------------------------------------------------------
+        var singleStopwatch = Stopwatch.StartNew();
+        foreach (var file in singleBarcodes)
         {
-            string filePath = Path.Combine(tempFolder, item.fileName);
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"{item.fileName}: file not found.");
+            if (!File.Exists(file))
                 continue;
-            }
 
-            using (var reader = new BarCodeReader(filePath, item.decodeType))
+            using (var reader = new BarCodeReader(file, DecodeType.Code128))
             {
-                // Use a high‑performance preset to focus on speed
-                reader.QualitySettings = QualitySettings.HighPerformance;
-
-                Stopwatch sw = Stopwatch.StartNew();
                 var results = reader.ReadBarCodes();
-                sw.Stop();
-
-                Console.Write($"{item.fileName}: ");
-                if (results.Length > 0)
-                {
-                    Console.WriteLine($"{sw.ElapsedMilliseconds} ms (detected {results.Length} barcode(s))");
-                }
-                else
-                {
-                    Console.WriteLine($"{sw.ElapsedMilliseconds} ms (no barcode detected)");
-                }
+                // Results are not processed; the call ensures decoding occurs.
             }
         }
+        singleStopwatch.Stop();
 
-        // -----------------------------------------------------------------
-        // Clean up temporary files and folder
-        // -----------------------------------------------------------------
+        // ------------------------------------------------------------
+        // Benchmark recognition of stacked DataBarStacked barcodes
+        // ------------------------------------------------------------
+        var stackedStopwatch = Stopwatch.StartNew();
+        foreach (var file in stackedBarcodes)
+        {
+            if (!File.Exists(file))
+                continue;
+
+            using (var reader = new BarCodeReader(file, DecodeType.DatabarStacked))
+            {
+                var results = reader.ReadBarCodes();
+            }
+        }
+        stackedStopwatch.Stop();
+
+        // ------------------------------------------------------------
+        // Output benchmark results
+        // ------------------------------------------------------------
+        Console.WriteLine($"Processed {singleBarcodes.Count} single Code128 barcodes in {singleStopwatch.ElapsedMilliseconds} ms");
+        Console.WriteLine($"Average time per Code128 barcode: {singleStopwatch.ElapsedMilliseconds / (double)singleBarcodes.Count:F2} ms");
+        Console.WriteLine($"Processed {stackedBarcodes.Count} stacked DataBarStacked barcodes in {stackedStopwatch.ElapsedMilliseconds} ms");
+        Console.WriteLine($"Average time per DataBarStacked barcode: {stackedStopwatch.ElapsedMilliseconds / (double)stackedBarcodes.Count:F2} ms");
+
+        // ------------------------------------------------------------
+        // Cleanup temporary files and folder
+        // ------------------------------------------------------------
         try
         {
             Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // If deletion fails, ignore – temporary files will be cleaned by the OS later
+            // Ignore any cleanup errors (e.g., files in use)
         }
     }
 }

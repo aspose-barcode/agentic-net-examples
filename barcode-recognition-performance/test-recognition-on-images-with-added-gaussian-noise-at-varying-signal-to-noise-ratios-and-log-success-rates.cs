@@ -1,11 +1,12 @@
-// Title: QR Code recognition under Gaussian noise with varying SNR
-// Description: Demonstrates generating QR barcodes, adding Gaussian noise at different signal‑to‑noise ratios, and measuring recognition success rates.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create barcodes, manipulate images with Aspose.Drawing, and employ BarCodeReader to decode barcodes. Typical use cases include robustness testing, image preprocessing evaluation, and automated quality assessment of barcode scanning under noisy conditions. Developers often need to generate test images, apply noise or distortion, and programmatically evaluate decoding performance.
-/// Prompt: Test recognition on images with added Gaussian noise at varying signal‑to‑noise ratios and log success rates.
-/// Tags: qr, barcode, recognition, gaussian noise, snr, aspose.barcode, image processing, testing
+// Title: Barcode recognition under Gaussian noise
+// Description: Demonstrates generating a Code128 barcode, adding Gaussian noise at different levels, and measuring recognition success rates.
+// Category-Description: This example belongs to the Aspose.BarCode image preprocessing and recognition category. It shows how to use BarcodeGenerator to create barcodes, manipulate bitmap images with Aspose.Drawing, and employ BarCodeReader with quality settings to recognize barcodes in degraded images. Developers often need to test robustness of barcode scanning under noisy conditions, adjust quality settings, and log performance metrics.
+// Prompt: Test recognition on images with added Gaussian noise at varying signal‑to‑noise ratios and log success rates.
+// Tags: barcode, code128, gaussian noise, recognition, quality settings, aspose.barcode, aspose.drawing, image processing
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
@@ -13,127 +14,122 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation, noise addition, and recognition success measurement.
+/// Demonstrates barcode generation, addition of Gaussian noise, and recognition success rate measurement.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates QR codes, adds Gaussian noise at several SNR levels, and logs the recognition success rate for each level.
+    /// Entry point. Generates a barcode, applies noise levels, and logs recognition success percentages.
     /// </summary>
     static void Main()
     {
-        // Define the SNR values (in dB) to test and the number of samples per SNR.
-        double[] snrValues = { 30.0, 20.0, 10.0 };
-        int samplesPerSNR = 5;
+        // Prepare a temporary working folder for any intermediate files (not used directly here but kept for consistency)
+        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeNoiseTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // Iterate over each SNR value.
-        foreach (double snr in snrValues)
+        // Generate the original barcode image (Code128) to be used as a clean reference
+        string barcodeText = "Test12345";
+        Bitmap originalBitmap;
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, barcodeText))
+        {
+            originalBitmap = generator.GenerateBarCodeImage();
+        }
+
+        // Define a set of Gaussian noise standard deviations to test (higher values = more noise)
+        var noiseStdDevs = new List<double> { 5, 10, 20, 30 };
+        int attemptsPerLevel = 5; // Number of noisy samples per noise level
+        var random = new Random();
+
+        // Header for console output
+        Console.WriteLine("NoiseStdDev\tSuccessRate(%)");
+
+        // Iterate over each noise level
+        foreach (double stdDev in noiseStdDevs)
         {
             int successCount = 0;
 
-            // Generate multiple noisy samples for the current SNR.
-            for (int i = 0; i < samplesPerSNR; i++)
+            // Perform multiple attempts for statistical relevance
+            for (int attempt = 0; attempt < attemptsPerLevel; attempt++)
             {
-                // Create a unique code text for each sample.
-                string codeText = "Test" + i;
-
-                // Generate a QR barcode image.
-                using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+                // Create a noisy copy of the original bitmap
+                Bitmap noisyBitmap;
+                using (var tempBmp = new Bitmap(originalBitmap.Width, originalBitmap.Height, originalBitmap.PixelFormat))
                 {
-                    using (var originalBitmap = generator.GenerateBarCodeImage())
+                    // Copy original image into temporary bitmap
+                    using (var g = Graphics.FromImage(tempBmp))
                     {
-                        // Convert SNR to noise amplitude.
-                        double amplitude = GetAmplitudeFromSNR(snr);
+                        g.DrawImage(originalBitmap, 0, 0, originalBitmap.Width, originalBitmap.Height);
+                    }
 
-                        // Add Gaussian noise to the barcode image.
-                        using (var noisyBitmap = AddGaussianNoise(originalBitmap, amplitude))
+                    // Apply Gaussian noise pixel by pixel
+                    for (int y = 0; y < tempBmp.Height; y++)
+                    {
+                        for (int x = 0; x < tempBmp.Width; x++)
                         {
-                            // Encode the noisy image to a memory stream (PNG format) for decoding.
-                            using (var ms = new MemoryStream())
-                            {
-                                noisyBitmap.Save(ms, ImageFormat.Png);
-                                ms.Position = 0;
-
-                                // Set up the barcode reader to recognize all supported types.
-                                BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-                                using (var reader = new BarCodeReader(ms, decodeType))
-                                {
-                                    // Attempt to read barcodes from the noisy image.
-                                    var results = reader.ReadBarCodes();
-                                    bool success = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
-                                    if (success) successCount++;
-                                }
-                            }
+                            Color origColor = tempBmp.GetPixel(x, y);
+                            int r = Clamp(origColor.R + (int)Math.Round(NextGaussian(random, 0, stdDev)));
+                            int g = Clamp(origColor.G + (int)Math.Round(NextGaussian(random, 0, stdDev)));
+                            int b = Clamp(origColor.B + (int)Math.Round(NextGaussian(random, 0, stdDev)));
+                            Color noisyColor = Color.FromArgb(r, g, b);
+                            tempBmp.SetPixel(x, y, noisyColor);
                         }
                     }
+
+                    // Clone the noisy bitmap for the reader (reader will dispose it later)
+                    noisyBitmap = new Bitmap(tempBmp);
                 }
+
+                // Attempt to recognize the barcode from the noisy image
+                bool success = false;
+                using (var reader = new BarCodeReader(noisyBitmap, DecodeType.AllSupportedTypes))
+                {
+                    // Adjust quality settings to improve recognition on low‑quality images
+                    reader.QualitySettings.BarcodeQuality = BarcodeQualityMode.Low;
+                    reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
+                    reader.QualitySettings.AllowIncorrectBarcodes = true;
+
+                    var results = reader.ReadBarCodes();
+                    success = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
+                }
+
+                if (success) successCount++;
+
+                // Dispose the noisy bitmap now that recognition is complete
+                noisyBitmap.Dispose();
             }
 
-            // Calculate and display the success rate for the current SNR.
-            double successRate = (double)successCount / samplesPerSNR * 100.0;
-            Console.WriteLine($"SNR {snr} dB: Success rate {successRate:F1}% ({successCount}/{samplesPerSNR})");
-        }
-    }
-
-    /// <summary>
-    /// Estimates the noise amplitude required to achieve the specified signal‑to‑noise ratio (SNR) in decibels.
-    /// </summary>
-    /// <param name="snrDb">Desired SNR in decibels.</param>
-    /// <returns>Amplitude value for Gaussian noise.</returns>
-    static double GetAmplitudeFromSNR(double snrDb)
-    {
-        // Approximate noise amplitude based on SNR (signal assumed max 255).
-        return 255.0 / Math.Pow(10.0, snrDb / 20.0);
-    }
-
-    /// <summary>
-    /// Creates a new bitmap by adding Gaussian noise to the source image.
-    /// </summary>
-    /// <param name="source">Original barcode image.</param>
-    /// <param name="amplitude">Noise amplitude.</param>
-    /// <returns>Bitmap containing the noisy image.</returns>
-    static Bitmap AddGaussianNoise(Bitmap source, double amplitude)
-    {
-        var noisy = new Bitmap(source.Width, source.Height);
-        var rand = new Random();
-
-        // Process each pixel and add noise.
-        for (int y = 0; y < source.Height; y++)
-        {
-            for (int x = 0; x < source.Width; x++)
-            {
-                Color original = source.GetPixel(x, y);
-                int r = Clamp(original.R + (int)(Gaussian(rand) * amplitude));
-                int g = Clamp(original.G + (int)(Gaussian(rand) * amplitude));
-                int b = Clamp(original.B + (int)(Gaussian(rand) * amplitude));
-                Color noisyColor = Color.FromArgb(r, g, b);
-                noisy.SetPixel(x, y, noisyColor);
-            }
+            // Calculate and output the success rate for the current noise level
+            double successRate = (double)successCount / attemptsPerLevel * 100.0;
+            Console.WriteLine($"{stdDev}\t\t{successRate:F1}");
         }
 
-        return noisy;
+        // Clean up resources
+        originalBitmap.Dispose();
+        Directory.Delete(workFolder, true);
     }
 
     /// <summary>
-    /// Generates a random value following a standard normal distribution using the Box‑Muller transform.
+    /// Ensures a color component stays within the valid byte range (0‑255).
     /// </summary>
-    /// <param name="rand">Random number generator.</param>
-    /// <returns>Gaussian-distributed double with mean 0 and standard deviation 1.</returns>
-    static double Gaussian(Random rand)
-    {
-        // Box-Muller transform for standard normal distribution (mean 0, std dev 1).
-        double u1 = 1.0 - rand.NextDouble();
-        double u2 = 1.0 - rand.NextDouble();
-        return Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);
-    }
-
-    /// <summary>
-    /// Clamps an integer value to the 0‑255 range.
-    /// </summary>
-    /// <param name="value">Value to clamp.</param>
-    /// <returns>Clamped integer.</returns>
     static int Clamp(int value)
     {
-        return value < 0 ? 0 : (value > 255 ? 255 : value);
+        if (value < 0) return 0;
+        if (value > 255) return 255;
+        return value;
+    }
+
+    /// <summary>
+    /// Generates a normally distributed random value using the Box‑Muller transform.
+    /// </summary>
+    /// <param name="rng">Source random number generator.</param>
+    /// <param name="mean">Desired mean of the distribution.</param>
+    /// <param name="stdDev">Desired standard deviation of the distribution.</param>
+    static double NextGaussian(Random rng, double mean = 0, double stdDev = 1)
+    {
+        // Box-Muller transform
+        double u1 = 1.0 - rng.NextDouble();
+        double u2 = 1.0 - rng.NextDouble();
+        double randStdNormal = Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);
+        return mean + stdDev * randStdNormal;
     }
 }

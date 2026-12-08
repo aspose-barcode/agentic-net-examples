@@ -1,73 +1,73 @@
 // Title: Barcode Recognition with Timeout and Logging
-// Description: Demonstrates setting a 200 ms recognition timeout when reading a barcode and handling cases where the timeout is exceeded.
-// Category-Description: This example belongs to the Aspose.BarCode recognition category, illustrating how to configure the BarCodeReader's Timeout property, execute barcode detection, and capture RecognitionAbortedException for time‑critical scenarios. Developers commonly use these APIs to process images quickly, enforce performance limits, and log timeout events in batch or real‑time processing pipelines.
+// Description: Demonstrates generating a QR code, reading it with a 200 ms timeout, and logging results or timeout events.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader to decode them, highlighting how to configure a recognition timeout. Developers often need to process barcodes quickly and handle cases where decoding exceeds a time budget, making timeout handling essential for responsive applications.
 // Prompt: Set a recognition timeout of 200 milliseconds and log any barcodes that exceed the limit.
-// Tags: barcode, recognition, timeout, logging, code128, aspose.barcode, barcodereader, barcodereader.timeout, exception handling
+// Tags: qr,barcode,recognition,timeout,logging,aspose.barcode,generation,reading
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation, reading with a timeout, and cleanup of temporary resources.
+/// Example program that generates a QR barcode, attempts to read it with a timeout,
+/// and logs the outcome, including timeout exceptions.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Code128 barcode, attempts to read it with a 200 ms timeout,
-    /// logs results or timeout exceptions, and then cleans up temporary files.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeTimeoutDemo_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // Create a unique temporary folder for the demo files.
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define the full path for the generated barcode image
+        // --------------------------------------------------------------------
+        // Define the full path for the generated barcode image.
+        // --------------------------------------------------------------------
         string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // Generate a simple Code128 barcode and save it as PNG
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // --------------------------------------------------------------------
+        // Generate a simple QR barcode and save it as a PNG file.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SampleBarcode"))
         {
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Initialize the barcode reader with the generated image
-        using (BarCodeReader reader = new BarCodeReader(barcodePath))
+        // --------------------------------------------------------------------
+        // Initialize a barcode reader with a 200 ms timeout.
+        // --------------------------------------------------------------------
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
         {
-            // Set the recognition timeout to 200 milliseconds
-            reader.Timeout = 200; // milliseconds
+            reader.Timeout = 200; // timeout in milliseconds
 
             try
             {
-                // Attempt to read barcodes from the image
+                // Attempt to read barcodes from the image.
                 BarCodeResult[] results = reader.ReadBarCodes();
 
-                // Check if any barcodes were detected
-                if (results.Length == 0)
+                // Log each successfully recognized barcode.
+                foreach (BarCodeResult result in results)
                 {
-                    Console.WriteLine("No barcodes were detected.");
-                }
-                else
-                {
-                    // Log each detected barcode's type and text
-                    foreach (BarCodeResult result in results)
-                    {
-                        Console.WriteLine($"Detected: {result.CodeTypeName} - {result.CodeText}");
-                    }
+                    Console.WriteLine($"Found barcode: Type={result.CodeTypeName}, Text={result.CodeText}");
                 }
             }
             catch (RecognitionAbortedException ex)
             {
-                // Log timeout information when recognition exceeds the specified limit
-                Console.WriteLine($"Recognition aborted after exceeding timeout of 200 ms. Execution time: {ex.ExecutionTime} ms");
+                // Log timeout information when recognition exceeds the configured limit.
+                Console.WriteLine($"Recognition aborted after {ex.ExecutionTime} ms (exceeded timeout).");
             }
         }
 
-        // Clean up temporary files and directory
+        // --------------------------------------------------------------------
+        // Clean up temporary files and directories.
+        // --------------------------------------------------------------------
         try
         {
             if (File.Exists(barcodePath))
@@ -77,7 +77,7 @@ class Program
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program exit
+            // Ignored – cleanup failures should not affect program exit.
         }
     }
 }

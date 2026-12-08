@@ -1,75 +1,77 @@
 // Title: Detect Large Barcodes in High‑Resolution Scans Using XDimension Settings
-// Description: This example generates a high‑resolution Code128 barcode, then reads it while configuring QualitySettings.XDimension to a minimal value of 6 pixels to improve detection of large barcodes.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition with custom quality settings. It covers the BarcodeGenerator, BarCodeReader, and QualitySettings classes, showing how to adjust XDimension for high‑resolution scans—a common requirement when processing large or dense barcodes in industrial or retail applications.
+// Description: Demonstrates how to configure QualitySettings.XDimension to 6 pixels for reliable detection of large barcodes in high‑resolution images.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarCodeReader with customized QualitySettings. It shows how to adjust minimal X‑dimension to improve detection of large symbologies in high‑DPI scans. Developers working with barcode scanning, image preprocessing, or quality tuning will find this pattern useful.
 // Prompt: Set QualitySettings.XDimension to 6 pixels for detecting large barcodes in high‑resolution scans.
-// Tags: barcode, code128, xdimension, qualitysettings, highresolution, generation, recognition, aspose.barcode
+// Tags: barcode, recognition, xdimension, high-resolution, code128, aspose.barcode, qualitysettings, image-processing
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample program that creates a high‑resolution barcode image and reads it using
-/// custom XDimension settings to handle large barcodes in high‑resolution scans.
+/// Sample program that generates a high‑resolution Code128 barcode,
+/// then reads it using customized QualitySettings to detect large barcodes
+/// (minimum X‑dimension set to 6 pixels).
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the sample. Generates a barcode, configures QualitySettings,
-    /// reads the barcode, and cleans up temporary files.
+    /// Entry point of the example. Generates a barcode image, reads it with
+    /// specific X‑dimension settings, outputs the results, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
+
+        // Define the full path for the generated barcode image
         string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // Generate a high‑resolution barcode image (300 DPI) using Code128 symbology
+        // ------------------------------------------------------------
+        // Generate a high‑resolution barcode image (300 DPI)
+        // ------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            generator.Parameters.Resolution = 300; // high resolution
+            generator.Parameters.Resolution = 300; // Set DPI to high resolution
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify the file was created successfully
-        if (!File.Exists(barcodePath))
+        // ------------------------------------------------------------
+        // Read the barcode with QualitySettings configured for large barcodes
+        // ------------------------------------------------------------
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // Set up the reader for Code128 barcodes
-        BaseDecodeType decodeType = DecodeType.Code128;
-        using (var reader = new BarCodeReader(barcodePath, decodeType))
-        {
-            // Configure QualitySettings to use a minimal XDimension of 6 pixels
+            // Use minimal X‑dimension mode and set the minimal element size to 6 pixels
             reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-            reader.QualitySettings.MinimalXDimension = 6f;
+            reader.QualitySettings.MinimalXDimension = 6f; // 6 pixels
 
-            // Read all barcodes from the image
+            // Perform the recognition
             BarCodeResult[] results = reader.ReadBarCodes();
             Console.WriteLine($"Barcodes read: {results.Length}");
+
+            // Output each detected barcode's type and text
             foreach (BarCodeResult result in results)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-                Console.WriteLine($"Reading quality: {result.ReadingQuality}");
             }
         }
 
-        // Clean up temporary files
+        // ------------------------------------------------------------
+        // Clean up temporary files and folder
+        // ------------------------------------------------------------
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore cleanup errors
+            // Ignored – cleanup failures should not affect program exit
         }
     }
 }

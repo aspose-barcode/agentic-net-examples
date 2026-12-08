@@ -1,8 +1,8 @@
-// Title: Batch barcode reading performance test with varying MinimalXDimension
-// Description: Demonstrates generating a set of Code128 barcode images, reading them in a batch while adjusting the MinimalXDimension setting, and measuring throughput.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and QualitySettings for fine‑tuning read performance. Typical scenarios include bulk scanning, automated quality testing, and performance profiling where developers need to evaluate how X‑dimension parameters affect processing speed.
+// Title: Batch barcode processing throughput test with varying MinimalXDimension
+// Description: Demonstrates how changing the MinimalXDimension setting influences the speed of reading multiple Code128 barcodes in a batch.
+// Category-Description: This example belongs to the Aspose.BarCode performance testing category. It showcases the use of BarcodeGenerator for creating test images, BarCodeReader with QualitySettings (XDimensionMode and MinimalXDimension) for decoding, and Stopwatch for measuring throughput. Developers often need to benchmark decoding settings to optimize batch processing scenarios such as inventory scans or high‑volume document workflows.
 // Prompt: Profile the impact of increasing MinimalXDimension on overall batch processing throughput in tests.
-// Tags: barcode symbology, generation, recognition, performance, minimalxdimension, batch processing, aspose.barcode, code128, png
+// Tags: barcode symbology, performance, batch processing, minimalxdimension, aspose.barcode, code128, .net
 
 using System;
 using System.IO;
@@ -14,46 +14,46 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch barcode generation and reading while profiling the effect of
-/// different MinimalXDimension values on processing time.
+/// Demonstrates batch processing of Code128 barcodes while profiling the effect of different MinimalXDimension settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates sample barcodes, reads them with varying
-    /// MinimalXDimension settings, reports performance metrics, and cleans up temporary files.
+    /// Entry point. Generates sample barcodes, reads them with varying MinimalXDimension values, and reports throughput.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the batch operation
-        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(batchFolder);
+        // Create a unique temporary folder for the test
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BatchTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images (Code128) and store their file paths
+        // Generate sample barcode images
         List<string> barcodeFiles = new List<string>();
-        int sampleCount = 5;
-        for (int i = 1; i <= sampleCount; i++)
+        for (int i = 1; i <= 5; i++)
         {
             string codeText = $"Test{i:D3}";
-            string filePath = Path.Combine(batchFolder, $"barcode_{i}.png");
+            string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
+                // Save each barcode as a PNG file
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
             barcodeFiles.Add(filePath);
         }
 
-        // Define MinimalXDimension values (in pixels) to be tested
-        float[] minimalXDimensions = new float[] { 1f, 2f, 3f, 4f, 5f };
+        // Define MinimalXDimension values to test
+        float[] minimalXDimensions = new float[] { 1f, 2f, 3f };
 
-        // Iterate over each MinimalXDimension setting and measure read performance
-        foreach (float minDim in minimalXDimensions)
+        Console.WriteLine($"Batch processing throughput test in folder: {tempFolder}");
+        Console.WriteLine();
+
+        // Iterate over each MinimalXDimension setting
+        foreach (float minXDim in minimalXDimensions)
         {
-            int totalRead = 0;
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
+            Stopwatch sw = Stopwatch.StartNew(); // Start timing
+            int totalBarcodesRead = 0;
 
-            // Read each generated barcode file with the current MinimalXDimension
+            // Process each generated barcode file
             foreach (string file in barcodeFiles)
             {
                 if (!File.Exists(file))
@@ -64,46 +64,52 @@ class Program
 
                 try
                 {
-                    using (var reader = new BarCodeReader(file, DecodeType.Code128))
+                    // Set up reader for Code128 symbology
+                    BaseDecodeType decodeType = DecodeType.Code128;
+                    using (var reader = new BarCodeReader(file, decodeType))
                     {
-                        // Apply quality settings: use MinimalXDimension mode and set the value
+                        // Apply quality settings for this test iteration
                         reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-                        reader.QualitySettings.MinimalXDimension = minDim;
+                        reader.QualitySettings.MinimalXDimension = minXDim;
 
-                        // Perform the read operation and count results
+                        // Read all barcodes in the image
                         BarCodeResult[] results = reader.ReadBarCodes();
-                        totalRead += results.Length;
+                        totalBarcodesRead += results.Length;
                     }
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
                 {
-                    Console.WriteLine($"Skipping unreadable file '{Path.GetFileName(file)}': {ex.Message}");
+                    // Skip files that cannot be loaded as images
+                    Console.WriteLine($"Skipping unreadable file: {file}");
                 }
             }
 
-            sw.Stop();
-            Console.WriteLine($"MinimalXDimension = {minDim} px | Barcodes read: {totalRead} | Time elapsed: {sw.ElapsedMilliseconds} ms");
+            sw.Stop(); // Stop timing
+
+            double seconds = sw.Elapsed.TotalSeconds;
+            double throughput = seconds > 0 ? totalBarcodesRead / seconds : 0;
+
+            // Output results for the current MinimalXDimension
+            Console.WriteLine($"MinimalXDimension = {minXDim}");
+            Console.WriteLine($"  Barcodes processed: {totalBarcodesRead}");
+            Console.WriteLine($"  Time elapsed (s): {seconds:F3}");
+            Console.WriteLine($"  Throughput (barcodes/sec): {throughput:F2}");
+            Console.WriteLine();
         }
 
-        // Clean up temporary barcode files and the batch folder
+        // Cleanup temporary files and folder
         try
         {
             foreach (string file in barcodeFiles)
             {
                 if (File.Exists(file))
-                {
                     File.Delete(file);
-                }
             }
-
-            if (Directory.Exists(batchFolder))
-            {
-                Directory.Delete(batchFolder, true);
-            }
+            Directory.Delete(tempFolder, true);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
+            // Ignore cleanup errors
         }
     }
 }

@@ -1,124 +1,120 @@
-// Title: QR Code Generation and Recognition Speed Test
-// Description: Generates a large QR code PNG (~1 MB) and measures the time required to recognize it, ensuring the operation stays under a performance threshold.
-// Category-Description: Demonstrates Aspose.BarCode operations for creating and reading QR codes, focusing on performance testing. Uses BarcodeGenerator for QR code creation and BarCodeReader for decoding, common tasks when validating barcode processing speed in automated pipelines.
+// Title: Barcode recognition speed test for 1 MB PNG image
+// Description: Demonstrates generating a 1 MB PNG barcode image and measuring the time required to recognize it, ensuring the operation stays under a performance threshold.
+// Category-Description: Shows how to use Aspose.BarCode to generate a barcode, save it as a PNG, and recognize it with BarCodeReader. This example belongs to the barcode generation and recognition category, illustrating typical use cases such as performance testing and validation of decoding speed. Developers often need to benchmark recognition time for large images using classes like BarcodeGenerator, BarCodeReader, and related parameters.
 // Prompt: Create a unit test that verifies recognition speed remains under 150 ms for 1‑MB PNG files.
-// Tags: qr, generation, recognition, speed, png, barcodegenerator, barcodereader
+// Tags: code128, recognition, png, barcodegenerator, barcodereader
 
 using System;
-using System.IO;
 using System.Diagnostics;
+using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a large QR code image and measures the time required to recognize it.
+/// Generates a large PNG barcode image, measures recognition speed, and validates it stays under a defined threshold.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR code, measures recognition speed, and reports the result.
+    /// Entry point of the example. Creates a 1 MB barcode PNG, runs recognition, and reports the elapsed time.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the test files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSpeedTest_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // Create a unique temporary folder for the test files
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "test.png");
 
-        // Path for the generated QR code image
-        string barcodePath = Path.Combine(tempFolder, "large_qr.png");
+        // --------------------------------------------------------------------
+        // Generate a barcode image and enlarge it until the file size reaches at least 1 MB
+        // --------------------------------------------------------------------
+        const long targetSize = 1 * 1024 * 1024; // 1 MB
+        float dimension = 2000f; // initial dimension in pixels
+        bool sizeReached = false;
 
-        // Generate a large QR code image (aiming for ~1 MB)
-        GenerateLargeQrBarcode(barcodePath);
-
-        // Verify that the barcode file was created successfully
-        if (!File.Exists(barcodePath))
+        for (int attempt = 0; attempt < 5 && !sizeReached; attempt++)
         {
-            Console.WriteLine("FAILED: Barcode file was not created.");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test1234567890"))
+            {
+                // Use nearest auto‑size mode to respect explicit dimensions
+                generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
+                generator.Parameters.ImageWidth.Pixels = dimension;
+                generator.Parameters.ImageHeight.Pixels = dimension;
+
+                // Save the generated barcode as PNG
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+            }
+
+            // Check if the generated file meets the size requirement
+            if (File.Exists(imagePath) && new FileInfo(imagePath).Length >= targetSize)
+            {
+                sizeReached = true;
+            }
+            else
+            {
+                // Increase dimensions for the next attempt to grow the file size
+                dimension *= 1.5f;
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // Validate that a 1 MB PNG barcode image was successfully created
+        // --------------------------------------------------------------------
+        if (!sizeReached)
+        {
+            Console.WriteLine("FAILED: Could not create a 1 MB PNG barcode image.");
             return;
         }
 
-        // Output the size of the generated file
-        long fileSize = new FileInfo(barcodePath).Length;
-        Console.WriteLine($"Generated barcode size: {fileSize} bytes");
-
-        // Measure how long it takes to recognize the barcode
-        long elapsedMs = MeasureRecognitionTime(barcodePath);
-        Console.WriteLine($"Recognition time: {elapsedMs} ms");
-
-        // Evaluate the performance against the 150 ms threshold
-        if (elapsedMs <= 150)
+        if (!File.Exists(imagePath))
         {
-            Console.WriteLine("PASSED: Recognition time is within the 150 ms limit.");
-        }
-        else
-        {
-            Console.WriteLine("FAILED: Recognition time exceeds the 150 ms limit.");
+            Console.WriteLine("FAILED: Barcode image file not found.");
+            return;
         }
 
-        // Clean up temporary files and folder
+        // --------------------------------------------------------------------
+        // Perform barcode recognition and measure the elapsed time
+        // --------------------------------------------------------------------
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            var results = reader.ReadBarCodes();
+            watch.Stop();
+
+            long elapsedMs = watch.ElapsedMilliseconds;
+            bool success = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
+
+            Console.WriteLine($"Recognition time: {elapsedMs} ms");
+            Console.WriteLine($"Success: {success}");
+
+            if (success && elapsedMs <= 150)
+            {
+                Console.WriteLine("TEST PASSED: Recognition under 150 ms.");
+            }
+            else
+            {
+                Console.WriteLine("TEST FAILED: Recognition exceeded 150 ms or no result.");
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // Clean up temporary files and directories
+        // --------------------------------------------------------------------
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            if (File.Exists(imagePath))
+                File.Delete(imagePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignored - cleanup failure should not affect test result
-        }
-    }
-
-    /// <summary>
-    /// Generates a QR code with enough data to produce an image close to 1 MB in size.
-    /// </summary>
-    /// <param name="filePath">The file path where the PNG image will be saved.</param>
-    static void GenerateLargeQrBarcode(string filePath)
-    {
-        // Build a long text to increase QR code size
-        string baseText = "Aspose.BarCode Speed Test ";
-        string longText = baseText;
-        while (longText.Length < 2000) // increase until image size grows
-        {
-            longText += baseText;
-        }
-
-        // Create QR barcode generator with the long text
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, longText))
-        {
-            // Increase module size to enlarge the image
-            generator.Parameters.Barcode.XDimension.Point = 5f;
-
-            // Save the generated barcode as a PNG file
-            generator.Save(filePath, BarCodeImageFormat.Png);
-        }
-    }
-
-    /// <summary>
-    /// Measures the time required to recognize a QR code in the specified image.
-    /// </summary>
-    /// <param name="imagePath">Path to the PNG image containing the QR code.</param>
-    /// <returns>Elapsed time in milliseconds.</returns>
-    static long MeasureRecognitionTime(string imagePath)
-    {
-        BaseDecodeType decodeType = DecodeType.QR;
-
-        // Initialize the barcode reader for QR codes
-        using (BarCodeReader reader = new BarCodeReader(imagePath, decodeType))
-        {
-            Stopwatch watch = Stopwatch.StartNew();
-
-            // Perform the recognition
-            reader.ReadBarCodes();
-
-            watch.Stop();
-
-            // Optionally, verify that a barcode was found
-            if (reader.FoundCount == 0)
-            {
-                Console.WriteLine("WARNING: No barcode detected.");
-            }
-
-            return watch.ElapsedMilliseconds;
+            // Ignored – cleanup failure should not affect test outcome
         }
     }
 }

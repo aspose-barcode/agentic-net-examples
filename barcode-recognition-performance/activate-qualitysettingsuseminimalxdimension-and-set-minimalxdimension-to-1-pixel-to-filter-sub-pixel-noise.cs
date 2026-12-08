@@ -1,53 +1,57 @@
-// Title: Filter Sub‑Pixel Noise Using Minimal X Dimension in Barcode Recognition
-// Description: Demonstrates how to enable the MinimalXDimension quality setting to filter out sub‑pixel noise when reading a Code128 barcode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with QualitySettings to improve read accuracy. Developers often need to fine‑tune recognition parameters such as X‑dimension to handle low‑resolution or noisy images; this snippet illustrates a common approach for filtering sub‑pixel noise.
+// Title: Barcode Generation and Recognition with Minimal XDimension Filtering
+// Description: Demonstrates generating a Code128 barcode, saving it as PNG, and recognizing it while filtering sub‑pixel noise using QualitySettings.UseMinimalXDimension.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader with QualitySettings to improve detection accuracy. Developers commonly use these APIs to produce barcodes for labeling and to read them from images, often needing to adjust settings like MinimalXDimension to handle noisy scans.
 // Prompt: Activate QualitySettings.UseMinimalXDimension and set MinimalXDimension to 1 pixel to filter sub‑pixel noise.
-// Tags: barcode symbology, generation, recognition, minimalxdimension, qualitysettings, png, csharp, aspose.barcode
+// Tags: barcode, code128, generation, recognition, minimalxdimension, noise-filter, png, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode, reads it using minimal X dimension settings,
-/// and cleans up temporary files. Demonstrates filtering sub‑pixel noise with QualitySettings.
+/// Sample program that generates a Code128 barcode, saves it as PNG, and reads it using minimal XDimension settings to suppress sub‑pixel noise.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode image, reads it with minimal X dimension
-    /// filtering, outputs the results, and removes temporary resources.
+    /// Entry point of the sample. Creates a temporary folder, generates a barcode image, reads it with noise filtering, and cleans up.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "code128.png");
+        // Create a temporary folder for the sample files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+
+        // Define the path for the generated barcode image
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
 
         // Generate a Code128 barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "AsposeDemo"))
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "AsposeSample"))
         {
-            // Set the X dimension (module width) for the generated barcode
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Read the barcode using minimal X dimension settings to filter sub‑pixel noise
-        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        // Verify that the barcode image file was created successfully
+        if (!File.Exists(barcodePath))
         {
-            // Enable the minimal X dimension mode
+            Console.WriteLine("Failed to create barcode image.");
+            return;
+        }
+
+        // Read the barcode using minimal XDimension settings to filter sub‑pixel noise
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        {
+            // Activate UseMinimalXDimension mode and set MinimalXDimension to 1 pixel
             reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-            // Define the minimal X dimension (in points) to be considered during recognition
             reader.QualitySettings.MinimalXDimension = 1f;
 
-            // Perform barcode recognition
+            // Perform recognition
             BarCodeResult[] results = reader.ReadBarCodes();
+
             Console.WriteLine($"Barcodes read: {results.Length}");
-            foreach (var result in results)
+            foreach (BarCodeResult result in results)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
@@ -56,11 +60,12 @@ class Program
         // Clean up temporary files and directory
         try
         {
-            Directory.Delete(tempDir, true);
+            File.Delete(barcodePath);
+            Directory.Delete(tempFolder);
         }
         catch
         {
-            // Ignore any cleanup errors
+            // Ignored - cleanup failure should not affect program exit
         }
     }
 }

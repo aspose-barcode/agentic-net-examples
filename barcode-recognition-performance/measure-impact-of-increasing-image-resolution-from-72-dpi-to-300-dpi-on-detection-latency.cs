@@ -1,8 +1,8 @@
-// Title: Impact of Image Resolution on Barcode Detection Latency
-// Description: Demonstrates how changing the DPI of a generated barcode image from 72 to 300 affects the time required to read the barcode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating Code128 barcodes, setting image resolution via Parameters.Resolution, and BarCodeReader for decoding. Developers often need to balance image quality against processing speed when optimizing barcode scanning workflows in desktop or web applications.
+// Title: Measure barcode detection latency at different image resolutions
+// Description: Generates QR code images at 72 DPI and 300 DPI, then measures the time required to detect the barcode in each image. Demonstrates how image resolution affects detection performance.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator class for creating barcodes and the BarCodeReader class for decoding them. Developers often need to evaluate how image quality, DPI, and format influence recognition speed and accuracy, especially in high‑throughput scanning scenarios.
 // Prompt: Measure the impact of increasing image resolution from 72 DPI to 300 DPI on detection latency.
-// Tags: code128, barcode, resolution, detection-latency, generation, recognition, aspose.barcode, png
+// Tags: qr, detection, latency, resolution, barcode generation, barcode recognition, aspose.barcode, png
 
 using System;
 using System.IO;
@@ -13,92 +13,83 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Executes a performance comparison of barcode detection at two different image resolutions (72 DPI vs 300 DPI).
+/// Demonstrates measuring barcode detection latency at different image resolutions using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates barcodes at two resolutions, measures read times, and outputs the results.
+    /// Entry point. Generates low‑ and high‑resolution QR code images and reports detection times.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the test files.
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeResolutionTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // Generate barcode images at two different resolutions (72 DPI and 300 DPI)
+        byte[] lowResImage = GenerateBarcodeImage(72);
+        byte[] highResImage = GenerateBarcodeImage(300);
 
-        // Define file paths for the 72 DPI and 300 DPI barcode images.
-        string path72 = Path.Combine(tempDir, "barcode_72.png");
-        string path300 = Path.Combine(tempDir, "barcode_300.png");
+        // Measure detection latency for the 72 DPI image
+        long lowResTime = MeasureDetectionLatency(lowResImage);
+        Console.WriteLine($"Detection latency at 72 DPI: {lowResTime} ms");
 
-        // Generate barcode images at the specified resolutions.
-        GenerateBarcode(path72, 72f);
-        GenerateBarcode(path300, 300f);
-
-        // Measure the time required to read each barcode image.
-        long time72 = MeasureReadTime(path72);
-        long time300 = MeasureReadTime(path300);
-
-        // Output the measured read times.
-        Console.WriteLine($"Read time at 72 DPI: {time72} ms");
-        Console.WriteLine($"Read time at 300 DPI: {time300} ms");
-
-        // Cleanup temporary files and directory.
-        try { File.Delete(path72); } catch { }
-        try { File.Delete(path300); } catch { }
-        try { Directory.Delete(tempDir, true); } catch { }
+        // Measure detection latency for the 300 DPI image
+        long highResTime = MeasureDetectionLatency(highResImage);
+        Console.WriteLine($"Detection latency at 300 DPI: {highResTime} ms");
     }
 
     /// <summary>
-    /// Generates a Code128 barcode image with the specified resolution and saves it to the given file path.
+    /// Generates a QR code image with the specified DPI and returns it as a byte array.
     /// </summary>
-    /// <param name="filePath">Full path where the barcode image will be saved.</param>
-    /// <param name="resolution">Image resolution in DPI (dots per inch).</param>
-    static void GenerateBarcode(string filePath, float resolution)
+    /// <param name="dpi">Resolution in dots per inch.</param>
+    /// <returns>PNG image data containing the generated barcode.</returns>
+    static byte[] GenerateBarcodeImage(int dpi)
     {
-        // Initialize the barcode generator with Code128 symbology and sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // Create a BarcodeGenerator for QR code with sample text
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample123"))
         {
-            // Set the desired image resolution.
-            generator.Parameters.Resolution = resolution;
+            // Set the image resolution (DPI)
+            generator.Parameters.Resolution = dpi;
 
-            // Optional: keep module size consistent across resolutions.
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-
-            // Save the generated barcode as a PNG image.
-            generator.Save(filePath, BarCodeImageFormat.Png);
+            // Save the barcode to a memory stream in PNG format
+            using (var ms = new MemoryStream())
+            {
+                generator.Save(ms, BarCodeImageFormat.Png);
+                return ms.ToArray();
+            }
         }
     }
 
     /// <summary>
-    /// Measures the time taken to read a barcode from an image file.
+    /// Measures the time required to detect barcodes in the provided image data.
     /// </summary>
-    /// <param name="filePath">Full path to the barcode image file.</param>
+    /// <param name="imageData">Byte array containing the barcode image.</param>
     /// <returns>Elapsed time in milliseconds.</returns>
-    static long MeasureReadTime(string filePath)
+    static long MeasureDetectionLatency(byte[] imageData)
     {
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException("Barcode image not found.", filePath);
-
-        // Initialize the barcode reader for Code128 symbology.
-        using (var reader = new BarCodeReader(filePath, DecodeType.Code128))
+        // Load the image data into a memory stream for reading
+        using (var ms = new MemoryStream(imageData))
         {
-            // Start timing the read operation.
-            Stopwatch sw = Stopwatch.StartNew();
+            ms.Position = 0;
 
-            // Perform the barcode detection.
-            var results = reader.ReadBarCodes();
+            // Specify the type of barcode to decode (QR in this case)
+            BaseDecodeType decodeType = DecodeType.QR;
 
-            // Stop timing.
-            sw.Stop();
-
-            // Output decoded text for verification (optional).
-            foreach (var result in results)
+            // Initialize the barcode reader with the stream and decode type
+            using (var reader = new BarCodeReader(ms, decodeType))
             {
-                Console.WriteLine($"Decoded: {result.CodeText}");
-            }
+                // Start timing the detection process
+                var stopwatch = Stopwatch.StartNew();
 
-            // Return the elapsed time in milliseconds.
-            return sw.ElapsedMilliseconds;
+                // Perform barcode detection
+                BarCodeResult[] results = reader.ReadBarCodes();
+
+                // Stop timing
+                stopwatch.Stop();
+
+                // Output detection result details
+                Console.WriteLine($"Found {results.Length} barcode(s) with code text: {(results.Length > 0 ? results[0].CodeText : "N/A")}");
+
+                // Return elapsed milliseconds
+                return stopwatch.ElapsedMilliseconds;
+            }
         }
     }
 }

@@ -1,106 +1,120 @@
-// Title: Barcode Recognition Performance with QualitySettings Presets
-// Description: Demonstrates generating QR code images, recognizing them with different QualitySettings presets, and logging the duration for each image to evaluate performance impact.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and the QualitySettings class to control recognition accuracy versus speed. Developers often need to benchmark these presets to choose the optimal balance for high‑throughput scanning scenarios or resource‑constrained environments. The snippet serves as a reference for performance testing across multiple images.
-/// Prompt: Log recognition duration for each image when varying QualitySettings presets to evaluate performance impact.
-/// Tags: qr, recognition, performance, qualitysettings, aspose.barcode, csharp
+// Title: Barcode recognition performance measurement across quality presets
+// Description: Demonstrates generating sample barcodes, then measuring and logging the time required to recognize each image while applying different QualitySettings presets. Useful for evaluating the performance impact of quality configurations.
+// Category-Description: This example belongs to the Aspose.BarCode performance tuning category, illustrating how to use BarCodeGenerator for creating barcodes and BarCodeReader with QualitySettings to benchmark recognition speed. Developers often need to compare NormalQuality, HighPerformance, HighQuality, and MaxQuality presets to choose the optimal trade‑off between speed and accuracy in batch processing scenarios. The snippet showcases key API classes such as BarcodeGenerator, BarCodeReader, QualitySettings, and DecodeType.
+// Prompt: Log recognition duration for each image when varying QualitySettings presets to evaluate performance impact.
+// Tags: barcode, performance, qualitysettings, recognition, benchmarking, generation, aspose.barcode, csharp
 
 using System;
 using System.IO;
-using System.Diagnostics;
 using System.Collections.Generic;
-using Aspose.BarCode;
+using System.Diagnostics;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates sample QR barcodes, runs recognition with various QualitySettings presets,
-/// and logs the elapsed time for each image. Useful for performance benchmarking of
-/// Aspose.BarCode recognition settings.
+/// Demonstrates barcode generation and recognition timing across different QualitySettings presets.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary barcode images, iterates over
-    /// quality presets, measures recognition time, and cleans up generated files.
+    /// Entry point. Generates sample barcodes, measures recognition time for each quality preset, logs results, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for generated barcode images
+        // Create a temporary folder for sample barcode images
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodePerf_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        var imagePaths = new List<string>();
+        // List to hold generated image file paths
+        List<string> imageFiles = new List<string>();
 
-        // Generate sample QR barcode images
-        for (int i = 0; i < 3; i++)
-        {
-            string codeText = "Sample" + i;
-            string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
-            {
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
-            imagePaths.Add(filePath);
-        }
+        // Generate sample barcodes of different symbologies
+        GenerateBarcode(EncodeTypes.Code128, "1234567890", Path.Combine(tempFolder, "code128.png"), imageFiles);
+        GenerateBarcode(EncodeTypes.QR, "https://example.com", Path.Combine(tempFolder, "qr.png"), imageFiles);
+        GenerateBarcode(EncodeTypes.DataMatrix, "SampleDataMatrix", Path.Combine(tempFolder, "datamatrix.png"), imageFiles);
 
         // Define quality presets to test
-        var presets = new (QualitySettings settings, string name)[]
+        var presets = new (string Name, QualitySettings Settings)[]
         {
-            (QualitySettings.NormalQuality, "NormalQuality"),
-            (QualitySettings.HighPerformance, "HighPerformance"),
-            (QualitySettings.HighQuality, "HighQuality"),
-            (QualitySettings.MaxQuality, "MaxQuality")
+            ("NormalQuality", QualitySettings.NormalQuality),
+            ("HighPerformance", QualitySettings.HighPerformance),
+            ("HighQuality", QualitySettings.HighQuality),
+            ("MaxQuality", QualitySettings.MaxQuality)
         };
 
-        // Perform recognition with each preset and log duration
+        // Log CSV header
+        Console.WriteLine("Image,Preset,RecognitionTimeMs");
+
+        // Perform recognition for each preset and each image
         foreach (var preset in presets)
         {
-            foreach (string imagePath in imagePaths)
+            foreach (string imagePath in imageFiles)
             {
+                // Verify the image file exists before attempting recognition
                 if (!File.Exists(imagePath))
                 {
-                    Console.WriteLine($"File not found: {imagePath}");
+                    Console.WriteLine($"{Path.GetFileName(imagePath)},{preset.Name},FileNotFound");
                     continue;
                 }
 
-                var stopwatch = Stopwatch.StartNew();
-                int resultCount = 0;
                 try
                 {
+                    // Initialize the reader for all supported barcode types
                     using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
                     {
-                        // Apply the current quality setting
-                        reader.QualitySettings = preset.settings;
+                        // Apply the current quality preset
+                        reader.QualitySettings = preset.Settings;
+
+                        // Measure recognition time
+                        Stopwatch sw = Stopwatch.StartNew();
                         BarCodeResult[] results = reader.ReadBarCodes();
-                        resultCount = results?.Length ?? 0;
+                        sw.Stop();
+
+                        // Output CSV line with elapsed milliseconds
+                        Console.WriteLine($"{Path.GetFileName(imagePath)},{preset.Name},{sw.ElapsedMilliseconds}");
                     }
                 }
-                catch (ArgumentException ex)
+                catch (Exception ex)
                 {
-                    Console.WriteLine($"Error loading image '{Path.GetFileName(imagePath)}': {ex.Message}");
+                    // Log any errors that occur during recognition
+                    Console.WriteLine($"{Path.GetFileName(imagePath)},{preset.Name},Error:{ex.Message}");
                 }
-                stopwatch.Stop();
-
-                Console.WriteLine($"Preset: {preset.name}, Image: {Path.GetFileName(imagePath)}, Duration: {stopwatch.ElapsedMilliseconds} ms, Detected: {resultCount}");
             }
         }
 
-        // Clean up temporary files and folder
+        // Cleanup generated files and temporary folder (optional)
         try
         {
-            foreach (string file in imagePaths)
+            foreach (string file in imageFiles)
             {
                 if (File.Exists(file))
+                {
                     File.Delete(file);
+                }
             }
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
+            Directory.Delete(tempFolder, true);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
+            // Ignore cleanup errors
+        }
+    }
+
+    /// <summary>
+    /// Generates a barcode image using the specified encode type and text, saves it to the given path, and records the path.
+    /// </summary>
+    /// <param name="encodeType">The barcode symbology to encode.</param>
+    /// <param name="codeText">The data to encode in the barcode.</param>
+    /// <param name="outputPath">File path where the barcode image will be saved.</param>
+    /// <param name="collection">List that collects generated image file paths.</param>
+    static void GenerateBarcode(BaseEncodeType encodeType, string codeText, string outputPath, List<string> collection)
+    {
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
+        {
+            // Save the barcode using default settings (auto size) in PNG format
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+            collection.Add(outputPath);
         }
     }
 }

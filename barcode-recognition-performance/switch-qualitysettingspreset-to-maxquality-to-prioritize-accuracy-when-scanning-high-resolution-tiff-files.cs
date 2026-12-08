@@ -1,82 +1,71 @@
-// Title: High‑Resolution TIFF Barcode Generation and Recognition with MaxQuality Setting
-// Description: Demonstrates generating a high‑resolution Code128 barcode saved as a TIFF file and then reading it using the MaxQuality preset for optimal accuracy.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes with custom resolution and BarCodeReader with QualitySettings to improve detection reliability, a common requirement when processing high‑resolution scanned images. Developers often need to adjust resolution and quality presets to balance performance and accuracy in image‑based barcode scanning scenarios.
+// Title: Barcode Generation and High‑Quality Recognition from TIFF
+// Description: Demonstrates generating a Code128 barcode, saving it as a TIFF image, and reading it back using the MaxQuality preset for maximum scanning accuracy.
+// Category-Description: This example belongs to the Aspose.BarCode image generation and recognition category. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader with QualitySettings to control scanning precision, and common workflow steps such as temporary file handling. Developers working with barcode imaging, especially when processing high‑resolution TIFF files, often need to balance speed and accuracy; this snippet illustrates the high‑accuracy path.
 // Prompt: Switch QualitySettings.Preset to MaxQuality to prioritize accuracy when scanning high‑resolution TIFF files.
-// Tags: barcode, code128, tiff, highresolution, maxquality, generation, recognition, aspnet, aspose.barcode
+// Tags: barcode generation, barcode recognition, tiff, maxquality, code128, aspose.barcode, image processing
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Generates a high‑resolution Code128 barcode, saves it as a TIFF file,
-/// and reads it back using the MaxQuality preset for maximum recognition accuracy.
+/// Demonstrates barcode generation, saving to TIFF, and high‑quality recognition using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes barcode generation, recognition, and cleanup.
+    /// Entry point of the example. Generates a barcode, saves it as TIFF, reads it back with MaxQuality preset, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Define a temporary file path for the generated TIFF barcode.
-        string tiffPath = Path.Combine(Path.GetTempPath(), "sample_barcode.tiff");
+        // Create a unique temporary directory for the demo files
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // ------------------------------------------------------------
-        // Generate a high‑resolution barcode and save it as a TIFF file.
-        // ------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "HighRes123"))
+        // Path for the generated TIFF file
+        string tiffPath = Path.Combine(tempDir, "sample.tiff");
+
+        // Generate a Code128 barcode and save it as a TIFF image
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ABC123456"))
         {
-            // Set a high resolution (e.g., 600 DPI) to simulate a high‑resolution scan source.
-            generator.Parameters.Resolution = 600f;
-
-            // Save the barcode image in TIFF format.
             generator.Save(tiffPath, BarCodeImageFormat.Tiff);
         }
 
-        // Verify that the TIFF file was successfully created.
+        // Verify that the TIFF file was created successfully
         if (!File.Exists(tiffPath))
         {
-            Console.WriteLine($"Failed to create barcode image at '{tiffPath}'.");
+            Console.WriteLine("Failed to create the TIFF file.");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Read the barcode from the TIFF using the MaxQuality preset.
-        // ------------------------------------------------------------
-        using (var reader = new BarCodeReader(tiffPath, DecodeType.AllSupportedTypes))
+        // Initialize a barcode reader for the TIFF file, targeting Code128 symbology
+        using (var reader = new BarCodeReader(tiffPath, DecodeType.Code128))
         {
-            // Apply the MaxQuality preset for maximum recognition accuracy.
+            // Switch to MaxQuality for highest accuracy during recognition
             reader.QualitySettings = QualitySettings.MaxQuality;
 
-            // Perform barcode recognition.
+            // Perform barcode detection
             BarCodeResult[] results = reader.ReadBarCodes();
 
-            // Output recognition results.
-            if (results.Length == 0)
+            // Output the number of barcodes found and their details
+            Console.WriteLine($"Barcodes found: {results.Length}");
+            foreach (BarCodeResult result in results)
             {
-                Console.WriteLine("No barcodes were detected.");
-            }
-            else
-            {
-                foreach (var result in results)
-                {
-                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-                }
+                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}, Quality: {result.ReadingQuality}");
             }
         }
 
-        // ------------------------------------------------------------
-        // Clean up the temporary TIFF file.
-        // ------------------------------------------------------------
+        // Attempt to delete the temporary files and directory; ignore any errors
         try
         {
             File.Delete(tiffPath);
+            Directory.Delete(tempDir);
         }
         catch
         {
-            // Ignore any cleanup errors.
+            // Cleanup failures are non‑critical for this demo
         }
     }
 }

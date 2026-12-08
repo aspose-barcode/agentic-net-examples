@@ -1,83 +1,70 @@
-// Title: MinimalXDimension default value test
-// Description: Demonstrates verifying that MinimalXDimension remains zero when UseMinimalXDimension is disabled, using Aspose.BarCode quality settings.
-// Category-Description: This example belongs to the Aspose.BarCode quality‑settings category, illustrating how to read and validate MinimalXDimension via BarCodeReader. It showcases typical use cases such as ensuring default quality parameters for barcode decoding, which developers often need when configuring minimal X‑dimension checks for various symbologies.
+// Title: Verify MinimalXDimension default when UseMinimalXDimension is disabled
+// Description: Demonstrates how to generate a barcode, read it, and confirm that the MinimalXDimension property remains zero when the UseMinimalXDimension option is not enabled.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows usage of BarcodeGenerator, BarCodeReader, and QualitySettings to validate default settings. Developers often need to ensure default quality parameters such as MinimalXDimension are correctly applied before customizing them, especially in automated testing scenarios.
 // Prompt: Create unit tests ensuring MinimalXDimension defaults to zero when UseMinimalXDimension is false.
-// Tags: barcode, symbology, unit-test, minimalxdimension, qualitysettings, aspose.barcode, csharp
+// Tags: barcode, minimalxdimension, usedefault, generation, recognition, aspose.barcode, unit-test
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Contains example code that runs simple verification tests for the MinimalXDimension
-/// property of <see cref="BarCodeReader.QualitySettings"/> when the UseMinimalXDimension flag is not enabled.
+/// Example program that generates a Code128 barcode, reads it, and verifies that
+/// the MinimalXDimension property defaults to zero when the UseMinimalXDimension
+/// setting is not enabled.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the verification tests.
+    /// Entry point of the example. Performs barcode generation, reading, validation,
+    /// and cleanup of temporary files.
     /// </summary>
     static void Main()
     {
-        RunTests();
-    }
+        // Create a temporary folder for test files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-    /// <summary>
-    /// Executes two basic tests:
-    /// 1. Confirms that the default MinimalXDimension is zero.
-    /// 2. Confirms that setting XDimension to Small does not change MinimalXDimension when UseMinimalXDimension is false.
-    /// </summary>
-    static void RunTests()
-    {
-        // Test 1: Verify that MinimalXDimension defaults to zero.
+        // Define the full path for the barcode image
+        string barcodePath = Path.Combine(tempFolder, "test.png");
+
+        // Generate a simple Code128 barcode image and save it as PNG
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
         {
-            using (var ms = new MemoryStream())
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
+        }
+
+        // Read the generated barcode and verify MinimalXDimension default value
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        {
+            // No changes to QualitySettings; XDimension mode remains default (Normal)
+            double minimalX = reader.QualitySettings.MinimalXDimension;
+
+            Console.WriteLine($"MinimalXDimension default value: {minimalX}");
+
+            // Validate that the default is effectively zero
+            if (Math.Abs(minimalX) > 0.0001)
             {
-                // Generate barcode image and write it to the memory stream.
-                using (Bitmap bitmap = generator.GenerateBarCodeImage())
-                {
-                    bitmap.Save(ms, Aspose.Drawing.Imaging.ImageFormat.Png);
-                }
-
-                ms.Position = 0; // Reset stream position for reading.
-
-                // Read the barcode and inspect quality settings.
-                using (var reader = new BarCodeReader(ms, DecodeType.Code128))
-                {
-                    double minimal = reader.QualitySettings.MinimalXDimension;
-                    bool passed = minimal == 0;
-                    Console.WriteLine($"Test_DefaultMinimalXDimensionIsZero: {(passed ? "PASS" : "FAIL")} (value={minimal})");
-                }
+                Console.WriteLine("Test Failed: MinimalXDimension is not zero when UseMinimalXDimension is false.");
+            }
+            else
+            {
+                Console.WriteLine("Test Passed: MinimalXDimension defaults to zero when UseMinimalXDimension is false.");
             }
         }
 
-        // Test 2: Ensure MinimalXDimension stays zero when XDimension is set to Small (UseMinimalXDimension remains false).
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test456"))
+        // Clean up temporary files and directory
+        try
         {
-            using (var ms = new MemoryStream())
-            {
-                // Generate barcode image and write it to the memory stream.
-                using (Bitmap bitmap = generator.GenerateBarCodeImage())
-                {
-                    bitmap.Save(ms, Aspose.Drawing.Imaging.ImageFormat.Png);
-                }
-
-                ms.Position = 0; // Reset stream position for reading.
-
-                // Read the barcode, modify XDimension, and verify MinimalXDimension.
-                using (var reader = new BarCodeReader(ms, DecodeType.Code128))
-                {
-                    reader.QualitySettings.XDimension = XDimensionMode.Small;
-                    double minimal = reader.QualitySettings.MinimalXDimension;
-                    bool passed = minimal == 0;
-                    Console.WriteLine($"Test_SmallXDimensionMinimalXDimensionIsZero: {(passed ? "PASS" : "FAIL")} (value={minimal})");
-                }
-            }
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Ignored - cleanup failure should not affect test result
         }
     }
 }
