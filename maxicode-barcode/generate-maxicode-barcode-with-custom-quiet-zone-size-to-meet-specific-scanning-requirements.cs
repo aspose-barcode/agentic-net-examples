@@ -1,48 +1,51 @@
 // Title: Generate MaxiCode barcode with custom quiet zone
-// Description: Demonstrates creating a MaxiCode barcode and customizing its quiet zone (padding) before saving as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showing how to configure barcode parameters such as module size, padding, and specific MaxiCode mode using the BarcodeGenerator class. Typical use cases include generating high‑density 2‑D barcodes for logistics and shipping labels where precise quiet zone dimensions are required. Developers often need to adjust these settings to meet scanner specifications and integrate barcode creation into automated workflows.
+// Description: Demonstrates how to create a MaxiCode barcode and adjust its quiet zone (padding) to meet specific scanning requirements.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameter settings such as XDimension and Padding. Typical use cases include creating high‑density 2‑D barcodes for logistics, where precise quiet zone dimensions are required for reliable scanner performance. Developers often need to customize module size and padding to comply with industry standards.
 // Prompt: Generate a MaxiCode barcode with a custom quiet zone size to meet specific scanning requirements.
-// Tags: maxicode, quietzone, barcode generation, png, aspose.barcode, barcodelibrary
+// Tags: maxicode, quiet zone, barcode generation, png, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a MaxiCode barcode with a custom quiet zone and saving it as a PNG image.
+/// Demonstrates generating a MaxiCode barcode with a custom quiet zone.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Creates and saves the barcode.
+    /// Entry point. Generates the barcode, saves it as PNG, and writes the output path.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the current directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MaxiCode.png");
-
-        // Initialize a MaxiCode barcode generator with sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "SampleData"))
+        // Define output directory and ensure it exists
+        string outputDir = Path.Combine(Path.GetTempPath(), "MaxiCodeExample");
+        if (!Directory.Exists(outputDir))
         {
-            // Set the module (pixel) size for the barcode.
+            Directory.CreateDirectory(outputDir);
+        }
+
+        // Full path for the generated PNG file
+        string outputPath = Path.Combine(outputDir, "maxicode.png");
+
+        // Create a MaxiCode barcode generator with sample text
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Sample MaxiCode Data"))
+        {
+            // Set module (pixel) size for the barcode
             generator.Parameters.Barcode.XDimension.Pixels = 10f;
 
-            // Configure custom quiet zone (padding) on all sides.
-            generator.Parameters.Barcode.Padding.Left.Point = 15f;
-            generator.Parameters.Barcode.Padding.Right.Point = 15f;
-            generator.Parameters.Barcode.Padding.Top.Point = 15f;
-            generator.Parameters.Barcode.Padding.Bottom.Point = 15f;
+            // Customize quiet zone by setting padding on all sides (in points)
+            generator.Parameters.Barcode.Padding.Left.Point = 20f;
+            generator.Parameters.Barcode.Padding.Top.Point = 20f;
+            generator.Parameters.Barcode.Padding.Right.Point = 20f;
+            generator.Parameters.Barcode.Padding.Bottom.Point = 20f;
 
-            // Optional: specify the MaxiCode mode (e.g., Mode4 for arbitrary text).
-            generator.Parameters.Barcode.MaxiCode.Mode = MaxiCodeMode.Mode4;
-
-            // Save the generated barcode as a PNG image.
+            // Save the barcode image as PNG
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
-        Console.WriteLine($"MaxiCode barcode saved to: {outputPath}");
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"MaxiCode barcode generated at: {outputPath}");
     }
 }

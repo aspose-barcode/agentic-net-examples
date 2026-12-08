@@ -1,65 +1,57 @@
-// Title: Apply custom foreground color to a MaxiCode Mode 2 barcode
-// Description: Demonstrates generating a MaxiCode Mode 2 barcode and setting a custom foreground color using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator with MaxiCodeCodetextMode2, configuring barcode parameters such as color, mode, and module size. Developers working with high‑density 2‑D barcodes (e.g., shipping labels) often need to customize appearance and output format, making this pattern a common reference.
+// Title: Custom Foreground Color for MaxiCode Mode 2 Barcode
+// Description: Demonstrates how to generate a MaxiCode Mode 2 barcode with a custom foreground color using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to customize visual properties such as bar color for MaxiCode symbology. It uses the BarcodeGenerator class together with EncodeTypes, MaxiCodeMode, and BarCodeImageFormat to create PNG images. Developers often need to adjust colors, dimensions, and modes when integrating barcodes into branding or UI designs.
 // Prompt: Apply a custom foreground color to a MaxiCode Mode 2 barcode using the generator's ForeColor property.
-// Tags: maxicode, color, png, complexbarcode, generator
+// Tags: maxicode, foreground color, barcode generation, png, aspose.barcode, aspose.barcode.generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
 
 /// <summary>
-/// Generates a MaxiCode Mode 2 barcode, applies a custom foreground color, and saves it as a PNG image.
+/// Demonstrates applying a custom foreground color to a MaxiCode Mode 2 barcode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates output folder, builds MaxiCode data, configures the generator,
-    /// and writes the barcode image to disk.
+    /// Generates the barcode and saves it to a temporary directory.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary output folder
-        string outputFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeExample_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        string outputPath = Path.Combine(outputFolder, "MaxiCodeMode2.png");
+        // Prepare a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "MaxiCodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Build MaxiCode Mode 2 codetext (required 9‑digit postal code)
-        var maxiCodeCodetext = new MaxiCodeCodetextMode2
+        // Define special control characters used in MaxiCode data
+        string gs = "\u001d"; // Group Separator
+        string rs = "\u001e"; // Record Separator
+        string eot = "\u0004"; // End Of Transmission
+
+        // Build the codetext according to MaxiCode Mode 2 format
+        string codetext = $"[)>{rs}01{gs}B1050{gs}056{gs}001{gs}CUSTOM FOREGROUND{eot}";
+
+        // Define the full path for the output PNG file
+        string outputPath = Path.Combine(outputDir, "MaxiCodeMode2_CustomColor.png");
+
+        // Create and configure the barcode generator
+        using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.MaxiCode, codetext))
         {
-            PostalCode = "524032140", // 9 digits required for Mode 2
-            CountryCode = 56,
-            ServiceCategory = 999
-        };
+            // Set the MaxiCode mode to Mode 2
+            gen.Parameters.Barcode.MaxiCode.Mode = MaxiCodeMode.Mode2;
 
-        // Optional: add a structured second message (address lines, year, etc.)
-        var secondMessage = new MaxiCodeStructuredSecondMessage();
-        secondMessage.Add("634 ALPHA DRIVE");
-        secondMessage.Add("PITTSBURGH");
-        secondMessage.Add("PA");
-        secondMessage.Year = 99;
-        maxiCodeCodetext.SecondMessage = secondMessage;
+            // Apply a custom foreground (bar) color
+            gen.Parameters.Barcode.BarColor = Color.Blue;
 
-        // Generate the barcode using ComplexBarcodeGenerator
-        using (var generator = new ComplexBarcodeGenerator(maxiCodeCodetext))
-        {
-            // Set custom foreground (bar) color
-            generator.Parameters.Barcode.BarColor = Color.Blue;
+            // Optionally adjust the module (pixel) size for better visibility
+            gen.Parameters.Barcode.XDimension.Pixels = 15f;
 
-            // Explicitly set MaxiCode mode to Mode2 (default for this codetext type)
-            generator.Parameters.Barcode.MaxiCode.Mode = MaxiCodeMode.Mode2;
-
-            // Optional: adjust the size of each module (pixel density)
-            generator.Parameters.Barcode.XDimension.Pixels = 5f;
-
-            // Save the generated barcode as a PNG file
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Save the generated barcode as a PNG image
+            gen.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the image was saved
-        Console.WriteLine("MaxiCode barcode saved to: " + outputPath);
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"MaxiCode barcode saved to: {outputPath}");
     }
 }

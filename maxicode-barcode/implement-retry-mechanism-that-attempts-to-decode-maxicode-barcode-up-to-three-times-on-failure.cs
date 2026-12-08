@@ -1,82 +1,67 @@
-// Title: MaxiCode barcode generation and retry decoding example
-// Description: Demonstrates generating a MaxiCode barcode, saving it as PNG, and attempting to decode it with up to three retries on failure.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating MaxiCode symbols and BarCodeReader for decoding them. Typical use cases include batch processing of shipping labels or inventory tags where decoding may need retries due to image quality. Developers often need to handle transient read errors and implement retry logic using DecodeType and EncodeTypes classes.
+// Title: MaxiCode barcode generation, decoding with retry mechanism
+// Description: Demonstrates creating a MaxiCode barcode, saving it as PNG, and decoding it with up to three retry attempts.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for MaxiCode creation, BarCodeReader for decoding, and handling of complex MaxiCode data via ComplexCodetextReader. Developers often need to generate barcodes, read them from images, and implement retry logic for unreliable scans.
 // Prompt: Implement a retry mechanism that attempts to decode a MaxiCode barcode up to three times on failure.
-// Tags: maxicode, barcode generation, barcode recognition, retry, aspose.barcode, c#
+// Tags: maxicode, barcode, generation, recognition, retry, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.BarCode.ComplexBarcode;
+using Aspose.Drawing;
 
 /// <summary>
-/// Provides an example of generating a MaxiCode barcode, saving it to a temporary file,
-/// and decoding it with a retry mechanism that attempts up to three times on failure.
+/// Demonstrates MaxiCode barcode generation and decoding with retry logic.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a MaxiCode barcode, then tries to read it
-    /// up to three times, reporting success or failure to the console.
+    /// Entry point. Generates a MaxiCode barcode, attempts to decode it up to three times, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeRetry_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the sample files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeSample_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "maxicode.png");
+        string barcodePath = Path.Combine(tempFolder, "maxicode.png");
 
         // Generate a simple MaxiCode barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Test"))
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Sample MaxiCode"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 10f;
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.XDimension.Pixels = 15;
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
+        // Retry decoding up to three times
         const int maxAttempts = 3;
         bool decoded = false;
-
-        // Attempt to decode the barcode up to maxAttempts times
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
-            try
+            Console.WriteLine($"Decoding attempt {attempt}...");
+            if (TryDecodeMaxiCode(barcodePath))
             {
-                using (var reader = new BarCodeReader(imagePath, DecodeType.MaxiCode))
-                {
-                    var results = reader.ReadBarCodes();
-                    if (results != null && results.Length > 0)
-                    {
-                        // Successful decode – output each result
-                        foreach (var result in results)
-                        {
-                            Console.WriteLine($"Decoded on attempt {attempt}: {result.CodeText}");
-                        }
-                        decoded = true;
-                        break; // Exit the retry loop
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Attempt {attempt}: No barcode detected.");
-                    }
-                }
+                Console.WriteLine($"Successfully decoded on attempt {attempt}.");
+                decoded = true;
+                break;
             }
-            catch (Exception ex)
+            else
             {
-                // Log exception and continue to next attempt
-                Console.WriteLine($"Attempt {attempt} failed: {ex.Message}");
+                Console.WriteLine($"Attempt {attempt} failed.");
             }
         }
 
         if (!decoded)
         {
-            Console.WriteLine("Failed to decode the MaxiCode barcode after 3 attempts.");
+            Console.WriteLine("Failed to decode the MaxiCode barcode after maximum attempts.");
         }
 
         // Clean up temporary files and folder
         try
         {
-            if (File.Exists(imagePath))
-                File.Delete(imagePath);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
             if (Directory.Exists(tempFolder))
                 Directory.Delete(tempFolder, true);
         }
@@ -84,5 +69,43 @@ class Program
         {
             // Ignored - cleanup failure should not affect program exit
         }
+    }
+
+    /// <summary>
+    /// Attempts to decode a MaxiCode barcode from the specified image file.
+    /// </summary>
+    /// <param name="imagePath">Path to the image containing the MaxiCode barcode.</param>
+    /// <returns>True if decoding succeeds; otherwise, false.</returns>
+    static bool TryDecodeMaxiCode(string imagePath)
+    {
+        try
+        {
+            // Initialize the reader for MaxiCode symbology
+            using (var reader = new BarCodeReader(imagePath, DecodeType.MaxiCode))
+            {
+                // Iterate through all detected barcodes
+                foreach (BarCodeResult result in reader.ReadBarCodes())
+                {
+                    // Attempt to decode complex MaxiCode data
+                    MaxiCodeCodetext complex = ComplexCodetextReader.TryDecodeMaxiCode(result.Extended.MaxiCode.Mode, result.CodeText);
+                    if (complex != null)
+                    {
+                        Console.WriteLine($"Decoded CodeText: {result.CodeText}");
+                        // Additional processing of complex data can be added here
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Decoded CodeText (no complex data): {result.CodeText}");
+                    }
+                    return true; // Decoding succeeded
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception during decoding: {ex.Message}");
+        }
+
+        return false; // No barcode found or decoding failed
     }
 }

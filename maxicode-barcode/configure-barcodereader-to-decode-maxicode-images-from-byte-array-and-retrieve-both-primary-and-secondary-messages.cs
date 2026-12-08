@@ -1,131 +1,102 @@
-// Title: Decode MaxiCode from a byte array and extract primary and secondary messages
-// Description: Demonstrates how to generate a MaxiCode barcode, store it in a byte array, and use BarCodeReader to decode both the primary structured data and the secondary message.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode operations category, focusing on MaxiCode generation and recognition. It showcases the ComplexBarcodeGenerator for creating MaxiCode with structured secondary messages and the BarCodeReader with DecodeType.MaxiCode for extracting detailed codetext. Developers working with shipping, logistics, or inventory systems often need to encode and decode MaxiCode data, making this pattern essential for handling both primary and secondary information.
+// Title: Decode MaxiCode from Byte Array and Extract Primary & Secondary Messages
+// Description: Demonstrates how to generate a MaxiCode barcode, convert it to a byte array, and use BarCodeReader to decode both the primary fields and the structured secondary message.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, focusing on complex barcode types such as MaxiCode. It showcases the use of ComplexBarcodeGenerator for creating structured MaxiCode data, BarCodeReader for image decoding, and ComplexCodetextReader for parsing extended codetext. Developers working with shipping, logistics, or inventory systems often need to encode and decode MaxiCode symbols that contain both primary address information and secondary messages.
 // Prompt: Configure BarcodeReader to decode MaxiCode images from a byte array and retrieve both primary and secondary messages.
-// Tags: maxicode, barcode, decoding, bytearray, aspose.barcode, complexbarcode
+// Tags: maxicode, barcode, decoding, byte array, complex barcode, csharp, aspose.barcode, barcodereader, complexcodetext
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a MaxiCode barcode, converting it to a byte array,
-/// and decoding it to retrieve primary and secondary messages.
+/// Demonstrates generating a MaxiCode barcode, encoding it to a byte array,
+/// and decoding it to retrieve primary and secondary message data.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a sample MaxiCode and decodes it.
+    /// Entry point of the example. Generates a MaxiCode, decodes it from a memory
+    /// stream, and prints extracted fields to the console.
     /// </summary>
     static void Main()
     {
-        // Generate a sample MaxiCode image with a structured secondary message
-        byte[] barcodeBytes = GenerateSampleMaxiCode();
+        // Create a MaxiCode codetext with a structured secondary message (Mode 2)
+        var maxiCodeCodetext = new MaxiCodeCodetextMode2
+        {
+            PostalCode = "524032140",
+            CountryCode = 56,
+            ServiceCategory = 999
+        };
 
-        // Decode the MaxiCode from the byte array
-        DecodeMaxiCode(barcodeBytes);
-    }
-
-    /// <summary>
-    /// Creates a MaxiCode barcode (Mode 2) with a structured secondary message
-    /// and returns the image as a PNG byte array.
-    /// </summary>
-    /// <returns>Byte array containing the generated PNG image.</returns>
-    static byte[] GenerateSampleMaxiCode()
-    {
-        // Build the structured secondary message
+        // Build the secondary message lines and year
         var secondMessage = new MaxiCodeStructuredSecondMessage();
         secondMessage.Add("634 ALPHA DRIVE");
         secondMessage.Add("PITTSBURGH");
         secondMessage.Add("PA");
         secondMessage.Year = 99;
+        maxiCodeCodetext.SecondMessage = secondMessage;
 
-        // Define the primary codetext for Mode 2
-        var codetext = new MaxiCodeCodetextMode2
+        // Generate the MaxiCode barcode into a memory stream
+        using (var generator = new ComplexBarcodeGenerator(maxiCodeCodetext))
         {
-            PostalCode = "524032140", // 9 digits for Mode 2
-            CountryCode = 56,
-            ServiceCategory = 999,
-            SecondMessage = secondMessage
-        };
-
-        // Generate the barcode using ComplexBarcodeGenerator
-        using (var generator = new ComplexBarcodeGenerator(codetext))
-        {
-            // Set MaxiCode mode to 2
+            // Set specific MaxiCode mode and image resolution
             generator.Parameters.Barcode.MaxiCode.Mode = MaxiCodeMode.Mode2;
+            generator.Parameters.Barcode.XDimension.Pixels = 5f;
 
-            // Optional visual settings
-            generator.Parameters.Barcode.XDimension.Pixels = 15f;
-            generator.Parameters.Barcode.CodeTextParameters.TwoDDisplayText = "Sample MaxiCode";
-
-            // Save the barcode to a memory stream as PNG and return the byte array
-            using (var ms = new MemoryStream())
+            using (var generationStream = new MemoryStream())
             {
-                generator.Save(ms, BarCodeImageFormat.Png);
-                return ms.ToArray();
-            }
-        }
-    }
+                // Save the barcode image as PNG into the stream
+                generator.Save(generationStream, BarCodeImageFormat.Png);
+                byte[] barcodeBytes = generationStream.ToArray();
 
-    /// <summary>
-    /// Decodes a MaxiCode image supplied as a byte array and prints both primary
-    /// and secondary messages to the console.
-    /// </summary>
-    /// <param name="imageBytes">Byte array containing the MaxiCode image.</param>
-    static void DecodeMaxiCode(byte[] imageBytes)
-    {
-        // Wrap the byte array in a seekable memory stream
-        using (var ms = new MemoryStream(imageBytes))
-        {
-            // Create a BarCodeReader configured for MaxiCode
-            using (var reader = new BarCodeReader(ms, DecodeType.MaxiCode))
-            {
-                // Iterate through all detected barcodes
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                // Decode the barcode from the byte array
+                using (var imageStream = new MemoryStream(barcodeBytes))
                 {
-                    // Retrieve the MaxiCode mode from extended parameters
-                    var mode = result.Extended.MaxiCode.Mode;
-
-                    // Attempt to decode the complex codetext based on the mode
-                    MaxiCodeCodetext complexCodetext = ComplexCodetextReader.TryDecodeMaxiCode(mode, result.CodeText);
-                    if (complexCodetext == null)
-                        continue;
-
-                    // Handle Mode 2 structured codetext
-                    if (complexCodetext is MaxiCodeCodetextMode2 mode2)
+                    BaseDecodeType decodeType = DecodeType.MaxiCode;
+                    using (var reader = new BarCodeReader(imageStream, decodeType))
                     {
-                        Console.WriteLine("Primary Message:");
-                        Console.WriteLine($"PostalCode: {mode2.PostalCode}");
-                        Console.WriteLine($"CountryCode: {mode2.CountryCode}");
-                        Console.WriteLine($"ServiceCategory: {mode2.ServiceCategory}");
-
-                        if (mode2.SecondMessage is MaxiCodeStructuredSecondMessage structured)
+                        // Iterate through all detected barcodes (should be one)
+                        foreach (var result in reader.ReadBarCodes())
                         {
-                            Console.WriteLine("Secondary Structured Message:");
-                            foreach (string line in structured.Identifiers)
+                            // Retrieve the MaxiCode mode from the extended parameters
+                            var mode = result.Extended.MaxiCode.Mode;
+
+                            // Decode the complex codetext based on the mode
+                            var complexCodetext = ComplexCodetextReader.TryDecodeMaxiCode(mode, result.CodeText);
+                            if (complexCodetext is MaxiCodeCodetextMode2 mode2)
                             {
-                                Console.WriteLine(line);
-                            }
-                            Console.WriteLine($"Year: {structured.Year}");
-                        }
-                    }
-                    // Handle Mode 3 unstructured codetext
-                    else if (complexCodetext is MaxiCodeCodetextMode3 mode3)
-                    {
-                        Console.WriteLine("Primary Message:");
-                        Console.WriteLine($"PostalCode: {mode3.PostalCode}");
-                        Console.WriteLine($"CountryCode: {mode3.CountryCode}");
-                        Console.WriteLine($"ServiceCategory: {mode3.ServiceCategory}");
+                                // Output primary fields
+                                Console.WriteLine($"PostalCode: {mode2.PostalCode}");
+                                Console.WriteLine($"CountryCode: {mode2.CountryCode}");
+                                Console.WriteLine($"ServiceCategory: {mode2.ServiceCategory}");
 
-                        if (mode3.SecondMessage is MaxiCodeStandardSecondMessage standard)
-                        {
-                            Console.WriteLine("Secondary Unstructured Message:");
-                            Console.WriteLine(standard.Message);
+                                // Output structured secondary message if present
+                                if (mode2.SecondMessage is MaxiCodeStructuredSecondMessage structured)
+                                {
+                                    Console.WriteLine("Secondary Message Lines:");
+                                    foreach (var line in structured.Identifiers)
+                                    {
+                                        Console.WriteLine(line);
+                                    }
+                                    Console.WriteLine($"Year: {structured.Year}");
+                                }
+                            }
+                            else if (complexCodetext is MaxiCodeCodetextMode3 mode3)
+                            {
+                                // Output primary fields for Mode 3
+                                Console.WriteLine($"PostalCode: {mode3.PostalCode}");
+                                Console.WriteLine($"CountryCode: {mode3.CountryCode}");
+                                Console.WriteLine($"ServiceCategory: {mode3.ServiceCategory}");
+
+                                // Output standard secondary message if present
+                                if (mode3.SecondMessage is MaxiCodeStandardSecondMessage standard)
+                                {
+                                    Console.WriteLine($"Secondary Message: {standard.Message}");
+                                }
+                            }
                         }
                     }
                 }

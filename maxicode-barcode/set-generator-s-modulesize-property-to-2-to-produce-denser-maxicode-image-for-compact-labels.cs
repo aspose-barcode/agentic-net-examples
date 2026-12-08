@@ -1,42 +1,42 @@
 // Title: Generate a dense MaxiCode barcode with custom module size
-// Description: Demonstrates how to set the module size of a MaxiCode barcode to produce a denser image suitable for compact labels.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameters such as XDimension to customize barcode appearance. Developers often need to adjust module size for different printing requirements, especially for dense symbologies like MaxiCode. The snippet shows creating a generator, configuring the module size, and saving the result as PNG.
+// Description: Demonstrates how to create a MaxiCode barcode and set its module size to produce a denser image suitable for compact labels.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and XDimension settings. Developers often need to adjust module size to control barcode density for various printing requirements, such as small labels or high‑resolution outputs. The snippet shows typical steps: initializing the generator, configuring parameters, and saving the image.
 // Prompt: Set the generator's ModuleSize property to 2 to produce a denser MaxiCode image for compact labels.
-// Tags: maxicode, barcode, module size, densify, generation, png, aspose.barcode
+// Tags: maxicode, barcode, generation, module size, density, png, aspnet.barcode, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a MaxiCode barcode with a denser module size.
+/// Demonstrates generating a MaxiCode barcode with a custom module size for higher density.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a MaxiCode barcode, sets a custom module size, and saves it as a PNG file.
+    /// Entry point of the example. Creates a MaxiCode barcode, sets the XDimension to 2 points, and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Define the output directory and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarCodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Define the text to encode in the MaxiCode barcode.
+        string codeText = "Sample MaxiCode";
 
-        // Build the full path for the resulting image file
-        string outputPath = Path.Combine(outputDir, "MaxiCodeDense.png");
+        // Determine the output file path in the current directory.
+        string outputPath = Path.Combine(Environment.CurrentDirectory, "maxicode.png");
 
-        // Initialize a MaxiCode generator with sample text
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Sample MaxiCode"))
+        // Initialize the barcode generator for MaxiCode with the specified text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
         {
-            // Configure the module size to 2 points for a denser barcode
+            // Configure the module size (XDimension) to 2 points for a denser barcode image.
             generator.Parameters.Barcode.XDimension.Point = 2f;
 
-            // Save the generated barcode image in PNG format
+            // Save the generated barcode image in PNG format.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved
+        // Inform the user where the barcode image has been saved.
         Console.WriteLine($"MaxiCode barcode saved to: {outputPath}");
     }
 }

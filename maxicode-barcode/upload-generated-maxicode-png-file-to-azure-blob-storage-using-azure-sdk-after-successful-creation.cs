@@ -1,70 +1,65 @@
-// Title: Generate MaxiCode barcode and (optionally) upload to Azure Blob storage
-// Description: Demonstrates creating a MaxiCode barcode as a PNG image using Aspose.BarCode and shows how to upload the file to Azure Blob storage.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.MaxiCode. It covers setting barcode dimensions, saving to PNG, and integrating with Azure.Storage.Blobs for cloud storage—a common requirement for applications that need to distribute or archive generated barcodes.
+// Title: Generate MaxiCode barcode and upload to Azure Blob storage
+// Description: Demonstrates creating a MaxiCode barcode as a PNG file using Aspose.BarCode and outlines how to upload the image to Azure Blob storage.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing barcode creation with the BarcodeGenerator class, setting parameters like XDimension and MaxiCode mode, and saving the result in PNG format. Developers often need to generate barcodes programmatically and store them in cloud storage; the snippet also provides a template for using Azure.Storage.Blobs to upload files, a common task in cloud‑enabled applications.
 // Prompt: Upload a generated MaxiCode PNG file to Azure Blob storage using the Azure SDK after successful creation.
-// Tags: maxicode, barcode generation, png, aspose.barcode, azure blob storage
+// Tags: maxicode, barcode generation, png, azure blob storage, aspose.barcode, upload
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a MaxiCode barcode image and optionally uploading it to Azure Blob storage.
+/// Demonstrates generating a MaxiCode barcode image and provides a template for uploading it to Azure Blob storage.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a MaxiCode PNG file and contains commented code for Azure Blob upload.
+    /// Entry point. Generates the barcode, saves it locally, and shows placeholder code for Azure upload.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare a unique temporary output folder for the generated barcode.
-        // --------------------------------------------------------------------
-        string outputFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        string barcodePath = Path.Combine(outputFolder, "maxicode.png");
+        // Define the temporary file path where the generated PNG will be saved.
+        string outputPath = Path.Combine(Path.GetTempPath(), "maxicode.png");
 
-        // ---------------------------------------------------------------
-        // Generate the MaxiCode barcode using Aspose.BarCode.
-        // ---------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Åspóse.Barcóde©"))
+        // Sample text to encode in the MaxiCode barcode.
+        string codeText = "Sample MaxiCode";
+
+        // Create a BarcodeGenerator for MaxiCode with the specified text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
         {
-            // Set the X-dimension (module size) in pixels.
+            // Set the module (pixel) size of the barcode.
             generator.Parameters.Barcode.XDimension.Pixels = 15f;
 
-            // Save the barcode as a PNG image to the specified path.
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            // Choose Mode4 to allow arbitrary text encoding in MaxiCode.
+            generator.Parameters.Barcode.MaxiCode.Mode = MaxiCodeMode.Mode4;
+
+            // Save the generated barcode image as a PNG file.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"MaxiCode barcode saved to: {barcodePath}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"MaxiCode barcode saved to: {outputPath}");
 
-        // --------------------------------------------------------------------
-        // Azure Blob upload (requires Azure.Storage.Blobs NuGet package).
-        // The following code is provided as a template; uncomment and configure
-        // the connection details to enable uploading.
-        // --------------------------------------------------------------------
-        /*
+        // -----------------------------------------------------------------
+        // Azure Blob Storage upload (placeholder)
+        // The Azure.Storage.Blobs NuGet package is not available in the
+        // snippet runner environment. In a real application, the code would
+        // look like the following:
+        //
         // using Azure.Storage.Blobs;
-        // string connectionString = "<Your Azure Blob Storage connection string>";
-        // string containerName = "<Your container name>";
+        // string connectionString = "<your-connection-string>";
+        // string containerName = "<your-container-name>";
         // string blobName = "maxicode.png";
-
-        // BlobServiceClient serviceClient = new BlobServiceClient(connectionString);
-        // BlobContainerClient containerClient = serviceClient.GetBlobContainerClient(containerName);
-        // containerClient.CreateIfNotExists();
-
-        // BlobClient blobClient = containerClient.GetBlobClient(blobName);
-        // using (FileStream uploadFileStream = File.OpenRead(barcodePath))
+        //
+        // var blobServiceClient = new BlobServiceClient(connectionString);
+        // var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+        // using (var fileStream = File.OpenRead(outputPath))
         // {
-        //     blobClient.Upload(uploadFileStream, overwrite: true);
+        //     containerClient.UploadBlob(blobName, fileStream);
         // }
-        // Console.WriteLine($"Uploaded barcode to Azure Blob storage as: {blobName}");
-        */
-
-        // End of program
+        // Console.WriteLine("Uploaded MaxiCode PNG to Azure Blob storage.");
+        // -----------------------------------------------------------------
     }
 }

@@ -1,8 +1,8 @@
-// Title: Generate MaxiCode Mode 3 barcode with structured secondary message and save as JPEG
-// Description: Demonstrates how to create a MaxiCode Mode 3 barcode, include a structured secondary message, and export the result as a JPEG image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as MaxiCode. It showcases the use of ComplexBarcodeGenerator, MaxiCodeCodetextMode3, and MaxiCodeStructuredSecondMessage classes to build a barcode with primary and secondary data. Developers working with shipping, logistics, or inventory systems often need to generate MaxiCode symbols for package tracking, and this snippet illustrates the typical workflow.
+// Title: Create MaxiCode Mode 3 barcode with structured secondary message and export as JPEG
+// Description: This example generates a MaxiCode Mode 3 barcode that includes a structured secondary message and saves the result as a JPEG image file.
+// Category-Description: Demonstrates Aspose.BarCode complex barcode generation, specifically creating MaxiCode symbology using the ComplexBarcodeGenerator, MaxiCodeCodetextMode3, and MaxiCodeStructuredSecondMessage classes. Typical scenarios include shipping and logistics labels where MaxiCode encodes address and routing data. Developers often need to customize secondary messages and export the barcode to common image formats such as JPEG.
 // Prompt: Create a MaxiCode Mode 3 barcode using a structured secondary message and export the image as JPEG.
-// Tags: maxicode, mode3, structured secondary message, jpeg, barcode generation, aspnet.barcode, complexbarcodegenerator, maxicode codetext
+// Tags: maxicode, mode3, structured secondary message, barcode generation, jpeg, aspose.barcode, complexbarcodegenerator
 
 using System;
 using System.IO;
@@ -10,42 +10,38 @@ using Aspose.BarCode;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates creating a MaxiCode Mode 3 barcode with a structured secondary message and saving it as a JPEG file.
+/// Demonstrates creating a MaxiCode Mode 3 barcode with a structured secondary message and saving it as a JPEG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, adds a secondary message, and writes the image to disk.
+    /// Entry point of the example. Generates the barcode and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Prepare the output directory and file path
-        string outputDir = Path.Combine(Path.GetTempPath(), "MaxiCodeExample");
-        Directory.CreateDirectory(outputDir);
-        string outputPath = Path.Combine(outputDir, "MaxiCodeMode3Structured.jpg");
+        // Define output file path in the current directory
+        string outputPath = Path.Combine(Environment.CurrentDirectory, "MaxiCodeMode3StructuredSecondMessage.jpg");
+        // Ensure the directory exists
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
 
-        // Create MaxiCode codetext for Mode 3 (primary data)
-        var maxiCodeCodetext = new MaxiCodeCodetextMode3
+        // Prepare MaxiCode codetext for Mode 3
+        var maxiCodeCodetext = new MaxiCodeCodetextMode3();
+        maxiCodeCodetext.PostalCode = "B1050";
+        maxiCodeCodetext.CountryCode = 56;
+        maxiCodeCodetext.ServiceCategory = 999;
+
+        // Build structured secondary message (address lines, state, year)
+        var secondMessage = new MaxiCodeStructuredSecondMessage();
+        secondMessage.Add("634 ALPHA DRIVE");
+        secondMessage.Add("PITTSBURGH");
+        secondMessage.Add("PA");
+        secondMessage.Year = 99;
+        maxiCodeCodetext.SecondMessage = secondMessage;
+
+        // Generate the barcode and save as JPEG
+        using (var complexGenerator = new ComplexBarcodeGenerator(maxiCodeCodetext))
         {
-            PostalCode = "B1050",
-            CountryCode = 56,
-            ServiceCategory = 999
-        };
-
-        // Build a structured secondary message (address information)
-        var structuredMessage = new MaxiCodeStructuredSecondMessage();
-        structuredMessage.Add("634 ALPHA DRIVE");
-        structuredMessage.Add("PITTSBURGH");
-        structuredMessage.Add("PA");
-        structuredMessage.Year = 99;
-
-        // Attach the secondary message to the MaxiCode codetext
-        maxiCodeCodetext.SecondMessage = structuredMessage;
-
-        // Generate the barcode and save it as a JPEG image
-        using (var generator = new ComplexBarcodeGenerator(maxiCodeCodetext))
-        {
-            generator.Save(outputPath);
+            complexGenerator.Save(outputPath);
         }
 
         // Inform the user where the file was saved

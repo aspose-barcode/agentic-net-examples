@@ -1,67 +1,73 @@
 // Title: Asynchronous MaxiCode barcode generation and file saving
-// Description: Demonstrates generating a MaxiCode (Mode 3) barcode asynchronously and writing it to a PNG file without blocking the UI thread.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as MaxiCode. It showcases the use of ComplexBarcodeGenerator, MaxiCodeCodetextMode3, and related classes to create high‑density 2‑D barcodes. Developers often need to generate such barcodes in responsive applications, so async patterns are demonstrated for non‑blocking execution.
+// Description: Demonstrates generating a MaxiCode barcode image asynchronously and writing it to disk without blocking the UI thread.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator with EncodeTypes.MaxiCode. It illustrates typical use cases such as creating high‑density 2‑D barcodes for shipping labels, saving them in PNG format, and performing I/O operations asynchronously to keep applications responsive. Developers often need to generate barcodes on‑the‑fly in UI or web apps, and this pattern demonstrates the recommended async workflow with Aspose.BarCode.
 // Prompt: Use async methods to generate a MaxiCode image and write it to a file without blocking the UI.
-// Tags: maxicode, async, barcode generation, png, aspose.barcode, complexbarcodegenerator
+// Tags: maxicode, barcode generation, async, png, aspose.barcode, file io
 
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates asynchronous generation of a MaxiCode barcode and saving it as a PNG file.
+/// Provides an entry point to generate a MaxiCode barcode image asynchronously and save it to a file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode and writes it to disk asynchronously.
+    /// Asynchronously generates a MaxiCode barcode and writes it to a PNG file.
     /// </summary>
     /// <param name="args">Command‑line arguments (not used).</param>
     static async Task Main(string[] args)
     {
-        // Build the full path for the output PNG file in the current working directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MaxiCodeMode3StandardSecondMessage.png");
+        // Define the output file path in the current working directory.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MaxiCode.png");
 
-        // Generate the MaxiCode barcode and save it without blocking the UI thread.
-        await GenerateMaxiCodeAsync(outputPath);
-
-        // Inform the user where the file was saved.
-        Console.WriteLine($"MaxiCode barcode saved to: {outputPath}");
+        try
+        {
+            // Generate the barcode image asynchronously and save it to the specified path.
+            await GenerateMaxiCodeAsync("Sample MaxiCode", outputPath);
+            Console.WriteLine($"MaxiCode image saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Log any errors that occur during generation or file I/O.
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 
     /// <summary>
-    /// Asynchronously creates a MaxiCode (Mode 3) barcode with an unstructured second message and saves it as a PNG file.
+    /// Generates a MaxiCode barcode image in memory and writes it to a file using asynchronous streams.
     /// </summary>
+    /// <param name="codeText">The text to encode in the MaxiCode barcode.</param>
     /// <param name="filePath">The full file path where the PNG image will be saved.</param>
-    private static async Task GenerateMaxiCodeAsync(string filePath)
+    private static async Task GenerateMaxiCodeAsync(string codeText, string filePath)
     {
-        // Configure the MaxiCode codetext for mode 3 (standard) with postal, country, and service data.
-        var maxiCodeCodetext = new MaxiCodeCodetextMode3
+        // Create a BarcodeGenerator for MaxiCode with the provided text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
         {
-            PostalCode = "B1050",
-            CountryCode = 56,
-            ServiceCategory = 999
-        };
+            // Set the X-dimension (module size) in pixels for better image resolution.
+            generator.Parameters.Barcode.XDimension.Pixels = 15;
 
-        // Add an unstructured second message to the barcode.
-        var secondMessage = new MaxiCodeStandardSecondMessage
-        {
-            Message = "Second message"
-        };
-        maxiCodeCodetext.SecondMessage = secondMessage;
-
-        // Perform the barcode generation on a background thread to avoid UI blocking.
-        await Task.Run(() =>
-        {
-            // Initialize the generator with the prepared codetext.
-            using (var generator = new ComplexBarcodeGenerator(maxiCodeCodetext))
+            // Save the generated barcode to a memory stream in PNG format.
+            using (var memoryStream = new MemoryStream())
             {
-                // Save the generated barcode as a PNG image to the specified path.
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                generator.Save(memoryStream, BarCodeImageFormat.Png);
+                memoryStream.Position = 0; // Reset stream position before copying.
+
+                // Asynchronously copy the memory stream to a file stream.
+                using (var fileStream = new FileStream(
+                    filePath,
+                    FileMode.Create,
+                    FileAccess.Write,
+                    FileShare.None,
+                    bufferSize: 4096,
+                    useAsync: true))
+                {
+                    await memoryStream.CopyToAsync(fileStream);
+                }
             }
-        });
+        }
     }
 }
