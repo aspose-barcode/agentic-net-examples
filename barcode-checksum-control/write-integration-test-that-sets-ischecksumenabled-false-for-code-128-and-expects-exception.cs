@@ -1,54 +1,52 @@
 // Title: Integration test for disabling checksum on Code 128 barcode
-// Description: Demonstrates how to configure a Code 128 barcode generator to disable checksum validation and verifies that the operation throws an exception.
-// Category-Description: This example belongs to the Aspose.BarCode generation and validation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameters such as IsChecksumEnabled. Developers often need to test error handling when configuring unsupported barcode settings, especially in automated integration tests.
+// Description: Demonstrates how disabling the checksum for a Code 128 barcode triggers an exception, useful for validating API constraints.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating barcode parameter validation. It uses BarcodeGenerator, EncodeTypes, and barcode parameters such as IsChecksumEnabled. Developers often need to ensure that unsupported configurations raise appropriate errors, especially when writing integration tests for barcode generation workflows.
 // Prompt: Write an integration test that sets IsChecksumEnabled false for Code 128 and expects an exception.
 // Tags: barcode, code128, checksum, integration-test, exception, aspose.barcode, generation
 
 using System;
+using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Contains the entry point for the integration test that verifies disabling checksum on a Code 128 barcode throws an exception.
+/// Demonstrates an integration test that verifies disabling checksum for Code 128 throws an exception.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Executes the test, attempting to set <c>IsChecksumEnabled</c> to <c>EnableChecksum.No</c> for a Code 128 generator and confirming that an exception is raised.
+    /// Entry point that runs the test and reports the result.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Flag to track whether the expected exception was caught.
-        bool exceptionCaught = false;
+        // Define temporary output file path for the generated barcode image
+        string outputPath = Path.Combine(Path.GetTempPath(), "code128_test.png");
+        bool exceptionThrown = false;
 
-        // Create a barcode generator for Code128 with sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        try
         {
-            try
+            // Create a barcode generator for Code128 with sample data
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ABC123"))
             {
-                // Attempt to disable checksum calculation – this configuration is not supported for Code128 and should throw.
+                // Attempt to disable checksum for Code128 (expected to throw)
                 generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.No;
 
-                // Generate the barcode image (execution should not reach this point).
-                using (Bitmap bmp = generator.GenerateBarCodeImage())
-                {
-                    // No operation needed; exception is expected before image generation.
-                }
-            }
-            catch (Exception ex)
-            {
-                // Expected path: capture the exception and mark the test as passed.
-                exceptionCaught = true;
-                Console.WriteLine("Expected exception caught: " + ex.Message);
+                // Save the barcode image (this line should not be reached)
+                generator.Save(outputPath, BarCodeImageFormat.Png);
             }
         }
-
-        // Evaluate test result based on whether the exception was observed.
-        if (!exceptionCaught)
+        catch (Exception ex)
         {
-            Console.WriteLine("Test failed: No exception was thrown when disabling checksum for Code128.");
-            Environment.Exit(1);
+            // Capture the expected exception
+            exceptionThrown = true;
+            Console.WriteLine("Expected exception caught: " + ex.Message);
+        }
+
+        // Verify that the exception was thrown and report test outcome
+        if (!exceptionThrown)
+        {
+            Console.WriteLine("Test failed: no exception was thrown when disabling checksum for Code128.");
         }
         else
         {

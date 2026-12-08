@@ -1,75 +1,54 @@
-// Title: Disable checksum handling for Code11 barcode and log exception
-// Description: Demonstrates generating a Code11 barcode, attempting to disable its mandatory checksum, catching the resulting exception, and writing the error to a log file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on checksum management. It showcases the use of BarcodeGenerator, EncodeTypes, and related parameter classes to create barcodes, handle obligatory checksum settings, and implement robust error handling. Developers working with barcode symbologies that require checksums often need to validate configuration changes and log issues for diagnostics.
+// Title: Disable checksum for obligatory-checksum barcode and log exception
+// Description: Demonstrates attempting to disable checksum on a barcode symbology that requires it, catching the resulting exception, and writing the error details to a log file.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on checksum handling and error logging. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create barcodes, manipulate checksum settings, and handle exceptions. Developers working with barcode generation often need to manage checksum requirements and log issues for diagnostics, making this pattern useful for robust barcode processing pipelines.
 // Prompt: Implement a feature that logs the exception message when disabling checksum for an obligatory‑checksum barcode to a file.
-// Tags: code11, checksum, exception handling, logging, aspose.barcode, barcode generation, png, c#
+// Tags: barcode, checksum, exception-logging, png, aspose.barcode, generation, code128
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation with Aspose.BarCode, attempts to disable a mandatory checksum,
-/// captures the exception, and logs it to a file.
+/// Demonstrates disabling checksum for a barcode that requires it and logging any exception.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a Code11 barcode, tries to turn off its required checksum,
-    /// and records any exception to a log file.
+    /// Entry point of the example.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Prepare temporary directory and file paths
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeChecksumDemo");
-        Directory.CreateDirectory(tempDir);
-        string logFile = Path.Combine(tempDir, "checksum_log.txt");
-        string barcodePath = Path.Combine(tempDir, "code11.png");
+        // Define paths for the generated barcode image and the log file in the temporary directory.
+        string outputPath = Path.Combine(Path.GetTempPath(), "ObligatoryChecksumDemo.png");
+        string logPath = Path.Combine(Path.GetTempPath(), "checksum_log.txt");
 
-        // --------------------------------------------------------------------
-        // Create a barcode with obligatory checksum (Code11) and save it
-        // --------------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code11, "123456"))
-        {
-            // Set visual parameter: X-dimension in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-            // Save a correct barcode (checksum enabled by default)
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
-
-        // --------------------------------------------------------------------
-        // Attempt to disable checksum for the same barcode and capture any exception
-        // --------------------------------------------------------------------
         try
         {
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code11, "123456"))
+            // Create a barcode generator for Code128 with sample data.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
             {
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-                // Disable checksum (should throw for obligatory checksum symbology)
+                // Attempt to disable checksum for a symbology that mandates it.
                 generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.No;
 
-                // Generate barcode image (expected to fail)
-                using (Aspose.Drawing.Bitmap image = generator.GenerateBarCodeImage())
-                {
-                    // If generation unexpectedly succeeds, save the image
-                    string disabledPath = Path.Combine(tempDir, "code11_no_checksum.png");
-                    image.Save(disabledPath, Aspose.Drawing.Imaging.ImageFormat.Png);
-                }
+                // Save the barcode image; this will throw because the checksum is obligatory.
+                generator.Save(outputPath, BarCodeImageFormat.Png);
             }
         }
         catch (Exception ex)
         {
-            // Log exception message with timestamp to the log file
-            string logEntry = $"{DateTime.Now:u} - Exception disabling checksum: {ex.Message}{Environment.NewLine}";
-            File.AppendAllText(logFile, logEntry);
+            // Build a log entry with timestamp and exception details.
+            string logMessage = $"{DateTime.Now:u} - Exception disabling checksum: {ex.Message}{Environment.NewLine}";
+
+            // Append the log entry to the designated log file.
+            File.AppendAllText(logPath, logMessage);
+
+            // Inform the user where the exception was logged.
+            Console.WriteLine("Exception logged to: " + logPath);
         }
 
-        // Output locations for reference
-        Console.WriteLine($"Barcode saved to: {barcodePath}");
-        Console.WriteLine($"Log file written to: {logFile}");
+        // Indicate that the program has completed its execution.
+        Console.WriteLine("Program finished.");
     }
 }

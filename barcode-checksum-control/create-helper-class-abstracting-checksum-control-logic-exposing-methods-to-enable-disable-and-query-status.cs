@@ -1,8 +1,8 @@
-// Title: Checksum Control Example for Aspose.BarCode
-// Description: Demonstrates enabling and disabling checksum calculation for a Code39 barcode and saving the resulting images.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to manipulate checksum settings via the BarcodeGenerator.Parameters.Barcode.IsChecksumEnabled property. It showcases the EnableChecksum enum, typical use cases such as data validation and error detection, and helps developers quickly learn how to control checksum behavior when creating barcodes.
+// Title: Checksum Control Helper for Aspose.BarCode Generation
+// Description: Demonstrates how to enable, disable, and query the checksum setting of a barcode using a helper class.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to manipulate barcode parameters such as checksum control. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce Code39 barcodes with checksum toggled on and off. Developers working with barcode creation often need to adjust checksum settings for validation or compatibility, making this pattern a common requirement.
 // Prompt: Create a helper class abstracting checksum control logic, exposing methods to enable, disable, and query status.
-// Tags: barcode, checksum, generation, aspose.barcode, code39, png
+// Tags: barcode, checksum, code39, aspose.barcode, generation, png, helper
 
 using System;
 using System.IO;
@@ -11,15 +11,14 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Helper class that abstracts checksum control logic for a <see cref="BarcodeGenerator"/>.
-/// Provides methods to enable, disable, and query the checksum status.
+/// Provides static methods to control the checksum setting of a <see cref="BarcodeGenerator"/> instance.
 /// </summary>
 class ChecksumHelper
 {
     /// <summary>
     /// Enables checksum calculation for the specified barcode generator.
     /// </summary>
-    /// <param name="generator">The <see cref="BarcodeGenerator"/> to modify.</param>
+    /// <param name="generator">The barcode generator whose checksum will be enabled.</param>
     public static void SetChecksumOn(BarcodeGenerator generator)
     {
         generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
@@ -28,7 +27,7 @@ class ChecksumHelper
     /// <summary>
     /// Disables checksum calculation for the specified barcode generator.
     /// </summary>
-    /// <param name="generator">The <see cref="BarcodeGenerator"/> to modify.</param>
+    /// <param name="generator">The barcode generator whose checksum will be disabled.</param>
     public static void SetChecksumOff(BarcodeGenerator generator)
     {
         generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.No;
@@ -37,46 +36,49 @@ class ChecksumHelper
     /// <summary>
     /// Retrieves the current checksum status of the specified barcode generator.
     /// </summary>
-    /// <param name="generator">The <see cref="BarcodeGenerator"/> to query.</param>
-    /// <returns>The <see cref="EnableChecksum"/> value indicating whether checksum is enabled.</returns>
-    public static EnableChecksum GetChecksumStatus(BarcodeGenerator generator)
+    /// <param name="generator">The barcode generator to query.</param>
+    /// <returns>True if checksum is enabled; otherwise, false.</returns>
+    public static bool GetChecksumStatus(BarcodeGenerator generator)
     {
-        return generator.Parameters.Barcode.IsChecksumEnabled;
+        return generator.Parameters.Barcode.IsChecksumEnabled == EnableChecksum.Yes;
     }
 }
 
+/// <summary>
+/// Entry point of the example that generates Code39 barcodes with checksum enabled and disabled.
+/// </summary>
 class Program
 {
     /// <summary>
-    /// Generates two Code39 barcodes—one with checksum enabled and one without—saving them as PNG files.
+    /// Generates two barcode images demonstrating checksum control and writes their paths to the console.
     /// </summary>
     static void Main()
     {
-        // Create a temporary output directory with a unique name.
-        string outputDir = Path.Combine(Path.GetTempPath(), "ChecksumDemo_" + Guid.NewGuid().ToString("N"));
+        // Prepare output directory
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
         Directory.CreateDirectory(outputDir);
 
-        // Define file paths for the enabled and disabled checksum images.
-        string pathEnabled = Path.Combine(outputDir, "Code39_WithChecksum.png");
-        string pathDisabled = Path.Combine(outputDir, "Code39_WithoutChecksum.png");
+        // Define file paths for enabled and disabled checksum images
+        string enabledPath = Path.Combine(outputDir, "code39_enabled.png");
+        string disabledPath = Path.Combine(outputDir, "code39_disabled.png");
 
-        // Generate barcode with checksum enabled.
-        using (BarcodeGenerator genEnabled = new BarcodeGenerator(EncodeTypes.Code39, "12345"))
+        // Create a barcode generator for Code39 symbology
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "CODE39"))
         {
-            ChecksumHelper.SetChecksumOn(genEnabled);
-            genEnabled.Save(pathEnabled, BarCodeImageFormat.Png);
-            Console.WriteLine($"Enabled checksum status: {ChecksumHelper.GetChecksumStatus(genEnabled)}");
+            // Enable checksum and save the image
+            ChecksumHelper.SetChecksumOn(generator);
+            Console.WriteLine($"Checksum enabled? {ChecksumHelper.GetChecksumStatus(generator)}");
+            generator.Save(enabledPath, BarCodeImageFormat.Png);
+
+            // Disable checksum and save the image
+            ChecksumHelper.SetChecksumOff(generator);
+            Console.WriteLine($"Checksum enabled? {ChecksumHelper.GetChecksumStatus(generator)}");
+            generator.Save(disabledPath, BarCodeImageFormat.Png);
         }
 
-        // Generate barcode with checksum disabled.
-        using (BarcodeGenerator genDisabled = new BarcodeGenerator(EncodeTypes.Code39, "12345"))
-        {
-            ChecksumHelper.SetChecksumOff(genDisabled);
-            genDisabled.Save(pathDisabled, BarCodeImageFormat.Png);
-            Console.WriteLine($"Disabled checksum status: {ChecksumHelper.GetChecksumStatus(genDisabled)}");
-        }
-
-        // Inform the user where the barcode images have been saved.
-        Console.WriteLine($"Barcodes saved to: {outputDir}");
+        // Output the locations of the generated barcode images
+        Console.WriteLine("Barcode images generated:");
+        Console.WriteLine(enabledPath);
+        Console.WriteLine(disabledPath);
     }
 }

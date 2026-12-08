@@ -1,45 +1,42 @@
 // Title: Verify default checksum setting for Code 39 barcode
-// Description: Demonstrates how to check that the IsChecksumEnabled property defaults to No for Code 39 full ASCII barcodes using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating default parameter values for barcode symbologies. It uses BarcodeGenerator and its Parameters.Barcode.IsChecksumEnabled property to validate default behavior, a common task when configuring barcode generation in automated tests or CI pipelines.
+// Description: Demonstrates checking the default IsChecksumEnabled property for a Code 39 barcode using Aspose.BarCode. The test confirms that the checksum is disabled by default.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on barcode symbology configuration. It shows how to inspect default generation parameters such as checksum settings using the BarcodeGenerator and its Parameters.Barcode API. Developers often need to verify or modify default settings when creating barcodes for inventory, shipping, or tracking systems.
 // Prompt: Write a unit test confirming that the default IsChecksumEnabled for Code 39 is false.
-// Tags: barcode, code39, checksum, default, unit-test, aspose.barcode, generation
+// Tags: code39, checksum, barcode, generation, aspose.barcode, default-settings, unit-test
 
 using System;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Contains the entry point for the example that verifies the default checksum setting for Code 39 barcodes.
+/// Demonstrates verifying the default checksum setting for a Code 39 barcode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Checks whether the default IsChecksumEnabled value for Code 39 full ASCII is set to <see cref="EnableChecksum.No"/>.
-    /// Writes the result to the console.
+    /// Entry point that creates a BarcodeGenerator for Code 39, checks the default checksum flag,
+    /// and writes the result to the console.
     /// </summary>
     static void Main()
     {
-        // Flag indicating whether the test succeeded
-        bool testPassed = false;
-
-        // Create a barcode generator for Code39FullASCII with sample data
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, "TEST"))
+        // Initialize a barcode generator for Code 39 with sample data "TEST"
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "TEST"))
         {
-            // Retrieve the current checksum setting
-            EnableChecksum checksumSetting = generator.Parameters.Barcode.IsChecksumEnabled;
+            // Retrieve the current checksum setting from the generator parameters
+            var checksumSetting = generator.Parameters.Barcode.IsChecksumEnabled;
 
-            // Verify that the default is No (i.e., checksum disabled)
-            testPassed = checksumSetting == EnableChecksum.No;
-        }
+            // Determine whether the default is disabled (EnableChecksum.No)
+            bool isDefaultNo = checksumSetting == EnableChecksum.No;
 
-        // Output the test result
-        if (testPassed)
-        {
-            Console.WriteLine("PASSED: Default IsChecksumEnabled for Code39 is No.");
-        }
-        else
-        {
-            Console.WriteLine("FAILED: Default IsChecksumEnabled for Code39 is not No.");
+            // Output the test result
+            if (isDefaultNo)
+            {
+                Console.WriteLine("PASSED: Default IsChecksumEnabled for Code39 is No.");
+            }
+            else
+            {
+                Console.WriteLine($"FAILED: Default IsChecksumEnabled for Code39 is {checksumSetting}.");
+            }
         }
     }
 }

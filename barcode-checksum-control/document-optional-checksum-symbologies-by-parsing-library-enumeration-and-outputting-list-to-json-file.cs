@@ -1,58 +1,61 @@
-// Title: Generate JSON list of optional‑checksum barcode symbologies
-// Description: The example extracts barcode symbologies that support optional checksums from Aspose.BarCode's EncodeTypes and writes them to a JSON file.
-// Category-Description: This example belongs to the barcode metadata extraction category, demonstrating how to inspect the Aspose.BarCode API via reflection to retrieve information about supported symbologies. It uses the EncodeTypes class and BaseEncodeType objects to identify symbologies with optional checksum features, a common need when configuring barcode generation or validation logic. Developers often need to programmatically enumerate symbology capabilities for documentation, UI population, or custom processing.
+// Title: List optional-checksum barcode symbologies and export to JSON
+// Description: This example enumerates all barcode symbologies supported by Aspose.BarCode, identifies those where checksum is optional, and writes their names to a JSON file.
+// Category-Description: Demonstrates how to work with Aspose.BarCode's EncodeTypes enumeration and BarcodeGenerator to inspect symbology properties. Typical use cases include generating documentation, building UI selectors, or validating barcode capabilities. Developers often need to parse the library's symbology list, check default checksum settings, and export the results for further processing.
 // Prompt: Document optional‑checksum symbologies by parsing the library enumeration and outputting the list to a JSON file.
-// Tags: barcode symbology, reflection, json output, aspose.barcode, encode types, optional checksum
+// Tags: barcode symbology, json, aspose.barcode, enumeration parsing, optional checksum
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates how to discover barcode symbologies that support optional checksums
-/// and serialize the resulting list to a JSON file using Aspose.BarCode.
+/// Demonstrates how to identify barcode symbologies with optional checksum support and export them to a JSON file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Reflects over <see cref="EncodeTypes"/> to find
-    /// symbologies with optional checksum support and writes their type names to a JSON file.
+    /// Entry point. Scans EncodeTypes, filters optional‑checksum symbologies, and writes the result to a JSON file.
     /// </summary>
     static void Main()
     {
-        // Define the set of field names in EncodeTypes that correspond to optional‑checksum symbologies.
-        var optionalFieldNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "Codabar",
-            "Code39FullASCII",
-            "ItalianPost25",
-            "Interleaved2Of5",
-            "Matrix2Of5",
-            "MSI",
-            "Pharmacode",
-            "PatchCode",
-            "PZN",
-            "Standard2Of5"
-        };
-
-        // List that will hold the human‑readable type names of the matching symbologies.
+        // Collection to hold names of symbologies where checksum is optional.
         var optionalSymbologies = new List<string>();
 
-        // Retrieve all public static fields from the EncodeTypes class via reflection.
+        // Retrieve all public static fields from the EncodeTypes class.
         FieldInfo[] fields = typeof(EncodeTypes).GetFields(BindingFlags.Public | BindingFlags.Static);
-        foreach (var field in fields)
+
+        foreach (FieldInfo field in fields)
         {
-            // Process only the fields whose names are in the predefined optional checksum set.
-            if (optionalFieldNames.Contains(field.Name))
+            // Only process fields that represent a BaseEncodeType.
+            if (field.FieldType != typeof(BaseEncodeType))
+                continue;
+
+            // Get the actual encode type instance.
+            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+
+            // Use a generic alphanumeric sample text; most symbologies accept this format.
+            string sampleText = "123456";
+
+            try
             {
-                // Each field holds a BaseEncodeType instance; extract its TypeName property.
-                if (field.GetValue(null) is BaseEncodeType encodeType)
+                // Create a barcode generator for the current symbology.
+                using (var generator = new BarcodeGenerator(encodeType, sampleText))
                 {
-                    optionalSymbologies.Add(encodeType.TypeName);
+                    // If the default checksum setting is 'No', the checksum is optional for this symbology.
+                    if (generator.Parameters.Barcode.IsChecksumEnabled == EnableChecksum.No)
+                    {
+                        optionalSymbologies.Add(field.Name);
+                    }
                 }
+            }
+            catch
+            {
+                // Some symbologies may not support the sample text; skip them.
+                continue;
             }
         }
 
@@ -65,7 +68,7 @@ class Program
         // Write the JSON content to the file.
         File.WriteAllText(outputPath, json);
 
-        // Inform the user where the file was created.
+        // Inform the user where the file was saved.
         Console.WriteLine($"Optional checksum symbologies written to: {outputPath}");
     }
 }

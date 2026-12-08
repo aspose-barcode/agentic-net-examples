@@ -1,8 +1,8 @@
-// Title: Generate Code 39 Barcodes from CSV and Save as BMP
-// Description: This example reads a CSV file containing barcode text and output filenames, creates Code 39 barcodes with visible checksums, and saves them as BMP images.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation for batch processing scenarios. It uses BarcodeGenerator with EncodeTypes.Code39FullASCII, configures checksum visibility, and outputs BMP files. Typical use cases include creating printable labels from data sources such as CSV, Excel, or databases. Developers working with bulk barcode creation often need to control checksum display, text placement, and image format, which this example illustrates.
+// Title: Generate Code 39 Barcodes from CSV and Save as BMP
+// Description: This example reads a CSV file containing barcode data, creates Code 39 barcodes with a visible checksum, and saves each barcode as a BMP image.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation using BarcodeGenerator and EncodeTypes.Code39FullASCII. Typical scenarios include batch barcode creation from data sources such as CSV files, where developers need to control checksum visibility and output image format. This example belongs to the “barcode generation” collection, useful for automating asset labeling, inventory tracking, and printing workflows.
 // Prompt: Develop a process that reads a CSV, creates visible‑checksum Code 39 barcodes, and saves BMP files.
-// Tags: code39, barcode, generation, csv, bmp, checksum, aspose.barcode
+// Tags: code39,barcode,generation,csv,output,bmp,aspose.barcode
 
 using System;
 using System.IO;
@@ -11,72 +11,72 @@ using Aspose.BarCode.Generation;
 
 /// <summary>
 /// Reads barcode data from a CSV file, generates Code 39 barcodes with visible checksums,
-/// and saves each barcode as a BMP image in a temporary folder.
+/// and saves each barcode as a BMP image in an output folder.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the CSV reading, barcode generation, and file saving workflow.
+    /// Entry point of the example. Performs CSV parsing, barcode generation, and file output.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for output files.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Determine the current working directory.
+        string currentDir = Directory.GetCurrentDirectory();
 
-        // Define the path for a sample CSV file and write example data.
-        string csvPath = Path.Combine(outputFolder, "data.csv");
-        // Sample CSV content: CodeText,FileName
-        string[] sampleLines = new[]
-        {
-            "ABC123,ABC123.bmp",
-            "XYZ789,XYZ789.bmp",
-            "HELLO,WORLD.bmp"
-        };
-        File.WriteAllLines(csvPath, sampleLines);
+        // Build the path to the input CSV file.
+        string csvPath = Path.Combine(currentDir, "input.csv");
 
-        // Verify that the CSV file exists before proceeding.
+        // If the CSV does not exist, create a sample file with example data.
         if (!File.Exists(csvPath))
         {
-            Console.WriteLine("CSV file not found: " + csvPath);
-            return;
+            string[] sampleLines = {
+                "12345,barcode1",
+                "ABCDEF,barcode2",
+                "CODE39,barcode3"
+            };
+            File.WriteAllLines(csvPath, sampleLines);
         }
 
         // Read all lines from the CSV file.
         string[] lines = File.ReadAllLines(csvPath);
-        foreach (string line in lines)
-        {
-            // Skip empty or whitespace-only lines.
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
 
-            // Split each line into barcode text and output file name.
+        // Prepare the output folder for generated barcode images.
+        string outputFolder = Path.Combine(currentDir, "Barcodes");
+        if (!Directory.Exists(outputFolder))
+        {
+            Directory.CreateDirectory(outputFolder);
+        }
+
+        // Process each non‑empty line in the CSV.
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string line = lines[i].Trim();
+            if (string.IsNullOrEmpty(line))
+                continue; // Skip empty lines.
+
+            // Split the line into barcode text and output file name.
             string[] parts = line.Split(',');
             if (parts.Length < 2)
-                continue;
+                continue; // Skip malformed lines.
 
             string codeText = parts[0].Trim();
             string fileName = parts[1].Trim();
-
-            // Ensure both fields contain valid data.
             if (string.IsNullOrEmpty(codeText) || string.IsNullOrEmpty(fileName))
-                continue;
+                continue; // Skip lines with missing data.
 
-            // Build the full output path for the BMP file.
-            string outPath = Path.Combine(outputFolder, fileName);
+            // Construct the full path for the BMP output file.
+            string outputPath = Path.Combine(outputFolder, fileName + ".bmp");
 
             // Generate the barcode with visible checksum and save as BMP.
             using (var generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, codeText))
             {
                 generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
                 generator.Parameters.Barcode.ChecksumAlwaysShow = true;
-                generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
-                generator.Save(outPath, BarCodeImageFormat.Bmp);
+                generator.Save(outputPath, BarCodeImageFormat.Bmp);
             }
-
-            Console.WriteLine($"Generated barcode for '{codeText}' -> {outPath}");
         }
 
-        Console.WriteLine("All barcodes generated in: " + outputFolder);
+        // Inform the user that processing is complete.
+        Console.WriteLine("Barcode generation completed.");
     }
 }

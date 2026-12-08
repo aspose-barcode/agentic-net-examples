@@ -1,8 +1,8 @@
 // Title: Generate Code 39 Barcodes with Optional Checksum
-// Description: This example shows how to create Code 39 barcodes using Aspose.BarCode, saving PNG files with the checksum disabled and enabled.
-// Category-Description: Demonstrates barcode generation with Aspose.BarCode, focusing on the Code 39 symbology. It uses the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce images. Developers often need to toggle checksum for validation purposes, and this sample illustrates the typical pattern for enabling or disabling it in .NET applications.
+// Description: Demonstrates how to create Code 39 barcodes using Aspose.BarCode, saving PNG images with checksum disabled and enabled.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of EncodeTypes, BarcodeGenerator, and the Parameters.Barcode.IsChecksumEnabled property to control checksum calculation. Typical scenarios include generating machine‑readable labels for inventory, shipping, or asset tracking where Code 39 is required, and developers often need to toggle checksum validation based on system specifications.
 // Prompt: Produce a sample project demonstrating generation of Code 39 barcodes with optional checksum both enabled and disabled.
-// Tags: code39, barcode, generation, checksum, png, aspose.barcode, csharp
+// Tags: code39, barcode, generation, checksum, png, aspose.barcode, c#
 
 using System;
 using System.IO;
@@ -10,43 +10,50 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Sample program that generates Code 39 barcodes with and without checksum using Aspose.BarCode.
+/// Sample program that creates Code 39 barcodes with and without checksum using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates output folder, generates two PNG images: one without checksum and one with checksum.
+    /// Entry point. Generates two PNG images: one without checksum and one with checksum.
     /// </summary>
     static void Main()
     {
-        // Determine the output directory for generated barcode images
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Barcodes");
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Create a unique temporary output folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "Code39Sample_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+        Console.WriteLine("Output directory: " + outputDir);
 
-        // Text to encode in the barcode
-        string codeText = "CODE39";
-
+        // ------------------------------------------------------------
         // Generate Code 39 barcode without checksum
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, codeText))
+        // ------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, "CODE39"))
         {
             // Disable checksum calculation
             generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.No;
-            string path = Path.Combine(outputDir, "Code39_NoChecksum.png");
-            generator.Save(path, BarCodeImageFormat.Png);
-            Console.WriteLine($"Saved barcode without checksum: {path}");
+
+            // Define output file path
+            string filePath = Path.Combine(outputDir, "Code39_NoChecksum.png");
+
+            // Save the barcode image as PNG
+            generator.Save(filePath, BarCodeImageFormat.Png);
+            Console.WriteLine("Saved barcode without checksum: " + filePath);
         }
 
+        // ------------------------------------------------------------
         // Generate Code 39 barcode with checksum
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, codeText))
+        // ------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, "CODE39"))
         {
             // Enable checksum calculation
             generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
-            string path = Path.Combine(outputDir, "Code39_WithChecksum.png");
-            generator.Save(path, BarCodeImageFormat.Png);
-            Console.WriteLine($"Saved barcode with checksum: {path}");
+
+            // Define output file path
+            string filePath = Path.Combine(outputDir, "Code39_WithChecksum.png");
+
+            // Save the barcode image as PNG
+            generator.Save(filePath, BarCodeImageFormat.Png);
+            Console.WriteLine("Saved barcode with checksum: " + filePath);
         }
     }
 }

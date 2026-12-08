@@ -1,67 +1,71 @@
-// Title: Serialize barcode generator settings to XML and reload
-// Description: Demonstrates how to configure a barcode generator, export its settings to an XML file, and later import those settings to recreate the barcode.
-// Category-Description: This example belongs to the Aspose.BarCode configuration management category, showing how to use BarcodeGenerator, its Parameters, and the ExportToXml / ImportFromXml methods. Developers often need to persist barcode generation settings for reuse, versioning, or sharing across applications, and this snippet illustrates the typical workflow for saving and reloading generator configurations.
+// Title: Serialize and Reload Barcode Generator Settings to XML
+// Description: Demonstrates how to serialize barcode generation settings, including checksum enablement, to an XML file and later import those settings to recreate the barcode.
+// Category-Description: This example belongs to the Aspose.BarCode settings management category, illustrating the use of BarcodeGenerator, its Parameters, and ExportToXml/ImportFromXml methods. Developers often need to persist barcode configuration for reuse across sessions or environments, such as saving checksum options, colors, and symbology. The snippet shows a typical workflow for exporting settings to XML and reloading them to generate identical barcodes.
 // Prompt: Serialize barcode generation settings, including IsChecksumEnabled, to XML and reload them later.
-// Tags: barcode, serialization, xml, checksum, code39, aspnet, aspose.barcode, generation
+// Tags: code39, checksum, xml, serialization, png, aspose.barcode, barcodegenerator
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Example program that creates a barcode, saves its configuration to XML,
-/// reloads the configuration, and generates the barcode again.
+/// Demonstrates serialization of barcode generation settings to XML and reloading them.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs barcode generation, XML export/import,
-    /// and saves the resulting images to the temporary folder.
+    /// Entry point that creates a barcode, saves its settings to XML, reloads them, and generates images.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary directory for all output files
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        // ------------------------------------------------------------
+        // Prepare temporary directory and file paths for all outputs
+        // ------------------------------------------------------------
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
+        string originalImagePath = Path.Combine(tempDir, "barcode_original.png");
+        string loadedImagePath = Path.Combine(tempDir, "barcode_loaded.png");
+        string xmlPath = Path.Combine(tempDir, "generator_settings.xml");
 
-        // Define file paths for the XML configuration and the two barcode images
-        string xmlPath = Path.Combine(tempDir, "generator.xml");
-        string imgOriginal = Path.Combine(tempDir, "original.png");
-        string imgLoaded = Path.Combine(tempDir, "loaded.png");
-
-        // --------------------------------------------------------------------
-        // Create a barcode generator, configure checksum and other parameters,
-        // save the barcode image, and export the generator settings to XML.
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "Sample123"))
+        // ------------------------------------------------------------
+        // Create a barcode generator, configure checksum, and save the image
+        // ------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "12345"))
         {
-            // Enable checksum calculation for the barcode
+            // Enable checksum explicitly (optional for Code39)
             generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
 
-            // Set the X-dimension (module width) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
+            // Optional visual settings
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-            // Save the generated barcode as a PNG image
-            generator.Save(imgOriginal, BarCodeImageFormat.Png);
+            // Save the original barcode image
+            generator.Save(originalImagePath, BarCodeImageFormat.Png);
 
-            // Export the current generator configuration to an XML file
+            // Export generation settings to XML for later reuse
             generator.ExportToXml(xmlPath);
         }
 
-        // --------------------------------------------------------------------
-        // Import the previously saved generator settings from XML and generate
-        // the barcode again, saving it to a separate image file.
-        // --------------------------------------------------------------------
+        // ------------------------------------------------------------
+        // Import the settings from XML and generate a new barcode image
+        // ------------------------------------------------------------
         using (var loadedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
         {
-            // Save the barcode generated from the imported settings
-            loadedGenerator.Save(imgLoaded, BarCodeImageFormat.Png);
+            // Verify that the checksum setting was restored
+            EnableChecksum checksumSetting = loadedGenerator.Parameters.Barcode.IsChecksumEnabled;
+            Console.WriteLine($"IsChecksumEnabled after import: {checksumSetting}");
+
+            // Save the barcode generated from imported settings
+            loadedGenerator.Save(loadedImagePath, BarCodeImageFormat.Png);
         }
 
-        // Output the locations of the generated files for verification
-        Console.WriteLine("Original image: " + imgOriginal);
-        Console.WriteLine("Loaded image: " + imgLoaded);
-        Console.WriteLine("XML configuration: " + xmlPath);
+        // ------------------------------------------------------------
+        // Output paths for reference
+        // ------------------------------------------------------------
+        Console.WriteLine($"Original image saved to: {originalImagePath}");
+        Console.WriteLine($"Loaded image saved to: {loadedImagePath}");
+        Console.WriteLine($"XML settings saved to: {xmlPath}");
     }
 }
