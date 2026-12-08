@@ -1,130 +1,72 @@
-// Title: Read barcodes from PDF pages using Aspose.BarCode and Aspose.Pdf
-// Description: Demonstrates creating a PDF with QR code images, extracting each page as an image, and recognizing barcodes with BarCodeReader.
-// Category-Description: This example belongs to the Aspose.BarCode PDF integration category, showcasing how to generate barcodes, embed them in PDF documents, and subsequently recognize them. It uses BarcodeGenerator, Document, PdfConverter, and BarCodeReader classes—common tools for developers who need to automate barcode handling within PDF workflows, such as invoice processing or document archiving.
+// Title: Read barcodes from each PDF page by converting pages to images
+// Description: Demonstrates extracting each page of a PDF as an image and using Aspose.BarCode's BarCodeReader to detect all supported barcode types.
+// Category-Description: This example belongs to the Aspose.BarCode for .NET PDF barcode extraction category. It shows how to combine Aspose.Pdf (Document, PdfConverter) with Aspose.BarCode (BarCodeReader, DecodeType) to read barcodes from scanned or generated PDFs. Typical use cases include processing invoices, shipping documents, or any PDF containing barcodes where developers need to programmatically retrieve barcode data.
 // Prompt: Read barcodes from PDF pages by extracting each page as an image and feeding it to BarCodeReader.
-// Tags: barcode, qr, pdf, extraction, reading, aspose.barcode, aspose.pdf, generation, recognition, image
+// Tags: pdf, barcode, extraction, image conversion, aspnet, aspose.pdf, aspose.barcode, decode, all-supported-types
 
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Aspose.BarCode;
-using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Pdf;
 using Aspose.Pdf.Facades;
 using Aspose.Pdf.Devices;
+using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates generating a PDF with QR codes, extracting each page as an image,
-/// and reading the barcodes using Aspose.BarCode.
+/// Demonstrates reading barcodes from each page of a PDF by converting pages to images and scanning them with BarCodeReader.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary PDF, extracts pages as images,
-    /// reads barcodes from each image, and cleans up resources.
-/// </summary>
-    static void Main()
+    /// Entry point. Accepts an optional PDF file path argument, converts each page to an image, and prints detected barcode types and values.
+    /// </summary>
+    /// <param name="args">Command‑line arguments; first argument may be the PDF file path.</param>
+    static void Main(string[] args)
     {
-        // -----------------------------------------------------------------
-        // Prepare a temporary file path for the PDF that will hold barcode images
-        // -----------------------------------------------------------------
-        string pdfPath = Path.Combine(Path.GetTempPath(), "SampleBarcodes.pdf");
+        // Determine PDF file path: use first argument if provided, otherwise default to "sample.pdf"
+        string pdfPath = args.Length > 0 ? args[0] : "sample.pdf";
 
-        // -----------------------------------------------------------------
-        // Generate a PDF document containing two pages, each with a QR code image
-        // -----------------------------------------------------------------
-        var imageStreams = new List<MemoryStream>();
-        using (var pdfDoc = new Document())
-        {
-            for (int i = 0; i < 2; i++)
-            {
-                // Create a QR code for the current page
-                using (var generator = new BarcodeGenerator(EncodeTypes.QR, $"Page{i + 1}"))
-                {
-                    // Render the QR code to a bitmap
-                    using (Aspose.Drawing.Bitmap bitmap = generator.GenerateBarCodeImage())
-                    {
-                        // Store the bitmap in a memory stream (PNG format)
-                        var ms = new MemoryStream();
-                        bitmap.Save(ms, Aspose.Drawing.Imaging.ImageFormat.Png);
-                        ms.Position = 0;
-                        imageStreams.Add(ms);
-
-                        // Add a new page to the PDF and place the barcode image on it
-                        var page = pdfDoc.Pages.Add();
-                        page.Paragraphs.Add(new Aspose.Pdf.Image { ImageStream = ms });
-                    }
-                }
-            }
-
-            // Save the constructed PDF to the temporary location
-            pdfDoc.Save(pdfPath);
-        }
-
-        // -----------------------------------------------------------------
-        // Release the image streams now that the PDF has been saved
-        // -----------------------------------------------------------------
-        foreach (var ms in imageStreams)
-        {
-            ms.Dispose();
-        }
-        imageStreams.Clear();
-
-        // -----------------------------------------------------------------
-        // Verify that the PDF file exists before attempting to read it
-        // -----------------------------------------------------------------
+        // Verify that the PDF file exists before proceeding
         if (!File.Exists(pdfPath))
         {
-            Console.WriteLine("PDF file not found.");
+            Console.WriteLine($"PDF file not found: {pdfPath}");
             return;
         }
 
-        // -----------------------------------------------------------------
-        // Convert each PDF page to an image and feed it to BarCodeReader
-        // -----------------------------------------------------------------
-        using (var pdfDoc = new Document(pdfPath))
+        // Load the PDF document
+        using (Document pdfDoc = new Document(pdfPath))
         {
-            using (var pdfConverter = new PdfConverter(pdfDoc))
+            // Initialize a PdfConverter to render PDF pages as images
+            PdfConverter pdfConverter = new PdfConverter(pdfDoc);
+            pdfConverter.RenderingOptions.BarcodeOptimization = true; // Enable barcode optimization for better detection
+            pdfConverter.Resolution = new Resolution(300); // Set image resolution (DPI)
+            pdfConverter.StartPage = 1; // Start from the first page
+            pdfConverter.EndPage = pdfDoc.Pages.Count; // Process all pages
+            pdfConverter.DoConvert(); // Begin conversion process
+
+            int pageNumber = 1; // Track current page number for output
+
+            // Iterate through each generated image
+            while (pdfConverter.HasNextImage())
             {
-                // Optimize conversion for barcode detection
-                pdfConverter.RenderingOptions.BarcodeOptimization = true;
-                pdfConverter.Resolution = new Resolution(300);
-                pdfConverter.StartPage = 1;
-                pdfConverter.EndPage = pdfConverter.Document.Pages.Count;
-                pdfConverter.DoConvert();
-
-                // Process each rendered page image
-                while (pdfConverter.HasNextImage())
+                using (MemoryStream imageStream = new MemoryStream())
                 {
-                    var pageStream = new MemoryStream();
-                    pdfConverter.GetNextImage(pageStream);
-                    pageStream.Position = 0;
+                    // Render the next page to the memory stream (defaults to JPEG format)
+                    pdfConverter.GetNextImage(imageStream);
+                    imageStream.Position = 0; // Reset stream position for reading
 
-                    // Read all supported barcodes from the page image
-                    using (var reader = new BarCodeReader(pageStream, DecodeType.AllSupportedTypes))
+                    // Create a BarCodeReader to scan the image for all supported barcode types
+                    using (BarCodeReader reader = new BarCodeReader(imageStream, DecodeType.AllSupportedTypes))
                     {
+                        // Enumerate all detected barcodes on the current page
                         foreach (var result in reader.ReadBarCodes())
                         {
-                            Console.WriteLine($"Detected barcode type: {result.CodeTypeName}, Data: {result.CodeText}");
+                            Console.WriteLine($"Page {pageNumber}: Type={result.CodeTypeName}, Text={result.CodeText}");
                         }
                     }
-
-                    pageStream.Dispose();
                 }
-            }
-        }
 
-        // -----------------------------------------------------------------
-        // Clean up the generated PDF file
-        // -----------------------------------------------------------------
-        try
-        {
-            File.Delete(pdfPath);
-        }
-        catch
-        {
-            // Ignore any cleanup errors
+                pageNumber++; // Move to the next page number
+            }
         }
     }
 }

@@ -1,87 +1,113 @@
-// Title: Asynchronous barcode reading from generated image
-// Description: Demonstrates generating a barcode image and reading it asynchronously to keep the UI responsive.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator to create a barcode, BarCodeReader for decoding, and asynchronous patterns (Task.Run) to perform recognition without blocking the UI thread. Developers often need to process uploaded images in web or desktop apps while maintaining responsiveness, and this snippet illustrates typical API usage for such scenarios.
+// Title: Asynchronous Barcode Reading from Uploaded Files
+// Description: Demonstrates how to generate sample barcode images, then read them asynchronously using Aspose.BarCode's BarCodeReader to keep the UI responsive.
+// Category-Description: This example belongs to the Aspose.BarCode reading category, showcasing asynchronous barcode recognition with BarCodeReader. It covers generating barcodes, using DecodeType.AllSupportedTypes, and processing results without blocking the main thread—common tasks for desktop or web applications that need responsive UI while handling multiple image files.
 // Prompt: Use asynchronous BarCodeReader methods to read uploaded files while preserving UI responsiveness.
-// Tags: barcode, asynchronous, reader, generation, code128, png, aspnet, aspnetcore, aspose.barcode
+// Tags: barcode, asynchronous, read, decode, aspose.barcode, barcodereader, ui-responsiveness
 
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates asynchronous barcode reading using Aspose.BarCode.
+/// Demonstrates asynchronous barcode generation and reading using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a barcode image, reads it asynchronously, and cleans up temporary files.
+    /// Entry point. Generates sample barcodes, reads them asynchronously, and cleans up temporary files.
     /// </summary>
     /// <param name="args">Command‑line arguments (not used).</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
     static async Task Main(string[] args)
     {
-        // Create a temporary folder for the sample barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        // Create a dedicated temporary folder for generated barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // Generate a sample barcode image using Code128 symbology
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Define sample barcodes to generate (type, text, file name)
+        var samples = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
+            (EncodeTypes.Code128, "ABC123", "code128.png"),
+            (EncodeTypes.QR, "https://example.com", "qr.png"),
+            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
+        };
 
-        // Verify the file exists before attempting to read
-        if (!File.Exists(barcodePath))
+        var generatedFiles = new List<string>();
+
+        // Generate barcode images and store their file paths
+        foreach (var sample in samples)
         {
-            Console.WriteLine("Barcode image file was not created.");
-            Cleanup(tempFolder);
-            return;
-        }
-
-        // Configure processor settings (optional) to utilize all CPU cores
-        BarCodeReader.ProcessorSettings.UseAllCores = true;
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
-
-        // Asynchronously read barcodes from the generated image
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
-        {
-            // Run the synchronous ReadBarCodes method on a background thread
-            BarCodeResult[] results = await Task.Run(() => reader.ReadBarCodes());
-
-            Console.WriteLine($"Found {results.Length} barcode(s):");
-            foreach (BarCodeResult result in results)
+            string filePath = Path.Combine(tempFolder, sample.fileName);
+            using (var generator = new BarcodeGenerator(sample.encodeType, sample.codeText))
             {
-                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
-                Console.WriteLine($"Quality: {result.ReadingQuality}");
-                var bounds = result.Region.Rectangle;
-                Console.WriteLine($"Region - X:{bounds.X}, Y:{bounds.Y}, Width:{bounds.Width}, Height:{bounds.Height}, Angle:{result.Region.Angle}");
+                generator.Save(filePath, BarCodeImageFormat.Png);
             }
+            generatedFiles.Add(filePath);
         }
 
-        // Clean up temporary files and folder
-        Cleanup(tempFolder);
+        // Prepare asynchronous read tasks for each generated file
+        var readTasks = new List<Task>();
+        foreach (string file in generatedFiles)
+        {
+            if (!File.Exists(file))
+            {
+                Console.WriteLine($"File not found: {file}");
+                continue;
+            }
+
+            // Queue asynchronous barcode reading
+            readTasks.Add(ReadBarcodeAsync(file, DecodeType.AllSupportedTypes));
+        }
+
+        // Await completion of all read operations
+        await Task.WhenAll(readTasks);
+
+        // Clean up temporary folder (ignore any errors during deletion)
+        try
+        {
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Suppress cleanup exceptions
+        }
     }
 
     /// <summary>
-    /// Deletes the specified folder and its contents, handling any exceptions.
+    /// Reads barcodes from an image file asynchronously using BarCodeReader.
     /// </summary>
-    /// <param name="folderPath">Path of the folder to delete.</param>
-    static void Cleanup(string folderPath)
+    /// <param name="imagePath">Full path to the barcode image.</param>
+    /// <param name="decodeType">Decode type specifying which symbologies to recognize.</param>
+    private static async Task ReadBarcodeAsync(string imagePath, BaseDecodeType decodeType)
     {
-        try
+        await Task.Run(() =>
         {
-            if (Directory.Exists(folderPath))
+            try
             {
-                Directory.Delete(folderPath, true);
+                // Initialize reader for the given image and decode type
+                using (var reader = new BarCodeReader(imagePath, decodeType))
+                {
+                    // Perform synchronous read inside the background task
+                    BarCodeResult[] results = reader.ReadBarCodes();
+                    foreach (var result in results)
+                    {
+                        Console.WriteLine($"File: {Path.GetFileName(imagePath)} | Type: {result.CodeTypeName} | Text: {result.CodeText}");
+                    }
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Cleanup failed: {ex.Message}");
-        }
+            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            {
+                // Handle cases where the image cannot be loaded (e.g., corrupted file)
+                Console.WriteLine($"Skipping unreadable file: {imagePath}");
+            }
+            catch (Exception ex)
+            {
+                // Log any other unexpected errors during reading
+                Console.WriteLine($"Error reading {imagePath}: {ex.Message}");
+            }
+        });
     }
 }

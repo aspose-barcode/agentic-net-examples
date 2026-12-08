@@ -1,8 +1,8 @@
-// Title: Barcode Generation and Confidence Level Reporting Utility
-// Description: Generates sample Code128 and QR barcodes, then reads them applying default checksum validation and prints each barcode's confidence level.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It demonstrates using BarcodeGenerator to create barcodes, BarCodeReader with ChecksumValidation.Default to decode them, and accessing the Confidence property of BarCodeResult. Developers often need to generate barcodes, validate them during recognition, and assess detection confidence for quality control or logging purposes.
+// Title: Barcode Confidence Reader Console Utility
+// Description: Demonstrates generating sample barcodes, reading them with checksum validation, and printing each barcode's confidence level.
+// Category-Description: This example belongs to the Aspose.BarCode reading and validation category, showcasing how to use BarCodeGenerator to create barcodes, BarCodeReader with ChecksumValidation.Default to decode them, and retrieve confidence scores. Developers often need to verify barcode quality and integrity in batch processing scenarios, making use of EncodeTypes, DecodeType, and BarCodeResult classes.
 // Prompt: Create a console utility that accepts a directory path, applies ChecksumValidation.Default, and outputs each barcode's confidence level.
-// Tags: barcode generation, barcode recognition, checksumvalidation, confidence, console utility, aspose.barcode, code128, qr
+// Tags: barcode, confidence, checksumvalidation, console, aspose.barcode, generation, recognition
 
 using System;
 using System.IO;
@@ -10,52 +10,63 @@ using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating barcodes, reading them with default checksum validation,
-/// and outputting each barcode's confidence level.
+/// Console utility that generates sample barcodes, reads them with checksum validation,
+/// and outputs each barcode's confidence level. If no directory is supplied, a temporary
+/// folder is created and cleaned up after processing.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Accepts an optional directory path, generates sample barcodes,
-    /// reads them, and writes confidence information to the console.
+    /// Entry point. Accepts an optional directory path argument, generates sample barcodes,
+    /// reads them using <see cref="BarCodeReader"/> with <see cref="ChecksumValidation.Default"/>,
+    /// and writes the confidence level of each detected barcode to the console.
     /// </summary>
-    /// <param name="args">Command‑line arguments; first argument may be a folder path.</param>
+    /// <param name="args">Command‑line arguments; the first argument may be a directory path.</param>
     static void Main(string[] args)
     {
-        // Determine the working folder: use provided path if valid, otherwise create a temporary folder.
-        string folderPath;
-        if (args.Length > 0 && Directory.Exists(args[0]))
+        string directoryPath;
+        bool isTempFolder = false;
+
+        // Determine target directory: use argument if provided and valid, otherwise create a temporary folder.
+        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
         {
-            folderPath = args[0];
+            directoryPath = args[0];
+            if (!Directory.Exists(directoryPath))
+            {
+                Console.WriteLine($"Directory does not exist: {directoryPath}");
+                return;
+            }
         }
         else
         {
-            folderPath = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(folderPath);
+            directoryPath = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directoryPath);
+            isTempFolder = true;
         }
 
-        // Collect paths of generated barcode images.
+        // List to keep track of generated barcode image file paths.
         var generatedFiles = new List<string>();
 
-        // Generate a Code128 barcode and save it as PNG.
-        string code128Path = Path.Combine(folderPath, "code128.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        // ---- Generate sample Code128 barcode ----
+        string code128Path = Path.Combine(directoryPath, "sample_code128.png");
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
         {
             generator.Save(code128Path, BarCodeImageFormat.Png);
         }
         generatedFiles.Add(code128Path);
 
-        // Generate a QR barcode and save it as PNG.
-        string qrPath = Path.Combine(folderPath, "qr.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "QRText"))
+        // ---- Generate sample QR barcode ----
+        string qrPath = Path.Combine(directoryPath, "sample_qr.png");
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "QRsample"))
         {
             generator.Save(qrPath, BarCodeImageFormat.Png);
         }
         generatedFiles.Add(qrPath);
 
-        // Iterate over each generated file, read the barcode, and output confidence information.
+        // ---- Process each generated barcode image ----
         foreach (string filePath in generatedFiles)
         {
             if (!File.Exists(filePath))
@@ -66,23 +77,35 @@ class Program
 
             try
             {
-                // Initialize the reader for all supported barcode types.
-                using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
+                // Initialize reader for all supported barcode types.
+                using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
                 {
-                    // Apply default checksum validation during decoding.
+                    // Apply default checksum validation.
                     reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
 
-                    // Read all barcodes in the image and display their confidence levels.
+                    // Read all barcodes in the image and output their confidence levels.
                     foreach (BarCodeResult result in reader.ReadBarCodes())
                     {
-                        Console.WriteLine($"File: {Path.GetFileName(filePath)} | Type: {result.CodeTypeName} | Confidence: {result.Confidence}");
+                        Console.WriteLine($"{Path.GetFileName(filePath)} - Type: {result.CodeTypeName} - Confidence: {result.Confidence}");
                     }
                 }
             }
             catch (ArgumentException ex)
             {
-                // Handle cases where the file cannot be processed as a barcode.
                 Console.WriteLine($"Failed to read '{filePath}': {ex.Message}");
+            }
+        }
+
+        // ---- Cleanup temporary folder if it was created by this program ----
+        if (isTempFolder)
+        {
+            try
+            {
+                Directory.Delete(directoryPath, true);
+            }
+            catch
+            {
+                // Suppress any cleanup errors to avoid breaking the utility.
             }
         }
     }

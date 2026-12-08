@@ -1,6 +1,6 @@
 // Title: Barcode Confidence Distribution Report
-// Description: Generates a set of sample barcodes, reads them back, and summarizes the distribution of confidence levels reported by the Aspose.BarCode recognizer.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use BarcodeGenerator to create barcodes, BarCodeReader to decode them, and how to work with the BarCodeConfidence enumeration. Developers often need to batch‑process images, evaluate scan quality, and produce statistical reports on recognition confidence.
+// Description: Generates sample barcodes, reads them back, and reports the count of each confidence level returned by the Aspose.BarCode recognizer.
+// Category-Description: This example demonstrates combined barcode generation and recognition using Aspose.BarCode. It showcases the BarcodeGenerator for creating images, BarCodeReader for decoding, and BarCodeResult.Confidence for evaluating scan quality. Typical use cases include batch processing of barcodes, quality assessment, and reporting confidence metrics across large datasets. Developers often need to generate test data, read multiple formats, and summarize recognition confidence for analytics or debugging.
 // Prompt: Generate a report summarizing the distribution of Confidence enumerations across a large dataset of scanned barcodes.
 // Tags: barcode symbology, generation, recognition, confidence, report, aspose.barcode
 
@@ -12,37 +12,38 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates how to generate barcodes, read them, and produce a confidence distribution report.
+/// Demonstrates how to generate a set of barcodes, read them, and produce a confidence distribution report.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates sample barcodes, reads them, aggregates confidence values,
-    /// outputs a report, and cleans up temporary files.
+    /// Entry point of the example. Generates barcodes, reads them, tallies confidence levels, and outputs a report.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for generated barcode images
+        // Create a dedicated temporary folder for generated barcode images
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define sample barcodes to generate (type and corresponding text)
+        // Define sample barcode specifications (symbology type and associated text)
         var samples = new List<(BaseEncodeType encodeType, string codeText)>
         {
             (EncodeTypes.Code128, "Sample001"),
-            (EncodeTypes.QR, "https://example.com"),
-            (EncodeTypes.DataMatrix, "DM12345"),
-            (EncodeTypes.Aztec, "AztecTest"),
-            (EncodeTypes.Pdf417, "PDF417Sample")
+            (EncodeTypes.QR, "Sample002"),
+            (EncodeTypes.DataMatrix, "Sample003"),
+            (EncodeTypes.Aztec, "Sample004"),
+            (EncodeTypes.Pdf417, "Sample005")
         };
 
-        // Store full paths of generated image files
+        // Store file paths of generated barcode images
         var generatedFiles = new List<string>();
 
-        // Generate barcode images and save them as PNG files
+        // -----------------------------------------------------------------
+        // Generate barcode images using BarcodeGenerator and save as PNG
+        // -----------------------------------------------------------------
         foreach (var (encodeType, codeText) in samples)
         {
-            string filePath = Path.Combine(tempFolder, $"{encodeType}_{Guid.NewGuid().ToString("N")}.png");
+            string filePath = Path.Combine(tempFolder, $"{encodeType}_{codeText}.png");
             using (var generator = new BarcodeGenerator(encodeType, codeText))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
@@ -50,18 +51,17 @@ class Program
             generatedFiles.Add(filePath);
         }
 
-        // Initialise distribution dictionary for confidence levels
-        var distribution = new Dictionary<BarCodeConfidence, int>
+        // Initialize a tally dictionary for each possible confidence enumeration
+        var confidenceTally = new Dictionary<BarCodeConfidence, int>
         {
             { BarCodeConfidence.None, 0 },
             { BarCodeConfidence.Moderate, 0 },
             { BarCodeConfidence.Strong, 0 }
         };
 
-        // Set decode type to support all available symbologies
-        BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-
-        // Read each generated barcode image and tally confidence values
+        // ---------------------------------------------------------------
+        // Read each generated barcode, extract confidence, and update tally
+        // ---------------------------------------------------------------
         foreach (string file in generatedFiles)
         {
             if (!File.Exists(file))
@@ -72,45 +72,46 @@ class Program
 
             try
             {
-                using (var reader = new BarCodeReader(file, decodeType))
+                using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
                 {
                     BarCodeResult[] results = reader.ReadBarCodes();
                     foreach (BarCodeResult result in results)
                     {
                         BarCodeConfidence confidence = result.Confidence;
-                        if (distribution.ContainsKey(confidence))
+                        if (confidenceTally.ContainsKey(confidence))
                         {
-                            distribution[confidence]++;
+                            confidenceTally[confidence]++;
                         }
                         else
                         {
-                            distribution[confidence] = 1;
+                            confidenceTally[confidence] = 1;
                         }
                     }
                 }
             }
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            catch (ArgumentException ex)
             {
-                Console.WriteLine($"Skipping unreadable file: {file}");
+                Console.WriteLine($"Failed to read {file}: {ex.Message}");
             }
         }
 
-        // Output the confidence distribution report to the console
-        Console.WriteLine("Barcode Confidence Distribution Report");
-        Console.WriteLine("-------------------------------------");
-        foreach (var kvp in distribution)
+        // ------------------------------
+        // Output the confidence distribution report
+        // ------------------------------
+        Console.WriteLine("Confidence Distribution Report:");
+        foreach (var kvp in confidenceTally)
         {
             Console.WriteLine($"{kvp.Key}: {kvp.Value}");
         }
 
-        // Attempt to delete the temporary folder and its contents
+        // Optional cleanup of temporary files and folder
         try
         {
             Directory.Delete(tempFolder, true);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup failed: {ex.Message}");
+            // Suppress any errors during cleanup
         }
     }
 }

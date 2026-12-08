@@ -1,19 +1,19 @@
-// Title: Load PNG into Bitmap and Recognize Barcodes with BarCodeReader
-// Description: Demonstrates loading a generated PNG barcode image into a Bitmap object and using Aspose.BarCode's BarCodeReader to detect and read all supported barcode types.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create a barcode image, Aspose.Drawing.Bitmap to load the image, and BarCodeReader to recognize barcodes. Typical scenarios include scanning saved images, processing scanned documents, and integrating barcode reading into automated workflows. Developers often need to combine these APIs to handle image-based barcode detection efficiently.
+// Title: Load PNG Image and Recognize Barcodes Using BarCodeReader
+// Description: Demonstrates loading a PNG file into a Bitmap and using Aspose.BarCode's BarCodeReader to detect all supported barcode types.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator to create a sample barcode image and BarCodeReader to recognize barcodes from a Bitmap. Developers commonly use these APIs for automated scanning, inventory management, and data capture scenarios where images need to be processed for multiple symbologies.
 // Prompt: Load a PNG image into a Bitmap object and recognize barcodes via BarCodeReader constructor.
-// Tags: code128, barcode recognition, png, aspose.barcode, aspose.drawing
+// Tags: code128, barcode-recognition, png, barcodegenerator, barcodereader
 
 using System;
 using System.IO;
-using Aspose.Drawing;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that generates a Code128 barcode, saves it as PNG,
-/// loads the image into a Bitmap, and reads the barcode using BarCodeReader.
+/// Sample program that generates a barcode image (if missing), loads it as a Bitmap,
+/// and reads all supported barcodes using Aspose.BarCode's BarCodeReader.
 /// </summary>
 class Program
 {
@@ -22,55 +22,38 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
+        // Define a temporary path for the sample barcode image.
+        string imagePath = Path.Combine(Path.GetTempPath(), "sample_barcode.png");
 
-        // Generate a simple Code128 barcode and save as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456789"))
+        // Generate a sample Code128 barcode image if it does not already exist.
+        if (!File.Exists(imagePath))
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
-
-        // Verify the image file exists
-        if (!File.Exists(barcodePath))
-        {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // Load the PNG image into a Bitmap and recognize barcodes
-        using (Bitmap bitmap = new Bitmap(barcodePath))
-        {
-            // Initialize BarCodeReader to scan all supported barcode types
-            using (BarCodeReader reader = new BarCodeReader(bitmap, DecodeType.AllSupportedTypes))
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
             {
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                // Output the recognition results
-                if (results.Length == 0)
-                {
-                    Console.WriteLine("No barcodes detected.");
-                }
-                else
-                {
-                    foreach (BarCodeResult result in results)
-                    {
-                        Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-                    }
-                }
+                generator.Save(imagePath, BarCodeImageFormat.Png);
             }
         }
 
-        // Clean up temporary files
-        try
+        // Ensure the image file exists before attempting to load it.
+        if (!File.Exists(imagePath))
         {
-            Directory.Delete(tempFolder, true);
+            Console.WriteLine($"Image file not found: {imagePath}");
+            return;
         }
-        catch
+
+        // Load the PNG file into a Bitmap object.
+        using (Bitmap bitmap = new Bitmap(imagePath))
         {
-            // Ignored - cleanup failure should not affect program exit
+            // Initialize the BarCodeReader to scan the bitmap for all supported barcode types.
+            using (BarCodeReader reader = new BarCodeReader(bitmap, DecodeType.AllSupportedTypes))
+            {
+                Console.WriteLine("Recognition results:");
+                // Iterate through each detected barcode and output its type and value.
+                foreach (BarCodeResult result in reader.ReadBarCodes())
+                {
+                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+                }
+            }
         }
     }
 }

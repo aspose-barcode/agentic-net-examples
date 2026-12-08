@@ -1,100 +1,103 @@
 // Title: Measure memory usage of BarCodeReader with checksum validation
-// Description: Demonstrates how to generate a set of Code11 barcode images, read them sequentially with checksum verification enabled, and measure the process's memory footprint.
-// Category-Description: This example belongs to the Aspose.BarCode barcode processing category, illustrating the use of BarcodeGenerator for image creation and BarCodeReader for decoding with checksum validation. Developers often need to assess memory consumption when handling large batches of barcodes, especially in high‑throughput or resource‑constrained environments. The sample showcases key API classes such as BarcodeGenerator, BarCodeReader, and related settings, providing a template for performance testing and optimization.
+// Description: Demonstrates generating sample barcode images, reading them with checksum verification enabled, and measuring the memory consumption before and after processing.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating Code128 barcodes, BarCodeReader for decoding with checksum validation, and .NET memory‑profiling APIs (GC.Collect, GC.GetTotalMemory) to assess resource usage. Developers often need such patterns when benchmarking large‑scale barcode processing pipelines or ensuring memory efficiency in batch operations.
 // Prompt: Measure memory footprint of BarCodeReader when processing 10,000 barcode images sequentially with checksum verification enabled.
-// Tags: code11, checksum, memory, performance, barcodereader, barcodegenerator, aspnet, csharp
+// Tags: barcode, code128, memory, checksum, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
+using System.Diagnostics;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates measuring the memory footprint of BarCodeReader while processing a batch of barcode images with checksum validation enabled.
+/// Example program that creates barcode images, reads them with checksum validation,
+/// and reports memory usage before and after processing.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample Code11 barcodes, reads them with checksum verification, and reports memory usage.
+    /// Entry point of the example. Generates sample barcodes, measures memory,
+    /// reads each barcode with checksum verification, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for sample barcodes
+        // --------------------------------------------------------------------
+        // Create a temporary folder for sample barcode images
+        // --------------------------------------------------------------------
         string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Number of sample images (use small safe count; replace with 10000 for real test)
-        int sampleCount = 10;
+        // --------------------------------------------------------------------
+        // Generate a small set of barcode images (capped for safe execution)
+        // In a real benchmark this would be 10,000 images.
+        // --------------------------------------------------------------------
+        int sampleCount = 5; // In a real test this would be 10_000
         List<string> barcodeFiles = new List<string>();
-
-        // Generate sample barcode images (Code11 has obligatory checksum)
         for (int i = 0; i < sampleCount; i++)
         {
-            string codeText = (123456 + i).ToString(); // simple numeric text
-            string filePath = Path.Combine(tempFolder, $"code_{i}.png");
-
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code11, codeText))
+            string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"12345{i:D4}"))
             {
-                // Set X-dimension to control image size
+                // Set a modest X-dimension to keep the image size small
                 generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                // Save the generated barcode as PNG
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-
             barcodeFiles.Add(filePath);
         }
 
-        // Measure memory before processing
+        // --------------------------------------------------------------------
+        // Measure memory before processing the barcode images
+        // --------------------------------------------------------------------
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
         long memoryBefore = GC.GetTotalMemory(true);
 
+        // --------------------------------------------------------------------
         // Process each barcode image sequentially with checksum verification enabled
+        // --------------------------------------------------------------------
         foreach (string file in barcodeFiles)
         {
-            if (!File.Exists(file))
+            using (var reader = new BarCodeReader(file, DecodeType.Code128))
             {
-                Console.WriteLine($"File not found: {file}");
-                continue;
-            }
-
-            using (BarCodeReader reader = new BarCodeReader(file, DecodeType.Code11))
-            {
-                // Enable checksum validation (On)
+                // Enable checksum validation for the reader
                 reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
 
-                // Read barcodes (result is ignored; we just force the read)
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                // Perform the read operation
+                BarCodeResult[] results = reader.ReadBarCodes();
+
+                // Access results to ensure processing actually occurred
+                foreach (var result in results)
                 {
-                    // Access result to ensure processing
-                    string text = result.CodeText;
-                    string type = result.CodeTypeName;
+                    Console.WriteLine($"File: {Path.GetFileName(file)} CodeText: {result.CodeText}");
                 }
             }
         }
 
-        // Measure memory after processing
+        // --------------------------------------------------------------------
+        // Measure memory after processing the barcode images
+        // --------------------------------------------------------------------
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
         long memoryAfter = GC.GetTotalMemory(true);
-        long memoryDiff = memoryAfter - memoryBefore;
 
+        // --------------------------------------------------------------------
         // Output memory usage statistics
-        Console.WriteLine($"Memory before processing: {memoryBefore:N0} bytes");
-        Console.WriteLine($"Memory after processing:  {memoryAfter:N0} bytes");
-        Console.WriteLine($"Memory increase:          {memoryDiff:N0} bytes");
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Memory before processing: {memoryBefore / 1024} KB");
+        Console.WriteLine($"Memory after processing: {memoryAfter / 1024} KB");
+        Console.WriteLine($"Memory increase: {(memoryAfter - memoryBefore) / 1024} KB");
 
-        // Cleanup temporary files
-        try
+        // --------------------------------------------------------------------
+        // Cleanup temporary files and directory
+        // --------------------------------------------------------------------
+        foreach (var file in barcodeFiles)
         {
-            foreach (string file in barcodeFiles)
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-            }
-            Directory.Delete(tempFolder, true);
+            try { File.Delete(file); } catch { }
         }
-        catch
-        {
-            // Ignore cleanup errors
-        }
+        try { Directory.Delete(tempFolder, true); } catch { }
     }
 }

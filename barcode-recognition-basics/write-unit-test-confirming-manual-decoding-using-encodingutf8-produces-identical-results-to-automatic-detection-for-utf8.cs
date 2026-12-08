@@ -1,99 +1,83 @@
-// Title: Unit test for UTF-8 barcode decoding consistency
-// Description: Demonstrates generating a QR code with UTF‑8 text, then decoding it automatically and manually to verify both approaches yield identical results.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create QR codes, BarCodeReader with DetectEncoding settings, and Encoding.UTF8 for manual text extraction—common tasks when validating barcode data integrity in automated tests.
+// Title: Verify UTF-8 QR barcode decoding consistency between automatic and manual methods
+// Description: Demonstrates how to generate a QR code with UTF-8 text, then reads it using Aspose.BarCode with automatic encoding detection and manual UTF-8 decoding, confirming both produce the same result.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator, BarCodeReader, and encoding settings (DetectEncoding) for QR codes. Developers often need to ensure that automatic encoding detection matches explicit UTF-8 decoding when handling multilingual data, making this pattern useful for unit testing and validation scenarios.
 // Prompt: Write a unit test confirming manual decoding using Encoding.UTF8 produces identical results to automatic detection for UTF8 barcodes.
-// Tags: qr,utf-8,encoding,barcode,recognition,generation,unit-test,aspose.barcode
+// Tags: qr, utf-8, encoding, barcode, generation, recognition, unit-test, aspose.barcode
 
 using System;
-using System.IO;
 using System.Text;
-using System.Linq;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that generates a QR code containing UTF‑8 text,
-/// then reads the barcode using both automatic encoding detection and
-/// manual UTF‑8 decoding to confirm the results are identical.
+/// Example program that generates a QR code containing UTF‑8 text and verifies that
+/// automatic encoding detection yields the same result as manual UTF‑8 decoding.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the generation, decoding,
-    /// comparison, and cleanup steps.
+    /// Entry point of the example. Generates a QR code, reads it with two different
+    /// encoding settings, and prints the test outcome.
     /// </summary>
     static void Main()
     {
-        // Prepare test data
-        string testText = "Aspose常に先を行";
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "qr.png");
+        // Text containing Japanese characters; will be encoded as UTF‑8.
+        string originalText = "Aspose常に先を行";
 
-        // Generate QR code with manual UTF‑8 encoding
+        // Create a QR code generator with default settings.
         using (var generator = new BarcodeGenerator(EncodeTypes.QR))
         {
+            // Set module size to 8 pixels for better readability.
             generator.Parameters.Barcode.XDimension.Pixels = 8;
+
+            // Use automatic QR encoding mode.
             generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.Auto;
-            generator.SetCodeText(testText, Encoding.UTF8);
-            generator.Save(imagePath, BarCodeImageFormat.Png);
-        }
 
-        // Verify that the barcode image was created
-        if (!File.Exists(imagePath))
-        {
-            Console.WriteLine("FAILED: Barcode image was not created.");
-            return;
-        }
+            // Assign the text to the barcode using UTF‑8 encoding.
+            generator.SetCodeText(originalText, Encoding.UTF8);
 
-        // Read with automatic encoding detection
-        string autoDecoded = null;
-        using (var readerAuto = new BarCodeReader(imagePath, DecodeType.QR))
-        {
-            readerAuto.BarcodeSettings.DetectEncoding = true;
-            var result = readerAuto.ReadBarCodes().FirstOrDefault();
-            if (result != null)
-                autoDecoded = result.CodeText;
-        }
+            // Generate the barcode image in memory.
+            using (var bitmap = generator.GenerateBarCodeImage())
+            {
+                // ---------- Automatic encoding detection ----------
+                string autoDecoded = null;
+                using (var readerAuto = new BarCodeReader(bitmap, DecodeType.QR))
+                {
+                    // Enable automatic detection of the text encoding.
+                    readerAuto.BarcodeSettings.DetectEncoding = true;
 
-        // Read with manual decoding (DetectEncoding = false)
-        string manualDecoded = null;
-        using (var readerManual = new BarCodeReader(imagePath, DecodeType.QR))
-        {
-            readerManual.BarcodeSettings.DetectEncoding = false;
-            var result = readerManual.ReadBarCodes().FirstOrDefault();
-            if (result != null)
-                manualDecoded = result.GetCodeText(Encoding.UTF8);
-        }
+                    // Read the first barcode found.
+                    foreach (var result in readerAuto.ReadBarCodes())
+                    {
+                        autoDecoded = result.CodeText;
+                        break;
+                    }
+                }
 
-        // Compare the two decoding results
-        if (autoDecoded == null || manualDecoded == null)
-        {
-            Console.WriteLine("FAILED: One of the decodings returned null.");
-        }
-        else if (autoDecoded == manualDecoded)
-        {
-            Console.WriteLine("PASSED: Automatic and manual UTF8 decoding produce identical results.");
-        }
-        else
-        {
-            Console.WriteLine("FAILED: Decoding results differ.");
-            Console.WriteLine($"Automatic: {autoDecoded}");
-            Console.WriteLine($"Manual   : {manualDecoded}");
-        }
+                // ---------- Manual UTF‑8 decoding ----------
+                string manualDecoded = null;
+                using (var readerManual = new BarCodeReader(bitmap, DecodeType.QR))
+                {
+                    // Disable automatic detection; we'll decode manually.
+                    readerManual.BarcodeSettings.DetectEncoding = false;
 
-        // Clean up temporary files and directories
-        try
-        {
-            if (File.Exists(imagePath))
-                File.Delete(imagePath);
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect test outcome
+                    // Read the first barcode and extract text using UTF‑8.
+                    foreach (var result in readerManual.ReadBarCodes())
+                    {
+                        manualDecoded = result.GetCodeText(Encoding.UTF8);
+                        break;
+                    }
+                }
+
+                // Verify that both decoding approaches produce identical results.
+                bool testPassed = autoDecoded != null && manualDecoded != null && autoDecoded == manualDecoded;
+
+                // Output the test result and decoded values.
+                Console.WriteLine(testPassed ? "Test Passed" : "Test Failed");
+                Console.WriteLine($"Auto Decoded: {autoDecoded}");
+                Console.WriteLine($"Manual Decoded: {manualDecoded}");
+            }
         }
     }
 }

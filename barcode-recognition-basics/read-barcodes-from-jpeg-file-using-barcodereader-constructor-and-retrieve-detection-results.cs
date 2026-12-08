@@ -1,60 +1,79 @@
-// Title: Read barcodes from a JPEG image using Aspose.BarCodeReader
-// Description: Demonstrates how to load a JPEG file, detect all supported barcode symbologies, and output each barcode's type, text, and location.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarCodeReader with the DecodeType.AllSupportedTypes enumeration. Developers commonly use these APIs to batch‑process images, extract barcode data, and obtain geometric information for further processing such as cropping or overlay. The snippet shows typical file existence checks, resource handling with using, and iteration over BarCodeResult objects.
+// Title: Read barcodes from a JPEG file using BarCodeReader
+// Description: Demonstrates generating a QR code image, saving it as JPEG, and then reading barcode data from the image using Aspose.BarCode's BarCodeReader.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader to detect and decode them from image files. Developers commonly use these APIs for automated scanning, inventory management, and document processing where barcode extraction from various image formats is required.
 // Prompt: Read barcodes from a JPEG file using BarCodeReader constructor and retrieve detection results.
-// Tags: barcode, jpeg, read, detection, aspose.barcode, decode, region, rectangle
+// Tags: barcode, qr, read, jpeg, aspose.barcode, generation, recognition, csharp
 
 using System;
 using System.IO;
 using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates reading barcodes from a JPEG file using Aspose.BarCode.
+/// Sample program that creates a QR code image, saves it as JPEG, and reads the barcode back using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Loads the image, checks its existence, reads all supported barcodes, and prints details.
+    /// Entry point of the application. Generates a QR code, writes it to a temporary JPEG file,
+    /// reads the barcode using <see cref="BarCodeReader"/>, and outputs detection details.
     /// </summary>
     static void Main()
     {
-        // Path to the JPEG image
-        string imagePath = "sample.jpg";
+        // Create a temporary folder for the sample image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "sample.jpg");
 
-        // Verify that the file exists before attempting to read
+        // Generate a sample QR barcode and save as JPEG
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello Aspose"))
+        {
+            generator.Save(imagePath, BarCodeImageFormat.Jpeg);
+        }
+
+        // Verify the image file exists
         if (!File.Exists(imagePath))
         {
-            Console.WriteLine($"File not found: {imagePath}");
+            Console.WriteLine("Failed to create the barcode image.");
             return;
         }
 
-        // Initialize BarCodeReader for all supported barcode types
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        // Read barcodes from the JPEG file using BarCodeReader
+        BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
+        using (var reader = new BarCodeReader(imagePath, decodeType))
         {
-            // Read all barcodes present in the image
             BarCodeResult[] results = reader.ReadBarCodes();
 
-            // If no barcodes were detected, inform the user
             if (results.Length == 0)
             {
                 Console.WriteLine("No barcodes detected.");
             }
             else
             {
-                // Iterate through each detected barcode and output its details
+                // Output details for each detected barcode
                 foreach (BarCodeResult result in results)
                 {
-                    // Print barcode type and decoded text
-                    Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                    Console.WriteLine($"Type: {result.CodeTypeName}");
+                    Console.WriteLine($"Text: {result.CodeText}");
+                    Console.WriteLine($"Quality: {result.ReadingQuality}");
 
-                    // Retrieve the bounding rectangle of the barcode region
-                    var bounds = result.Region.Rectangle;
-
-                    // Print region coordinates, size, and rotation angle
-                    Console.WriteLine($"Region - X:{bounds.X}, Y:{bounds.Y}, Width:{bounds.Width}, Height:{bounds.Height}, Angle:{result.Region.Angle}");
+                    var rect = result.Region.Rectangle;
+                    Console.WriteLine($"Region - X:{rect.X}, Y:{rect.Y}, Width:{rect.Width}, Height:{rect.Height}, Angle:{result.Region.Angle}");
+                    Console.WriteLine();
                 }
             }
+        }
+
+        // Clean up temporary files
+        try
+        {
+            File.Delete(imagePath);
+            Directory.Delete(tempFolder);
+        }
+        catch
+        {
+            // Ignored - cleanup failure should not affect program outcome
         }
     }
 }

@@ -1,8 +1,8 @@
 // Title: Read UTF-8 PDF417 Barcodes with DetectEncoding Enabled
-// Description: Demonstrates generating a PDF417 barcode encoded in UTF-8 and reading it back using BarCodeReader with DetectEncoding set to true, eliminating the need for manual text conversion.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating PDF417 symbols with ECI UTF-8 encoding and BarCodeReader for decoding them, highlighting typical scenarios such as international text handling and automatic character set detection. Developers working with multi-language barcodes often need to enable DetectEncoding to correctly interpret encoded data without extra conversion steps.
+// Description: Demonstrates generating a PDF417 barcode containing UTF‑8 text and reading it back using BarCodeReader with DetectEncoding set to true, eliminating manual encoding conversion.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator to create a PDF417 symbology with ECI UTF‑8 encoding and BarCodeReader to decode the barcode while automatically detecting the character set. Developers working with international text, multi‑language data, or any scenario requiring accurate encoding handling will find these APIs essential for creating and reading barcodes without manual conversion steps.
 // Prompt: Enable BarCodeReader.DetectEncoding to true and read UTF8 encoded PDF417 barcodes without manual conversion.
-// Tags: pdf417,utf-8,detectencoding,barcode generation,barcode recognition,aspose.barcode
+// Tags: pdf417, barcode, encoding, detection, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,61 +10,53 @@ using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Provides a sample that generates a PDF417 barcode with UTF‑8 text and reads it using DetectEncoding.
+/// Example program that creates a PDF417 barcode with UTF‑8 encoded text
+/// and reads it back using automatic encoding detection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a temporary directory, generates a PDF417 barcode image, and reads it back with automatic encoding detection.
+    /// Entry point of the example. Generates a barcode, saves it to a temporary file,
+    /// then reads the barcode with DetectEncoding enabled and prints the results.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Define a temporary folder to store the generated barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "pdf417_utf8.png");
+        // Create a unique temporary folder to store the generated barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "pdf417.png");
 
-        // Generate a PDF417 barcode with UTF-8 encoded text ("こんにちは世界")
+        // Generate a PDF417 barcode that contains UTF‑8 encoded Unicode text
         using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417))
         {
-            // Set PDF417 to use ECI mode with UTF-8 encoding
+            string unicodeText = "Aspose常に先を行く";
+            // Set the code text with explicit UTF‑8 encoding
+            generator.SetCodeText(unicodeText, Encoding.UTF8);
+            // Configure PDF417 specific parameters for ECI (Extended Channel Interpretation) encoding
             generator.Parameters.Barcode.Pdf417.EncodeMode = Pdf417EncodeMode.ECI;
             generator.Parameters.Barcode.Pdf417.ECIEncoding = ECIEncodings.UTF8;
-
-            // Assign the Unicode text and specify UTF-8 encoding explicitly
-            generator.SetCodeText("こんにちは世界", Encoding.UTF8);
-
-            // Save the barcode as a PNG image
+            // Save the barcode image as PNG
             generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the image file was created successfully
+        // Verify that the barcode image was created successfully
         if (!File.Exists(imagePath))
         {
-            Console.WriteLine("Failed to create barcode image.");
+            Console.WriteLine("Failed to create the barcode image.");
             return;
         }
 
-        // Read the barcode image with DetectEncoding enabled to auto‑detect UTF-8 text
+        // Read the barcode image with automatic encoding detection enabled
         using (var reader = new BarCodeReader(imagePath, DecodeType.Pdf417))
         {
-            // Enable automatic character set detection
+            // Enable detection of the original text encoding (UTF‑8 in this case)
             reader.BarcodeSettings.DetectEncoding = true;
-
-            // Perform the recognition
-            BarCodeResult[] results = reader.ReadBarCodes();
-
-            // Handle case where no barcode was found
-            if (results.Length == 0)
-            {
-                Console.WriteLine("No barcode detected.");
-                return;
-            }
-
-            // Output the type and decoded text of each detected barcode
-            foreach (BarCodeResult result in results)
+            // Iterate through all detected barcodes (only one expected here)
+            foreach (var result in reader.ReadBarCodes())
             {
                 Console.WriteLine($"CodeType: {result.CodeTypeName}");
                 Console.WriteLine($"CodeText: {result.CodeText}");

@@ -1,8 +1,8 @@
-// Title: Decode Unicode QR Code with Manual UTF-16 Decoding
-// Description: Demonstrates generating a QR code with Unicode text using UTF-16 encoding, then reading it with DetectEncoding disabled and manually decoding the raw bytes.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create 2D barcodes with custom text encoding and BarCodeReader to extract raw byte data when automatic encoding detection is turned off. Developers often need to control encoding for Unicode symbols in QR codes, especially when interoperating with systems that require specific character sets.
+// Title: Disable DetectEncoding and manually decode UTF-16 bytes for QR barcodes
+// Description: Demonstrates generating a QR barcode from raw UTF-16 bytes without ECI, then reading it back with DetectEncoding disabled and manually decoding the raw byte data.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on Unicode 2D barcode handling. It showcases the use of BarcodeGenerator, BarCodeReader, and related settings such as DetectEncoding. Developers working with international text, custom encoding, or low‑level byte manipulation in QR codes will find this pattern useful for precise control over encoding and decoding processes.
 // Prompt: Disable DetectEncoding and manually decode raw byte data using Encoding.UTF16 for Unicode 2D barcodes.
-// Tags: qr,unicode,utf-16,detectencoding,barcode-generation,barcode-recognition,aspose.barcode
+// Tags: qr, unicode, utf-16, detectencoding, barcode, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
@@ -13,70 +13,82 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates disabling DetectEncoding and manually decoding raw byte data using UTF-16 for a Unicode QR code.
+/// Example program that creates a QR barcode from raw UTF-16 bytes,
+/// reads it back with encoding detection disabled, and manually decodes the data.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example.
+    /// Entry point of the example. Generates a QR code, reads it, and outputs the decoded text.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare a temporary folder and file path for the generated barcode image
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "qr_utf16.png");
+        // ------------------------------------------------------------
+        // Prepare a temporary folder and file path for the barcode image
+        // ------------------------------------------------------------
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        string barcodePath = Path.Combine(tempDir, "qr_utf16.png");
 
-        // --------------------------------------------------------------------
-        // Define the Unicode text to encode in the QR code
-        // --------------------------------------------------------------------
-        string originalText = "Aspose Unicode テスト";
+        // ------------------------------------------------------------
+        // Original Unicode text to encode (includes an emoji)
+        // ------------------------------------------------------------
+        string originalText = "Hello Unicode 🌟";
 
-        // --------------------------------------------------------------------
-        // Generate a QR code using UTF-16 (Unicode) encoding
-        // --------------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR))
+        // ------------------------------------------------------------
+        // Convert the text to a UTF-16 (little‑endian) byte array
+        // ------------------------------------------------------------
+        byte[] utf16Bytes = Encoding.Unicode.GetBytes(originalText);
+
+        // ------------------------------------------------------------
+        // Generate a QR barcode using the raw UTF-16 bytes (no ECI segment)
+        // ------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 8; // Set module size
-            generator.SetCodeText(originalText, Encoding.Unicode); // Apply manual UTF-16 encoding
-            generator.Save(barcodePath, BarCodeImageFormat.Png); // Save as PNG
+            generator.SetCodeText(utf16Bytes);
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully
+        // ------------------------------------------------------------
+        // Verify that the barcode image was successfully created
+        // ------------------------------------------------------------
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // --------------------------------------------------------------------
+        // ------------------------------------------------------------
         // Read the barcode with automatic encoding detection turned off
-        // and decode the raw bytes manually using UTF-16
-        // --------------------------------------------------------------------
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.QR))
+        // ------------------------------------------------------------
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
         {
-            reader.BarcodeSettings.DetectEncoding = false; // Disable auto-detection
+            reader.BarcodeSettings.DetectEncoding = false;
+
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                byte[] rawBytes = result.CodeBytes; // Retrieve raw byte data
-                string decodedText = Encoding.Unicode.GetString(rawBytes); // Manual UTF-16 decode
-                Console.WriteLine($"Decoded Text: {decodedText}");
+                // Retrieve the raw byte sequence from the scanned barcode
+                byte[] rawBytes = result.CodeBytes;
+
+                // Manually decode the bytes using UTF-16 (Unicode)
+                string decodedText = Encoding.Unicode.GetString(rawBytes);
+
+                Console.WriteLine($"Decoded text: {decodedText}");
             }
         }
 
-        // --------------------------------------------------------------------
-        // Clean up temporary files and directories
-        // --------------------------------------------------------------------
+        // ------------------------------------------------------------
+        // Clean up temporary files and directory
+        // ------------------------------------------------------------
         try
         {
             File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            Directory.Delete(tempDir);
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program outcome
+            // Ignored – cleanup failures should not affect program outcome
         }
     }
 }

@@ -1,8 +1,8 @@
-// Title: QR Code UTF-8 Automatic Encoding Detection Test
-// Description: Generates a QR code containing Arabic and Japanese characters, saves it as PNG, and verifies that the Aspose.BarCode reader correctly auto-detects UTF-8 encoding.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on QR code creation, multilingual text handling, and automatic encoding detection. It demonstrates using BarcodeGenerator for QR code generation, BarCodeReader for decoding, and the DetectEncoding setting to control UTF-8 auto‑detection. Developers working with internationalized barcodes often need to ensure correct text extraction across various languages and encodings.
+// Title: Automatic UTF-8 Detection Test for QR Code with Multilingual Text
+// Description: Demonstrates generating a QR code containing Arabic and Japanese characters, then verifies that Aspose.BarCode can automatically detect UTF-8 encoding during recognition.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating QR codes, BarCodeReader for decoding, and the DetectEncoding setting for automatic UTF‑8 detection. Developers working with multilingual data often need to ensure correct encoding handling when scanning barcodes, especially QR codes that may embed Unicode text.
 // Prompt: Create a unit test verifying automatic UTF8 detection works for a generated QR code containing multilingual text.
-// Tags: qr, utf8, encoding, detection, barcode, generation, recognition, aspose.barcode
+// Tags: qr, utf8, encoding, detection, barcode, generation, recognition, aspose.barcode, unit-test, multilingual
 
 using System;
 using System.IO;
@@ -10,91 +10,88 @@ using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates automatic UTF-8 detection for QR codes containing multilingual text.
+/// Generates a QR code with multilingual (Arabic + Japanese) text, then verifies
+/// that automatic UTF‑8 detection works correctly during barcode recognition.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a QR code, reads it with and without encoding detection,
-    /// and validates the detection behavior.
+    /// Entry point of the example. Performs generation, detection with and without
+    /// automatic encoding detection, and reports the results.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary file path for the generated QR code image
-        string tempPath = Path.Combine(Path.GetTempPath(), "Utf8DetectTest.png");
+        // ------------------------------------------------------------
+        // Prepare a unique temporary folder and file path for the QR image
+        // ------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeUtf8Test_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string barcodePath = Path.Combine(tempFolder, "qr_utf8.png");
 
-        // Multilingual text combining Arabic and Japanese characters
-        string multilingualText = "بالقمة Aspose こんにちは";
+        // ------------------------------------------------------------
+        // Define multilingual text (Arabic + Japanese) to encode in the QR code
+        // ------------------------------------------------------------
+        string originalText = "بالقمة Aspose 常に先を行";
 
-        // Generate a QR code using UTF-8 encoding and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR))
+        // ------------------------------------------------------------
+        // Generate the QR code using UTF‑8 encoding
+        // ------------------------------------------------------------
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.SetCodeText(multilingualText, Encoding.UTF8);
-            generator.Save(tempPath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.XDimension.Pixels = 4; // Set module size
+            generator.SetCodeText(originalText, Encoding.UTF8); // Explicitly use UTF‑8
+            generator.Save(barcodePath, BarCodeImageFormat.Png); // Save as PNG
         }
 
-        // Verify that the image file was created successfully
-        if (!File.Exists(tempPath))
-        {
-            Console.WriteLine("FAILED: QR code image was not created.");
-            return;
-        }
-
-        // --------------------------------------------------------------------
+        // ------------------------------------------------------------
         // Read the QR code with automatic encoding detection enabled
-        // --------------------------------------------------------------------
-        bool detectTrueSuccess;
-        using (var reader = new BarCodeReader(tempPath, DecodeType.QR))
+        // ------------------------------------------------------------
+        bool detectionSuccess;
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.QR))
         {
-            reader.BarcodeSettings.DetectEncoding = true; // Enable auto‑detect UTF-8
-            var results = reader.ReadBarCodes();
-            detectTrueSuccess = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
-            Console.WriteLine("DetectEncoding: true");
-            foreach (var result in results)
-            {
-                Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                Console.WriteLine($"CodeText: {result.CodeText}");
-            }
+            reader.BarcodeSettings.DetectEncoding = true; // Enable auto‑detect
+            BarCodeResult[] results = reader.ReadBarCodes();
+            detectionSuccess = results.Length > 0 &&
+                               !string.IsNullOrEmpty(results[0].CodeText) &&
+                               results[0].CodeText.Contains(originalText);
         }
 
-        // --------------------------------------------------------------------
+        // ------------------------------------------------------------
         // Read the QR code with automatic encoding detection disabled
-        // --------------------------------------------------------------------
-        bool detectFalseSuccess;
-        using (var reader = new BarCodeReader(tempPath, DecodeType.QR))
+        // ------------------------------------------------------------
+        bool noDetectionSuccess;
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.QR))
         {
-            reader.BarcodeSettings.DetectEncoding = false; // Disable auto‑detect UTF-8
-            var results = reader.ReadBarCodes();
-            detectFalseSuccess = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
-            Console.WriteLine("DetectEncoding: false");
-            foreach (var result in results)
-            {
-                Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                Console.WriteLine($"CodeText: {result.CodeText}");
-            }
+            reader.BarcodeSettings.DetectEncoding = false; // Disable auto‑detect
+            BarCodeResult[] results = reader.ReadBarCodes();
+            noDetectionSuccess = results.Length > 0 &&
+                                 !string.IsNullOrEmpty(results[0].CodeText) &&
+                                 results[0].CodeText.Contains(originalText);
         }
 
-        // Verify that detection with DetectEncoding = true yields a successful read
-        if (detectTrueSuccess)
-        {
-            Console.WriteLine("PASSED: Automatic UTF8 detection succeeded.");
-        }
-        else
-        {
-            Console.WriteLine("FAILED: Automatic UTF8 detection did not return a valid result.");
-        }
+        // ------------------------------------------------------------
+        // Output the test results to the console
+        // ------------------------------------------------------------
+        Console.WriteLine("Automatic UTF-8 detection test:");
+        Console.WriteLine($"DetectEncoding = true  => {(detectionSuccess ? "PASS" : "FAIL")}");
+        Console.WriteLine($"DetectEncoding = false => {(noDetectionSuccess ? "FAIL (unexpected)" : "PASS (expected)")}");
 
-        // Clean up the temporary QR code image file
+        // ------------------------------------------------------------
+        // Clean up temporary files and folder
+        // ------------------------------------------------------------
         try
         {
-            File.Delete(tempPath);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore any errors during cleanup
+            // Ignore any cleanup errors
         }
     }
 }

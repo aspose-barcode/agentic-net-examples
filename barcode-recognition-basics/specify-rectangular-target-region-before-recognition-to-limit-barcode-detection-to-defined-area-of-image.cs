@@ -1,8 +1,8 @@
 // Title: Specify Target Region for Barcode Recognition
-// Description: Demonstrates how to limit barcode detection to a rectangular area of an image using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category. It shows how to use the BarCodeReader class with a specified Rectangle to focus detection on a particular region of an image. Typical use cases include processing large images where only a portion contains barcodes, improving performance and accuracy. Developers often generate barcodes with BarcodeGenerator and then recognize them with BarCodeReader, optionally constraining the search area.
-// Prompt: Specify a rectangular target region before recognition to limit barcode detection to a defined area of the image.
-// Tags: qr code, barcode recognition, target region, aspose.barcode, c#
+// Description: Demonstrates how to define a rectangular region in an image to limit barcode detection to that area using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode image processing and recognition category. It shows how to use the BarCodeReader with a target region (Rectangle) to focus detection, a common requirement when only a portion of an image contains barcodes. Developers often need to improve performance or avoid false positives by restricting the scan area, using classes such as BarcodeGenerator, BarCodeReader, Rectangle, and Bitmap.
+/// Prompt: Specify a rectangular target region before recognition to limit barcode detection to a defined area of the image.
+/// Tags: barcode, region, recognition, code128, aspose.barcode, image processing, rectangle, decode
 
 using System;
 using System.IO;
@@ -12,44 +12,43 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a QR code and reads it only within a defined rectangular region.
+/// Demonstrates generating a Code128 barcode, defining a target region, and recognizing the barcode only within that region.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR code, defines a target region, and reads barcodes within that region.
+    /// Entry point of the demo. Generates a barcode image, sets a rectangular region, and reads the barcode within that region.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working folder for the demo files
-        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeRegionDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workFolder);
+        // Prepare a temporary folder for demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeRegionDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Path for the generated barcode image
-        string barcodePath = Path.Combine(workFolder, "sample.png");
+        // Define the path for the generated barcode image
+        string barcodePath = Path.Combine(tempFolder, "code128.png");
 
-        // Generate a QR Code barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello Aspose"))
+        // Generate a Code128 barcode and save it as PNG
+        string codeText = "1234567890";
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the image was successfully created
+        // Verify that the barcode image was created successfully
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Load the image to obtain its dimensions and define a target region (top-left quarter)
-        using (Bitmap bmp = new Bitmap(barcodePath))
+        // Load the image and define a target region (full image in this example)
+        using (var bitmap = new Bitmap(barcodePath))
         {
-            int regionWidth = bmp.Width / 2;
-            int regionHeight = bmp.Height / 2;
-            Rectangle targetRegion = new Rectangle(0, 0, regionWidth, regionHeight);
+            var targetRegion = new Rectangle(0, 0, bitmap.Width, bitmap.Height);
 
-            // Initialize the reader to scan only within the specified region for QR codes
-            using (BarCodeReader reader = new BarCodeReader(bmp, targetRegion, DecodeType.QR))
+            // Recognize barcodes only within the specified region
+            using (var reader = new BarCodeReader(bitmap, targetRegion, DecodeType.Code128))
             {
                 Console.WriteLine("Reading barcodes within the defined region:");
                 foreach (BarCodeResult result in reader.ReadBarCodes())
@@ -59,15 +58,15 @@ class Program
             }
         }
 
-        // Clean up temporary files and directory
+        // Clean up temporary files (optional)
         try
         {
             File.Delete(barcodePath);
-            Directory.Delete(workFolder);
+            Directory.Delete(tempFolder);
         }
         catch
         {
-            // Ignored – cleanup failures should not affect program outcome
+            // Ignored - cleanup not critical for demo
         }
     }
 }

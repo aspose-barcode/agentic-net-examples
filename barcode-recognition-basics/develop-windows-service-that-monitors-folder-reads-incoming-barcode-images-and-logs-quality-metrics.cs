@@ -1,8 +1,8 @@
-// Title: Barcode generation, recognition, and quality logging example
-// Description: This example creates several barcode images, reads them back using Aspose.BarCode, and records quality metrics to a log file.
-// Category-Description: Demonstrates core Aspose.BarCode operations such as barcode generation (BarcodeGenerator), multi‑symbology recognition (BarCodeReader), and quality assessment (QualitySettings). Ideal for developers building batch processing, monitoring services, or automated quality checks where reading accuracy and metrics are required. Use cases include inventory systems, document scanning pipelines, and production line verification.
+// Title: Generate, Read, and Log Barcode Quality Metrics in a Temporary Folder
+// Description: This example creates barcode images, reads them using Aspose.BarCode, and logs quality metrics such as reading quality and region data to a text file.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition APIs, covering BarcodeGenerator, BarCodeReader, quality settings, and logging. Useful for developers building services that need to validate barcode image quality, such as monitoring folders for incoming scans. The example showcases key classes like BarcodeGenerator, BarCodeReader, and BarcodeQualityMode, typical for quality‑assessment scenarios.
 // Prompt: Develop a Windows service that monitors a folder, reads incoming barcode images, and logs quality metrics.
-// Tags: barcode symbology, generation, recognition, quality, logging, aspose.barcode, csharp
+// Tags: barcode generation, barcode recognition, quality metrics, qrcode, code128, datamatrix, aspose.barcode, c#
 
 using System;
 using System.IO;
@@ -10,92 +10,116 @@ using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Sample console application that generates barcode images, reads them, and logs quality metrics.
+/// Demonstrates creating barcode images, reading them, and logging quality metrics.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, reads them with high‑quality settings, and writes a quality log.
+    /// Entry point of the demo. Generates sample barcodes, reads them, and writes a quality log.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for the sample
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // 1. Create a unique temporary folder for the demo files.
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define sample barcode data (symbology, text, output file name)
-        var samples = new (BaseEncodeType EncodeType, string CodeText, string FileName)[]
+        // --------------------------------------------------------------------
+        // 2. Define sample barcode data (type, text, and target file path).
+        // --------------------------------------------------------------------
+        var samples = new[]
         {
-            (EncodeTypes.Code128, "Sample123", "code128.png"),
-            (EncodeTypes.QR, "https://example.com", "qr.png"),
-            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
+            new { Encode = EncodeTypes.QR, Text = "https://example.com", File = Path.Combine(tempFolder, "qr.png") },
+            new { Encode = EncodeTypes.Code128, Text = "ABC123456", File = Path.Combine(tempFolder, "code128.png") },
+            new { Encode = EncodeTypes.DataMatrix, Text = "DataMatrixSample", File = Path.Combine(tempFolder, "datamatrix.png") }
         };
 
-        var createdFiles = new System.Collections.Generic.List<string>();
-
-        // Generate barcode images and store their file paths
+        // --------------------------------------------------------------------
+        // 3. Generate barcode images using BarcodeGenerator.
+        // --------------------------------------------------------------------
         foreach (var sample in samples)
         {
-            string filePath = Path.Combine(tempFolder, sample.FileName);
-            using (var generator = new BarcodeGenerator(sample.EncodeType))
+            using (var generator = new BarcodeGenerator(sample.Encode, sample.Text))
             {
-                generator.SetCodeText(sample.CodeText, Encoding.UTF8);
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                // Simple visual settings for consistent output.
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+                generator.Parameters.Resolution = 300f;
+                generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
+                generator.Parameters.ImageWidth.Pixels = 300f;
+                generator.Parameters.ImageHeight.Pixels = 300f;
+
+                // Save the generated barcode as a PNG file.
+                generator.Save(sample.File, BarCodeImageFormat.Png);
             }
-            createdFiles.Add(filePath);
         }
 
-        // Prepare a log file for quality metrics
-        string logPath = Path.Combine(tempFolder, "QualityLog.txt");
-        File.WriteAllText(logPath, $"Barcode quality log - {DateTime.Now}{Environment.NewLine}");
+        // --------------------------------------------------------------------
+        // 4. Prepare the quality log file.
+        // --------------------------------------------------------------------
+        string logPath = Path.Combine(tempFolder, "quality_log.txt");
+        File.WriteAllText(logPath, $"Barcode quality log - {DateTime.Now}\n\n");
 
-        // Read each generated barcode image and log its quality metrics
-        foreach (string file in createdFiles)
+        // --------------------------------------------------------------------
+        // 5. Process each generated image: read barcodes and log quality data.
+        // --------------------------------------------------------------------
+        foreach (var sample in samples)
         {
-            if (!File.Exists(file))
+            // Verify that the image file exists before attempting to read it.
+            if (!File.Exists(sample.File))
             {
-                Console.WriteLine($"File not found: {file}");
+                File.AppendAllText(logPath, $"File not found: {sample.File}\n");
                 continue;
             }
 
             try
             {
-                using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+                // Initialize the reader for all supported barcode types.
+                using (var reader = new BarCodeReader(sample.File, DecodeType.AllSupportedTypes))
                 {
-                    // Apply a high‑quality preset for more accurate reading
-                    reader.QualitySettings = QualitySettings.HighQuality;
+                    // Configure quality‑related settings.
+                    reader.QualitySettings.BarcodeQuality = BarcodeQualityMode.Normal;
+                    reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
+                    reader.QualitySettings.AllowIncorrectBarcodes = true;
 
+                    // Perform the recognition.
                     var results = reader.ReadBarCodes();
+
+                    // If no barcodes were detected, log the information.
                     if (results.Length == 0)
                     {
-                        Console.WriteLine($"No barcode detected in {Path.GetFileName(file)}");
-                        File.AppendAllText(logPath, $"No barcode detected in {Path.GetFileName(file)}{Environment.NewLine}");
+                        File.AppendAllText(logPath, $"No barcode detected in file: {sample.File}\n");
                         continue;
                     }
 
-                    // Log each detected barcode's details and reading quality
+                    // Log details for each detected barcode.
                     foreach (var result in results)
                     {
-                        string logEntry = $"File: {Path.GetFileName(file)} | " +
-                                          $"CodeText: {result.CodeText} | " +
-                                          $"Symbology: {result.CodeTypeName} | " +
-                                          $"ReadingQuality: {result.ReadingQuality:F2}";
-                        Console.WriteLine(logEntry);
-                        File.AppendAllText(logPath, logEntry + Environment.NewLine);
+                        var regionRect = result.Region.Rectangle;
+                        string entry = $"File: {Path.GetFileName(sample.File)}\n" +
+                                       $"  Symbology: {result.CodeTypeName}\n" +
+                                       $"  CodeText: {result.CodeText}\n" +
+                                       $"  ReadingQuality: {result.ReadingQuality:F2}\n" +
+                                       $"  Region: X={regionRect.X}, Y={regionRect.Y}, W={regionRect.Width}, H={regionRect.Height}\n" +
+                                       $"  Angle: {result.Region.Angle}\n\n";
+                        File.AppendAllText(logPath, entry);
                     }
                 }
             }
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            catch (ArgumentException ex)
             {
-                // Handle image loading failures gracefully
-                Console.WriteLine($"Failed to load image {Path.GetFileName(file)}: {ex.Message}");
-                File.AppendAllText(logPath, $"Failed to load image {Path.GetFileName(file)}: {ex.Message}{Environment.NewLine}");
+                // Handle image loading failures or unsupported formats.
+                File.AppendAllText(logPath, $"Error processing file {sample.File}: {ex.Message}\n");
             }
         }
 
-        // Indicate completion and location of the log file
-        Console.WriteLine($"Processing complete. Log saved to: {logPath}");
+        // --------------------------------------------------------------------
+        // 6. Inform the user where the log file was created.
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Processing complete. Log file created at: {logPath}");
     }
 }

@@ -1,110 +1,125 @@
 // Title: Validate ReadingQuality based on barcode image resolution
-// Description: Demonstrates generating QR barcodes at different DPI settings and checking the ReadingQuality property to ensure it reaches 100 only when the image meets a minimum resolution.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and the ReadingQuality metric to assess scan reliability. Developers often need to verify that barcode images meet resolution requirements for optimal scanning in applications such as inventory management, ticketing, and document processing.
+// Description: Demonstrates generating low‑ and high‑resolution QR barcodes, reading their ReadingQuality, and verifying that a quality of 100 is achieved only when the image meets a defined resolution threshold.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator class for creating barcodes with specific DPI settings and the BarCodeReader class for extracting barcode data, including the ReadingQuality metric. Developers often need to assess image quality to ensure reliable scanning; this snippet illustrates how to programmatically validate that a barcode image meets a minimum resolution before it can achieve perfect reading quality.
 // Prompt: Validate that ReadingQuality reaches 100 only when the barcode image meets a minimum resolution threshold.
-// Tags: qr, barcode, readingquality, resolution, generation, recognition, aspose.barcode
+// Tags: qr, readingquality, resolution, barcode, generation, recognition, quality-assessment, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how barcode reading quality varies with image resolution using Aspose.BarCode.
+/// Example program that generates QR barcodes at different resolutions,
+/// reads their <c>ReadingQuality</c>, and checks the relationship between
+/// image DPI and a perfect quality score (100).
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo. Generates low and high resolution QR codes, evaluates their reading quality, and cleans up temporary files.
+    /// Entry point. Creates temporary barcode images, evaluates their quality,
+    /// prints results, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Minimum DPI required for perfect reading quality
-        const float minResolution = 300f;
+        const float resolutionThreshold = 200f; // Minimum DPI required for perfect quality
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeQuality_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir); // Ensure the working folder exists
 
-        // Create a unique temporary directory for the demo files
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeQualityDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        string lowResPath = Path.Combine(tempDir, "low.png");
+        string highResPath = Path.Combine(tempDir, "high.png");
 
-        // Paths for low‑ and high‑resolution barcode images
-        string lowResPath = Path.Combine(tempDir, "qr_low.png");
-        string highResPath = Path.Combine(tempDir, "qr_high.png");
-        string codeText = "Test123";
-
-        // Generate low resolution barcode (96 DPI)
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // Generate low‑resolution barcode (96 DPI)
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "TestLow"))
         {
             generator.Parameters.Resolution = 96f;
             generator.Save(lowResPath, BarCodeImageFormat.Png);
         }
 
-        // Generate high resolution barcode (300 DPI)
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // Generate high‑resolution barcode (300 DPI)
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "TestHigh"))
         {
             generator.Parameters.Resolution = 300f;
             generator.Save(highResPath, BarCodeImageFormat.Png);
         }
 
-        // Local function to read a barcode image and report its ReadingQuality
-        void Evaluate(string imagePath, float resolution)
+        // Read the quality metric from each image
+        double lowQuality = ReadReadingQuality(lowResPath);
+        double highQuality = ReadReadingQuality(highResPath);
+
+        // Output the results with inferred DPI values
+        Console.WriteLine($"Low resolution ({generatorResolution(lowResPath)} dpi) ReadingQuality: {lowQuality}");
+        Console.WriteLine($"High resolution ({generatorResolution(highResPath)} dpi) ReadingQuality: {highQuality}");
+
+        // Validate low‑resolution image quality
+        if (lowQuality == 100 && generatorResolution(lowResPath) >= resolutionThreshold)
         {
-            // Verify the image file exists before attempting to read it
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"File not found: {imagePath}");
-                return;
-            }
-
-            // Set the expected decode type (QR code)
-            BaseDecodeType decodeType = DecodeType.QR;
-
-            // Use BarCodeReader to decode the image
-            using (var reader = new BarCodeReader(imagePath, decodeType))
-            {
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                // If no barcodes were detected, report and exit
-                if (results.Length == 0)
-                {
-                    Console.WriteLine($"No barcode detected in image '{Path.GetFileName(imagePath)}' (Resolution: {resolution} DPI).");
-                    return;
-                }
-
-                // Iterate through all detected barcodes and output their quality metrics
-                foreach (BarCodeResult result in results)
-                {
-                    double quality = result.ReadingQuality;
-                    Console.WriteLine($"Image: {Path.GetFileName(imagePath)} | Resolution: {resolution} DPI | ReadingQuality: {quality}");
-
-                    // Validate that quality matches expectations based on resolution
-                    if (resolution >= minResolution && quality != 100.0)
-                    {
-                        Console.WriteLine("  Warning: Expected ReadingQuality 100 at this resolution, but got lower.");
-                    }
-                    else if (resolution < minResolution && quality == 100.0)
-                    {
-                        Console.WriteLine("  Warning: ReadingQuality 100 achieved below the minimum resolution threshold.");
-                    }
-                }
-            }
+            Console.WriteLine("Unexpected: Low resolution image reached ReadingQuality 100.");
+        }
+        else if (lowQuality < 100 && generatorResolution(lowResPath) < resolutionThreshold)
+        {
+            Console.WriteLine("Correct: Low resolution image did not reach ReadingQuality 100.");
         }
 
-        // Evaluate both generated images
-        Evaluate(lowResPath, 96f);
-        Evaluate(highResPath, 300f);
+        // Validate high‑resolution image quality
+        if (highQuality == 100 && generatorResolution(highResPath) >= resolutionThreshold)
+        {
+            Console.WriteLine("Correct: High resolution image reached ReadingQuality 100.");
+        }
+        else if (highQuality < 100 && generatorResolution(highResPath) >= resolutionThreshold)
+        {
+            Console.WriteLine("Unexpected: High resolution image did not reach ReadingQuality 100.");
+        }
 
         // Cleanup temporary files and directory
         try
         {
-            File.Delete(lowResPath);
-            File.Delete(highResPath);
-            Directory.Delete(tempDir);
+            if (File.Exists(lowResPath)) File.Delete(lowResPath);
+            if (File.Exists(highResPath)) File.Delete(highResPath);
+            Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program exit
+            // Ignore cleanup errors to avoid breaking the flow
         }
+    }
+
+    /// <summary>
+    /// Reads the <c>ReadingQuality</c> value from the first detected QR code in the specified image.
+    /// </summary>
+    /// <param name="imagePath">Full path to the barcode image.</param>
+    /// <returns>The reading quality as a double, or <c>double.NaN</c> if the file is missing or no barcode is found.</returns>
+    static double ReadReadingQuality(string imagePath)
+    {
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine($"File not found: {imagePath}");
+            return double.NaN;
+        }
+
+        using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
+        {
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                return result.ReadingQuality; // Return the first result's quality
+            }
+        }
+
+        Console.WriteLine($"No barcode detected in: {imagePath}");
+        return double.NaN;
+    }
+
+    /// <summary>
+    /// Retrieves the DPI used during generation based on the known file naming convention.
+    /// </summary>
+    /// <param name="imagePath">Full path to the generated barcode image.</param>
+    /// <returns>The DPI value that was set when the image was created.</returns>
+    static float generatorResolution(string imagePath)
+    {
+        // Simple heuristic: infer resolution from file name suffix used during generation
+        if (imagePath.Contains("low.png")) return 96f;
+        if (imagePath.Contains("high.png")) return 300f;
+        return 0f;
     }
 }

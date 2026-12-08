@@ -1,107 +1,105 @@
-// Title: Barcode Decode Type Speed Comparison
-// Description: This example measures the impact on recognition speed when limiting the decoder to a single DecodeType versus using MultiDecodeType with Aspose.BarCode.
-// Category-Description: The sample belongs to the Aspose.BarCode generation and recognition category, showcasing how to generate barcodes (using BarcodeGenerator) and read them (using BarCodeReader). Developers often need to benchmark performance for different decoding configurations, such as single‑symbology versus multi‑symbology decoding, to optimize processing time in high‑throughput scenarios.
+// Title: Compare DecodeType vs MultiDecodeType recognition speed
+// Description: Demonstrates measuring barcode recognition time when limiting decoding to a single symbology versus using MultiDecodeType for multiple symbologies.
+// Category-Description: This example belongs to the Aspose.BarCode recognition category, showcasing how to use BarCodeReader with DecodeType and MultiDecodeType. It illustrates typical use cases such as performance benchmarking across different decoding strategies, helping developers choose optimal settings for high‑throughput scanning scenarios.
 // Prompt: Measure the impact of limiting DecodeType versus using MultyDecodeType on overall recognition speed.
-// Tags: barcode, decode, speed, performance, aspose.barcode, generation, recognition, multidecode, singledecode, csharp
+// Tags: barcode, recognition, speed, decodetype, multidecodetype, code128, qr, datamatrix, pdf417, aspose.barcode
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates measuring barcode recognition speed using single and multi decode types.
+/// Sample program that generates Code128 barcodes, then compares the
+/// recognition performance of a single DecodeType against a MultiDecodeType
+/// covering several symbologies.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, reads them with different decode configurations,
-    /// and outputs the elapsed time for each approach.
+    /// Entry point. Generates temporary barcode images, measures recognition
+    /// times using different decoding configurations, outputs the results,
+    /// and cleans up the temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for generated barcode images
+        // Create a temporary folder for sample barcodes
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSpeedTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define barcode specifications to generate (type, text, file name)
-        var barcodeSpecs = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
+        // Generate sample Code128 barcodes and store their file paths
+        string[] barcodeFiles = new string[5];
+        for (int i = 0; i < barcodeFiles.Length; i++)
         {
-            (EncodeTypes.Code128, "CODE128-12345", "code128.png"),
-            (EncodeTypes.QR, "https://example.com", "qr.png"),
-            (EncodeTypes.DataMatrix, "DM-98765", "datamatrix.png")
-        };
-
-        var imagePaths = new List<string>();
-
-        // Generate barcode images and collect their file paths
-        foreach (var spec in barcodeSpecs)
-        {
-            string filePath = Path.Combine(tempFolder, spec.fileName);
-            using (var generator = new BarcodeGenerator(spec.encodeType, spec.codeText))
+            string filePath = Path.Combine(tempFolder, $"code128_{i}.png");
+            string codeText = $"Test{i}";
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            imagePaths.Add(filePath);
+            barcodeFiles[i] = filePath;
         }
 
-        // Prepare decode configurations
-        BaseDecodeType singleDecode = DecodeType.Code128; // limit decoding to Code128 only
-        var multiDecode = new MultiDecodeType(DecodeType.Code128, DecodeType.QR, DecodeType.DataMatrix); // allow multiple symbologies
-
-        // Measure reading speed with single DecodeType
-        var stopwatchSingle = Stopwatch.StartNew();
-        foreach (string path in imagePaths)
+        // ------------------------------------------------------------
+        // Measure recognition time when decoding only Code128 (limited DecodeType)
+        // ------------------------------------------------------------
+        var limitedStopwatch = Stopwatch.StartNew();
+        int limitedCount = 0;
+        foreach (string file in barcodeFiles)
         {
-            using (var reader = new BarCodeReader(path, singleDecode))
+            using (var reader = new BarCodeReader(file, DecodeType.Code128))
             {
-                // ReadBarCodes() returns an array; we invoke it to include decoding time
-                BarCodeResult[] results = reader.ReadBarCodes();
-                // Results are not processed to keep the measurement focused on decoding performance
+                foreach (BarCodeResult result in reader.ReadBarCodes())
+                {
+                    limitedCount++;
+                }
             }
         }
-        stopwatchSingle.Stop();
+        limitedStopwatch.Stop();
 
-        // Measure reading speed with MultiDecodeType
-        var stopwatchMulti = Stopwatch.StartNew();
-        foreach (string path in imagePaths)
+        // ------------------------------------------------------------
+        // Measure recognition time when decoding multiple symbologies (MultiDecodeType)
+        // ------------------------------------------------------------
+        BaseDecodeType[] multiTypes = new BaseDecodeType[]
         {
-            using (var reader = new BarCodeReader(path, multiDecode))
+            DecodeType.Code128,
+            DecodeType.QR,
+            DecodeType.DataMatrix,
+            DecodeType.Pdf417
+        };
+        var multiDecode = new MultiDecodeType(multiTypes);
+
+        var multiStopwatch = Stopwatch.StartNew();
+        int multiCount = 0;
+        foreach (string file in barcodeFiles)
+        {
+            using (var reader = new BarCodeReader(file, multiDecode))
             {
-                BarCodeResult[] results = reader.ReadBarCodes();
+                foreach (BarCodeResult result in reader.ReadBarCodes())
+                {
+                    multiCount++;
+                }
             }
         }
-        stopwatchMulti.Stop();
+        multiStopwatch.Stop();
 
-        // Output the timing results
-        Console.WriteLine($"Reading with single DecodeType (Code128 only) took: {stopwatchSingle.ElapsedMilliseconds} ms");
-        Console.WriteLine($"Reading with MultiDecodeType (Code128, QR, DataMatrix) took: {stopwatchMulti.ElapsedMilliseconds} ms");
+        // Output the timing and count results to the console
+        Console.WriteLine($"Limited DecodeType (Code128) - Time: {limitedStopwatch.ElapsedMilliseconds} ms, Barcodes read: {limitedCount}");
+        Console.WriteLine($"MultiDecodeType (multiple types) - Time: {multiStopwatch.ElapsedMilliseconds} ms, Barcodes read: {multiCount}");
 
-        // Clean up temporary files
-        foreach (string path in imagePaths)
+        // Clean up temporary barcode image files and the folder
+        foreach (string file in barcodeFiles)
         {
-            try
+            if (File.Exists(file))
             {
-                File.Delete(path);
-            }
-            catch
-            {
-                // Ignore cleanup errors
+                File.Delete(file);
             }
         }
-
-        // Remove the temporary folder
-        try
+        if (Directory.Exists(tempFolder))
         {
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Ignore cleanup errors
+            Directory.Delete(tempFolder, true);
         }
     }
 }

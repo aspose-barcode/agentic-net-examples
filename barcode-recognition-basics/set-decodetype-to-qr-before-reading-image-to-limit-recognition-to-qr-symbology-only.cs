@@ -1,35 +1,35 @@
-// Title: QR Code Generation and Decoding Example
-// Description: Demonstrates generating a QR code image and decoding it while restricting recognition to QR symbology.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating QR codes and BarCodeReader with a specific DecodeType to limit scanning to QR symbology. Developers often need to generate barcodes for data encoding and then read them back, especially when focusing on a single symbology to improve performance and accuracy.
+// Title: QR Code Generation and QR-Only Decoding Example
+// Description: Demonstrates how to generate a QR barcode image and then read it while restricting the decoder to QR symbology.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating QR codes and BarCodeReader with DecodeType to limit scanning to specific symbologies. Developers often need to generate barcodes and then validate or extract data from images, especially when only certain barcode types are expected, making selective decoding essential for performance and accuracy.
 // Prompt: Set DecodeType to QR before reading an image to limit recognition to QR symbology only.
-// Tags: qr, barcode, generation, recognition, decode type, aspose.barcode, csharp
+// Tags: qr, barcode generation, barcode recognition, decode type, aspose.barcode, csharp
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a QR code image, saving it, and decoding it using Aspose.BarCode while limiting the decode operation to QR symbology.
+/// Generates a QR barcode, saves it to a temporary file, and reads it back using QR‑only decoding.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary QR code image, reads it with a QR‑only decoder, outputs the result, and cleans up.
+    /// Entry point of the example. Creates a temporary directory, generates a QR code image,
+    /// reads the image with DecodeType set to QR, outputs the result, and cleans up.
     /// </summary>
     static void Main()
     {
         // Create a unique temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
         // Define the full path for the QR code image
-        string imagePath = Path.Combine(tempFolder, "qr.png");
+        string imagePath = Path.Combine(tempDir, "qr.png");
 
-        // Generate a QR code image containing the text "Hello World"
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
+        // Generate a QR barcode image and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello QR"))
         {
             generator.Save(imagePath, BarCodeImageFormat.Png);
         }
@@ -41,29 +41,24 @@ class Program
             return;
         }
 
-        // Set DecodeType to QR to restrict recognition to QR codes only
-        BaseDecodeType decodeType = DecodeType.QR;
-
-        // Read the QR code from the saved image
-        using (BarCodeReader reader = new BarCodeReader(imagePath, decodeType))
+        // Read the barcode, limiting recognition to QR symbology only
+        using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
         {
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
                 Console.WriteLine($"Detected Type: {result.CodeTypeName}");
                 Console.WriteLine($"Code Text: {result.CodeText}");
-                Console.WriteLine($"Reading Quality: {result.ReadingQuality}");
             }
         }
 
-        // Clean up temporary files and folder
+        // Clean up temporary files and directory
         try
         {
-            File.Delete(imagePath);
-            Directory.Delete(tempFolder);
+            Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignore any errors that occur during cleanup
+            // Ignore any cleanup errors
         }
     }
 }
