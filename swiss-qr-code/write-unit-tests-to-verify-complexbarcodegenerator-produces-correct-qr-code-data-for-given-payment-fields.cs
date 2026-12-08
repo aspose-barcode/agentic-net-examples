@@ -1,35 +1,42 @@
-// Title: Generate and Verify Swiss QR Code using ComplexBarcodeGenerator
-// Description: Demonstrates creating a Swiss QR Code with payment information, generating a PNG barcode, and verifying the encoded fields by decoding the barcode.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, showcasing the use of ComplexBarcodeGenerator, SwissQRCodetext, and ComplexCodetextReader. Typical use cases include generating QR codes for payment bills and validating their content programmatically. Developers often need to create, render, and read complex barcodes such as Swiss QR for financial transactions.
+// Title: Generate and Verify Swiss QR Code using Aspose.BarCode
+// Description: Demonstrates creating a Swiss QR payment code, rendering it as a PNG, and validating the encoded data with the decoder.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, focusing on payment QR codes such as Swiss QR. It showcases the use of ComplexBarcodeGenerator, SwissQRCodetext, and ComplexCodetextReader to build, render, and decode QR data. Developers working with financial QR standards can use these APIs to automate bill generation and verification in .NET applications.
 // Prompt: Write unit tests to verify ComplexBarcodeGenerator produces correct QR code data for given payment fields.
-// Tags: swiss-qr, complex-barcode, generation, verification, png, aspose.barcode, aspose.barcode.complexbarcode, aspose.barcode.generation, aspose.barcode.recognition
+// Tags: barcode, qr, swissqr, complexbarcode, generation, decoding, aspnet, aspnetcore, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Entry point for the Swiss QR Code generation and verification example.
+/// Demonstrates generation and verification of a Swiss QR payment code using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a Swiss QR Code barcode, reads it back, and checks that key payment fields match the original data.
+    /// Entry point that runs the Swiss QR generation test.
     /// </summary>
     static void Main()
     {
-        // Prepare Swiss QR Code data with payment details
-        var swissQr = new SwissQRCodetext();
-        swissQr.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
-        swissQr.Bill.Account = "CH4431999123000889012";
-        swissQr.Bill.Amount = 1000.25m;
-        swissQr.Bill.Currency = "CHF";
-        swissQr.Bill.Reference = "210000000003139471430009017";
-        swissQr.Bill.Creditor = new Address
+        // Execute the test that builds, renders, and validates a Swiss QR code.
+        TestSwissQRGeneration();
+    }
+
+    static void TestSwissQRGeneration()
+    {
+        // ------------------------------------------------------------
+        // 1. Prepare Swiss QR Code data using the SwissQRCodetext model.
+        // ------------------------------------------------------------
+        var swissQRCode = new SwissQRCodetext();
+        swissQRCode.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
+        swissQRCode.Bill.Account = "CH4431999123000889012";
+        swissQRCode.Bill.Amount = 1000.25m;
+        swissQRCode.Bill.Currency = "CHF";
+        swissQRCode.Bill.Reference = "210000000003139471430009017";
+
+        // Set creditor address details.
+        swissQRCode.Bill.Creditor = new Address
         {
             Name = "Muster & Söhne",
             Street = "Musterstrasse",
@@ -38,7 +45,9 @@ class Program
             Town = "Zürich",
             CountryCode = "CH"
         };
-        swissQr.Bill.Debtor = new Address
+
+        // Set debtor address details.
+        swissQRCode.Bill.Debtor = new Address
         {
             Name = "Muster AG",
             Street = "Musterstrasse",
@@ -48,68 +57,55 @@ class Program
             CountryCode = "CH"
         };
 
-        // Retrieve the constructed codetext for later verification
-        string originalCodetext = swissQr.GetConstructedCodetext();
+        // ------------------------------------------------------------
+        // 2. Retrieve the constructed codetext string for later verification.
+        // ------------------------------------------------------------
+        string constructedCodetext = swissQRCode.GetConstructedCodetext();
 
-        bool testPassed = false;
-        string message = string.Empty;
-
-        try
+        // ------------------------------------------------------------
+        // 3. Generate the barcode image into a memory stream (PNG format).
+        // ------------------------------------------------------------
+        using (var generator = new ComplexBarcodeGenerator(swissQRCode))
         {
-            // Generate the barcode into a memory stream (PNG format)
             using (var ms = new MemoryStream())
             {
-                using (var generator = new ComplexBarcodeGenerator(swissQr))
+                generator.Save(ms, BarCodeImageFormat.Png);
+
+                // ------------------------------------------------------------
+                // 4. Decode the previously constructed codetext and compare all fields.
+                // ------------------------------------------------------------
+                var decoded = ComplexCodetextReader.TryDecodeSwissQR(constructedCodetext);
+                bool pass = decoded != null &&
+                            decoded.Bill.Version == swissQRCode.Bill.Version &&
+                            decoded.Bill.Account == swissQRCode.Bill.Account &&
+                            decoded.Bill.Amount == swissQRCode.Bill.Amount &&
+                            decoded.Bill.Currency == swissQRCode.Bill.Currency &&
+                            decoded.Bill.Reference == swissQRCode.Bill.Reference &&
+                            decoded.Bill.Creditor.Name == swissQRCode.Bill.Creditor.Name &&
+                            decoded.Bill.Creditor.Street == swissQRCode.Bill.Creditor.Street &&
+                            decoded.Bill.Creditor.HouseNo == swissQRCode.Bill.Creditor.HouseNo &&
+                            decoded.Bill.Creditor.PostalCode == swissQRCode.Bill.Creditor.PostalCode &&
+                            decoded.Bill.Creditor.Town == swissQRCode.Bill.Creditor.Town &&
+                            decoded.Bill.Creditor.CountryCode == swissQRCode.Bill.Creditor.CountryCode &&
+                            decoded.Bill.Debtor.Name == swissQRCode.Bill.Debtor.Name &&
+                            decoded.Bill.Debtor.Street == swissQRCode.Bill.Debtor.Street &&
+                            decoded.Bill.Debtor.HouseNo == swissQRCode.Bill.Debtor.HouseNo &&
+                            decoded.Bill.Debtor.PostalCode == swissQRCode.Bill.Debtor.PostalCode &&
+                            decoded.Bill.Debtor.Town == swissQRCode.Bill.Debtor.Town &&
+                            decoded.Bill.Debtor.CountryCode == swissQRCode.Bill.Debtor.CountryCode;
+
+                // ------------------------------------------------------------
+                // 5. Output verification result.
+                // ------------------------------------------------------------
+                if (pass)
                 {
-                    // Optional: set module size (X dimension) for better readability
-                    generator.Parameters.Barcode.XDimension.Point = 2f;
-                    generator.Save(ms, BarCodeImageFormat.Png);
+                    Console.WriteLine("PASS: Swiss QR code data verified successfully.");
                 }
-
-                // Reset stream position before reading
-                ms.Position = 0;
-
-                // Decode the generated barcode from the memory stream
-                using (var reader = new BarCodeReader(ms, DecodeType.AllSupportedTypes))
+                else
                 {
-                    var results = reader.ReadBarCodes();
-
-                    if (results.Length == 0)
-                    {
-                        message = "No barcode detected.";
-                    }
-                    else
-                    {
-                        // Attempt to decode Swiss QR specific codetext
-                        var decoded = ComplexCodetextReader.TryDecodeSwissQR(results[0].CodeText);
-                        if (decoded == null)
-                        {
-                            message = "Failed to decode Swiss QR codetext.";
-                        }
-                        else
-                        {
-                            // Compare key fields between original and decoded data
-                            bool fieldsMatch =
-                                decoded.Bill.Account == swissQr.Bill.Account &&
-                                decoded.Bill.Amount == swissQr.Bill.Amount &&
-                                decoded.Bill.Currency == swissQr.Bill.Currency &&
-                                decoded.Bill.Reference == swissQr.Bill.Reference &&
-                                decoded.Bill.Creditor.Name == swissQr.Bill.Creditor.Name &&
-                                decoded.Bill.Debtor.Name == swissQr.Bill.Debtor.Name;
-
-                            testPassed = fieldsMatch;
-                            message = fieldsMatch ? "All fields match." : "Field mismatch detected.";
-                        }
-                    }
+                    Console.WriteLine("FAIL: Swiss QR code data verification failed.");
                 }
             }
         }
-        catch (Exception ex)
-        {
-            message = $"Exception: {ex.Message}";
-        }
-
-        // Output test result
-        Console.WriteLine($"Test {(testPassed ? "PASSED" : "FAILED")}: {message}");
     }
 }

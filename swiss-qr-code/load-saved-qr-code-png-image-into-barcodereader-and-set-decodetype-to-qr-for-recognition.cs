@@ -1,54 +1,54 @@
-// Title: QR Code recognition from PNG using BarCodeReader
-// Description: Demonstrates loading a saved QR Code PNG file and decoding it with Aspose.BarCode's BarCodeReader.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating how to use BarCodeReader with a specific DecodeType (QR) to read QR code images. It showcases key classes such as BarCodeReader, DecodeType, and BarCodeResult, which are commonly used for extracting data from scanned barcodes in applications like inventory, ticketing, or authentication.
+// Title: Load and Decode a QR Code Image Using BarCodeReader
+// Description: Demonstrates loading a previously saved QR Code PNG file and decoding it with Aspose.BarCode's BarCodeReader.
+// Category-Description: This example belongs to the Aspose.BarCode recognition category, showing how to read barcodes from image files. It uses the BarCodeReader class with the DecodeType enumeration to specify the symbology (QR). Typical use cases include scanning saved barcode images for data extraction in batch processing or automated workflows. Developers often need to generate a barcode, save it, and later decode it without user interaction.
 // Prompt: Load a saved QR Code PNG image into BarCodeReader and set DecodeType to QR for recognition.
-// Tags: qr code, barcode recognition, decode type, aspose.barcode, png, reader
+// Tags: qr, barcode, recognition, decode, aspnet, aspose.barcode, png, example
 
 using System;
 using System.IO;
-using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates loading a QR code image file and decoding it using Aspose.BarCode.
+/// Example program that generates a QR code image (if not already present) and then reads it using BarCodeReader.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that reads a QR code PNG file and prints decoded information.
+    /// Entry point of the application. Generates a QR code PNG file if missing and decodes it.
     /// </summary>
     static void Main()
     {
-        // Build the full path to the QR code image located in the current directory.
-        string imagePath = Path.Combine(Directory.GetCurrentDirectory(), "qr_code.png");
+        // Define the path for the temporary QR code image.
+        string imagePath = Path.Combine(Path.GetTempPath(), "sample_qr.png");
 
-        // Verify that the file exists before attempting to read it.
+        // If the image does not exist, generate a QR code and save it as PNG.
         if (!File.Exists(imagePath))
         {
-            Console.WriteLine($"File not found: {imagePath}");
+            using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello Aspose"))
+            {
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+            }
+        }
+
+        // Verify that the image file now exists; if not, report and exit.
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine("QR code image not found.");
             return;
         }
 
-        // Initialize BarCodeReader with the image path and specify QR as the decode type.
-        // DecodeType.QR returns a BaseDecodeType configured for QR code recognition.
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.QR))
+        // Create a BarCodeReader for the image, specifying QR as the decode type.
+        using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
         {
-            // Perform the barcode reading operation.
-            BarCodeResult[] results = reader.ReadBarCodes();
+            // Read all barcodes found in the image.
+            var results = reader.ReadBarCodes();
 
-            // Check whether any QR codes were detected.
-            if (results.Length == 0)
+            // Output each detected barcode's type and decoded text.
+            foreach (var result in results)
             {
-                Console.WriteLine("No QR code detected.");
-            }
-            else
-            {
-                // Iterate through all detected results and output their details.
-                foreach (BarCodeResult result in results)
-                {
-                    Console.WriteLine($"Detected Type: {result.CodeTypeName}");
-                    Console.WriteLine($"Decoded Text: {result.CodeText}");
-                }
+                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
             }
         }
     }

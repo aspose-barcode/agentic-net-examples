@@ -1,8 +1,8 @@
-// Title: Generate and Decode Swiss QR Codes to JSON
-// Description: Demonstrates creating sample Swiss QR Code images, decoding them, and exporting payment details to a JSON file.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of ComplexBarcodeGenerator for creating Swiss QR Codes and BarCodeReader for extracting payment information. Developers working with payment QR codes can learn how to generate test data, read QR content, and serialize results to JSON, covering common scenarios such as batch processing and data integration.
+// Title: Generate Swiss QR Code images, read them, and export payment details to JSON
+// Description: This example creates sample Swiss QR Code images, decodes the embedded payment information, and writes the extracted data to a formatted JSON file.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition for Swiss QR Bill (QR code) symbology. It showcases the ComplexBarcodeGenerator for creating QR codes, BarCodeReader for decoding, and JSON serialization for reporting. Ideal for developers building payment processing, invoicing, or batch QR code handling solutions using Aspose.BarCode APIs.
 // Prompt: Create a console app that reads QR code images from a folder and writes payment details to JSON.
-// Tags: qr code, swissqr, barcode generation, barcode recognition, json, aspose.barcode, payment
+// Tags: qr code, payment, json, aspose.barcode, generation, recognition, swissqr, console
 
 using System;
 using System.IO;
@@ -14,147 +14,107 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates generating Swiss QR Code images, decoding them, and writing payment details to a JSON file.
+/// Demonstrates generating Swiss QR Code images, decoding them, and exporting payment details to JSON.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the console application.
+    /// Entry point. Generates sample QR codes, reads them, extracts payment data, and writes a JSON report.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // --------------------------------------------------------------------
-        // 1. Create a temporary folder to store generated QR code images.
-        // --------------------------------------------------------------------
-        string inputFolder = Path.Combine(Path.GetTempPath(), "SwissQRBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(inputFolder);
+        // Create a dedicated temporary folder for generated images and the JSON report
+        string tempFolder = Path.Combine(Path.GetTempPath(), "QrBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // List to keep track of generated image file paths.
-        List<string> imageFiles = new List<string>();
-
-        // --------------------------------------------------------------------
-        // 2. Generate sample Swiss QR Code images (3 samples) using ComplexBarcodeGenerator.
-        // --------------------------------------------------------------------
-        for (int i = 1; i <= 3; i++)
+        // ------------------------------------------------------------
+        // Generate sample Swiss QR Code images
+        // ------------------------------------------------------------
+        int sampleCount = 3;
+        List<string> imagePaths = new List<string>();
+        for (int i = 0; i < sampleCount; i++)
         {
-            string filePath = Path.Combine(inputFolder, $"SwissQR_{i}.png");
-            SwissQRCodetext swiss = new SwissQRCodetext();
+            var swiss = new SwissQRCodetext();
             swiss.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
             swiss.Bill.Account = "CH4431999123000889012";
-            swiss.Bill.Amount = 100m * i; // 100, 200, 300
+            swiss.Bill.Amount = 1000.25m + i;
             swiss.Bill.Currency = "CHF";
-            swiss.Bill.Reference = $"21000000000{i}39471430009017";
+            swiss.Bill.Reference = $"21000000000313947143000901{i}";
             swiss.Bill.Creditor = new Address
             {
-                Name = "Creditor " + i,
+                Name = $"Creditor {i}",
                 Street = "Main Street",
-                HouseNo = "1" + i,
+                HouseNo = "1",
                 PostalCode = "8000",
                 Town = "Zurich",
                 CountryCode = "CH"
             };
             swiss.Bill.Debtor = new Address
             {
-                Name = "Debtor " + i,
+                Name = $"Debtor {i}",
                 Street = "Second Street",
-                HouseNo = "2" + i,
+                HouseNo = "2",
                 PostalCode = "3000",
                 Town = "Bern",
                 CountryCode = "CH"
             };
 
-            // Configure generator parameters and save the QR code image.
-            using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(swiss))
+            string imagePath = Path.Combine(tempFolder, $"SwissQR_{i}.png");
+            using (var generator = new ComplexBarcodeGenerator(swiss))
             {
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                // Configure QR code appearance
+                generator.Parameters.Barcode.XDimension.Pixels = 4;
                 generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
                 generator.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
 
-            imageFiles.Add(filePath);
+                // Save the generated QR code image
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+            }
+            imagePaths.Add(imagePath);
         }
 
-        // --------------------------------------------------------------------
-        // 3. Prepare a list to hold decoded payment information.
-        // --------------------------------------------------------------------
-        List<PaymentInfo> payments = new List<PaymentInfo>();
-
-        // --------------------------------------------------------------------
-        // 4. Read each generated QR code, decode it, and extract payment details.
-        // --------------------------------------------------------------------
-        foreach (string file in imageFiles)
+        // ------------------------------------------------------------
+        // Read each image and extract payment details
+        // ------------------------------------------------------------
+        var results = new List<object>();
+        foreach (string path in imagePaths)
         {
-            if (!File.Exists(file))
-            {
-                Console.WriteLine($"File not found: {file}");
+            if (!File.Exists(path))
                 continue;
-            }
 
-            using (BarCodeReader reader = new BarCodeReader(file, DecodeType.QR))
+            using (var reader = new BarCodeReader(path, DecodeType.QR))
             {
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                foreach (var result in reader.ReadBarCodes())
                 {
-                    SwissQRCodetext decoded = ComplexCodetextReader.TryDecodeSwissQR(result.CodeText);
-                    if (decoded == null)
+                    var swissResult = ComplexCodetextReader.TryDecodeSwissQR(result.CodeText);
+                    if (swissResult == null)
                         continue;
 
-                    // Map decoded fields to the DTO.
-                    PaymentInfo info = new PaymentInfo
+                    var record = new
                     {
-                        Version = decoded.Bill.Version.ToString(),
-                        Account = decoded.Bill.Account,
-                        Amount = decoded.Bill.Amount,
-                        Currency = decoded.Bill.Currency,
-                        Reference = decoded.Bill.Reference,
-                        CreditorName = decoded.Bill.Creditor?.Name,
-                        CreditorStreet = decoded.Bill.Creditor?.Street,
-                        CreditorHouseNo = decoded.Bill.Creditor?.HouseNo,
-                        CreditorPostalCode = decoded.Bill.Creditor?.PostalCode,
-                        CreditorTown = decoded.Bill.Creditor?.Town,
-                        CreditorCountryCode = decoded.Bill.Creditor?.CountryCode,
-                        DebtorName = decoded.Bill.Debtor?.Name,
-                        DebtorStreet = decoded.Bill.Debtor?.Street,
-                        DebtorHouseNo = decoded.Bill.Debtor?.HouseNo,
-                        DebtorPostalCode = decoded.Bill.Debtor?.PostalCode,
-                        DebtorTown = decoded.Bill.Debtor?.Town,
-                        DebtorCountryCode = decoded.Bill.Debtor?.CountryCode
+                        Version = swissResult.Bill.Version.ToString(),
+                        Account = swissResult.Bill.Account,
+                        Amount = swissResult.Bill.Amount,
+                        Currency = swissResult.Bill.Currency,
+                        Reference = swissResult.Bill.Reference,
+                        CreditorName = swissResult.Bill.Creditor.Name,
+                        DebtorName = swissResult.Bill.Debtor.Name
                     };
-
-                    payments.Add(info);
+                    results.Add(record);
                 }
             }
         }
 
-        // --------------------------------------------------------------------
-        // 5. Serialize the collected payment details to a formatted JSON file.
-        // --------------------------------------------------------------------
-        string jsonOutput = JsonSerializer.Serialize(payments, new JsonSerializerOptions { WriteIndented = true });
-        string jsonPath = Path.Combine(inputFolder, "payments.json");
-        File.WriteAllText(jsonPath, jsonOutput);
+        // ------------------------------------------------------------
+        // Write JSON output containing all extracted payment records
+        // ------------------------------------------------------------
+        string jsonPath = Path.Combine(tempFolder, "PaymentDetails.json");
+        string json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(jsonPath, json);
 
-        Console.WriteLine($"Processed {payments.Count} QR codes. JSON written to: {jsonPath}");
-    }
-
-    // Simple DTO for JSON serialization
-    class PaymentInfo
-    {
-        public string Version { get; set; }
-        public string Account { get; set; }
-        public decimal Amount { get; set; }
-        public string Currency { get; set; }
-        public string Reference { get; set; }
-        public string CreditorName { get; set; }
-        public string CreditorStreet { get; set; }
-        public string CreditorHouseNo { get; set; }
-        public string CreditorPostalCode { get; set; }
-        public string CreditorTown { get; set; }
-        public string CreditorCountryCode { get; set; }
-        public string DebtorName { get; set; }
-        public string DebtorStreet { get; set; }
-        public string DebtorHouseNo { get; set; }
-        public string DebtorPostalCode { get; set; }
-        public string DebtorTown { get; set; }
-        public string DebtorCountryCode { get; set; }
+        // Inform the user where the files are located
+        Console.WriteLine($"Generated files are located at: {tempFolder}");
+        Console.WriteLine($"JSON report: {jsonPath}");
     }
 }

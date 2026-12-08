@@ -1,8 +1,8 @@
-// Title: Serialize Swiss QR Code data to XML
-// Description: Demonstrates creating a Swiss QR Code payment payload, exporting its configuration to XML for archival storage, and optionally generating a PNG image for visual verification.
-// Category-Description: This example belongs to the Aspose.BarCode suite focusing on Swiss QR Code generation and serialization. It showcases the use of SwissQRCodetext to build payment information, BarcodeGenerator for QR encoding, and ExportToXml for persisting configuration. Developers working with payment QR codes often need to archive the exact data used for generation, validate visual output, or integrate with downstream systems; this pattern provides a reusable reference for such scenarios.
+// Title: Serialize Swiss QR Code Text to XML and Generate PNG Barcode
+// Description: Demonstrates creating a Swiss QR Code payment payload, generating a QR barcode image, and exporting the generation state to XML for archival storage.
+// Category-Description: This example belongs to the Aspose.BarCode generation and serialization category, showcasing how to use the BarcodeGenerator, SwissQRCodetext, and related classes to produce QR codes for payment scenarios. Typical use cases include creating Swiss QR payment codes, saving the barcode image, and persisting the generation parameters as XML for later retrieval or auditing. Developers working with financial QR codes often need to serialize the barcode configuration for compliance and backup purposes.
 // Prompt: Serialize the SwissQRCodetext object to XML for archival storage of payment information.
-// Tags: swissqr, barcode, xml, serialization, payment, aspose.barcode, qr
+// Tags: barcode, swissqr, qr, xml, png, serialization, aspose.barcode, payment, generation
 
 using System;
 using System.IO;
@@ -11,70 +11,58 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that creates Swiss QR Code payment data, exports its configuration to XML,
-/// and generates a PNG image for verification.
+/// Example program that creates a Swiss QR Code, generates a PNG image, and exports the generation state to XML.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Builds Swiss QR Code data, exports to XML, and saves an image.
+    /// Entry point of the example. Builds the Swiss QR payload, saves the barcode image, and writes the generator state to an XML file.
     /// </summary>
     static void Main()
     {
-        // Prepare output directory in the temporary folder
-        string outputDir = Path.Combine(Path.GetTempPath(), "SwissQRDemo");
+        // --------------------------------------------------------------------
+        // Prepare output directory and file paths
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
         Directory.CreateDirectory(outputDir);
+        string imagePath = Path.Combine(outputDir, "SwissQR.png");
+        string xmlPath = Path.Combine(outputDir, "SwissQR.xml");
 
-        // Create Swiss QR Code data object and populate required fields
-        var swissQr = new SwissQRCodetext();
+        // --------------------------------------------------------------------
+        // Create and populate the Swiss QR Code text object with required fields
+        // --------------------------------------------------------------------
+        SwissQRCodetext swissQr = new SwissQRCodetext();
         swissQr.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
-        swissQr.Bill.Account = "CH4431999123000889012";
-        swissQr.Bill.Amount = 1000.25m;
+        swissQr.Bill.Account = "CH9300762011623852957";
+        swissQr.Bill.Amount = 199.95m;
         swissQr.Bill.Currency = "CHF";
-        swissQr.Bill.Reference = "210000000003139471430009017";
+        swissQr.Bill.Creditor.Name = "John Doe";
+        swissQr.Bill.Creditor.CountryCode = "CH";
 
-        // Set creditor address details
-        swissQr.Bill.Creditor = new Address
-        {
-            Name = "Muster & Söhne",
-            Street = "Musterstrasse",
-            HouseNo = "12b",
-            PostalCode = "8200",
-            Town = "Zürich",
-            CountryCode = "CH"
-        };
-
-        // Set debtor address details
-        swissQr.Bill.Debtor = new Address
-        {
-            Name = "Muster AG",
-            Street = "Musterstrasse",
-            HouseNo = "1",
-            PostalCode = "3030",
-            Town = "Bern",
-            CountryCode = "CH"
-        };
-
-        // Retrieve the plain QR code text representation
+        // --------------------------------------------------------------------
+        // Retrieve the plain codetext string that will be encoded into the QR barcode
+        // --------------------------------------------------------------------
         string plainCodeText = swissQr.GetConstructedCodetext();
 
-        // Initialize barcode generator for QR code using the constructed text
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, plainCodeText))
+        // --------------------------------------------------------------------
+        // Generate the QR barcode, save it as PNG, and export the generator state to XML
+        // --------------------------------------------------------------------
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, plainCodeText))
         {
-            // Optional: adjust generation parameters (e.g., module size)
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            // Set the module size (pixel dimension) for the QR code
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-            // Export the generator's state, which includes Swiss QR data, to an XML file
-            string xmlPath = Path.Combine(outputDir, "SwissQRConfig.xml");
-            generator.ExportToXml(xmlPath);
-
-            // Optionally generate a PNG image for visual verification
-            string imagePath = Path.Combine(outputDir, "SwissQR.png");
+            // Save the barcode image to the specified PNG file
             generator.Save(imagePath, BarCodeImageFormat.Png);
+
+            // Export the complete generation configuration to an XML file for archival
+            generator.ExportToXml(xmlPath);
         }
 
-        // Inform the user where the files have been saved
-        Console.WriteLine("Swiss QR Code XML configuration saved.");
-        Console.WriteLine("Files are located in: " + outputDir);
+        // --------------------------------------------------------------------
+        // Inform the user about the locations of the generated files
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Swiss QR barcode image saved to: {imagePath}");
+        Console.WriteLine($"Generation state exported to XML: {xmlPath}");
     }
 }

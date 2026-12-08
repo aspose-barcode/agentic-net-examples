@@ -1,29 +1,55 @@
-// Title: Export Swiss QR Code as JPEG with Web‑Optimized Settings
-// Description: Demonstrates generating a Swiss QR Code (payment QR bill) and exporting it as a JPEG image optimized for web usage.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on complex barcode types such as Swiss QR Codes. It showcases the use of SwissQRCodetext, ComplexBarcodeGenerator, and BarCodeImageFormat classes to create payment QR bills, adjust image resolution, anti‑aliasing, and module size, and save the result in a web‑friendly JPEG format. Developers working with financial QR codes or needing image‑based barcode outputs for web applications will find this pattern useful.
+// Title: Generate Swiss QR Code and Export as JPEG with Adjustable Quality
+// Description: Demonstrates creating a Swiss QR Code using Aspose.BarCode and saving it as a JPEG image with configurable resolution and anti‑aliasing for web use.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as Swiss QR Codes. It showcases the ComplexBarcodeGenerator and SwissQRCodetext classes, illustrating typical scenarios like payment QR code creation, image format selection, and quality tuning for web delivery. Developers looking for barcode generation, format conversion, and rendering options will find this pattern useful.
 // Prompt: Export the generated Swiss QR Code as a JPEG image with adjustable quality settings for web usage.
-// Tags: swiss qr code, barcode generation, jpeg output, web optimization, aspose.barcode, complexbarcodegenerator, swissqr, image format
+// Tags: swissqr, barcode, generation, jpeg, quality, aspose.barcode, complexbarcodegenerator, resolution
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
-using Aspose.Drawing;
 
 /// <summary>
-/// Generates a Swiss QR Code (QR bill) and saves it as a JPEG image optimized for web usage.
+/// Example program that generates a Swiss QR Code and saves it as a JPEG image
+/// with adjustable quality settings (resolution and anti‑aliasing).
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates QR bill data, configures image settings, and writes the JPEG file.
+    /// Entry point. Accepts an optional argument to specify image quality (high, medium, low).
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments; first argument can be "high", "medium", or "low".</param>
+    static void Main(string[] args)
     {
-        // Define the output file path in the current working directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "SwissQR.jpeg");
+        // Determine output directory and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
+        Directory.CreateDirectory(outputDir);
 
-        // Build the Swiss QR Code payload with required bill information.
+        // Determine quality setting (high, medium, low). Default to medium.
+        string quality = args.Length > 0 ? args[0].ToLowerInvariant() : "medium";
+        float resolution;
+        bool useAntiAlias;
+
+        // Map quality string to resolution and anti‑aliasing flag
+        switch (quality)
+        {
+            case "high":
+                resolution = 300f;
+                useAntiAlias = true;
+                break;
+            case "low":
+                resolution = 72f;
+                useAntiAlias = false;
+                break;
+            case "medium":
+            default:
+                resolution = 150f;
+                useAntiAlias = true;
+                break;
+        }
+
+        // Build Swiss QR Code data
         SwissQRCodetext swissQr = new SwissQRCodetext();
         swissQr.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
         swissQr.Bill.Account = "CH4431999123000889012";
@@ -31,7 +57,7 @@ class Program
         swissQr.Bill.Currency = "CHF";
         swissQr.Bill.Reference = "210000000003139471430009017";
 
-        // Populate mandatory creditor address fields.
+        // Set creditor address
         swissQr.Bill.Creditor = new Address
         {
             Name = "Muster & Söhne",
@@ -42,7 +68,7 @@ class Program
             CountryCode = "CH"
         };
 
-        // Populate optional debtor address fields (included for completeness).
+        // Set debtor address
         swissQr.Bill.Debtor = new Address
         {
             Name = "Muster AG",
@@ -53,23 +79,18 @@ class Program
             CountryCode = "CH"
         };
 
-        // Generate the barcode with settings suitable for web usage.
-        using (var generator = new ComplexBarcodeGenerator(swissQr))
+        // Generate barcode using ComplexBarcodeGenerator
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(swissQr))
         {
-            // Lower the resolution to 72 DPI to reduce file size.
-            generator.Parameters.Resolution = 72f;
-
-            // Disable anti‑aliasing to further shrink the JPEG.
-            generator.Parameters.UseAntiAlias = false;
-
-            // Increase module size (pixel dimension) for readability at low resolution.
+            // Adjust appearance and quality settings
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            generator.Parameters.Resolution = resolution;
+            generator.Parameters.UseAntiAlias = useAntiAlias;
 
-            // Save the generated barcode as a JPEG image.
+            // Save as JPEG with appropriate quality settings
+            string outputPath = Path.Combine(outputDir, $"SwissQR_{quality}.jpg");
             generator.Save(outputPath, BarCodeImageFormat.Jpeg);
+            Console.WriteLine($"Swiss QR Code saved to: {outputPath}");
         }
-
-        // Inform the user where the file was saved.
-        Console.WriteLine($"Swiss QR Code saved to: {outputPath}");
     }
 }
