@@ -1,8 +1,8 @@
-// Title: Generate High‑Resolution Code128 Barcode and Save as TIFF
-// Description: This example configures Aspose.BarCode to generate a Code128 barcode at 300 DPI and saves it as a TIFF image suitable for printing.
-// Category-Description: Demonstrates barcode generation with Aspose.BarCode, focusing on setting image resolution and exporting to TIFF for high‑quality print output. It showcases the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes—common tools for developers who need to create printable barcodes in various symbologies and formats.
+// Title: Generate High-Resolution Code128 Barcode and Save as TIFF
+// Description: This example creates a Code128 barcode, sets the resolution to 300 DPI, and saves it as a TIFF image suitable for printing.
+// Category-Description: Demonstrates Aspose.BarCode generation of high‑resolution barcodes for print media. It uses the BarcodeGenerator class with EncodeTypes to define the symbology, configures the Parameters.Resolution for 300 DPI output, and saves the result with BarCodeImageFormat. Typical scenarios include creating scannable labels, receipts, or product packaging where crisp, high‑density images are required. Developers often need to adjust resolution and output format to meet printer specifications.
 // Prompt: Configure the barcode generator for high resolution (300 DPI) and produce TIFF images for printing.
-// Tags: code128, barcode-generation, high-resolution, tiff, aspose-barcode, barcodegenerator, encode-types, barcodelimageformat
+// Tags: code128, barcode, generation, high-resolution, tiff, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,26 +10,22 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that creates a high‑resolution Code128 barcode and saves it as a TIFF file.
+/// Example program that generates a high‑resolution Code128 barcode and saves it as a TIFF file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates the barcode, sets resolution, and writes the image to disk.
+    /// Entry point of the application. Creates a temporary output folder, generates the barcode,
+    /// configures 300 DPI resolution, saves the image as TIFF, and writes the file path to the console.
     /// </summary>
     static void Main()
     {
-        // Define the output directory relative to the current working directory.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Build a unique temporary directory for the output file.
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeOutput_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Ensure the output directory exists; create it if it does not.
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Build the full file path for the resulting TIFF image.
-        string outputPath = Path.Combine(outputDir, "barcode_300dpi.tiff");
+        // Define the full path for the TIFF image.
+        string filePath = Path.Combine(outputDir, "barcode.tiff");
 
         // Initialize the barcode generator with Code128 symbology and the desired data.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
@@ -38,10 +34,10 @@ class Program
             generator.Parameters.Resolution = 300f;
 
             // Save the generated barcode as a TIFF image.
-            generator.Save(outputPath, BarCodeImageFormat.Tiff);
+            generator.Save(filePath, BarCodeImageFormat.Tiff);
         }
 
-        // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Output the location of the saved barcode image.
+        Console.WriteLine("Barcode saved to: " + filePath);
     }
 }

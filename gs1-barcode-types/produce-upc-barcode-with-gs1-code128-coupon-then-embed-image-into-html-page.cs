@@ -1,8 +1,8 @@
-// Title: Generate UPC‑A Barcode with GS1 Code128 Coupon and Embed in HTML
-// Description: This example creates a UPC‑A barcode that includes a GS1 Code128 coupon, saves it as a PNG image, and then generates a simple HTML page that displays the barcode.
-// Category-Description: Demonstrates Aspose.BarCode generation of composite symbologies (UPC‑A with GS1 Code128 coupon) using the BarcodeGenerator class. Typical use cases include retail product labeling with promotional coupons. Developers often need to configure barcode dimensions, coupon spacing, and embed the resulting image into web content; this example shows those steps.
+// Title: Generate UPC‑A barcode with GS1 Code128 coupon and embed in HTML
+// Description: This example creates a UPC‑A barcode that contains a GS1 Code128 coupon (AI 8102), saves it as a PNG image, and then builds a simple HTML page that displays the barcode.
+// Category-Description: Demonstrates Aspose.BarCode generation features for product labeling and coupon integration. It uses the BarcodeGenerator class with EncodeTypes.UpcaGs1Code128Coupon and BarCodeImageFormat to produce image files, a common task for retail and marketing applications where developers need to embed barcodes in web pages or documents.
 // Prompt: Produce a UPC‑A barcode with a GS1 Code128 coupon, then embed the image into an HTML page.
-// Tags: barcode, upc-a, gs1, code128, coupon, image, html, aspose.barcode, generation, png
+// Tags: upc-a,gs1,code128,coupon,barcode,generation,image,html,aspose.barcode
 
 using System;
 using System.IO;
@@ -10,40 +10,44 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a UPC‑A barcode with a GS1 Code128 coupon and embedding it into an HTML page.
+/// Demonstrates creating a UPC‑A barcode with a GS1 Code128 coupon and embedding it in an HTML file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode image, creates an HTML file, and writes output paths to the console.
+    /// Entry point of the example. Generates the barcode image, writes an HTML page, and outputs file locations.
     /// </summary>
     static void Main()
     {
-        // Define file paths for the barcode image and the resulting HTML page
-        string imagePath = "upc_a_coupon.png";
-        string htmlPath = "barcode.html";
+        // Determine output directory and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
+        Directory.CreateDirectory(outputDir);
 
-        // Generate UPC‑A barcode with an embedded GS1 Code128 coupon
-        using (var generator = new BarcodeGenerator(EncodeTypes.UpcaGs1Code128Coupon, "123456789012(8102)03"))
+        // Paths for the barcode image and the HTML file
+        string imagePath = Path.Combine(outputDir, "upc_a_coupon.png");
+        string htmlPath = Path.Combine(outputDir, "barcode.html");
+
+        // UPC‑A code (12 digits) with GS1 Code128 coupon (AI 8102) and a short offer code
+        string codeText = "123456789012(8102)03";
+
+        // Create barcode generator for UPC‑A with GS1 Code128 coupon
+        using (var generator = new BarcodeGenerator(EncodeTypes.UpcaGs1Code128Coupon, codeText))
         {
-            // Set the X-dimension (module width) to 2 pixels for better readability
+            // Set X‑dimension (module width) to 2 pixels for better readability
             generator.Parameters.Barcode.XDimension.Pixels = 2;
 
-            // Allocate extra space (30 pixels) for the coupon supplement area
-            generator.Parameters.Barcode.Coupon.SupplementSpace.Pixels = 30;
-
-            // Save the generated barcode as a PNG image
+            // Save the barcode as a PNG image
             generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Build a minimal HTML document that references the generated barcode image
-        string htmlContent = $"<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>UPC-A with GS1 Code128 Coupon</title></head><body><h1>UPC-A with GS1 Code128 Coupon</h1><img src=\"{imagePath}\" alt=\"Barcode\"/></body></html>";
+        // Build simple HTML content that references the generated image
+        string htmlContent = $"<html><body><h2>UPC‑A with GS1 Code128 Coupon</h2><img src=\"{Path.GetFileName(imagePath)}\" alt=\"Barcode\"/></body></html>";
 
-        // Write the HTML content to a file
+        // Write the HTML file to disk
         File.WriteAllText(htmlPath, htmlContent);
 
-        // Output the absolute paths of the created files for user reference
-        Console.WriteLine($"Barcode image saved to: {Path.GetFullPath(imagePath)}");
-        Console.WriteLine($"HTML page saved to: {Path.GetFullPath(htmlPath)}");
+        // Inform the user where the files were saved
+        Console.WriteLine($"Barcode image saved to: {imagePath}");
+        Console.WriteLine($"HTML page saved to: {htmlPath}");
     }
 }

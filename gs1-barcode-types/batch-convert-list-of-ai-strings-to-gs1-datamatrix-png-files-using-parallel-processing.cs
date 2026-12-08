@@ -1,8 +1,8 @@
-// Title: Parallel batch conversion of AI strings to GS1 DataMatrix PNG images
-// Description: Demonstrates how to generate GS1 DataMatrix barcodes from a list of AI strings and save them as PNG files using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on GS1 DataMatrix symbology. It showcases the BarcodeGenerator class, EncodeTypes enumeration, and image saving with BarCodeImageFormat. Typical use cases include bulk creation of GS1‑compliant DataMatrix codes for inventory, shipping, or product labeling, where developers need efficient parallel processing.
+// Title: Parallel Batch Conversion of GS1 AI Strings to DataMatrix PNG Images
+// Description: Demonstrates how to generate GS1 DataMatrix barcodes from a list of AI strings and save them as PNG files using Aspose.BarCode with parallel processing.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating bulk creation of GS1 DataMatrix symbols. It uses the BarcodeGenerator class with EncodeTypes.GS1DataMatrix, configures X‑dimension, and saves images in PNG format. Developers needing high‑throughput barcode generation for inventory, logistics, or retail can adapt this pattern for parallel processing of large AI datasets.
 // Prompt: Batch convert a list of AI strings to GS1 DataMatrix PNG files using parallel processing.
-// Tags: gs1datamatrix, barcode generation, parallel processing, png output, aspose.barcode
+// Tags: gs1, datamatrix, barcode, generation, parallel processing, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,54 +12,59 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Provides an entry point to demonstrate parallel generation of GS1 DataMatrix barcodes from AI strings.
+/// Provides an entry point for demonstrating parallel generation of GS1 DataMatrix barcodes
+/// from a collection of AI strings and saving them as PNG files.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates GS1 DataMatrix barcodes for each AI string in the list and saves them as PNG files in a temporary directory.
+    /// Generates GS1 DataMatrix PNG files for each AI string in the list using parallel processing.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Define a collection of AI (Application Identifier) strings to be encoded.
-        var aiStrings = new List<string>
+        // Create a unique temporary folder for the output files
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
+
+        // Sample list of GS1 AI strings (must be GS1‑compatible)
+        List<string> aiStrings = new List<string>
         {
             "(01)00123456789012(21)ABC123",
-            "(01)12345678901231(10)LOT123",
+            "(01)12345678901231(10)LOT001",
             "(01)00012345678905(17)250101",
-            "(01)98765432109876(30)9876",
-            "(01)55555555555555(21)XYZ"
+            "(01)98765432109876(30)9999",
+            "(01)55555555555555(21)XYZ789"
         };
 
-        // Create a unique temporary output directory for the generated PNG files.
-        string outputDir = Path.Combine(Path.GetTempPath(), "GS1DataMatrixBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-        Console.WriteLine($"Output directory: {outputDir}");
-
-        // Process each AI string in parallel to improve performance on multi‑core systems.
-        Parallel.ForEach(aiStrings, (codeText, state, index) =>
+        // Process each AI string in parallel to maximize throughput
+        Parallel.ForEach(aiStrings, aiText =>
         {
-            // Build the full file path for the current barcode image.
-            string filePath = Path.Combine(outputDir, $"barcode_{index + 1}.png");
             try
             {
-                // Initialize the barcode generator for GS1 DataMatrix with the current AI string.
-                using (var generator = new BarcodeGenerator(EncodeTypes.GS1DataMatrix, codeText))
-                {
-                    // Set the X‑dimension (module size) to 4 pixels for better readability.
-                    generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                // Generate a unique file name for each barcode image
+                string fileName = $"GS1DataMatrix_{Guid.NewGuid().ToString("N")}.png";
+                string filePath = Path.Combine(outputFolder, fileName);
 
-                    // Save the generated barcode as a PNG image.
+                // Initialize the barcode generator with GS1 DataMatrix encoding and the AI text
+                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.GS1DataMatrix, aiText))
+                {
+                    // Set the X‑dimension (module size) to 2 pixels for better readability
+                    generator.Parameters.Barcode.XDimension.Pixels = 2f;
+
+                    // Save the generated barcode as a PNG image
                     generator.Save(filePath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Saved: {filePath}");
                 }
+
+                Console.WriteLine($"Generated: {filePath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during barcode generation or file saving.
-                Console.WriteLine($"Failed for codeText '{codeText}': {ex.Message}");
+                // Log any errors that occur during barcode generation
+                Console.WriteLine($"Error processing '{aiText}': {ex.Message}");
             }
         });
+
+        Console.WriteLine("Batch conversion completed.");
+        Console.WriteLine($"All files are located in: {outputFolder}");
     }
 }

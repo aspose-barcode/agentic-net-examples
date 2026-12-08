@@ -1,14 +1,13 @@
-// Title: Generate UPC‑A barcode with Code128 coupon and custom supplement space
-// Description: Demonstrates creating a UPC‑A barcode that includes a Code128 coupon, configuring the supplement spacing, and saving the result as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing the use of BarcodeGenerator with EncodeTypes.UpcaGs1Code128Coupon. It illustrates setting barcode parameters such as X‑Dimension and coupon supplement space, common tasks for developers needing combined symbologies for retail and promotional applications. Typical use cases include generating product barcodes with attached coupon data for printing or digital distribution.
+// Title: Generate UPC‑A barcode with Code128 coupon and custom supplement spacing
+// Description: Creates a UPC‑A barcode that includes a GS1 Code128 coupon, sets the supplement spacing to 40 pixels, and saves the result as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator with EncodeTypes.UpcaGs1Code128Coupon. It shows configuring barcode parameters such as X‑dimension and coupon supplement spacing, then exporting to a common image format. Developers working on retail labeling, coupon integration, or any scenario requiring combined UPC‑A and Code128 data will find these patterns useful.
 // Prompt: Generate a UPC‑A barcode with a Code128 coupon, set supplement space to 40 pixels, and save as PNG.
-// Tags: upc-a, code128, coupon, supplement-space, png, aspose.barcode, barcode-generation
+// Tags: upc-a, code128, coupon, supplement spacing, png, aspose.barcode, barcode generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
 /// Demonstrates generating a UPC‑A barcode with an embedded Code128 coupon,
@@ -17,31 +16,36 @@ using Aspose.Drawing;
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the barcode, saves it, and reports the result.
+    /// Entry point that creates and saves the barcode image.
     /// </summary>
     static void Main()
     {
-        // Determine output file path in the current directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "upc_a_coupon.png");
+        // Determine the full path for the output PNG file.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "UpcA_Code128Coupon.png");
+
         try
         {
-            // Initialize generator with UPC‑A GS1 Code128 coupon symbology and data string
-            using (var generator = new BarcodeGenerator(EncodeTypes.UpcaGs1Code128Coupon, "012345678905(8102)03"))
+            // Initialize the generator for a UPC‑A barcode that includes a GS1 Code128 coupon.
+            // The sample text contains the AI (8110) followed by a short offer code.
+            using (var generator = new BarcodeGenerator(EncodeTypes.UpcaGs1Code128Coupon, "123456789012(8110)ASPOSE"))
             {
-                // Set the X‑Dimension (module width) to 2 pixels
+                // Optional: define the module (X‑dimension) size in pixels.
                 generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                // Set the supplement space (gap between main barcode and coupon) to 40 pixels
+
+                // Set the spacing between the main barcode and the coupon supplement to 40 pixels.
                 generator.Parameters.Barcode.Coupon.SupplementSpace.Pixels = 40f;
-                // Save the generated barcode as a PNG file
+
+                // Save the generated barcode as a PNG image to the specified path.
                 generator.Save(outputPath, BarCodeImageFormat.Png);
             }
-            // Inform the user where the file was saved
-            Console.WriteLine("Barcode saved to: " + outputPath);
+
+            // Inform the user where the barcode image was saved.
+            Console.WriteLine($"Barcode saved to: {outputPath}");
         }
-        catch (Exception ex)
+        catch (BarCodeException ex)
         {
-            // Output any errors that occur during generation or saving
-            Console.WriteLine("Error: " + ex.Message);
+            // Output any errors that occur during barcode generation.
+            Console.WriteLine($"Error generating barcode: {ex.Message}");
         }
     }
 }
