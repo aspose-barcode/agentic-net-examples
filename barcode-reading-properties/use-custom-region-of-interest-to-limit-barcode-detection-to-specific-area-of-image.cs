@@ -1,82 +1,63 @@
-// Title: Using Region of Interest to Detect Barcodes in an Image
-// Description: Demonstrates how to limit barcode detection to a specific rectangular area of an image using Aspose.BarCode. The example generates a barcode, then reads it from the full image and from a region that does not contain the barcode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarCodeReader with a custom region of interest (ROI). It shows how to specify a Rectangle to restrict scanning, a common requirement when processing large images or when only a part of the image is expected to contain barcodes. Developers often need to improve performance or avoid false positives by focusing on a defined area.
+// Title: Barcode detection within a custom region of interest
+// Description: Demonstrates how to limit barcode recognition to a specific rectangular area of an image using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode image processing collection, showcasing the use of BarcodeGenerator for creating barcodes and BarCodeReader with a defined Region of Interest (ROI) for selective detection. Typical scenarios include scanning documents where only a portion contains barcodes, improving performance and accuracy. Developers often work with EncodeTypes, DecodeType, and image classes such as Bitmap and Rectangle to control generation and recognition workflows.
 // Prompt: Use custom region of interest to limit barcode detection to a specific area of an image.
-// Tags: barcode, region of interest, detection, code128, aspose.barcode, barcodereader, rectangle, image processing
+// Tags: barcode symbology, detection, region of interest, qrcode, aspose.barcode, image processing
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode detection within a custom region of interest using Aspose.BarCode.
+/// Example program that generates a QR code, then reads it back using a
+/// custom region of interest to demonstrate selective barcode detection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Code128 barcode, then reads it from the full image and from an empty region.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
+        // Create a unique temporary folder for the demo files.
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeRegionDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Path for the generated barcode image
+        // Full path for the generated barcode image.
         string imagePath = Path.Combine(tempFolder, "barcode.png");
 
-        // Generate a simple Code128 barcode image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // Generate a QR code image and save it as PNG.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
         {
             generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the image was created successfully
+        // Verify that the image was created successfully.
         if (!File.Exists(imagePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Load the generated image for barcode reading
+        // Define a rectangular region of interest (ROI) – adjust dimensions as needed.
+        var region = new Rectangle(0, 0, 200, 200);
+
+        // Read barcodes only within the specified ROI.
         using (var bitmap = new Bitmap(imagePath))
+        using (var reader = new BarCodeReader(bitmap, region, DecodeType.QR))
         {
-            // Define a region that fully contains the barcode (the whole image)
-            var fullRegion = new Rectangle(0, 0, bitmap.Width, bitmap.Height);
-
-            // Read barcodes within the full region
-            using (var readerFull = new BarCodeReader(bitmap, fullRegion, DecodeType.Code128))
+            Console.WriteLine("Reading barcodes within the defined region:");
+            foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine("Reading with full region:");
-                foreach (BarCodeResult result in readerFull.ReadBarCodes())
-                {
-                    Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
-                }
-            }
-
-            // Define a region that does NOT contain the barcode (top-left corner, small size)
-            var emptyRegion = new Rectangle(0, 0, 10, 10);
-
-            // Read barcodes within the empty region
-            using (var readerEmpty = new BarCodeReader(bitmap, emptyRegion, DecodeType.Code128))
-            {
-                Console.WriteLine("Reading with empty region:");
-                bool anyFound = false;
-                foreach (BarCodeResult result in readerEmpty.ReadBarCodes())
-                {
-                    anyFound = true;
-                    Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
-                }
-                if (!anyFound)
-                {
-                    Console.WriteLine("No barcodes detected in the specified region.");
-                }
+                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files and folder
+        // Clean up temporary files and folder.
         try
         {
             File.Delete(imagePath);
@@ -84,7 +65,7 @@ class Program
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program outcome
+            // Ignore any errors that occur during cleanup.
         }
     }
 }

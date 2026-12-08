@@ -1,8 +1,8 @@
-// Title: PDF417 Barcode Linked Segment Detection Example
+// Title: Access PDF417 Linked Parameter Demo
 // Description: Demonstrates how to generate a PDF417 barcode with the IsLinked flag set and then read the barcode to verify the linked state.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating PDF417 barcodes and BarCodeReader for extracting extended PDF417 parameters such as IsLinked. Developers working with PDF417 symbology often need to control and inspect linking between barcode segments, making this pattern useful for batch processing, document scanning, and data validation scenarios.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, focusing on PDF417 symbology extended parameters. It shows usage of BarcodeGenerator, BarCodeReader, and the Pdf417 extended properties to control and inspect the IsLinked attribute, a common requirement when creating multi‑segment PDF417 codes for document workflows.
 // Prompt: Access PDF417 extended parameters to check if the barcode is linked to another segment.
-// Tags: pdf417, barcode, linked, generation, recognition, extended-parameters, csharp, aspose.barcode
+// Tags: pdf417, linked, barcode generation, barcode recognition, extended parameters, aspose.barcode, csharp
 
 using System;
 using System.IO;
@@ -11,46 +11,56 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Provides a simple console demonstration of generating a PDF417 barcode with the IsLinked flag
-/// and reading the barcode to inspect the linked state using Aspose.BarCode APIs.
+/// Example program that creates a PDF417 barcode with the IsLinked property enabled,
+/// saves it to a temporary file, and then reads the barcode to display its linked state.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a PDF417 barcode, reads it back, and outputs the
-    /// extended IsLinked property to the console.
+    /// Entry point of the demo. Generates a PDF417 barcode, saves it, and reads back the IsLinked flag.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string tempDir = Path.Combine(Path.GetTempPath(), "Pdf417LinkedDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-
-        // Define the full path for the generated barcode image
-        string barcodePath = Path.Combine(tempDir, "linked.png");
-
-        // Generate a PDF417 barcode with the IsLinked property set to true
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "SampleData"))
+        // --------------------------------------------------------------------
+        // Prepare a temporary output directory for the generated barcode image.
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "Pdf417LinkedDemo");
+        if (!Directory.Exists(outputDir))
         {
-            // Set the X-dimension (module width) to 2 pixels for better readability
+            Directory.CreateDirectory(outputDir);
+        }
+
+        // Define the full path for the barcode image file.
+        string barcodePath = Path.Combine(outputDir, "linked.png");
+
+        // ---------------------------------------------------------------
+        // Generate a PDF417 barcode with the IsLinked extended parameter set.
+        // ---------------------------------------------------------------
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Pdf417, "Sample linked barcode"))
+        {
+            // Set the X-dimension (module width) to 2 pixels for better readability.
             generator.Parameters.Barcode.XDimension.Pixels = 2;
 
-            // Enable the linked segment flag in the PDF417 extended parameters
+            // Enable the IsLinked flag to indicate this barcode is part of a linked segment.
             generator.Parameters.Barcode.Pdf417.IsLinked = true;
 
-            // Save the barcode as a PNG image
+            // Save the generated barcode as a PNG image.
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully
+        // -------------------------------------------------
+        // Verify that the barcode image file was created.
+        // -------------------------------------------------
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Read the barcode image and output the extended IsLinked state
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.Pdf417))
+        // --------------------------------------------------------------
+        // Read the barcode from the saved image and output its extended data.
+        // --------------------------------------------------------------
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Pdf417))
         {
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
@@ -58,17 +68,6 @@ class Program
                 Console.WriteLine($"CodeText: {result.CodeText}");
                 Console.WriteLine($"IsLinked: {result.Extended.Pdf417.IsLinked}");
             }
-        }
-
-        // Optional cleanup of temporary files and folder
-        try
-        {
-            File.Delete(barcodePath);
-            Directory.Delete(tempDir);
-        }
-        catch
-        {
-            // Suppress any errors that occur during cleanup
         }
     }
 }

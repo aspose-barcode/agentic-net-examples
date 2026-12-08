@@ -1,23 +1,22 @@
-// Title: Determine barcode orientation angle from a BMP image
-// Description: Generates a rotated Code128 barcode, saves it as a BMP file, then reads the image to detect barcodes and prints each barcode's orientation angle.
-// Category-Description: This example demonstrates Aspose.BarCode generation and recognition features, focusing on rotation handling. It uses BarcodeGenerator to create a barcode with a specific RotationAngle, saves it in BMP format, and employs BarCodeReader to decode all supported types, exposing the Region.Angle property for orientation. Developers working with image preprocessing, barcode scanning in varied orientations, or quality assurance of barcode placement will find this pattern useful.
+// Title: Determine barcode orientation angle for each detected barcode in a BMP image
+// Description: This example generates a Code128 barcode, saves it as a BMP file, then reads the image to detect the barcode and outputs its orientation angle.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition workflow, focusing on extracting the orientation angle of detected barcodes. It uses BarcodeGenerator for creating barcodes, BarCodeReader for detection, and accesses BarCodeResult.Region.Angle. Typical use cases include image analysis, automated quality checks, and aligning barcode scanning hardware. Developers working with barcode image processing often need to retrieve orientation data to correct skew or validate placement.
 // Prompt: Determine barcode orientation angle for each detected barcode in a BMP image.
-// Tags: barcode orientation, barcode recognition, bmp, code128, aspose.barcode, csharp
+// Tags: barcode orientation, code128, bmp, generation, recognition, aspose.barcode, angle detection
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates how to generate a rotated barcode, save it as BMP, and read its orientation angle.
+/// Demonstrates how to generate a barcode, save it as BMP, read it back, and output the orientation angle of each detected barcode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo. Generates a rotated barcode, reads it back, and outputs orientation data.
+    /// Entry point of the demo. Generates a sample barcode image, reads it, prints orientation angles, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
@@ -25,36 +24,36 @@ class Program
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeOrientationDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define the full path for the generated BMP image
-        string imagePath = Path.Combine(tempFolder, "rotated_barcode.bmp");
+        // Define the full path for the sample BMP image
+        string imagePath = Path.Combine(tempFolder, "sample.bmp");
 
-        // Generate a Code128 barcode rotated by 45 degrees and save it as BMP
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE"))
+        // Generate a Code128 barcode with sample data and save it as a BMP file
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            generator.Parameters.RotationAngle = 45;
             generator.Save(imagePath, BarCodeImageFormat.Bmp);
         }
 
-        // Ensure the image file was created before attempting to read it
+        // Verify that the image was created successfully
         if (!File.Exists(imagePath))
         {
-            Console.WriteLine($"Image file not found: {imagePath}");
+            Console.WriteLine("Failed to create the sample image.");
             return;
         }
 
-        // Read all barcodes from the BMP image and output their orientation angles
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        // Initialize a barcode reader to detect Code128 barcodes in the BMP image
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.Code128))
         {
+            // Iterate through all detected barcodes and output their details
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                Console.WriteLine($"CodeText: {result.CodeText}");
-                Console.WriteLine($"Angle: {result.Region.Angle}");
+                Console.WriteLine($"Code Type: {result.CodeTypeName}");
+                Console.WriteLine($"Code Text: {result.CodeText}");
+                Console.WriteLine($"Orientation Angle: {result.Region.Angle} degrees");
                 Console.WriteLine();
             }
         }
 
-        // Attempt to clean up temporary files; ignore any errors during cleanup
+        // Attempt to delete the temporary files and folder; ignore any cleanup errors
         try
         {
             File.Delete(imagePath);

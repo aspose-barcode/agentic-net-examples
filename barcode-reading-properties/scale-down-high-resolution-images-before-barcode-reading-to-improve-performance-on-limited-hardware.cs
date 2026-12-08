@@ -1,40 +1,44 @@
-// Title: Scale Down High‑Resolution Barcode Image for Faster Reading
-// Description: Demonstrates generating a high‑resolution barcode, scaling it down, and reading it to improve performance on limited hardware.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, Image manipulation via Aspose.Drawing to reduce image size, and BarCodeReader for decoding. Developers often need to handle high‑resolution scans on constrained devices, making image scaling a common performance‑optimizing technique.
+// Title: Scaling High‑Resolution Barcode Images for Faster Recognition
+// Description: Demonstrates generating a high‑resolution barcode, scaling it down, and reading it using Aspose.BarCode to improve performance on limited hardware.
+// Category-Description: This example belongs to the Aspose.BarCode image processing and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, Aspose.Drawing for image scaling, and BarCodeReader with QualitySettings for efficient barcode detection. Typical use cases include preparing large barcode images for mobile or embedded devices where memory and CPU resources are constrained.
 // Prompt: Scale down high‑resolution images before barcode reading to improve performance on limited hardware.
-// Tags: barcode, scaling, performance, code128, generation, recognition, png, aspose.barcode, aspose.drawing
+// Tags: barcode symbology, image scaling, performance, generation, recognition, aspose.barcode, code128, png
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates a high‑resolution barcode, scales the image down, and reads the barcode from the scaled image.
+/// Example program that generates a high‑resolution barcode, scales it down,
+/// and reads it to demonstrate performance‑optimized barcode recognition.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the barcode generation, scaling, and recognition workflow.
+    /// Entry point. Creates temporary files, generates a barcode, scales the image,
+    /// reads the barcode with high‑performance settings, and cleans up.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for intermediate files
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeScaleDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // Prepare a unique temporary folder for the demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeScaleDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
         // Define file paths for the high‑resolution and scaled images
-        string highResPath = Path.Combine(tempDir, "highres.png");
-        string scaledPath = Path.Combine(tempDir, "scaled.png");
+        string highResPath = Path.Combine(tempFolder, "highres.png");
+        string scaledPath = Path.Combine(tempFolder, "scaled.png");
 
         // ------------------------------------------------------------
-        // Generate a high‑resolution barcode image (600 DPI)
+        // Generate a high‑resolution barcode image (e.g., 2000 px width)
         // ------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            generator.Parameters.Resolution = 600f; // Set high DPI for the barcode
+            // Increase image size by setting a larger XDimension (module size)
+            generator.Parameters.Barcode.XDimension.Point = 5f; // larger modules → larger image
             generator.Save(highResPath, BarCodeImageFormat.Png);
         }
 
@@ -46,63 +50,65 @@ class Program
         }
 
         // ------------------------------------------------------------
-        // Scale down the image to half its original dimensions
+        // Load the high‑resolution image and scale it down
         // ------------------------------------------------------------
-        using (var original = Image.FromFile(highResPath))
+        using (var original = new Bitmap(highResPath))
         {
-            int newWidth = original.Width / 2;
-            int newHeight = original.Height / 2;
+            // Target width for the scaled image; height is calculated to preserve aspect ratio
+            int targetWidth = 500;
+            int targetHeight = (int)(original.Height * (targetWidth / (float)original.Width));
 
-            using (var scaled = new Bitmap(newWidth, newHeight))
+            // Create a new bitmap with the target dimensions
+            using (var scaled = new Bitmap(targetWidth, targetHeight))
             {
+                // Draw the original image onto the scaled bitmap
                 using (var graphics = Graphics.FromImage(scaled))
                 {
-                    // Draw the original image onto the scaled bitmap
-                    graphics.DrawImage(original, 0, 0, newWidth, newHeight);
+                    graphics.DrawImage(original, 0, 0, targetWidth, targetHeight);
                 }
 
-                // Save the scaled image as PNG
+                // Optionally save the scaled image for inspection
                 scaled.Save(scaledPath, ImageFormat.Png);
+
+                // ------------------------------------------------------------
+                // Read barcodes from the scaled image using high‑performance settings
+                // ------------------------------------------------------------
+                using (var reader = new BarCodeReader(scaled, DecodeType.Code128))
+                {
+                    // Apply a preset that favors speed over accuracy
+                    reader.QualitySettings = QualitySettings.HighPerformance;
+
+                    // Further improve performance by using minimal XDimension mode
+                    reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
+                    reader.QualitySettings.MinimalXDimension = 2f;
+
+                    bool anyFound = false;
+                    foreach (var result in reader.ReadBarCodes())
+                    {
+                        anyFound = true;
+                        Console.WriteLine($"CodeText: {result.CodeText}");
+                        Console.WriteLine($"Type: {result.CodeTypeName}");
+                        Console.WriteLine($"ReadingQuality: {result.ReadingQuality}");
+                    }
+
+                    if (!anyFound)
+                    {
+                        Console.WriteLine("No barcodes detected in the scaled image.");
+                    }
+                }
             }
         }
 
-        // Verify that the scaled image was created successfully
-        if (!File.Exists(scaledPath))
-        {
-            Console.WriteLine("Failed to create scaled barcode image.");
-            return;
-        }
-
         // ------------------------------------------------------------
-        // Read barcodes from the scaled image
-        // ------------------------------------------------------------
-        using (var reader = new BarCodeReader(scaledPath, DecodeType.AllSupportedTypes))
-        {
-            bool anyFound = false;
-            foreach (var result in reader.ReadBarCodes())
-            {
-                anyFound = true;
-                Console.WriteLine($"Detected Type: {result.CodeType}, Text: {result.CodeText}");
-            }
-
-            if (!anyFound)
-            {
-                Console.WriteLine("No barcodes detected in the scaled image.");
-            }
-        }
-
-        // ------------------------------------------------------------
-        // Cleanup temporary files and directory (optional)
+        // Clean up temporary files (optional)
         // ------------------------------------------------------------
         try
         {
-            File.Delete(highResPath);
-            File.Delete(scaledPath);
-            Directory.Delete(tempDir);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore any errors during cleanup
+            // Ignore any errors that occur during cleanup
         }
     }
 }

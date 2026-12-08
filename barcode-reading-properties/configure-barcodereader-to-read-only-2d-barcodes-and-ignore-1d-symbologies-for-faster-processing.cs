@@ -1,70 +1,56 @@
-// Title: Read Only 2D Barcodes with BarCodeReader
-// Description: Demonstrates configuring Aspose.BarCode's BarCodeReader to scan only 2D symbologies, improving performance by ignoring 1D barcodes.
-// Category-Description: This example belongs to the Aspose.BarCode reading and decoding category. It showcases the use of BarCodeReader together with DecodeType.Types2D to limit processing to two‑dimensional barcodes such as QR, DataMatrix, and PDF417. Developers often need fast barcode detection in image streams where only 2D codes are expected, and this pattern reduces CPU overhead by skipping 1D symbologies.
+// Title: Read Only 2D Barcodes with Aspose.BarCodeReader
+// Description: Demonstrates configuring BarCodeReader to process only 2D symbologies, ignoring 1D barcodes for faster scanning.
+// Category-Description: This example belongs to the Aspose.BarCode reading category, showcasing how to use BarCodeReader with DecodeType.Types2D to filter barcode symbologies. Developers often need to improve performance by limiting recognition to specific barcode families such as QR, DataMatrix, or PDF417. The snippet highlights key classes like BarcodeGenerator, BarCodeReader, and DecodeType, useful for image‑based barcode processing scenarios.
 // Prompt: Configure BarCodeReader to read only 2D barcodes and ignore 1D symbologies for faster processing.
-// Tags: barcode, symbology, read, 2d, decode, aspose.barcode, barcodereader, types2d
+// Tags: barcode, 2d, reader, decode, aspose.barcode, qr, image
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that generates a QR code and reads only 2D barcodes using Aspose.BarCode.
+/// Demonstrates generating a QR code and reading only 2D barcodes using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR code image, reads it with BarCodeReader configured for 2D types, and outputs results.
+    /// Entry point. Generates a QR code image, reads it with BarCodeReader limited to 2D symbologies, and cleans up temporary files.
     /// </summary>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Create a unique temporary folder for the demo files
+        // Create a unique temporary directory for the sample barcode image
         string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "qr.png");
+        string qrPath = Path.Combine(tempDir, "qr.png");
 
-        // Generate a sample QR code (2D barcode) and save it as PNG
+        // Generate a QR code image and save it as PNG
         using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(qrPath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was successfully created
-        if (!File.Exists(imagePath))
-        {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // Initialize BarCodeReader to process only 2D symbologies using the predefined Types2D set
-        using (var reader = new BarCodeReader(imagePath, DecodeType.Types2D))
+        // Initialize BarCodeReader to decode only 2D barcodes (ignores 1D symbologies)
+        using (var reader = new BarCodeReader(qrPath, DecodeType.Types2D))
         {
             Console.WriteLine("Reading 2D barcodes:");
-            BarCodeResult[] results = reader.ReadBarCodes();
-
-            // Output the detection results
-            if (results.Length == 0)
+            foreach (var result in reader.ReadBarCodes())
             {
-                Console.WriteLine("No 2D barcodes detected.");
-            }
-            else
-            {
-                foreach (BarCodeResult result in results)
-                {
-                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-                }
+                // Output the type and text of each detected 2D barcode
+                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
         }
 
-        // Attempt to clean up the temporary folder and its contents
+        // Attempt to delete the temporary files and directory; ignore any errors
         try
         {
-            Directory.Delete(tempDir, true);
+            File.Delete(qrPath);
+            Directory.Delete(tempDir);
         }
         catch
         {
-            // Ignored – cleanup failures should not affect program exit
+            // Cleanup failures are non‑critical for this demo
         }
     }
 }

@@ -1,8 +1,8 @@
-// Title: Read QR Code from Azure Blob Storage (Local Fallback)
-// Description: Demonstrates generating a QR code image, optionally downloading it from Azure Blob storage, and extracting its type and text using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader to decode them. Typical scenarios include processing barcode images stored in cloud services such as Azure Blob Storage, extracting product information, or validating scanned data. Developers often need to combine cloud storage access with Aspose.BarCode APIs to automate barcode workflows.
+// Title: Extract barcode from an image fetched from Azure Blob storage
+// Description: Demonstrates how to generate a QR code image, simulate fetching it from Azure Blob storage, and use Aspose.BarCode to recognize the barcode type and text.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, showcasing the BarCodeReader class for decoding various symbologies. Typical use cases include reading barcodes from files stored in cloud services such as Azure Blob Storage. Developers often need to retrieve images, verify existence, and extract barcode information for inventory, tracking, or data entry workflows.
 // Prompt: Fetch image from Azure Blob storage and extract barcode type and code text.
-// Tags: qr, barcode, azure blob, generation, recognition, aspose.barcode, csharp
+// Tags: barcode recognition, azure blob storage, qrcode, decode, aspose.barcode, csharp
 
 using System;
 using System.IO;
@@ -11,74 +11,95 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Sample program that generates a QR code, optionally retrieves it from Azure Blob storage,
-/// and reads the barcode type and data using Aspose.BarCode.
+/// Sample program that generates a QR code, simulates retrieving it from Azure Blob storage,
+/// and extracts the barcode type and data using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates a temporary QR code image, reads it with BarCodeReader,
-    /// and writes the barcode type and text to the console.
+    /// Entry point of the application.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Create a unique temporary folder for the sample image
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "sample_qr.png");
+        // Create a temporary folder for the sample barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Generate a sample QR code image if it does not already exist
-        if (!File.Exists(imagePath))
+        // Define the full path for the generated image
+        string imagePath = Path.Combine(tempFolder, "sample.png");
+
+        // Generate a sample QR code image locally
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "HelloWorld"))
         {
-            using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello Aspose"))
-            {
-                // Set QR code module size (pixel dimension)
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
-                // Save the generated QR code as a PNG file
-                generator.Save(imagePath, BarCodeImageFormat.Png);
-            }
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine("Reading barcode from image...");
-
-        // Azure Blob Storage download example (commented out because Azure SDK is not available in the runner)
-        // string connectionString = "YourAzureBlobConnectionString";
-        // string containerName = "your-container";
-        // string blobName = "sample_qr.png";
+        // -----------------------------------------------------------------
+        // In a real environment, the image would be fetched from Azure Blob Storage.
+        // The following commented code shows how it could be done with Azure SDK.
+        // -----------------------------------------------------------------
+        // /*
+        // string connectionString = "<your-connection-string>";
+        // string containerName = "<your-container-name>";
+        // string blobName = "<your-blob-name>";
         // var blobClient = new BlobClient(connectionString, containerName, blobName);
-        // using (var ms = new MemoryStream())
+        // using (var downloadStream = new MemoryStream())
         // {
-        //     blobClient.DownloadTo(ms);
-        //     ms.Position = 0;
-        //     using (var reader = new BarCodeReader(ms, DecodeType.QR))
+        //     blobClient.DownloadTo(downloadStream);
+        //     downloadStream.Position = 0;
+        //     using (var fileStream = new FileStream(imagePath, FileMode.Create, FileAccess.Write))
         //     {
-        //         foreach (var result in reader.ReadBarCodes())
-        //         {
-        //             Console.WriteLine($"Barcode type: {result.CodeTypeName}");
-        //             Console.WriteLine($"Barcode data: {result.CodeText}");
-        //         }
+        //         downloadStream.CopyTo(fileStream);
         //     }
         // }
+        // */
 
-        // Read the barcode from the local file (fallback when Azure download is not used)
-        if (File.Exists(imagePath))
-        {
-            using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
-            {
-                foreach (var result in reader.ReadBarCodes())
-                {
-                    Console.WriteLine($"Barcode type: {result.CodeTypeName}");
-                    Console.WriteLine($"Barcode data: {result.CodeText}");
-                }
-            }
-        }
-        else
+        // Verify that the image file exists before attempting to read
+        if (!File.Exists(imagePath))
         {
             Console.WriteLine($"Image file not found: {imagePath}");
+            Cleanup(tempFolder);
+            return;
         }
 
-        // Optional cleanup of the temporary directory
-        // Directory.Delete(tempDir, true);
+        // Read the barcode from the image using Aspose.BarCode
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        {
+            bool anyFound = false;
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                anyFound = true;
+                Console.WriteLine($"Barcode type: {result.CodeTypeName}");
+                Console.WriteLine($"Barcode data: {result.CodeText}");
+            }
+
+            if (!anyFound)
+            {
+                Console.WriteLine("No barcode detected in the image.");
+            }
+        }
+
+        // Clean up temporary files and folder
+        Cleanup(tempFolder);
+    }
+
+    /// <summary>
+    /// Deletes the specified folder and all its contents, handling any exceptions.
+    /// </summary>
+    /// <param name="folderPath">The path of the folder to delete.</param>
+    static void Cleanup(string folderPath)
+    {
+        try
+        {
+            if (Directory.Exists(folderPath))
+            {
+                Directory.Delete(folderPath, true);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Cleanup failed: {ex.Message}");
+        }
     }
 }

@@ -1,71 +1,77 @@
-// Title: Capture QR barcode region and convert to pixel coordinates
-// Description: Demonstrates generating a QR barcode, reading its region, and converting the region's point coordinates to absolute pixel values.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, illustrating how to use BarcodeGenerator, BarCodeReader, and BarCodeResult to obtain a barcode's region rectangle and translate its point-based coordinates into pixel units based on image DPI. Developers working with barcode positioning, image processing, or UI overlay can use this pattern to accurately map barcode locations.
+// Title: Capture barcode region and convert to pixel coordinates
+// Description: Demonstrates generating a barcode, reading its region rectangle, and converting the region from point units to absolute pixel values using image resolution.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for detecting them, and the Region property to obtain bounding rectangles. Developers often need to map barcode locations to pixel coordinates for overlay, cropping, or UI interactions, making this pattern a common requirement in imaging and document processing solutions.
 // Prompt: Capture barcode region as a rectangle object and convert coordinates to absolute pixel values.
-// Tags: qr, barcode region, coordinate conversion, pixel, aspose.barcode, generation, recognition
+// Tags: barcode, region, rectangle, pixel conversion, code128, generation, recognition, aspose.barcode, csharp
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR barcode, reads its region, and converts the region's
-/// point coordinates to absolute pixel values based on image resolution.
+/// Example program that generates a barcode, reads it, and converts the detected region
+/// from point units to absolute pixel coordinates.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR code, reads its region, performs coordinate conversion,
-    /// and cleans up temporary files.
+    /// Entry point of the example. Generates a barcode image, reads the barcode,
+    /// extracts its region rectangle, converts the rectangle to pixel values,
+    /// and outputs the information to the console.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
+        // Prepare a temporary folder and file path for the generated barcode image
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeRegionDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // Define the path for the generated barcode image
-        string barcodePath = Path.Combine(tempFolder, "qr.png");
-
-        // Generate a QR barcode and save it as a PNG image
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "HelloWorld"))
+        // Generate a sample Code128 barcode image
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
+            // Set a high resolution (e.g., 300 DPI) to illustrate coordinate conversion
+            generator.Parameters.Resolution = 300;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was successfully created
+        // Verify that the barcode image was created successfully
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Read the barcode from the image and obtain its region rectangle
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
+        // Load the image as a bitmap to obtain its DPI (dots per inch)
+        using (Bitmap bitmap = new Bitmap(barcodePath))
         {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            float dpiX = bitmap.HorizontalResolution; // Assume square pixels (dpiX == dpiY)
+
+            // Initialize the barcode reader for all supported symbologies
+            using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
             {
-                // Region.Rectangle provides coordinates in points (1/72 inch)
-                var rect = result.Region.Rectangle;
+                // Iterate through all detected barcodes in the image
+                foreach (BarCodeResult result in reader.ReadBarCodes())
+                {
+                    // Obtain the rectangle that bounds the detected barcode (in points)
+                    var rect = result.Region.Rectangle;
 
-                Console.WriteLine($"Barcode Type: {result.CodeTypeName}");
-                Console.WriteLine($"Code Text: {result.CodeText}");
-                Console.WriteLine($"Region (points): X={rect.X}, Y={rect.Y}, Width={rect.Width}, Height={rect.Height}");
+                    // Convert rectangle coordinates from points (1 point = 1/72 inch) to absolute pixels
+                    int pixelX = (int)Math.Round((double)rect.X * dpiX / 72.0);
+                    int pixelY = (int)Math.Round((double)rect.Y * dpiX / 72.0);
+                    int pixelWidth = (int)Math.Round((double)rect.Width * dpiX / 72.0);
+                    int pixelHeight = (int)Math.Round((double)rect.Height * dpiX / 72.0);
 
-                // Convert points to absolute pixel values using image resolution (default 96 DPI)
-                const double dpi = 96.0;
-                const double pointsPerInch = 72.0;
-                double factor = dpi / pointsPerInch;
-
-                int pixelX = (int)Math.Round(rect.X * factor);
-                int pixelY = (int)Math.Round(rect.Y * factor);
-                int pixelWidth = (int)Math.Round(rect.Width * factor);
-                int pixelHeight = (int)Math.Round(rect.Height * factor);
-
-                Console.WriteLine($"Region (pixels): X={pixelX}, Y={pixelY}, Width={pixelWidth}, Height={pixelHeight}");
-                Console.WriteLine($"Orientation Angle: {result.Region.Angle} degrees");
+                    // Output barcode details and both point and pixel rectangle values
+                    Console.WriteLine($"Code Type: {result.CodeTypeName}");
+                    Console.WriteLine($"Code Text: {result.CodeText}");
+                    Console.WriteLine($"Region Rectangle (points): X={rect.X}, Y={rect.Y}, W={rect.Width}, H={rect.Height}");
+                    Console.WriteLine($"Region Rectangle (pixels): X={pixelX}, Y={pixelY}, W={pixelWidth}, H={pixelHeight}");
+                    Console.WriteLine($"Angle: {result.Region.Angle}");
+                }
             }
         }
 
@@ -77,7 +83,7 @@ class Program
         }
         catch
         {
-            // Ignore any errors during cleanup
+            // Ignored – cleanup failures should not affect program outcome
         }
     }
 }

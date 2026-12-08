@@ -1,6 +1,6 @@
-// Title: Store QR barcode region polygon points to JSON for spatial analysis
+// Title: Store QR barcode region polygon points in JSON for spatial analysis
 // Description: Generates a QR barcode, reads its region polygon points, and saves them to a JSON file for later geometric processing.
-// Category-Description: This example demonstrates Aspose.BarCode generation and recognition APIs. It creates a barcode image, extracts the region polygon using BarCodeReader, and serializes the coordinates. Developers working with spatial databases or geometric analysis often need to capture barcode region data for indexing, collision detection, or mapping purposes. The key classes used are BarcodeGenerator, BarCodeReader, BarCodeResult, and System.Text.Json for serialization.
+// Category-Description: This example demonstrates Aspose.BarCode generation and recognition workflows. It uses BarcodeGenerator to create a barcode image and BarCodeReader to decode it, extracting the Region.Points polygon. Developers often need to persist these coordinates for spatial databases, GIS analysis, or custom rendering. Key API classes include BarcodeGenerator, BarCodeReader, BarCodeResult, and related geometry types.
 // Prompt: Store barcode region polygon points in a spatial database for later geometric analysis.
 // Tags: qr, barcode, region, polygon, json, spatial, aspose.barcode, generation, recognition
 
@@ -8,83 +8,102 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Text.Json;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a QR barcode, extracting its region polygon points,
-/// and persisting the data to a JSON file for downstream spatial analysis.
+/// Demonstrates how to generate a QR barcode, extract its region polygon points,
+/// and serialize those points to a JSON file for later spatial analysis.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs barcode creation, recognition, and data export.
+    /// Entry point of the example. Creates a temporary QR barcode image,
+    /// reads the barcode to obtain region points, and writes the data to JSON.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for sample barcodes
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the sample barcode image.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
+        string barcodePath = Path.Combine(tempFolder, "sample_qr.png");
 
-        // Define barcode content and output image path
-        string codeText = "Sample123";
-        string imagePath = Path.Combine(tempFolder, "sample_qr.png");
-
-        // Generate a QR barcode image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // Generate a QR barcode image and save it as PNG.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Collection to hold region records for each processed barcode image
-        var records = new List<RegionRecord>();
+        // Prepare a collection to hold barcode region records.
+        var records = new List<BarcodeRegionRecord>();
 
-        // Read the barcode image and extract the region polygon points
-        using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
+        // Verify that the barcode image was created before attempting to read it.
+        if (File.Exists(barcodePath))
         {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            // Initialize the barcode reader for QR codes.
+            using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
             {
-                // Convert Aspose.Point objects to simple DTOs for serialization
-                var pointList = new List<PointDto>();
-                foreach (var pt in result.Region.Points)
+                // Iterate over all detected barcodes (typically one in this example).
+                foreach (BarCodeResult result in reader.ReadBarCodes())
                 {
-                    pointList.Add(new PointDto { X = pt.X, Y = pt.Y });
-                }
+                    // Convert the region points to a serializable DTO list.
+                    var points = new List<PointDto>();
+                    foreach (Point pt in result.Region.Points)
+                    {
+                        points.Add(new PointDto { X = pt.X, Y = pt.Y });
+                    }
 
-                // Store filename and associated polygon points
-                records.Add(new RegionRecord
-                {
-                    FileName = Path.GetFileName(imagePath),
-                    Points = pointList
-                });
+                    // Add a new record containing the file name and its polygon points.
+                    records.Add(new BarcodeRegionRecord
+                    {
+                        FileName = Path.GetFileName(barcodePath),
+                        Points = points
+                    });
+                }
             }
         }
+        else
+        {
+            Console.WriteLine("Barcode image not found: " + barcodePath);
+        }
 
-        // Serialize the region records to a formatted JSON file in the current directory
+        // Serialize the collection of records to a formatted JSON file.
         string jsonPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode_regions.json");
-        var options = new JsonSerializerOptions { WriteIndented = true };
-        string json = JsonSerializer.Serialize(records, options);
+        string json = JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(jsonPath, json);
-
-        Console.WriteLine($"Region data saved to: {jsonPath}");
+        Console.WriteLine("Region points saved to: " + jsonPath);
     }
 }
 
 /// <summary>
 /// Represents a barcode image file and its associated polygon points.
 /// </summary>
-class RegionRecord
+class BarcodeRegionRecord
 {
+    /// <summary>
+    /// Name of the barcode image file.
+    /// </summary>
     public string FileName { get; set; }
+
+    /// <summary>
+    /// List of points defining the barcode region polygon.
+    /// </summary>
     public List<PointDto> Points { get; set; }
 }
 
 /// <summary>
-/// Simple data transfer object for a 2‑D point.
+/// Simple DTO for a 2D point used in JSON serialization.
 /// </summary>
 class PointDto
 {
-    public double X { get; set; }
-    public double Y { get; set; }
+    /// <summary>
+    /// X coordinate of the point.
+    /// </summary>
+    public int X { get; set; }
+
+    /// <summary>
+    /// Y coordinate of the point.
+    /// </summary>
+    public int Y { get; set; }
 }

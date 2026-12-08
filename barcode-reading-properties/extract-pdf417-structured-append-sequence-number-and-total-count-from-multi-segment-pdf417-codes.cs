@@ -1,70 +1,88 @@
-// Title: Extract PDF417 Structured‑Append Sequence Number and Total Count
-// Description: Demonstrates generating multi‑segment PDF417 macro barcodes and reading their structured‑append sequence number and total segment count.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on MacroPdf417 (structured‑append) operations. It showcases the use of BarcodeGenerator for creating PDF417 macro symbols and BarCodeReader for extracting extended PDF417 metadata such as segment ID and segment count. Developers working with large data payloads that need to be split across multiple PDF417 symbols will find this pattern useful for assembling and validating the complete data set.
+// Title: Extract PDF417 Structured-Append Sequence Number and Total Count
+// Description: Demonstrates generating multi‑segment PDF417 barcodes with structured‑append metadata and reading back the sequence number and total segment count.
+// Category-Description: This example belongs to the Aspose.BarCode PDF417 macro (structured‑append) operations collection. It shows how to use BarcodeGenerator to embed macro information (file ID, segment ID, segment count) and BarCodeReader to retrieve that metadata. Developers working with large data sets that need to be split across multiple PDF417 symbols commonly use these APIs to encode and decode segmented barcodes.
 // Prompt: Extract PDF417 structured‑append sequence number and total count from multi‑segment PDF417 codes.
-// Tags: pdf417, macro, structured-append, barcode, generation, recognition, csharp
+// Tags: pdf417, structured-append, barcode-generation, barcode-recognition, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates a multi‑segment PDF417 macro barcode, reads each segment,
-/// and displays the structured‑append sequence number and total segment count.
+/// Generates a set of PDF417 barcode images with structured‑append (macro) information,
+/// then reads each image to extract the sequence number and total segment count.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary barcode images,
-    /// extracts macro metadata, and cleans up resources.
+    /// Entry point of the example. Creates temporary barcode images, extracts macro data,
+    /// and cleans up all generated files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the generated barcode images.
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Pdf417MacroDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a unique temporary directory for the generated barcode images.
+        string tempDir = Path.Combine(Path.GetTempPath(), "Pdf417StructuredAppend_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Define common macro metadata used for all segments.
-        int fileId = 987654;               // Identifier shared across all macro segments.
-        int totalSegments = 2;             // Total number of segments in the macro sequence.
-        string codeText = "Sample PDF417 Macro Data";
+        // Sample data for three segments.
+        string codeText = "Sample PDF417 Data";
+        int totalSegments = 3;
+        int fileId = 12345;
 
-        // Generate each macro segment and save it as a PNG image.
+        // --------------------------------------------------------------------
+        // Generate barcode images for each segment with macro (structured‑append) settings.
+        // --------------------------------------------------------------------
         for (int segment = 0; segment < totalSegments; segment++)
         {
-            string filePath = Path.Combine(tempFolder, $"Pdf417Segment_{segment}.png");
-
-            // Configure the barcode generator for MacroPdf417 and set macro properties.
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.MacroPdf417, codeText))
+            using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, codeText))
             {
-                generator.Parameters.Barcode.Pdf417.MacroPdf417FileID = fileId;
-                generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentID = segment;
-                generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentsCount = totalSegments;
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
+                // Set barcode appearance.
+                generator.Parameters.Barcode.XDimension.Pixels = 2;
 
-            // Read the generated barcode and output its macro metadata.
-            using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.MacroPdf417))
+                // Configure macro (structured‑append) properties.
+                generator.Parameters.Barcode.Pdf417.MacroPdf417FileID = fileId;               // Identifier shared by all segments.
+                generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentID = segment;          // Zero‑based sequence number.
+                generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentsCount = totalSegments; // Total number of segments.
+
+                // Save the generated image.
+                string imagePath = Path.Combine(tempDir, $"segment_{segment}.png");
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+            }
+        }
+
+        // --------------------------------------------------------------------
+        // Read each barcode image and extract the structured‑append metadata.
+        // --------------------------------------------------------------------
+        Console.WriteLine("Extracted PDF417 Structured‑Append Metadata:");
+        string[] files = Directory.GetFiles(tempDir, "segment_*.png");
+        foreach (string file in files)
+        {
+            if (!File.Exists(file))
+                continue;
+
+            using (var reader = new BarCodeReader(file, DecodeType.Pdf417))
             {
                 foreach (BarCodeResult result in reader.ReadBarCodes())
                 {
-                    Console.WriteLine($"File: {Path.GetFileName(filePath)}");
-                    Console.WriteLine($"  Segment ID (Sequence Number): {result.Extended.Pdf417.MacroPdf417SegmentID}");
-                    Console.WriteLine($"  Total Segments (Count): {result.Extended.Pdf417.MacroPdf417SegmentsCount}");
+                    int sequenceNumber = result.Extended.Pdf417.MacroPdf417SegmentID;
+                    int segmentCount = result.Extended.Pdf417.MacroPdf417SegmentsCount;
+
+                    Console.WriteLine($"File: {Path.GetFileName(file)}");
+                    Console.WriteLine($"  Sequence Number: {sequenceNumber}");
+                    Console.WriteLine($"  Total Segments: {segmentCount}");
                 }
             }
         }
 
-        // Optional cleanup: delete the temporary folder and its contents.
-        try
+        // --------------------------------------------------------------------
+        // Cleanup temporary files and directory.
+        // --------------------------------------------------------------------
+        foreach (string file in files)
         {
-            Directory.Delete(tempFolder, true);
+            try { File.Delete(file); } catch { }
         }
-        catch
-        {
-            // Suppress any exceptions that occur during cleanup.
-        }
+        try { Directory.Delete(tempDir); } catch { }
     }
 }

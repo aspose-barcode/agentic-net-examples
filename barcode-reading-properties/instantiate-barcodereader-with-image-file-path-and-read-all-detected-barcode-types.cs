@@ -1,54 +1,65 @@
-// Title: Read all barcode types from an image using BarCodeReader
-// Description: Demonstrates how to instantiate Aspose.BarCode.BarCodeReader with an image file path and retrieve all detected barcode types.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, showcasing the use of BarCodeReader and DecodeType.AllSupportedTypes to detect multiple symbologies in a single image. Typical use cases include batch processing of scanned documents, inventory verification, and automated data capture where various barcode formats may appear. Developers often need to enumerate detected barcodes and extract their type and text for further processing.
+// Title: Read All Detected Barcode Types from an Image Using Aspose.BarCode
+// Description: This example generates a Code128 barcode image, then uses BarCodeReader to detect and list all barcode types present in the image.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition workflows. It showcases the BarcodeGenerator for creating barcode images and the BarCodeReader for scanning images and retrieving all supported barcode types. Typical use cases include batch processing of scanned documents, inventory automation, and validation of printed barcodes. Developers often need to combine these APIs to generate test data and verify decoding capabilities across multiple symbologies.
 // Prompt: Instantiate BarCodeReader with an image file path and read all detected barcode types.
-// Tags: barcode, barcode recognition, decode type, all supported types, aspose.barcode, c#, console
+// Tags: barcode symbology, barcode generation, barcode recognition, code128, decode all, aspose.barcode, csharp
 
 using System;
 using System.IO;
-using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates reading all supported barcode types from an image file using Aspose.BarCode.
+/// Demonstrates how to generate a barcode image and read all detected barcode types from it using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Accepts an optional image path argument, validates the file, and prints detected barcode types and texts.
+    /// Entry point of the example. Generates a sample barcode, reads all detected types, and cleans up temporary files.
     /// </summary>
-    /// <param name="args">Command‑line arguments; first argument may be the image file path.</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine the image path: use the first argument if provided, otherwise default to "sample.png".
-        string imagePath = args.Length > 0 ? args[0] : "sample.png";
+        // Create a unique temporary folder for the sample barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Verify that the specified image file exists before attempting to read.
-        if (!File.Exists(imagePath))
+        // Define the full path for the generated barcode image
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
+
+        // Generate a Code128 barcode image and save it as PNG
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            Console.WriteLine($"Image file not found: {imagePath}");
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
+        }
+
+        // Verify that the image file was created successfully
+        if (!File.Exists(barcodePath))
+        {
+            Console.WriteLine("Failed to create the barcode image.");
             return;
         }
 
-        // Create a BarCodeReader that scans for all supported barcode types in the image.
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        // Initialize BarCodeReader to detect all supported barcode types in the image
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
         {
-            // Read all barcodes detected in the image.
-            BarCodeResult[] results = reader.ReadBarCodes();
+            Console.WriteLine("Detected barcodes:");
+            // Iterate through all detected barcodes and output their type and value
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+            }
+        }
 
-            // If no barcodes were found, inform the user.
-            if (results.Length == 0)
-            {
-                Console.WriteLine("No barcodes detected.");
-            }
-            else
-            {
-                // Iterate through each detected barcode and output its type and decoded text.
-                foreach (BarCodeResult result in results)
-                {
-                    Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
-                }
-            }
+        // Attempt to delete the temporary image file and folder; ignore any errors
+        try
+        {
+            File.Delete(barcodePath);
+            Directory.Delete(tempFolder);
+        }
+        catch
+        {
+            // Cleanup errors are non‑critical for this example
         }
     }
 }
