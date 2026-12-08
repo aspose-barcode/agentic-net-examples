@@ -1,8 +1,8 @@
-// Title: Demonstrate effect of IgnoreEndingFillingPatternsForCTable on Australia Post barcode decoding
-// Description: Shows how the IgnoreEndingFillingPatternsForCTable flag influences decoding of Australia Post barcodes when using CTable versus NTable.
-// Category-Description: This example belongs to the Aspose.BarCode decoding configuration category. It illustrates the use of BarCodeReader settings such as CustomerInformationInterpretingType and IgnoreEndingFillingPatternsForCTable, which are essential when working with Australia Post symbology. Developers often need to control filler‑character handling to obtain correct data from CTable‑encoded barcodes.
+// Title: IgnoreEndingFillingPatternsForCTable decoding behavior test
+// Description: Demonstrates how the IgnoreEndingFillingPatternsForCTable setting influences decoding of Australia Post barcodes when using the CTable interpreting type.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, focusing on Australia Post symbology. It showcases the use of BarcodeGenerator, BarCodeReader, and related settings such as CustomerInformationInterpretingType and IgnoreEndingFillingPatternsForCTable. Developers often need to control filler pattern handling during decoding to meet postal standards, making this pattern common in postal automation scenarios.
 // Prompt: Write a unit test confirming IgnoreEndingFillingPatternsForCTable only affects decoding when CustomerInformationInterpretingType is CTable.
-// Tags: australia post, barcode decoding, ctable, ntable, ignoreendingfillingpatterns, aspose.barcode, unit test
+// Tags: australia post, barcode generation, barcode recognition, ctable, filling patterns, ignoreendingfillingpatternsforctable, unit test, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,24 +11,21 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that generates an Australia Post barcode and verifies that the
-/// <c>IgnoreEndingFillingPatternsForCTable</c> setting only influences decoding when
-/// <c>CustomerInformationInterpretingType</c> is set to <c>CTable</c>.
+/// Demonstrates the effect of IgnoreEndingFillingPatternsForCTable on decoding Australia Post barcodes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a barcode, decodes it under different settings,
-    /// and prints the verification result.
+    /// Entry point that creates a barcode, decodes it under different settings, and validates the behavior.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the test files
+        // Prepare a unique temporary folder for test artifacts
         string tempFolder = Path.Combine(Path.GetTempPath(), "AustraliaPostTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
         string barcodePath = Path.Combine(tempFolder, "barcode.png");
 
-        // Generate an Australia Post barcode using CTable encoding and filler characters
+        // Generate an Australia Post barcode using CTable encoding and a filler pattern
         using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.AustraliaPost, "6201234567END"))
         {
             gen.Parameters.Barcode.XDimension.Pixels = 4;
@@ -37,75 +34,75 @@ class Program
             gen.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Decode with CTable and IgnoreEndingFillingPatternsForCTable = false
-        string resultCFalse = DecodeBarcode(barcodePath, CustomerInformationInterpretingType.CTable, false);
-        // Decode with CTable and IgnoreEndingFillingPatternsForCTable = true
-        string resultCTrue = DecodeBarcode(barcodePath, CustomerInformationInterpretingType.CTable, true);
-        // Decode with NTable and IgnoreEndingFillingPatternsForCTable = true (should have no effect)
-        string resultNTrue = DecodeBarcode(barcodePath, CustomerInformationInterpretingType.NTable, true);
-
-        // Output the decoding results for manual inspection
-        Console.WriteLine($"CTable, ignore=false : {resultCFalse}");
-        Console.WriteLine($"CTable, ignore=true  : {resultCTrue}");
-        Console.WriteLine($"NTable, ignore=true  : {resultNTrue}");
-
-        // Verify that the flag only changes the result for CTable
-        bool condition1 = resultCFalse != resultCTrue; // different when flag toggles
-        bool condition2 = resultNTrue == resultCFalse; // unchanged for NTable
-
-        if (condition1 && condition2)
+        // Verify that the barcode image was successfully created
+        if (!File.Exists(barcodePath))
         {
-            Console.WriteLine("Test Passed: IgnoreEndingFillingPatternsForCTable only affects CTable decoding.");
+            Console.WriteLine("FAILED: Barcode image was not created.");
+            return;
+        }
+
+        // Decode with IgnoreEndingFillingPatternsForCTable = true (CTable)
+        string textIgnore = ReadCodeText(barcodePath, CustomerInformationInterpretingType.CTable, true);
+
+        // Decode with IgnoreEndingFillingPatternsForCTable = false (CTable)
+        string textNoIgnore = ReadCodeText(barcodePath, CustomerInformationInterpretingType.CTable, false);
+
+        // Decode with a different interpreting type (NTable) where the property should have no effect
+        string textNTable = ReadCodeText(barcodePath, CustomerInformationInterpretingType.NTable, true);
+
+        // Evaluate test conditions
+        bool conditionA = !string.IsNullOrEmpty(textIgnore) && !string.IsNullOrEmpty(textNoIgnore);
+        bool conditionB = textIgnore != textNoIgnore; // property changes result for CTable
+        bool conditionC = textIgnore == textNTable;   // property has no effect when not CTable
+
+        if (conditionA && conditionB && conditionC)
+        {
+            Console.WriteLine("PASS: IgnoreEndingFillingPatternsForCTable affects decoding only for CTable.");
+            Console.WriteLine($"CTable with ignore:true => {textIgnore}");
+            Console.WriteLine($"CTable with ignore:false => {textNoIgnore}");
+            Console.WriteLine($"NTable (ignore:true) => {textNTable}");
         }
         else
         {
-            Console.WriteLine("Test Failed: Unexpected decoding behavior.");
+            Console.WriteLine("FAIL: Test conditions not met.");
+            Console.WriteLine($"CTable with ignore:true => {textIgnore ?? "null"}");
+            Console.WriteLine($"CTable with ignore:false => {textNoIgnore ?? "null"}");
+            Console.WriteLine($"NTable (ignore:true) => {textNTable ?? "null"}");
         }
 
-        // Clean up temporary files and folder
+        // Cleanup temporary files and folder
         try
         {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            Directory.Delete(tempFolder, true);
+            File.Delete(barcodePath);
+            Directory.Delete(tempFolder);
         }
         catch
         {
-            // Cleanup failures are non‑critical for the test outcome
+            // Suppress any cleanup errors
         }
     }
 
     /// <summary>
-    /// Decodes an Australia Post barcode from an image file using the specified
-    /// interpreting type and the <c>IgnoreEndingFillingPatternsForCTable</c> flag.
+    /// Reads the barcode text from an image using specified interpreting type and filler‑pattern handling.
     /// </summary>
     /// <param name="imagePath">Path to the barcode image.</param>
-    /// <param name="interpretingType">CTable or NTable interpreting mode.</param>
-    /// <param name="ignoreEnding">Whether to ignore ending filling patterns for CTable.</param>
-    /// <returns>The decoded text, or an empty string if decoding fails.</returns>
-    static string DecodeBarcode(string imagePath, CustomerInformationInterpretingType interpretingType, bool ignoreEnding)
+    /// <param name="interpretingType">Customer information interpreting type (CTable or NTable).</param>
+    /// <param name="ignoreFilling">Whether to ignore ending filling patterns for CTable.</param>
+    /// <returns>The decoded barcode text, or null if decoding fails.</returns>
+    static string ReadCodeText(string imagePath, CustomerInformationInterpretingType interpretingType, bool ignoreFilling)
     {
-        if (!File.Exists(imagePath))
-        {
-            Console.WriteLine($"File not found: {imagePath}");
-            return string.Empty;
-        }
-
-        // Initialize the reader for Australia Post symbology
         using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AustraliaPost))
         {
-            // Apply the test‑specific settings
+            // Configure decoding settings
             reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = interpretingType;
-            reader.BarcodeSettings.AustraliaPost.IgnoreEndingFillingPatternsForCTable = ignoreEnding;
+            reader.BarcodeSettings.AustraliaPost.IgnoreEndingFillingPatternsForCTable = ignoreFilling;
 
             // Return the first decoded result
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                return result.CodeText ?? string.Empty;
+                return result.CodeText;
             }
         }
-
-        // No barcode found
-        return string.Empty;
+        return null;
     }
 }

@@ -1,8 +1,8 @@
-// Title: Read batch of TIFF images with Australia Post NTable interpretation
-// Description: Demonstrates generating Australia Post barcodes in TIFF format and reading them using the NTable customer information interpreting type.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases how to use BarcodeGenerator to create barcodes, save them as TIFF images, and then employ BarCodeReader with specific AustraliaPostSettings to decode the barcodes. Typical use cases include bulk processing of shipping labels or postal documents where the NTable interpreting type is required. Developers often need to handle batch image generation, custom encoding tables, and robust error handling during barcode extraction.
+// Title: Read batch of TIFF images with Australia Post NTable interpreting type
+// Description: Demonstrates generating Australia Post barcodes, saving them as TIFF files, and reading them back using the NTable customer information interpreting type.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding them, and the AustraliaPostSettings.CustomerInformationInterpretingType enumeration to control how customer information is interpreted. Typical use cases include batch processing of postal barcodes in TIFF format, where developers need to apply specific encoding tables during both generation and reading phases.
 // Prompt: Create a sample that reads a batch of TIFF images applying AustraliaPostSettings.CustomerInformationInterpretingType.NTable.
-// Tags: barcode, australia post, tiff, batch, generation, recognition, ntable, aspose.barcode
+// Tags: australia post, barcode generation, barcode reading, tiff, ntable, customerinformationinterpretingtype
 
 using System;
 using System.IO;
@@ -12,47 +12,61 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Sample program that generates a set of Australia Post barcodes saved as TIFF files,
-/// then reads them back using the NTable customer information interpreting type.
+/// Sample program that generates Australia Post barcodes, saves them as TIFF images,
+/// and reads them back applying the NTable customer information interpreting type.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the sample. Generates barcode images, reads them, and cleans up temporary files.
+    /// Entry point of the sample. Executes barcode generation, saving, reading, and cleanup.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for sample TIFF images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BatchTiff_" + Guid.NewGuid().ToString("N"));
+        // Create a dedicated temporary folder for the sample files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AustraliaPostBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample Australia Post barcode TIFF images
-        List<string> tiffFiles = new List<string>();
-        for (int i = 1; i <= 3; i++)
+        // Define sample Australia Post code texts (FCC + DPID + optional customer info)
+        List<string> codeTexts = new List<string>
         {
-            // Build file path and sample code text for each image
-            string filePath = Path.Combine(tempFolder, $"AustraliaPost_{i}.tiff");
-            string codeText = $"6201234567{i:D4}"; // sample code text
+            "6201234567",          // FCC=62, no customer info
+            "6201234567012",       // FCC=62, 2 NTable digits
+            "62012345670123",      // FCC=62, 3 NTable digits
+            "6201234567012345",    // FCC=62, 5 NTable digits (max for NTable)
+            "62012345670123456"    // FCC=62, exceeds NTable limit (will be ignored on generation)
+        };
 
-            // Create barcode generator with Australia Post symbology
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, codeText))
+        // Collection to hold generated image file paths
+        List<string> imageFiles = new List<string>();
+
+        // -----------------------------------------------------------------
+        // Generate barcode images and save them as TIFF files
+        // -----------------------------------------------------------------
+        foreach (string text in codeTexts)
+        {
+            try
             {
-                // Configure visual appearance
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
-                generator.Parameters.Barcode.BarHeight.Pixels = 50f;
+                using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, text))
+                {
+                    // Apply NTable interpreting type for encoding
+                    generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.NTable;
 
-                // Set encoding table to NTable for customer information
-                generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.NTable;
-
-                // Save the barcode as a TIFF image
-                generator.Save(filePath, BarCodeImageFormat.Tiff);
+                    // Build file path and save the barcode as a TIFF image
+                    string filePath = Path.Combine(tempFolder, $"AustraliaPost_{text}.tiff");
+                    generator.Save(filePath, BarCodeImageFormat.Tiff);
+                    imageFiles.Add(filePath);
+                }
             }
-
-            tiffFiles.Add(filePath);
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to generate barcode for '{text}': {ex.Message}");
+            }
         }
 
-        // Read barcodes from the generated TIFF images with NTable interpreting type
-        foreach (string file in tiffFiles)
+        // -----------------------------------------------------------------
+        // Read each TIFF image applying NTable settings for decoding
+        // -----------------------------------------------------------------
+        foreach (string file in imageFiles)
         {
             if (!File.Exists(file))
             {
@@ -62,41 +76,36 @@ class Program
 
             try
             {
-                // Initialize reader for Australia Post barcode type
-                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.AustraliaPost))
+                using (var reader = new BarCodeReader(file, DecodeType.AustraliaPost))
                 {
-                    // Apply NTable interpreting type for customer information
+                    // Set NTable interpreting type for reading
                     reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.NTable;
 
                     // Iterate through all detected barcodes in the image
-                    foreach (BarCodeResult result in reader.ReadBarCodes())
+                    foreach (var result in reader.ReadBarCodes())
                     {
                         Console.WriteLine($"File: {Path.GetFileName(file)}");
-                        Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                        Console.WriteLine($"CodeText: {result.CodeText}");
+                        Console.WriteLine($"  CodeType: {result.CodeTypeName}");
+                        Console.WriteLine($"  CodeText: {result.CodeText}");
                     }
                 }
             }
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            catch (Exception ex)
             {
-                // Handle unreadable or unsupported image files gracefully
-                Console.WriteLine($"Skipping unreadable file: {file}. Reason: {ex.Message}");
+                Console.WriteLine($"Error reading file '{file}': {ex.Message}");
             }
         }
 
-        // Clean up temporary files and folder
+        // -----------------------------------------------------------------
+        // Cleanup: delete temporary folder and its contents
+        // -----------------------------------------------------------------
         try
         {
-            foreach (string file in tiffFiles)
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-            }
             Directory.Delete(tempFolder, true);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
+            // Ignore cleanup errors
         }
     }
 }

@@ -1,8 +1,8 @@
-// Title: Read Australia Post barcodes with CTable settings from a network share
-// Description: Demonstrates generating Australia Post barcodes using CTable encoding, then reading them with IgnoreEndingFillingPatternsForCTable enabled.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating Australia Post barcodes, and BarCodeReader for decoding them with specific CustomerInformationInterpretingType settings. Developers working with postal barcode standards often need to control encoding tables and ignore filler patterns; this snippet provides a concise reference for those scenarios.
+// Title: Read Australia Post barcodes with IgnoreEndingFillingPatternsForCTable
+// Description: Demonstrates generating Australia Post barcodes, saving them as PNG files, and reading them while ignoring ending filling patterns for CTable decoding.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and specific Australia Post settings such as CustomerInformationInterpretingType and IgnoreEndingFillingPatternsForCTable. Developers working with postal symbologies often need to generate test barcodes and reliably read them from image files, especially when handling CTable encoding.
 // Prompt: Develop a service that reads Australia Post barcodes from a network share and applies IgnoreEndingFillingPatternsForCTable.
-// Tags: australia post, barcode generation, barcode recognition, ctable, ignoreendingfillingpatterns, aspnet, aspnetcore, aspnetmvc, aspnetwebapi
+// Tags: australia post, barcode generation, barcode recognition, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,54 +12,67 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates generating and reading Australia Post barcodes using CTable encoding
-/// with the <c>IgnoreEndingFillingPatternsForCTable</c> option enabled.
+/// Sample program that generates Australia Post barcodes, saves them as PNG images,
+/// and reads them back with the IgnoreEndingFillingPatternsForCTable option enabled.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates sample barcodes, reads them with specific
-    /// settings, and cleans up temporary files.
+    /// Entry point. Creates temporary barcodes, reads them, and cleans up.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for sample barcodes
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AusPostBatch_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // Create a unique temporary folder for the sample barcodes
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Sample barcode data (CTable encoding)
-        var samples = new List<string>
+        // --------------------------------------------------------------------
+        // Define sample Australia Post barcode texts
+        // --------------------------------------------------------------------
+        var barcodeTexts = new List<string>
         {
-            "6201234567ABCD",   // FCC+DPID + 4 letters (valid for CTable)
-            "6201234567EFGH",
-            "6201234567IJKL"
+            "620123456701234", // example with customer info
+            "6201234567END"    // example that may contain filling patterns
         };
 
-        var generatedFiles = new List<string>();
+        var barcodeFiles = new List<string>();
 
-        // Generate barcode images for each sample string
-        foreach (var codeText in samples)
+        // --------------------------------------------------------------------
+        // Generate barcode images and store their file paths
+        // --------------------------------------------------------------------
+        foreach (string text in barcodeTexts)
         {
-            string filePath = Path.Combine(tempFolder, codeText + ".png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, codeText))
+            string filePath = Path.Combine(tempFolder, $"AustraliaPost_{text}.png");
+            try
             {
-                // Set visual parameters
-                generator.Parameters.Barcode.XDimension.Pixels = 4;
-                generator.Parameters.Barcode.BarHeight.Pixels = 50;
+                using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, text))
+                {
+                    // Configure visual appearance
+                    generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                    generator.Parameters.Barcode.BarHeight.Pixels = 50f;
 
-                // Use CTable encoding for Australia Post barcodes
-                generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
+                    // Use CTable encoding for customer information
+                    generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
 
-                // Save the barcode as a PNG image
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                    // Save as PNG
+                    generator.Save(filePath, BarCodeImageFormat.Png);
+                }
+
+                barcodeFiles.Add(filePath);
+                Console.WriteLine($"Generated barcode: {filePath}");
             }
-            generatedFiles.Add(filePath);
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to generate barcode for text '{text}': {ex.Message}");
+            }
         }
 
-        Console.WriteLine("Reading Australia Post barcodes with IgnoreEndingFillingPatternsForCTable = true");
-
-        // Read each generated barcode applying the required settings
-        foreach (var file in generatedFiles)
+        // --------------------------------------------------------------------
+        // Read the generated barcodes with IgnoreEndingFillingPatternsForCTable enabled
+        // --------------------------------------------------------------------
+        foreach (string file in barcodeFiles)
         {
             if (!File.Exists(file))
             {
@@ -71,7 +84,7 @@ class Program
             {
                 using (var reader = new BarCodeReader(file, DecodeType.AustraliaPost))
                 {
-                    // Configure reader to interpret CTable and ignore ending filling patterns
+                    // Set decoding options for Australia Post
                     reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.CTable;
                     reader.BarcodeSettings.AustraliaPost.IgnoreEndingFillingPatternsForCTable = true;
 
@@ -79,18 +92,24 @@ class Program
                     foreach (BarCodeResult result in reader.ReadBarCodes())
                     {
                         Console.WriteLine($"File: {Path.GetFileName(file)}");
-                        Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                        Console.WriteLine($"CodeText: {result.CodeText}");
+                        Console.WriteLine($"  CodeType: {result.CodeTypeName}");
+                        Console.WriteLine($"  CodeText: {result.CodeText}");
                     }
                 }
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException ae)
             {
-                Console.WriteLine($"Failed to read '{Path.GetFileName(file)}': {ex.Message}");
+                Console.WriteLine($"Image loading failed for file '{file}': {ae.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error reading barcode from file '{file}': {ex.Message}");
             }
         }
 
-        // Cleanup temporary folder and its contents
+        // --------------------------------------------------------------------
+        // Cleanup: delete temporary folder and its contents
+        // --------------------------------------------------------------------
         try
         {
             Directory.Delete(tempFolder, true);

@@ -1,8 +1,8 @@
-// Title: Convert Australia Post Barcode Data to XML Using Interpreting Types
-// Description: Demonstrates generating Australia Post barcodes, decoding them with a selected interpreting type, and exporting the results to an XML document.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator, BarCodeReader, and CustomerInformationInterpretingType to create Australia Post barcodes, read them, and serialize decoded information to XML. Developers working with postal symbologies often need to generate test barcodes, interpret customer data, and integrate results into XML workflows.
+// Title: Australia Post Barcode to XML Conversion Example
+// Description: Demonstrates generating an Australia Post barcode, reading it, and converting the decoded data into an XML file based on the selected interpreting type.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, showcasing the use of BarcodeGenerator, BarCodeReader, and CustomerInformationInterpretingType for Australia Post symbology. Typical use cases include creating printable barcodes, extracting customer information, and exporting results to XML for downstream processing. Developers working with postal services often need to generate, decode, and serialize barcode data, and this snippet illustrates the essential API workflow.
 // Prompt: Develop a utility that converts decoded Australia Post barcode data to XML using the selected interpreting type.
-// Tags: australia post,barcode generation,barcode recognition,xml output,customerinformationinterpretingtype,aspose.barcode
+// Tags: australia post, barcode generation, barcode recognition, xml output, customerinformationinterpretingtype, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,91 +11,99 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates Australia Post barcodes, decodes them using a specified
-/// <see cref="CustomerInformationInterpretingType"/>, and writes the decoded information to an XML file.
+/// Demonstrates generating, reading, and converting Australia Post barcodes to XML.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point that creates sample barcodes, processes them, and outputs XML files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for generated images and output XML.
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AusPostDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a dedicated temporary folder for output files
+        string outputFolder = Path.Combine(Path.GetTempPath(), "AustraliaPostDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
 
-        // Define sample data for each interpreting type (C‑Table, N‑Table, Other).
-        var samples = new (string FileName, string CodeText, CustomerInformationInterpretingType Interpreting)[]
+        // Process a CTable example
+        ProcessExample(
+            codeText: "6201234567ASPOSE",
+            interpretingType: CustomerInformationInterpretingType.CTable,
+            outputFolder: outputFolder,
+            prefix: "CTable");
+
+        // Process an NTable example
+        ProcessExample(
+            codeText: "620123456701234",
+            interpretingType: CustomerInformationInterpretingType.NTable,
+            outputFolder: outputFolder,
+            prefix: "NTable");
+
+        // Process an example using the 'Other' interpreting type
+        ProcessExample(
+            codeText: "6201234567321032103210",
+            interpretingType: CustomerInformationInterpretingType.Other,
+            outputFolder: outputFolder,
+            prefix: "Other");
+
+        // Inform the user where the files were saved
+        Console.WriteLine("Processing completed. Files are located at:");
+        Console.WriteLine(outputFolder);
+    }
+
+    /// <summary>
+    /// Generates a barcode image, reads it, and writes the decoded information to an XML file.
+    /// </summary>
+    /// <param name="codeText">The raw data to encode in the barcode.</param>
+    /// <param name="interpretingType">The interpreting type that defines how customer information is parsed.</param>
+    /// <param name="outputFolder">Folder where image and XML files will be saved.</param>
+    /// <param name="prefix">File name prefix used for both image and XML files.</param>
+    static void ProcessExample(string codeText, CustomerInformationInterpretingType interpretingType, string outputFolder, string prefix)
+    {
+        // Build file paths for the generated image and resulting XML
+        string imagePath = Path.Combine(outputFolder, prefix + ".png");
+        string xmlPath = Path.Combine(outputFolder, prefix + ".xml");
+
+        // Generate the barcode image with specified dimensions and encoding table
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, codeText))
         {
-            ("CTable.png", "6201234567ASPOSE", CustomerInformationInterpretingType.CTable),
-            ("NTable.png", "620123456701234", CustomerInformationInterpretingType.NTable),
-            ("Other.png", "6201234567321032103210", CustomerInformationInterpretingType.Other)
-        };
-
-        // -----------------------------------------------------------------
-        // Generate barcode images for each sample using the selected interpreting type.
-        // -----------------------------------------------------------------
-        foreach (var sample in samples)
-        {
-            string filePath = Path.Combine(tempFolder, sample.FileName);
-            using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, sample.CodeText))
-            {
-                // Set visual parameters.
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
-                generator.Parameters.Barcode.BarHeight.Pixels = 50f;
-
-                // Apply the interpreting type to control how customer information is encoded.
-                generator.Parameters.Barcode.AustralianPost.EncodingTable = sample.Interpreting;
-
-                // Save the generated barcode as a PNG image.
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
+            generator.Parameters.Barcode.AustralianPost.EncodingTable = interpretingType;
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // -----------------------------------------------------------------
-        // Decode each generated barcode and build an XML document with the results.
-        // -----------------------------------------------------------------
-        XElement root = new XElement("Barcodes");
-
-        foreach (var sample in samples)
+        // Verify that the image file was created before attempting to read it
+        if (!File.Exists(imagePath))
         {
-            string filePath = Path.Combine(tempFolder, sample.FileName);
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
-            // Initialize the reader for Australia Post barcodes.
-            using (var reader = new BarCodeReader(filePath, DecodeType.AustraliaPost))
-            {
-                // Ensure the reader uses the same interpreting type as was used during generation.
-                reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = sample.Interpreting;
-
-                // Read all barcodes found in the image (normally one per image).
-                foreach (BarCodeResult result in reader.ReadBarCodes())
-                {
-                    // Create an XML element representing the decoded barcode.
-                    XElement barcodeElement = new XElement("Barcode",
-                        new XElement("InterpretingType", sample.Interpreting.ToString()),
-                        new XElement("CodeText", result.CodeText),
-                        new XElement("CodeType", result.CodeTypeName));
-
-                    root.Add(barcodeElement);
-                }
-            }
+            Console.WriteLine($"Image file not found: {imagePath}");
+            return;
         }
 
-        // Save the assembled XML document to the temporary folder.
-        XDocument doc = new XDocument(root);
-        string xmlOutputPath = Path.Combine(tempFolder, "DecodedAustraliaPost.xml");
-        doc.Save(xmlOutputPath);
+        // Read the barcode from the generated image using the appropriate decode type
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AustraliaPost))
+        {
+            // Ensure the reader interprets the customer information using the same type as generation
+            reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = interpretingType;
 
-        // Output the location of the generated XML and display its contents.
-        Console.WriteLine("Decoded XML saved to: " + xmlOutputPath);
-        Console.WriteLine(doc);
+            // Iterate through all detected barcodes (typically one)
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                // Construct an XML document containing the interpreting type, code type, and decoded text
+                XDocument doc = new XDocument(
+                    new XElement("AustraliaPostBarcode",
+                        new XElement("InterpretingType", interpretingType.ToString()),
+                        new XElement("CodeType", result.CodeTypeName),
+                        new XElement("CodeText", result.CodeText)
+                    )
+                );
+
+                // Save the XML document to the specified path
+                doc.Save(xmlPath);
+                Console.WriteLine($"Generated XML for {prefix}: {xmlPath}");
+            }
+        }
     }
 }

@@ -1,8 +1,8 @@
-// Title: Multithreaded Barcode Reading Feature Flag Demo
-// Description: Demonstrates how to toggle multithreaded barcode reading using Aspose.BarCode at application startup, generating a QR code and reading it with configurable threading.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, illustrating the use of BarcodeGenerator, BarCodeReader, and ProcessorSettings for controlling multithreading. Developers often need to optimize performance when processing many images; this snippet shows typical use cases such as enabling all CPU cores or limiting thread count via feature flags.
+// Title: Feature Flag for Multithreaded Barcode Reading
+// Description: Demonstrates enabling or disabling multithreaded barcode reading via a command‑line flag and processes a sample Code128 barcode.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to configure global multithreading settings (BarCodeReader.ProcessorSettings) for barcode decoding. Typical use cases include high‑throughput scanning scenarios where developers need to toggle parallel processing at startup. The example uses BarcodeGenerator for image creation and BarCodeReader for decoding, illustrating common patterns for performance tuning in barcode applications.
 // Prompt: Implement a feature flag that enables or disables multithreaded barcode reading at application startup.
-// Tags: qr, barcode generation, barcode recognition, multithreading, feature flag, aspose.barcode, processor settings
+// Tags: code128, barcode generation, barcode recognition, png, barcodereader, barcodegenerator
 
 using System;
 using System.IO;
@@ -11,66 +11,91 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Sample program that generates a QR barcode, then reads it using a configurable
-/// multithreading feature flag. Demonstrates Aspose.BarCode generation, recognition,
-/// and ProcessorSettings usage.
+/// Sample console application that demonstrates a startup feature flag to control
+/// multithreaded barcode reading using Aspose.BarCode APIs.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Application entry point. Sets up a feature flag, creates a temporary QR barcode,
-    /// configures multithreading, reads the barcode, and cleans up resources.
+    /// Application entry point. Parses a command‑line flag to enable or disable
+    /// multithreaded decoding, generates a sample barcode image, reads it, and
+    /// cleans up temporary resources.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments; first argument should be "true" to enable multithreading.</param>
+    static void Main(string[] args)
     {
-        // Feature flag to enable or disable multithreaded barcode reading
-        bool enableMultithread = true; // Change to false to disable
+        // ------------------------------------------------------------
+        // Determine whether multithreaded barcode reading should be enabled
+        // ------------------------------------------------------------
+        bool enableMultithread = args.Length > 0 && args[0].Equals("true", StringComparison.OrdinalIgnoreCase);
 
-        // Create a unique temporary folder for the sample barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "sample.png");
+        // ------------------------------------------------------------
+        // Apply global multithreading settings for BarCodeReader
+        // ------------------------------------------------------------
+        if (enableMultithread)
+        {
+            BarCodeReader.ProcessorSettings.UseAllCores = true;
+            BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
+            BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
+            Console.WriteLine("Multithreaded barcode reading ENABLED.");
+        }
+        else
+        {
+            BarCodeReader.ProcessorSettings.UseAllCores = false;
+            BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 1;
+            BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 1;
+            Console.WriteLine("Multithreaded barcode reading DISABLED.");
+        }
 
-        // Generate a simple QR barcode and save it to the temporary folder
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Aspose"))
+        // ------------------------------------------------------------
+        // Create a temporary folder to store the generated barcode image
+        // ------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
+
+        // ------------------------------------------------------------
+        // Generate a Code128 barcode image and save it as PNG
+        // ------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Configure multithreading settings based on the feature flag
-        if (enableMultithread)
+        // ------------------------------------------------------------
+        // Verify that the image file was created successfully
+        // ------------------------------------------------------------
+        if (!File.Exists(barcodePath))
         {
-            // Enable use of all available cores
-            BarCodeReader.ProcessorSettings.UseAllCores = true;
-            // Optionally limit the maximum additional threads
-            BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 4;
-        }
-        else
-        {
-            // Disable multithreading
-            BarCodeReader.ProcessorSettings.UseAllCores = false;
-            BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0;
+            Console.WriteLine("Failed to create barcode image.");
+            return;
         }
 
-        // Read the generated barcode using the configured settings
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
+        // ------------------------------------------------------------
+        // Read the barcode using the previously configured multithreading settings
+        // ------------------------------------------------------------
+        BaseDecodeType decodeType = DecodeType.Code128;
+        using (var reader = new BarCodeReader(barcodePath, decodeType))
         {
-            var results = reader.ReadBarCodes();
-            foreach (var result in results)
+            BarCodeResult[] results = reader.ReadBarCodes();
+            Console.WriteLine($"Barcodes read: {results.Length}");
+            foreach (BarCodeResult result in results)
             {
-                Console.WriteLine($"CodeType: {result.CodeTypeName}, CodeText: {result.CodeText}");
+                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files
+        // ------------------------------------------------------------
+        // Clean up temporary files and directory
+        // ------------------------------------------------------------
         try
         {
             File.Delete(barcodePath);
-            Directory.Delete(tempDir);
+            Directory.Delete(tempFolder);
         }
         catch
         {
-            // Ignore any cleanup errors
+            // Ignored - cleanup failure should not affect program outcome
         }
     }
 }

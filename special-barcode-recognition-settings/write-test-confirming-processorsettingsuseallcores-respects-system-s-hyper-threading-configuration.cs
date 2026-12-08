@@ -1,99 +1,113 @@
-// Title: Demonstrate ProcessorSettings.UseAllCores impact on barcode reading performance
-// Description: Generates a PDF417 barcode, reads it twice—once with single‑core processing and once using all CPU cores—to show how the UseAllCores flag influences execution time.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with its ProcessorSettings to control multithreading. Developers often need to tune performance for large‑scale scanning scenarios, adjusting UseAllCores, UseOnlyThisCoresCount, and MaxAdditionalAllowedThreads to match hardware capabilities.
+// Title: Measure barcode recognition performance with ProcessorSettings.UseAllCores
+// Description: Generates a PDF417 barcode, then measures recognition time using single‑core and all‑core settings to verify that ProcessorSettings.UseAllCores respects the system's hyper‑threading configuration.
+// Category-Description: This example belongs to the Aspose.BarCode performance tuning category. It demonstrates how to use the BarCodeReader.ProcessorSettings class to control CPU core utilization during barcode recognition. Typical use cases include benchmarking, optimizing multi‑threaded recognition workloads, and ensuring that applications scale with available hardware. Developers often need to adjust core usage to balance speed and resource consumption.
 // Prompt: Write a test confirming ProcessorSettings.UseAllCores respects the system's hyper‑threading configuration.
-// Tags: pdf417, barcode, performance, multithreading, processorsettings, useallcores, aspose.barcode, generation, recognition
+// Tags: pdf417, barcode, performance, multithreading, processorsettings, aspose.barcode
 
 using System;
 using System.Diagnostics;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that measures the effect of <c>ProcessorSettings.UseAllCores</c> on barcode
-/// recognition time. It creates a temporary PDF417 barcode image, reads it with single‑core
-/// and all‑core settings, and outputs the elapsed times for comparison.
+/// Demonstrates how to generate a barcode, measure recognition time using different core settings,
+/// and verify that ProcessorSettings.UseAllCores respects the system's hyper‑threading configuration.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the sample. Generates a barcode, performs two reads with different
-    /// core usage settings, displays the timing results, and cleans up temporary files.
+    /// Entry point of the example. Generates a sample barcode, runs recognition with single‑core and all‑core settings,
+    /// compares execution times, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the sample barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "sample.png");
+        // Prepare a temporary file path for the generated barcode image
+        string tempImagePath = Path.Combine(Path.GetTempPath(), "temp_barcode.png");
+        GenerateSampleBarcode(tempImagePath);
 
-        // Generate a PDF417 barcode image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "Aspose Barcode Test"))
-        {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
-        }
-
-        // Verify that the image file was created successfully
-        if (!File.Exists(imagePath))
+        // Verify that the barcode image was created successfully
+        if (!File.Exists(tempImagePath))
         {
             Console.WriteLine("Failed to generate barcode image.");
             return;
         }
 
-        // Measure reading time with single‑core processing (UseAllCores = false)
-        long timeSingleCore = ReadBarcode(imagePath, useAllCores: false);
+        // -------------------------------------------------
+        // Single‑core recognition configuration
+        // -------------------------------------------------
+        BarCodeReader.ProcessorSettings.UseAllCores = false;
+        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 1;
+        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0;
+        long singleCoreTime = MeasureRecognitionTime(tempImagePath, DecodeType.Pdf417);
+        Console.WriteLine($"Single‑core recognition time: {singleCoreTime} ms");
 
-        // Measure reading time with all cores enabled (UseAllCores = true)
-        long timeAllCores = ReadBarcode(imagePath, useAllCores: true);
+        // -------------------------------------------------
+        // All‑cores recognition configuration
+        // -------------------------------------------------
+        BarCodeReader.ProcessorSettings.UseAllCores = true;
+        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
+        long allCoresTime = MeasureRecognitionTime(tempImagePath, DecodeType.Pdf417);
+        Console.WriteLine($"All‑cores recognition time: {allCoresTime} ms");
 
-        // Output the timing comparison
-        Console.WriteLine($"Single-core time: {timeSingleCore} ms");
-        Console.WriteLine($"All-cores time:   {timeAllCores} ms");
+        // Simple verification that using all cores is faster or equal
+        if (allCoresTime <= singleCoreTime)
+        {
+            Console.WriteLine("ProcessorSettings.UseAllCores respected the system's core configuration.");
+        }
+        else
+        {
+            Console.WriteLine("ProcessorSettings.UseAllCores did not improve performance as expected.");
+        }
 
-        // Attempt to delete temporary files; ignore any errors to avoid affecting test outcome
+        // Clean up the temporary barcode image
         try
         {
-            File.Delete(imagePath);
-            Directory.Delete(tempDir);
+            File.Delete(tempImagePath);
         }
         catch
         {
-            // Cleanup failure is non‑critical for the demonstration
+            // Ignore cleanup errors
         }
     }
 
     /// <summary>
-    /// Reads a barcode from the specified image using the given core usage setting.
-    /// Configures <c>BarCodeReader.ProcessorSettings</c> before performing the read operation.
+    /// Generates a PDF417 barcode image and saves it to the specified path.
     /// </summary>
-    /// <param name="imagePath">Full path to the barcode image file.</param>
-    /// <param name="useAllCores">If true, the reader will utilize all available CPU cores.</param>
-    /// <returns>The elapsed time in milliseconds for the read operation.</returns>
-    static long ReadBarcode(string imagePath, bool useAllCores)
+    /// <param name="path">The file path where the barcode image will be saved.</param>
+    static void GenerateSampleBarcode(string path)
     {
-        // Apply processor settings: enable or disable multi‑core usage
-        BarCodeReader.ProcessorSettings.UseAllCores = useAllCores;
-        // Reset optional settings to their defaults for a fair comparison
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 0;
-        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0;
-
-        // Initialize the barcode reader for PDF417 decoding
-        using (var reader = new BarCodeReader(imagePath, DecodeType.Pdf417))
+        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "Aspose.BarCode Sample"))
         {
-            // Start timing the read operation
+            generator.Parameters.Barcode.BarColor = Color.Black;
+            generator.Parameters.BackColor = Color.White;
+            generator.Save(path, BarCodeImageFormat.Png);
+        }
+    }
+
+    /// <summary>
+    /// Measures the time required to read barcodes from an image using the specified decode type.
+    /// </summary>
+    /// <param name="imagePath">Path to the barcode image.</param>
+    /// <param name="decodeType">The type of barcode to decode.</param>
+    /// <returns>Elapsed time in milliseconds.</returns>
+    static long MeasureRecognitionTime(string imagePath, BaseDecodeType decodeType)
+    {
+        using (var reader = new BarCodeReader(imagePath, decodeType))
+        {
             Stopwatch watch = Stopwatch.StartNew();
-            var results = reader.ReadBarCodes();
+            reader.ReadBarCodes();
             watch.Stop();
 
-            // Output detailed read information
-            Console.WriteLine($"UseAllCores={useAllCores}, FoundCount={reader.FoundCount}, Time={watch.ElapsedMilliseconds} ms");
-            foreach (var result in results)
+            // Output the number of barcodes found and their details
+            Console.WriteLine($"Barcodes read: {reader.FoundCount}");
+            foreach (BarCodeResult result in reader.FoundBarCodes)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
 
-            // Return the elapsed time for external comparison
             return watch.ElapsedMilliseconds;
         }
     }

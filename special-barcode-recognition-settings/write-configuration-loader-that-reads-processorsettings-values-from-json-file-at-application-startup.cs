@@ -1,8 +1,8 @@
-// Title: Load and Apply Aspose.BarCode ProcessorSettings from JSON Configuration
-// Description: Demonstrates reading processor configuration from a JSON file at startup and applying it to Aspose.BarCode's BarCodeReader.
-// Category-Description: This example belongs to the Aspose.BarCode configuration management category, illustrating how to use BarCodeReader.ProcessorSettings for performance tuning. It covers JSON deserialization, default configuration generation, and applying settings via the BarCodeReader static ProcessorSettings class—common tasks for developers optimizing barcode recognition workloads.
+// Title: Load Aspose.BarCode ProcessorSettings from JSON configuration
+// Description: Demonstrates reading processor configuration values from a JSON file and applying them to Aspose.BarCode's global ProcessorSettings.
+// Category-Description: This example belongs to the Aspose.BarCode configuration management category, illustrating how to use the BarCodeReader class together with its ProcessorSettings static properties. Typical use cases include tuning multithreading behavior for barcode recognition workloads. Developers often need to load such settings from external files (e.g., JSON) at application startup to enable flexible deployment.
 // Prompt: Write a configuration loader that reads ProcessorSettings values from a JSON file at application startup.
-// Tags: configuration, json, processor settings, aspose.barcode, performance, csharp
+// Tags: configuration, json, processorsettings, barcode, aspose.barcode, barcodereader
 
 using System;
 using System.IO;
@@ -10,7 +10,7 @@ using System.Text.Json;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Represents the processor configuration that can be loaded from a JSON file.
+/// Represents the JSON-serializable configuration for Aspose.BarCode processor settings.
 /// </summary>
 class ProcessorConfig
 {
@@ -21,71 +21,60 @@ class ProcessorConfig
 
 /// <summary>
 /// Entry point of the application that loads processor settings from a JSON file
-/// and applies them to the Aspose.BarCode BarCodeReader.
+/// and demonstrates that the settings are applied to the BarCodeReader.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Main method executed at application startup.
+    /// Application startup method. Loads configuration, applies it to
+    /// BarCodeReader.ProcessorSettings, and creates a sample BarCodeReader instance.
     /// </summary>
     static void Main()
     {
         // Path to the JSON configuration file.
         const string configPath = "processorSettings.json";
 
-        // Load configuration (creates default file if missing) and apply it.
-        ProcessorConfig config = LoadConfig(configPath);
-        ApplyProcessorSettings(config);
+        ProcessorConfig config = null;
 
-        // Output the applied settings for verification.
-        Console.WriteLine("ProcessorSettings applied:");
-        Console.WriteLine($"UseAllCores = {BarCodeReader.ProcessorSettings.UseAllCores}");
-        Console.WriteLine($"UseOnlyThisCoresCount = {BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount}");
-        Console.WriteLine($"MaxAdditionalAllowedThreads = {BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads}");
-    }
-
-    /// <summary>
-    /// Loads the processor configuration from the specified JSON file.
-    /// If the file does not exist, a default configuration is created, saved, and returned.
-    /// </summary>
-    /// <param name="path">The file path of the JSON configuration.</param>
-    /// <returns>An instance of <see cref="ProcessorConfig"/> populated with settings.</returns>
-    static ProcessorConfig LoadConfig(string path)
-    {
-        // If the configuration file is missing, generate a default one.
-        if (!File.Exists(path))
+        // Check if the configuration file exists.
+        if (File.Exists(configPath))
         {
-            var defaultConfig = new ProcessorConfig
+            // Open the file for reading and deserialize the JSON into a ProcessorConfig object.
+            using (FileStream fs = File.OpenRead(configPath))
             {
-                UseAllCores = true,
-                UseOnlyThisCoresCount = Environment.ProcessorCount,
-                MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2
-            };
+                config = JsonSerializer.Deserialize<ProcessorConfig>(fs);
+            }
 
-            // Serialize the default configuration with indentation for readability.
-            string json = JsonSerializer.Serialize(defaultConfig, new JsonSerializerOptions { WriteIndented = true });
+            if (config != null)
+            {
+                // Apply the deserialized settings to the global ProcessorSettings.
+                BarCodeReader.ProcessorSettings.UseAllCores = config.UseAllCores;
+                BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = config.UseOnlyThisCoresCount;
+                BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = config.MaxAdditionalAllowedThreads;
 
-            // Write the JSON to the specified path.
-            File.WriteAllText(path, json);
-            return defaultConfig;
+                Console.WriteLine("ProcessorSettings loaded from JSON:");
+                Console.WriteLine($"UseAllCores = {BarCodeReader.ProcessorSettings.UseAllCores}");
+                Console.WriteLine($"UseOnlyThisCoresCount = {BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount}");
+                Console.WriteLine($"MaxAdditionalAllowedThreads = {BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads}");
+            }
+            else
+            {
+                Console.WriteLine("Failed to deserialize configuration. Using default ProcessorSettings.");
+            }
         }
-
-        // Open the existing configuration file for reading.
-        using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        else
         {
-            // Deserialize the JSON content into a ProcessorConfig object.
-            return JsonSerializer.Deserialize<ProcessorConfig>(fs) ?? new ProcessorConfig();
+            Console.WriteLine($"Configuration file '{configPath}' not found. Using default ProcessorSettings.");
         }
-    }
 
-    /// <summary>
-    /// Applies the provided processor configuration to the Aspose.BarCode BarCodeReader.
-    /// </summary>
-    /// <param name="config">The configuration values to apply.</param>
-    static void ApplyProcessorSettings(ProcessorConfig config)
-    {
-        BarCodeReader.ProcessorSettings.UseAllCores = config.UseAllCores;
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = config.UseOnlyThisCoresCount;
-        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = config.MaxAdditionalAllowedThreads;
+        // Example usage: create a BarCodeReader instance (no actual image needed for this demo).
+        // This demonstrates that the settings are applied to the reader.
+        using (var reader = new BarCodeReader())
+        {
+            Console.WriteLine("Reader initialized. Current ProcessorSettings:");
+            Console.WriteLine($"UseAllCores = {BarCodeReader.ProcessorSettings.UseAllCores}");
+            Console.WriteLine($"UseOnlyThisCoresCount = {BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount}");
+            Console.WriteLine($"MaxAdditionalAllowedThreads = {BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads}");
+        }
     }
 }

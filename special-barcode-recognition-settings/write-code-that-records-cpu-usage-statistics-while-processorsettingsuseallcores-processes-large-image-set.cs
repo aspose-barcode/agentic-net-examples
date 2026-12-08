@@ -1,8 +1,8 @@
-// Title: Record CPU usage while processing barcodes using all CPU cores
-// Description: This example generates a set of barcode images, enables multithreaded processing with ProcessorSettings.UseAllCores, and measures CPU time consumed during recognition.
-// Category-Description: Demonstrates Aspose.BarCode performance tuning by using BarCodeGenerator for image creation, BarCodeReader with ProcessorSettings for parallel decoding, and .NET Process/Stopwatch for CPU metrics. Typical use cases include bulk barcode scanning, benchmarking, and optimizing server‑side image processing pipelines. Developers often need to balance throughput and resource usage, making this pattern a common reference.
+// Title: Barcode Generation and Multithreaded Recognition with CPU Usage Measurement
+// Description: Demonstrates generating a set of Code128 barcode images, recognizing them using all available CPU cores, and recording both CPU time and elapsed wall‑clock time.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and ProcessorSettings for configuring multithreaded processing. Typical use cases include bulk barcode processing, performance benchmarking, and resource‑usage monitoring in .NET applications that handle large image collections.
 // Prompt: Write code that records CPU usage statistics while ProcessorSettings.UseAllCores processes a large image set.
-// Tags: barcode symbology, generation, recognition, multithreading, performance, cpu usage, aspose.barcode, csharp
+// Tags: barcode generation, barcode recognition, multithreading, cpu usage, aspose.barcode, code128, png, .net
 
 using System;
 using System.IO;
@@ -13,95 +13,77 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates barcode generation, multithreaded recognition, and CPU usage measurement.
+/// Generates a small set of barcode images, reads them using all CPU cores,
+/// and reports CPU time and elapsed wall‑clock time.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, processes them using all CPU cores, and reports timing statistics.
+    /// Entry point of the example. Creates temporary barcode files, processes them,
+    /// measures performance, and cleans up resources.
     /// </summary>
     static void Main()
     {
         // Create a dedicated temporary folder for barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images and collect their file paths
-        List<string> barcodeFiles = new List<string>();
-        for (int i = 1; i <= 5; i++)
+        // Generate a small set of barcode images (Code128, PNG)
+        int sampleCount = 5;
+        var barcodeFiles = new List<string>();
+        for (int i = 0; i < sampleCount; i++)
         {
             string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, $"Sample{i}"))
+            string codeText = $"CODE{i + 1}";
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
             barcodeFiles.Add(filePath);
         }
 
-        // Enable multithreaded processing using all CPU cores
+        // Enable multithreaded recognition using all available cores
         BarCodeReader.ProcessorSettings.UseAllCores = true;
         BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
 
-        // Record CPU usage before processing
-        Process currentProcess = Process.GetCurrentProcess();
-        TimeSpan cpuStart = currentProcess.TotalProcessorTime;
-        Stopwatch totalWatch = Stopwatch.StartNew();
-
-        // Process each barcode image
-        foreach (string file in barcodeFiles)
+        // Record CPU usage and elapsed time while reading the barcodes
+        using (var process = Process.GetCurrentProcess())
         {
-            if (!File.Exists(file))
-            {
-                Console.WriteLine($"File not found: {file}");
-                continue;
-            }
+            TimeSpan cpuBefore = process.TotalProcessorTime;
+            Stopwatch watch = Stopwatch.StartNew();
 
-            try
+            foreach (string file in barcodeFiles)
             {
-                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+                if (!File.Exists(file))
+                    continue;
+
+                // Read barcodes from the current image file
+                using (var reader = new BarCodeReader(file, DecodeType.Code128))
                 {
-                    BarCodeResult[] results = reader.ReadBarCodes();
-                    foreach (BarCodeResult result in results)
+                    reader.ReadBarCodes();
+
+                    // Output each detected barcode
+                    foreach (var result in reader.FoundBarCodes)
                     {
-                        Console.WriteLine($"File: {Path.GetFileName(file)} | Type: {result.CodeTypeName} | Text: {result.CodeText}");
+                        Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
                     }
                 }
             }
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
-            {
-                Console.WriteLine($"Skipping unsupported file: {file}");
-            }
+
+            watch.Stop();
+            TimeSpan cpuAfter = process.TotalProcessorTime;
+            TimeSpan cpuUsed = cpuAfter - cpuBefore;
+
+            // Display performance metrics
+            Console.WriteLine($"Total elapsed time: {watch.ElapsedMilliseconds} ms");
+            Console.WriteLine($"CPU time used: {cpuUsed.TotalMilliseconds} ms");
         }
 
-        // Stop timers and calculate CPU usage
-        totalWatch.Stop();
-        TimeSpan cpuEnd = currentProcess.TotalProcessorTime;
-        TimeSpan cpuUsed = cpuEnd - cpuStart;
-
-        Console.WriteLine($"Total processing time: {totalWatch.ElapsedMilliseconds} ms");
-        Console.WriteLine($"CPU time used: {cpuUsed.TotalMilliseconds} ms");
-
-        // Clean up temporary files
+        // Clean up generated files and folder
         foreach (string file in barcodeFiles)
         {
-            try
-            {
-                File.Delete(file);
-            }
-            catch
-            {
-                // ignore deletion errors
-            }
+            try { File.Delete(file); } catch { }
         }
-
-        // Remove the temporary folder
-        try
-        {
-            Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // ignore deletion errors
-        }
+        try { Directory.Delete(tempFolder, true); } catch { }
     }
 }

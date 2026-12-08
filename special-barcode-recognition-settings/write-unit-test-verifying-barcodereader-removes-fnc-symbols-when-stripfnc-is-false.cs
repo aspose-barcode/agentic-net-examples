@@ -1,90 +1,141 @@
-// Title: BarCodeReader StripFNC behavior demonstration
-// Description: Shows how to generate a Code128 barcode containing FNC symbols and verifies that BarCodeReader respects the StripFNC setting.
-// Category-Description: This example belongs to the Aspose.BarCode barcode reading and generation category, illustrating the use of BarcodeGenerator, BarCodeReader, and BarcodeSettings.StripFNC. Developers often need to control whether function characters (FNC) are retained or stripped during decoding, especially for symbologies like Code128 where FNC symbols carry special meaning. The snippet demonstrates typical setup, encoding, decoding, and validation steps useful for unit testing and integration scenarios.
+// Title: BarCodeReader StripFNC Demonstration
+// Description: This example generates a Code128 barcode containing FNC symbols and verifies that BarCodeReader can strip or retain those symbols based on the StripFNC setting.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition APIs, focusing on the BarcodeGenerator and BarCodeReader classes. Typical scenarios include creating barcodes with special function characters and controlling their presence during decoding. Developers often need to toggle StripFNC to meet data processing requirements, making this pattern common in unit tests and integration checks.
 // Prompt: Write a unit test verifying BarCodeReader removes FNC symbols when StripFNC is false.
-// Tags: code128, fnc, stripfnc, barcode, reading, generation, aspose.barcode, unit-test
+// Tags: barcode, code128, fnc, stripfnc, generation, recognition, unit-test, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode with FNC symbols and validates the StripFNC setting of BarCodeReader.
+/// Demonstrates generating a Code128 barcode with FNC symbols and
+/// validates the behavior of <see cref="BarCodeReader"/> when the
+/// <c>StripFNC</c> setting is toggled.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a barcode, reads it with different StripFNC settings, and reports the outcome.
+    /// Entry point of the console application.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary folder for the barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "FncTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "Code128FNC.png");
+        // --------------------------------------------------------------------
+        // Prepare a temporary working directory and output file path.
+        // --------------------------------------------------------------------
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        string imagePath = Path.Combine(tempDir, "Code128FNC.png");
 
-        // Create barcode text that includes FNC1, FNC2, and FNC3 characters
+        // --------------------------------------------------------------------
+        // Define FNC characters (Unicode 0xF1, 0xF2, 0xF3) and embed them
+        // into the barcode text.
+        // --------------------------------------------------------------------
         string fnc1 = ((char)0xF1).ToString();
         string fnc2 = ((char)0xF2).ToString();
         string fnc3 = ((char)0xF3).ToString();
         string codeText = "Aspose" + fnc1 + fnc2 + fnc3;
 
-        // Generate the barcode image
-        using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // --------------------------------------------------------------------
+        // Generate a Code128 barcode image that includes the FNC symbols.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            gen.Parameters.Barcode.XDimension.Pixels = 2f;
-            gen.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Read the barcode with StripFNC = false (FNC symbols should be present)
-        bool fncPresentWhenFalse = false;
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // Verify that the image file was created successfully.
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine("FAILED: Barcode image was not created.");
+            return;
+        }
+
+        bool testFailed = false;
+
+        // --------------------------------------------------------------------
+        // Test 1: Read with StripFNC = false (FNC symbols should be removed).
+        // --------------------------------------------------------------------
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
         {
             reader.BarcodeSettings.StripFNC = false;
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            var results = reader.ReadBarCodes();
+
+            if (results.Length == 0)
             {
-                fncPresentWhenFalse = result.CodeText.Contains("<FNC");
-                Console.WriteLine($"StripFNC=false => CodeText: {result.CodeText}");
+                Console.WriteLine("FAILED: No barcode detected with StripFNC = false.");
+                testFailed = true;
+            }
+            else
+            {
+                string resultText = results[0].CodeText ?? string.Empty;
+                if (resultText.Contains("<FNC"))
+                {
+                    Console.WriteLine("FAILED: FNC symbols were not stripped when StripFNC = false.");
+                    testFailed = true;
+                }
+                else
+                {
+                    Console.WriteLine("StripFNC = false: Passed (FNC symbols removed).");
+                }
             }
         }
 
-        // Read the barcode with StripFNC = true (FNC symbols should be removed)
-        bool fncAbsentWhenTrue = true;
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // --------------------------------------------------------------------
+        // Test 2: Read with StripFNC = true (FNC symbols should be present).
+        // --------------------------------------------------------------------
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
         {
             reader.BarcodeSettings.StripFNC = true;
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            var results = reader.ReadBarCodes();
+
+            if (results.Length == 0)
             {
-                fncAbsentWhenTrue = !result.CodeText.Contains("<FNC");
-                Console.WriteLine($"StripFNC=true => CodeText: {result.CodeText}");
+                Console.WriteLine("FAILED: No barcode detected with StripFNC = true.");
+                testFailed = true;
+            }
+            else
+            {
+                string resultText = results[0].CodeText ?? string.Empty;
+                if (!resultText.Contains("<FNC"))
+                {
+                    Console.WriteLine("FAILED: FNC symbols were not present when StripFNC = true.");
+                    testFailed = true;
+                }
+                else
+                {
+                    Console.WriteLine("StripFNC = true: Passed (FNC symbols present).");
+                }
             }
         }
 
-        // Report the test results
-        if (fncPresentWhenFalse && fncAbsentWhenTrue)
+        // --------------------------------------------------------------------
+        // Report overall test outcome.
+        // --------------------------------------------------------------------
+        if (testFailed)
         {
-            Console.WriteLine("TEST PASSED: StripFNC behavior is as expected.");
+            Console.WriteLine("FAILED: One or more checks failed.");
         }
         else
         {
-            Console.WriteLine("TEST FAILED:");
-            Console.WriteLine($"  Expected FNC symbols present when StripFNC=false: {fncPresentWhenFalse}");
-            Console.WriteLine($"  Expected FNC symbols absent when StripFNC=true: {fncAbsentWhenTrue}");
+            Console.WriteLine("All checks passed.");
         }
 
-        // Clean up temporary files and folder
+        // --------------------------------------------------------------------
+        // Clean up temporary files and directories.
+        // --------------------------------------------------------------------
         try
         {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            Directory.Delete(tempFolder, true);
+            if (File.Exists(imagePath))
+                File.Delete(imagePath);
+            Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignore cleanup errors
+            // Ignoring cleanup errors to avoid masking test results.
         }
     }
 }
