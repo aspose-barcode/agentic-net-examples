@@ -1,8 +1,8 @@
 // Title: Performance comparison of Mailmark barcode generation in PNG vs JPEG
-// Description: Demonstrates generating a Mailmark 2‑D barcode as PNG and JPEG, measuring generation time and resulting file size.
-// Category-Description: Shows Aspose.BarCode barcode generation using ComplexBarcodeGenerator for Mailmark 2D symbology. Typical use cases include creating postal barcodes and evaluating image format trade‑offs. Developers often need to benchmark generation speed and output size when choosing PNG or JPEG formats.
+// Description: Demonstrates generating a Mailmark 2D barcode as PNG and JPEG, measuring file size and generation time.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator with Mailmark2DCodetext, illustrating typical scenarios where developers need to create high‑density Mailmark barcodes and evaluate output formats for storage or transmission efficiency. Key API classes include Mailmark2DCodetext, ComplexBarcodeGenerator, and BarCodeImageFormat, commonly used for postal and logistics applications.
 // Prompt: Compare performance of generating Mailmark barcodes as PNG versus JPEG by measuring file size and generation time.
-// Tags: mailmark, barcode, performance, png, jpeg, generation, aspose.barcode, complexbarcodegenerator
+// Tags: mailmark, barcode, performance, png, jpeg, file-size, generation-time, aspose.barcode, complexbarcode
 
 using System;
 using System.Diagnostics;
@@ -12,74 +12,62 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that generates a Mailmark 2‑D barcode in PNG and JPEG formats,
-/// then reports the time taken and file size for each format.
+/// Demonstrates measuring generation time and file size for Mailmark 2D barcodes saved as PNG and JPEG.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Prepares the Mailmark codetext, generates PNG and JPEG images,
-    /// and writes the performance results to the console.
+    /// Entry point that creates a temporary folder, generates PNG and JPEG Mailmark barcodes,
+    /// and prints timing and size information to the console.
     /// </summary>
     static void Main()
     {
-        // Prepare Mailmark 2D codetext with sample data
-        var mailmark = new Mailmark2DCodetext
+        // Create a unique temporary directory for the generated barcode images
+        string outputDir = Path.Combine(Path.GetTempPath(), "MailmarkPerf_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+
+        // Configure common Mailmark 2D codetext parameters
+        Mailmark2DCodetext mailmark = new Mailmark2DCodetext
         {
             UPUCountryID = "JGB ",
             InformationTypeID = "0",
             VersionID = "1",
             Class = "1",
-            SupplyChainID = 384224,
-            ItemID = 16563762,
-            DestinationPostCodeAndDPS = "EF61AH8T ",
+            SupplyChainID = 123,
+            ItemID = 1234,
             DataMatrixType = Mailmark2DType.Type_7,
-            CustomerContent = "CUSTOM"
+            CustomerContent = "CUST01"
         };
 
-        // Generate PNG image and capture performance data
-        var pngPath = Path.Combine(Path.GetTempPath(), "Mailmark2D.png");
-        var pngResult = GenerateBarcode(mailmark, pngPath, BarCodeImageFormat.Png);
-
-        // Generate JPEG image and capture performance data
-        var jpegPath = Path.Combine(Path.GetTempPath(), "Mailmark2D.jpg");
-        var jpegResult = GenerateBarcode(mailmark, jpegPath, BarCodeImageFormat.Jpeg);
-
-        // Output the measured time (ms) and file size (bytes) for each format
-        Console.WriteLine($"PNG: Time = {pngResult.TimeMs} ms, Size = {pngResult.FileSize} bytes");
-        Console.WriteLine($"JPEG: Time = {jpegResult.TimeMs} ms, Size = {jpegResult.FileSize} bytes");
-    }
-
-    /// <summary>
-    /// Generates a barcode image using the specified codetext, output path, and image format.
-    /// Returns the elapsed time in milliseconds and the resulting file size in bytes.
-    /// </summary>
-    /// <param name="codetext">Mailmark 2D codetext to encode.</param>
-    /// <param name="outputPath">Full file path where the image will be saved.</param>
-    /// <param name="format">Desired image format (PNG or JPEG).</param>
-    /// <returns>Tuple containing generation time (ms) and file size (bytes).</returns>
-    private static (long TimeMs, long FileSize) GenerateBarcode(Mailmark2DCodetext codetext, string outputPath, BarCodeImageFormat format)
-    {
-        var stopwatch = new Stopwatch();
-        stopwatch.Start();
-
-        // Use ComplexBarcodeGenerator to create the barcode image
-        using (var generator = new ComplexBarcodeGenerator(codetext))
+        // ---------- PNG generation ----------
+        string pngPath = Path.Combine(outputDir, "mailmark.png");
+        Stopwatch swPng = Stopwatch.StartNew(); // Start timing PNG generation
+        using (var generator = new ComplexBarcodeGenerator(mailmark))
         {
-            // Set X-dimension (module size) to 4 pixels for better readability
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Save(outputPath, format);
+            // Set barcode module size (pixel dimension)
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            // Save barcode as PNG
+            generator.Save(pngPath, BarCodeImageFormat.Png);
         }
+        swPng.Stop(); // Stop timing PNG generation
+        long pngSize = new FileInfo(pngPath).Length; // Get PNG file size in bytes
 
-        stopwatch.Stop();
-
-        // Determine the size of the generated file, if it exists
-        long size = 0;
-        if (File.Exists(outputPath))
+        // ---------- JPEG generation ----------
+        string jpegPath = Path.Combine(outputDir, "mailmark.jpg");
+        Stopwatch swJpeg = Stopwatch.StartNew(); // Start timing JPEG generation
+        using (var generator = new ComplexBarcodeGenerator(mailmark))
         {
-            size = new FileInfo(outputPath).Length;
+            // Reuse the same module size for JPEG
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            // Save barcode as JPEG
+            generator.Save(jpegPath, BarCodeImageFormat.Jpeg);
         }
+        swJpeg.Stop(); // Stop timing JPEG generation
+        long jpegSize = new FileInfo(jpegPath).Length; // Get JPEG file size in bytes
 
-        return (stopwatch.ElapsedMilliseconds, size);
+        // Output the measured times and file sizes
+        Console.WriteLine($"PNG  - Time: {swPng.ElapsedMilliseconds} ms, Size: {pngSize} bytes");
+        Console.WriteLine($"JPEG - Time: {swJpeg.ElapsedMilliseconds} ms, Size: {jpegSize} bytes");
+        Console.WriteLine($"Generated files are located in: {outputDir}");
     }
 }

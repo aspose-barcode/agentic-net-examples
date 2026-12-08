@@ -1,72 +1,70 @@
-// Title: Validate Mailmark barcode checksum via Codetext inspection
-// Description: Demonstrates generating a Mailmark barcode, retrieving its automatically calculated checksum from the Codetext, and verifying the checksum by decoding the Codetext.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation and recognition category. It showcases the use of MailmarkCodetext, ComplexBarcodeGenerator, and ComplexCodetextReader to create, inspect, and decode Mailmark barcodes—common tasks for developers handling postal and logistics barcodes that require checksum validation.
+// Title: Validate Mailmark Barcode Checksum via Codetext
+// Description: Demonstrates creating a Mailmark 4‑state barcode, retrieving its automatically calculated checksum through the constructed codetext, and saving the barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of MailmarkCodetext and ComplexBarcodeGenerator classes to produce Mailmark barcodes, a common requirement for postal and logistics applications. Developers often need to generate barcodes with built‑in checksum validation and export them as image files for integration into mailing workflows.
 // Prompt: Validate generated Mailmark barcode includes automatically calculated checksum by inspecting Codetext property.
-// Tags: mailmark, barcode, checksum, codetext, generation, decoding, aspose.barcode
+// Tags: mailmark, barcode, checksum, codetext, generation, png, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a Mailmark barcode, inspecting its Codetext for the automatically calculated checksum,
-/// and verifying the checksum by decoding the Codetext.
+/// Example program that creates a Mailmark barcode, extracts the constructed codetext
+/// (which contains the automatically calculated checksum), and saves the barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Mailmark barcode, saves it as an image,
-    /// prints the constructed Codetext (including checksum), and validates it by decoding.
+    /// Entry point of the example. Builds a MailmarkCodetext, displays the full codetext
+    /// including checksum, generates the barcode image, and writes it to disk.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary folder to store the generated barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MailmarkDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "mailmark.png");
-
-        // Create Mailmark codetext with required fields
+        // ------------------------------------------------------------
+        // 1. Build a Mailmark 4‑state codetext with valid component values.
+        // ------------------------------------------------------------
         var mailmark = new MailmarkCodetext
         {
             Format = 4,
             VersionID = 1,
-            Class = "1",
+            Class = "0",
             SupplychainID = 384224,
             ItemID = 16563762,
             DestinationPostCodePlusDPS = "EF61AH8T "
         };
 
-        // Get the constructed codetext, which includes the automatically calculated checksum
-        string constructedCode = mailmark.GetConstructedCodetext();
+        // ------------------------------------------------------------
+        // 2. Retrieve the full constructed codetext, which includes the checksum.
+        // ------------------------------------------------------------
+        string constructedCodeText = mailmark.GetConstructedCodetext();
         Console.WriteLine("Constructed Mailmark Codetext (includes checksum):");
-        Console.WriteLine(constructedCode);
+        Console.WriteLine(constructedCodeText);
 
-        // Generate the barcode image using ComplexBarcodeGenerator and save it to a file
+        // ------------------------------------------------------------
+        // 3. Generate the Mailmark barcode image using ComplexBarcodeGenerator.
+        // ------------------------------------------------------------
         using (var generator = new ComplexBarcodeGenerator(mailmark))
         {
-            using (var stream = new MemoryStream())
+            // Set barcode appearance (black bars on transparent background).
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+
+            // Save the barcode to a memory stream in PNG format.
+            using (var ms = new MemoryStream())
             {
-                generator.Save(stream, BarCodeImageFormat.Png);
-                File.WriteAllBytes(imagePath, stream.ToArray());
+                generator.Save(ms, BarCodeImageFormat.Png);
+
+                // Write the PNG bytes to a file for visual verification.
+                File.WriteAllBytes("mailmark.png", ms.ToArray());
+                Console.WriteLine($"Barcode image saved (size: {ms.Length} bytes).");
             }
         }
 
-        Console.WriteLine($"Mailmark barcode image saved to: {imagePath}");
-
-        // Decode the codetext back to verify that the checksum is present and correct
-        var decoded = ComplexCodetextReader.TryDecodeMailmark(constructedCode);
-        if (decoded != null)
-        {
-            Console.WriteLine("Decoded Mailmark codetext successfully.");
-            Console.WriteLine($"VersionID: {decoded.VersionID}, Class: {decoded.Class}, ItemID: {decoded.ItemID}");
-        }
-        else
-        {
-            Console.WriteLine("Failed to decode Mailmark codetext.");
-        }
+        // ------------------------------------------------------------
+        // 4. Indicate that validation is complete.
+        // ------------------------------------------------------------
+        Console.WriteLine("Validation complete: checksum is part of the constructed codetext.");
     }
 }

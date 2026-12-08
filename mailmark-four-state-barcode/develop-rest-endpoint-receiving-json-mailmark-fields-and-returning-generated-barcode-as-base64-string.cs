@@ -1,96 +1,122 @@
-// Title: Generate Mailmark Barcode and Return Base64 via REST Simulation
-// Description: Demonstrates creating a Mailmark 4‑state barcode from JSON input and encoding the PNG image as a Base64 string, suitable for returning from a REST endpoint.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It shows how to use Aspose.BarCode.ComplexBarcode and Aspose.BarCode.Generation classes to build Mailmark codetext, configure barcode parameters, render a PNG image, and convert it to Base64 for web APIs. Developers creating REST services that need to produce barcodes on‑the‑fly will find this pattern useful.
+// Title: Generate Mailmark 2D barcode and return as Base64 string
+// Description: Demonstrates creating a Mailmark 2D barcode from JSON input and encoding the image to Base64.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It shows how to use Mailmark2DCodetext, ComplexBarcodeGenerator, and related classes to build Mailmark 2D barcodes, a common requirement for postal services and logistics applications. Developers often need to convert barcode images to Base64 for web APIs or storage.
 // Prompt: Develop a REST endpoint receiving JSON Mailmark fields and returning the generated barcode as Base64 string.
-// Tags: mailmark, barcode generation, png, aspose.barcode, complexbarcodegenerator, json, base64
+// Tags: mailmark, 2d barcode, complex barcode, base64, aspnet, aspose.barcode, json, serialization
 
 using System;
 using System.IO;
 using System.Text.Json;
 using Aspose.BarCode;
-using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample console program that simulates a REST endpoint generating a Mailmark barcode from JSON input
-/// and returning a Base64‑encoded PNG.
+/// Demonstrates generating a Mailmark 2D barcode from a JSON payload
+/// and returning the image as a Base64‑encoded string.
 /// </summary>
 class Program
 {
-    // Sample JSON representing Mailmark 4‑state fields
-    private const string SampleJson = @"{
-        ""Format"": 4,
-        ""VersionID"": 1,
-        ""Class"": ""0"",
-        ""SupplychainID"": 384224,
-        ""ItemID"": 16563762,
-        ""DestinationPostCodePlusDPS"": ""EF61AH8T ""
-    }";
+    /// <summary>
+    /// DTO matching the expected JSON structure for Mailmark 2D fields.
+    /// </summary>
+    private class Mailmark2DRequest
+    {
+        public string UPUCountryID { get; set; }
+        public string InformationTypeID { get; set; }
+        public string VersionID { get; set; }
+        public string Class { get; set; }
+        public int SupplyChainID { get; set; }
+        public int ItemID { get; set; }
+        public string DestinationPostCodeAndDPS { get; set; }
+        public string RTSFlag { get; set; }
+        public string ReturnToSenderPostCode { get; set; }
+        public string CustomerContent { get; set; }
+        public string DataMatrixType { get; set; } // e.g., "Type_7"
+    }
 
     /// <summary>
-    /// Entry point: parses JSON, builds Mailmark codetext, generates PNG barcode,
-    /// and writes Base64 string to console (simulating HTTP response).
+    /// Entry point of the console application.
+    /// Simulates a REST request by deserializing a hard‑coded JSON payload,
+    /// generating a Mailmark 2D barcode, and outputting the Base64 string.
     /// </summary>
     static void Main()
     {
-        // In a real REST service the JSON would come from the request body.
-        // Here we simulate it with a hard‑coded string.
-        MailmarkInput input;
+        // Simulated JSON payload representing a Mailmark 2D request.
+        string jsonPayload = @"
+        {
+            ""UPUCountryID"": ""JGB "",
+            ""InformationTypeID"": ""0"",
+            ""VersionID"": ""1"",
+            ""Class"": ""1"",
+            ""SupplyChainID"": 123,
+            ""ItemID"": 1234,
+            ""DestinationPostCodeAndDPS"": ""EF61AH8T "",
+            ""RTSFlag"": ""0"",
+            ""ReturnToSenderPostCode"": "" QWE2 "",
+            ""CustomerContent"": ""CUSTOM"",
+            ""DataMatrixType"": ""Type_7""
+        }";
+
+        // Deserialize JSON into the request DTO.
+        Mailmark2DRequest request;
         try
         {
-            input = JsonSerializer.Deserialize<MailmarkInput>(SampleJson);
-            if (input == null)
-                throw new ArgumentException("Deserialized input is null.");
+            request = JsonSerializer.Deserialize<Mailmark2DRequest>(jsonPayload);
+            if (request == null)
+                throw new ArgumentException("Deserialized request is null.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to parse JSON: {ex.Message}");
+            Console.WriteLine($"Failed to parse JSON payload: {ex.Message}");
             return;
         }
 
-        // Build the Mailmark codetext object from the deserialized input
-        var mailmark = new MailmarkCodetext
+        // Populate the Mailmark2DCodetext object with request data.
+        var mailmark2D = new Mailmark2DCodetext
         {
-            Format = input.Format,
-            VersionID = input.VersionID,
-            Class = input.Class,
-            SupplychainID = input.SupplychainID,
-            ItemID = input.ItemID,
-            DestinationPostCodePlusDPS = input.DestinationPostCodePlusDPS
+            UPUCountryID = request.UPUCountryID,
+            InformationTypeID = request.InformationTypeID,
+            VersionID = request.VersionID,
+            Class = request.Class,
+            SupplyChainID = request.SupplyChainID,
+            ItemID = request.ItemID,
+            DestinationPostCodeAndDPS = request.DestinationPostCodeAndDPS,
+            RTSFlag = request.RTSFlag,
+            ReturnToSenderPostCode = request.ReturnToSenderPostCode,
+            CustomerContent = request.CustomerContent
         };
 
-        // Generate the barcode and obtain a Base64‑encoded PNG image
-        string base64;
-        using (var generator = new ComplexBarcodeGenerator(mailmark))
+        // Resolve the DataMatrix type enum value from the string provided in JSON.
+        try
         {
-            // Set barcode visual parameters (e.g., module size)
+            var field = typeof(Mailmark2DType).GetField(request.DataMatrixType);
+            if (field == null)
+                throw new ArgumentException($"Unknown DataMatrixType: {request.DataMatrixType}");
+            mailmark2D.DataMatrixType = (Mailmark2DType)field.GetValue(null);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to set DataMatrixType: {ex.Message}");
+            return;
+        }
+
+        // Generate the barcode image and convert it to a Base64 string.
+        string base64Barcode;
+        using (var generator = new ComplexBarcodeGenerator(mailmark2D))
+        {
+            // Optional: adjust module size for better readability.
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
 
             using (var ms = new MemoryStream())
             {
-                // Render the barcode to the memory stream as PNG
                 generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0;
-
-                // Convert the PNG bytes to a Base64 string
-                byte[] bytes = ms.ToArray();
-                base64 = Convert.ToBase64String(bytes);
+                base64Barcode = Convert.ToBase64String(ms.ToArray());
             }
         }
 
-        // Output the Base64 string (simulating a REST response payload)
-        Console.WriteLine(base64);
-    }
-
-    // DTO for deserializing the incoming JSON payload
-    private class MailmarkInput
-    {
-        public int Format { get; set; }
-        public int VersionID { get; set; }
-        public string Class { get; set; } = string.Empty;
-        public int SupplychainID { get; set; }
-        public int ItemID { get; set; }
-        public string DestinationPostCodePlusDPS { get; set; } = string.Empty;
+        // Output the Base64‑encoded barcode image.
+        Console.WriteLine(base64Barcode);
     }
 }

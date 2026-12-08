@@ -1,8 +1,8 @@
-// Title: Generate Compact Mailmark Barcode for Small Labels
-// Description: Demonstrates how to create a Mailmark barcode with reduced module size and bar height, producing a compact image suitable for small label printing.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on Mailmark symbology. It shows how to configure XDimension and BarHeight via the BarcodeGenerator.Parameters.Barcode API to tailor barcode size. Developers often need to adjust these settings when printing barcodes on limited‑space media such as shipping labels or product tags.
+// Title: Generate Compact Mailmark Barcode with Reduced Module Size
+// Description: Demonstrates how to create a Mailmark barcode with a smaller module size and reduced bar height, making it suitable for compact labels or small packaging.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes.Mailmark, and related parameter settings. Developers often need to adjust barcode dimensions for space‑constrained applications such as label printing, and this snippet illustrates typical API calls for customizing X‑dimension and bar height while saving the result as an image.
 // Prompt: Adjust barcode module size to produce a compact Mailmark barcode suitable for small labels.
-// Tags: mailmark, barcode, generation, compact, label, xdimension, barheight, png, aspose.barcode
+// Tags: mailmark, barcode, module size, compact, png, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -10,40 +10,42 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a compact Mailmark barcode suitable for small labels.
+/// Generates a compact Mailmark barcode by reducing its module size and bar height,
+/// then saves the result as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a temporary folder, generates a compact Mailmark barcode,
-    /// and saves it as a PNG file.
+    /// Entry point of the example. Creates an output folder, configures the barcode,
+    /// and writes the generated image to disk.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary output folder
-        string outputFolder = Path.Combine(Path.GetTempPath(), "MailmarkDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Create a temporary output directory to store the generated image.
+        string outputDir = Path.Combine(Path.GetTempPath(), "MailmarkSample_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Define the full path for the resulting PNG image
-        string outputPath = Path.Combine(outputFolder, "MailmarkCompact.png");
-
-        // Sample Mailmark C-type code (valid format)
+        // Define a valid C‑type Mailmark code (22 characters).
         string mailmarkCode = "21B2254800659JW5O9QA6Y";
 
-        // Initialize the barcode generator for Mailmark symbology
+        // Build the full file path for the PNG output.
+        string outputPath = Path.Combine(outputDir, "MailmarkCompact.png");
+
+        // Initialize the barcode generator for Mailmark symbology.
         using (var generator = new BarcodeGenerator(EncodeTypes.Mailmark, mailmarkCode))
         {
-            // Reduce module size (XDimension) to make the barcode more compact
+            // Set a smaller X‑dimension (module width) to make the barcode more compact.
             generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Reduce bar height to keep the overall barcode size small
+            // Reduce the bar height to keep the overall label size small.
             generator.Parameters.Barcode.BarHeight.Pixels = 30f;
 
-            // Save the generated barcode as a PNG image
+            // Save the generated barcode as a PNG image.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Compact Mailmark barcode saved to: {outputPath}");
+        // Output the location of the generated barcode image.
+        Console.WriteLine("Mailmark barcode generated at:");
+        Console.WriteLine(outputPath);
     }
 }

@@ -1,59 +1,71 @@
-// Title: Barcode generation with error handling for invalid codetext
-// Description: Demonstrates creating a barcode image, handling errors when the codetext is invalid for the selected symbology.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showing how to use BarcodeGenerator, configure ThrowExceptionWhenCodeTextIncorrect, and catch exceptions during Save. Developers often need to validate codetext and handle generation failures when integrating barcode creation into automated workflows or CI pipelines.
+// Title: ITF6 Barcode Generation with Error Handling
+// Description: Demonstrates generating a valid ITF6 barcode and handling errors when the codetext contains invalid characters.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and image saving APIs. Typical scenarios include creating barcodes for packaging, inventory, and logistics, where developers need to validate codetext and gracefully handle generation failures.
 // Prompt: Implement error handling to catch exceptions when barcode generation fails due to invalid Codetext characters.
-// Tags: barcode, symbology, error handling, generation, png, aspose.barcode, code128, itf6
+// Tags: itf6, barcode generation, error handling, aspose.barcode, png, encode types
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
-namespace BarcodeErrorHandlingDemo
+/// <summary>
+/// Example program that creates a valid ITF6 barcode and demonstrates error handling
+/// for invalid codetext using Aspose.BarCode.
+/// </summary>
+class Program
 {
     /// <summary>
-    /// Demonstrates barcode generation with proper error handling for invalid codetext.
+    /// Entry point of the application.
+    /// Generates a valid barcode, then attempts to generate an invalid one and catches any exceptions.
     /// </summary>
-    class Program
+    static void Main()
     {
-        /// <summary>
-        /// Entry point of the demo. Generates a valid barcode and attempts to generate an invalid one,
-        /// catching any exceptions that occur due to incorrect codetext.
-        /// </summary>
-        static void Main()
+        // Prepare output directory in the system temporary folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
+
+        // Define file paths for the generated images
+        string validPath = Path.Combine(outputDir, "valid_itf6.png");
+        string invalidPath = Path.Combine(outputDir, "invalid_itf6.png");
+
+        // ------------------------------------------------------------
+        // Generate a valid ITF6 barcode and save it as PNG
+        // ------------------------------------------------------------
+        using (var gen = new BarcodeGenerator(EncodeTypes.ITF6, "123456"))
         {
-            // Create a unique temporary directory for output files.
-            string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(outputDir);
+            // Do not throw on incorrect codetext (not needed for valid data)
+            gen.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
+            gen.Save(validPath, BarCodeImageFormat.Png);
+            Console.WriteLine($"Valid barcode saved to: {validPath}");
+        }
 
-            // -------------------- Generate a valid barcode --------------------
-            string validPath = Path.Combine(outputDir, "valid.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Valid123"))
+        // ------------------------------------------------------------
+        // Attempt to generate an ITF6 barcode with invalid characters
+        // ------------------------------------------------------------
+        using (var gen = new BarcodeGenerator(EncodeTypes.ITF6, "123456"))
+        {
+            // Enable exception throwing for invalid codetext
+            gen.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
+            // Set an invalid codetext (ITF6 requires numeric characters only)
+            gen.CodeText = "12AB";
+
+            try
             {
-                // Save the barcode image in PNG format.
-                generator.Save(validPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Valid barcode saved to: {validPath}");
+                // Generate the barcode image in memory
+                using (Bitmap bmp = gen.GenerateBarCodeImage())
+                {
+                    // Save the image; this line should not be reached for invalid data
+                    bmp.Save(invalidPath, ImageFormat.Png);
+                    Console.WriteLine($"Invalid barcode unexpectedly saved to: {invalidPath}");
+                }
             }
-
-            // -------------------- Attempt to generate an invalid barcode --------------------
-            string invalidPath = Path.Combine(outputDir, "invalid.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.ITF6, "12"))
+            catch (Exception ex)
             {
-                // Instruct the generator to throw an exception if the codetext is incorrect for the symbology.
-                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
-
-                try
-                {
-                    // This call is expected to fail because "12" is not a valid ITF6 codetext.
-                    generator.Save(invalidPath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Invalid barcode saved to: {invalidPath}");
-                }
-                catch (Exception ex)
-                {
-                    // Handle the generation error and output a friendly message.
-                    Console.WriteLine($"Error generating barcode: {ex.Message}");
-                }
+                // Handle the expected exception and output the error message
+                Console.WriteLine($"Error generating barcode with invalid codetext: {ex.Message}");
             }
         }
     }

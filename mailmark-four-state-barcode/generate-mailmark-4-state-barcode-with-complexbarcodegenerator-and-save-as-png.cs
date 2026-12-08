@@ -1,31 +1,30 @@
-// Title: Generate Mailmark 4‑state barcode using ComplexBarcodeGenerator
-// Description: Demonstrates creating a Mailmark 4‑state barcode with Aspose.BarCode's ComplexBarcodeGenerator and saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, illustrating how to use the MailmarkCodetext class with ComplexBarcodeGenerator to produce Mailmark 4‑state symbology. Typical use cases include encoding postal information for mail sorting and tracking. Developers often need to configure barcode parameters such as X‑dimension and output format, then save the image using BarCodeImageFormat.
+// Title: Generate Mailmark 4‑State Barcode and Save as PNG
+// Description: Demonstrates how to create a Mailmark 4‑state barcode using Aspose.BarCode's ComplexBarcodeGenerator and save it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of MailmarkCodetext and ComplexBarcodeGenerator classes to produce Mailmark 4‑state symbols, a common requirement in postal and logistics applications. Developers often need to generate such barcodes programmatically for batch processing, label printing, or integration with mailing systems.
 // Prompt: Generate a Mailmark 4‑state barcode with ComplexBarcodeGenerator and save as PNG.
-// Tags: mailmark, 4-state, complexbarcode, generation, png, aspnet, aspose.barcode
+// Tags: mailmark, 4-state, barcode, generation, png, aspose.barcode, complexbarcodegenerator
 
 using System;
 using System.IO;
 using Aspose.BarCode;
-using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
+using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates generating a Mailmark 4‑state barcode and saving it as a PNG file.
+/// Example program that creates a Mailmark 4‑state barcode and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the barcode, configures parameters, and writes the image to disk.
+    /// Entry point of the application. Generates the barcode and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Determine the full path for the output PNG file
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "Mailmark4State.png");
+        // Define the full path where the PNG image will be saved.
+        string outputPath = Path.Combine(Environment.CurrentDirectory, "Mailmark4State.png");
 
-        // Define the Mailmark codetext with required fields for a 4‑state barcode
-        var mailmark = new MailmarkCodetext
+        // Create a MailmarkCodetext instance with the required 4‑state parameters.
+        MailmarkCodetext mailmark = new MailmarkCodetext
         {
             Format = 4,
             VersionID = 1,
@@ -35,17 +34,17 @@ class Program
             DestinationPostCodePlusDPS = "EF61AH8T "
         };
 
-        // Initialize the complex barcode generator using the Mailmark codetext
-        using (var generator = new ComplexBarcodeGenerator(mailmark))
+        // Initialize the ComplexBarcodeGenerator with the Mailmark codetext.
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(mailmark))
         {
-            // Set the X‑dimension (module width) of the barcode in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            // Set the X‑dimension (module width) in pixels for better image resolution.
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
 
-            // Save the generated barcode as a PNG image to the specified path
+            // Save the generated barcode as a PNG image to the specified path.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Output the location of the saved barcode image
-        Console.WriteLine($"Mailmark 4-state barcode saved to {outputPath}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"Mailmark 4‑state barcode saved to: {outputPath}");
     }
 }

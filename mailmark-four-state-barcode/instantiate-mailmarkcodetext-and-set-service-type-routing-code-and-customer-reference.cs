@@ -1,49 +1,63 @@
-// Title: Generate a 4‑State Mailmark Barcode with Aspose.BarCode
-// Description: Demonstrates how to create a Mailmark barcode, set its service type, routing code, and customer reference, and save it as an image.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It shows how to use the MailmarkCodetext class together with ComplexBarcodeGenerator to produce Mailmark 4‑state barcodes, a common requirement for postal and logistics applications. Developers typically need to configure format, version, service class, routing, and item identifiers before rendering the barcode to an image or other output format.
+// Title: Generate a Mailmark 4‑State Barcode with Aspose.BarCode
+// Description: Demonstrates how to create a Mailmark 4‑state barcode by configuring a MailmarkCodetext object and saving the result as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator together with MailmarkCodetext to produce Mailmark barcodes, a common requirement in postal and logistics applications. Developers typically need to set specific Mailmark fields, adjust rendering parameters, and export the barcode to image formats.
 // Prompt: Instantiate a MailmarkCodetext and set service type, routing code, and customer reference.
-// Tags: mailmark, barcode, complexbarcode, generation, png, csharp, aspose.barcode
+// Tags: mailmark, barcode generation, png, complexbarcode, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a Mailmark 4‑state barcode using Aspose.BarCode.
+/// Example program that creates a Mailmark 4‑state barcode and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates a MailmarkCodetext, configures required fields, generates the barcode and saves it to a PNG file.
+    /// Entry point of the application. Prepares the output folder, configures the Mailmark data,
+    /// generates the barcode, and writes the image to disk.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary output directory
-        string outputDir = Path.Combine(Path.GetTempPath(), "MailmarkExample_" + Guid.NewGuid().ToString("N"));
+        // ------------------------------------------------------------
+        // Prepare the output directory where the barcode image will be saved
+        // ------------------------------------------------------------
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
         Directory.CreateDirectory(outputDir);
         string outputPath = Path.Combine(outputDir, "Mailmark4State.png");
 
-        // Instantiate MailmarkCodetext and set required fields
-        MailmarkCodetext mailmarkCode = new MailmarkCodetext();
-        mailmarkCode.Format = 4;                     // 4‑state format
-        mailmarkCode.VersionID = 1;                  // version identifier
-        mailmarkCode.Class = "0";                    // service type (class)
-        mailmarkCode.SupplychainID = 384224;         // routing code (supply chain)
-        mailmarkCode.ItemID = 16563762;              // customer reference (item)
-        mailmarkCode.DestinationPostCodePlusDPS = "EF61AH8T "; // destination postcode with DPS
-
-        // Generate the barcode using ComplexBarcodeGenerator
-        using (var generator = new ComplexBarcodeGenerator(mailmarkCode))
+        // ------------------------------------------------------------
+        // Instantiate MailmarkCodetext and populate required fields
+        // ------------------------------------------------------------
+        MailmarkCodetext mailmark = new MailmarkCodetext
         {
-            // Set barcode rendering parameters (pixel size of X dimension)
+            Format = 4,                     // 4‑state format
+            VersionID = 1,
+            Class = "0",
+            SupplychainID = 384224,
+            ItemID = 16563762,
+            DestinationPostCodePlusDPS = "EF61AH8T " // exact 9‑char value with trailing space
+        };
+
+        // Note: MailmarkCodetext does not expose properties named "service type",
+        // "routing code", or "customer reference". The fields above represent the
+        // data required for a Mailmark 4‑state barcode.
+
+        // ------------------------------------------------------------
+        // Generate the barcode using ComplexBarcodeGenerator
+        // ------------------------------------------------------------
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(mailmark))
+        {
+            // Set the X‑dimension (module width) in pixels
             generator.Parameters.Barcode.XDimension.Pixels = 4;
-            // Save the generated barcode image to the specified path
-            generator.Save(outputPath);
+
+            // Save the generated barcode as a PNG image
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine("Mailmark barcode generated at:");
-        Console.WriteLine(outputPath);
+        // Inform the user where the barcode image has been saved
+        Console.WriteLine($"Mailmark 4‑state barcode saved to: {outputPath}");
     }
 }
