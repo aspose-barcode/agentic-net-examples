@@ -1,8 +1,8 @@
-// Title: Save PDF417 barcode as EMF and embed in Word document
-// Description: Demonstrates generating a PDF417 barcode, exporting it to an EMF vector file, and inserting the image into a Word document using Aspose APIs.
-// Category-Description: This example belongs to the Aspose.BarCode and Aspose.Words integration category, showcasing how to combine barcode generation (BarcodeGenerator, EncodeTypes) with document creation (Document, DocumentBuilder). Typical use cases include embedding high‑resolution barcodes in reports, invoices, or labels where vector graphics are required. Developers often need to export barcodes to vector formats (EMF, SVG) and place them precisely within Word or PDF files.
+// Title: Save PDF417 barcode as EMF and embed into Word document
+// Description: Demonstrates generating a PDF417 barcode, saving it as an EMF vector image, and inserting it into a Word document using Aspose libraries.
+// Category-Description: This example belongs to the Aspose.BarCode generation and Aspose.Words document manipulation category. It showcases the use of BarcodeGenerator (Aspose.BarCode.Generation) to create a PDF417 barcode, the BarCodeImageFormat.Emf for vector output, and Document/DocumentBuilder (Aspose.Words) to embed the image into a DOCX file. Developers often need to programmatically add high‑resolution barcodes to reports, invoices, or labels while preserving scalability in Office documents.
 // Prompt: Save a PDF417 barcode as an EMF vector file and embed it into a Word document.
-// Tags: pdf417, barcode, export, emf, vector, word, aspose.barcode, aspose.words, document generation
+// Tags: pdf417, barcode, emf, word, embed, generation, aspose.barcode, aspose.words
 
 using System;
 using System.IO;
@@ -11,71 +11,74 @@ using Aspose.BarCode.Generation;
 using Aspose.Words;
 using Aspose.Words.Drawing;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Entry point for the PDF417 barcode to EMF and Word embedding example.
+/// Generates a PDF417 barcode, saves it as an EMF vector image, and embeds it into a Word document.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a PDF417 barcode, saves it as an EMF file, and inserts it into a Word document.
+    /// Entry point of the example. Performs barcode creation, EMF conversion, and Word document insertion.
     /// </summary>
     static void Main()
     {
-        // Define barcode generation parameters
-        const int resolution = 300;          // DPI for the generated barcode image
-        const int leftPosition = 10;         // Horizontal offset (points) for the image in the Word document
-        const int topPosition = 20;          // Vertical offset (points) for the image in the Word document
-        string barcodeText = "Aspose.Barcode Pdf417 Example";
+        // --------------------------------------------------------------------
+        // Prepare output directory and file path
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        Directory.CreateDirectory(outputDir);
+        string docPath = Path.Combine(outputDir, "Pdf417Barcode.docx");
 
-        // Determine file system paths for the EMF image and the resulting Word document
-        string emfPath = Path.Combine(Directory.GetCurrentDirectory(), "Pdf417Barcode.emf");
-        string docPath = Path.Combine(Directory.GetCurrentDirectory(), "Pdf417BarcodeDoc.docx");
+        // --------------------------------------------------------------------
+        // Define barcode parameters
+        // --------------------------------------------------------------------
+        const int resolution = 300;               // DPI for barcode rendering
+        const int leftPosition = 10;               // Horizontal offset (points) from page left edge
+        const int topPosition = 20;                // Vertical offset (points) from page top edge
+        string codeText = "Aspose.Barcode Pdf417 Example";
 
-        // Generate PDF417 barcode and save it as an EMF vector image
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, barcodeText))
+        // --------------------------------------------------------------------
+        // Create a PDF417 barcode generator
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, codeText))
         {
-            generator.Parameters.Resolution = resolution;
+            generator.Parameters.Resolution = resolution; // Set rendering resolution
 
-            // Generate a bitmap first to obtain the image dimensions
-            using (Bitmap bitmap = generator.GenerateBarCodeImage())
+            // Generate a bitmap to obtain the image dimensions (required for size calculation)
+            using (Bitmap image = generator.GenerateBarCodeImage())
             {
-                using (var emfStream = new MemoryStream())
+                // ----------------------------------------------------------------
+                // Save the barcode as an EMF vector image into a memory stream
+                // ----------------------------------------------------------------
+                using (var imageStream = new MemoryStream())
                 {
                     try
                     {
-                        // Export the barcode directly to EMF format
-                        generator.Save(emfStream, BarCodeImageFormat.Emf);
+                        generator.Save(imageStream, BarCodeImageFormat.Emf);
                     }
                     catch (Exception ex)
                     {
-                        // EMF export requires a licensed version of Aspose.BarCode
-                        if (ex.Message.Contains("evaluation"))
-                        {
-                            Console.WriteLine("EMF export requires a valid Aspose.BarCode license.");
-                            return;
-                        }
-                        throw;
+                        Console.WriteLine("Failed to save EMF format. Evaluation license may restrict this operation.");
+                        Console.WriteLine("Error: " + ex.Message);
+                        return;
                     }
 
-                    // Optionally write the EMF file to disk for inspection
-                    File.WriteAllBytes(emfPath, emfStream.ToArray());
-
-                    // Create a new Word document and prepare to insert the EMF image
+                    // ----------------------------------------------------------------
+                    // Initialize a new Word document and builder
+                    // ----------------------------------------------------------------
                     Document wordDoc = new Document();
                     DocumentBuilder builder = new DocumentBuilder(wordDoc);
 
-                    // Convert bitmap dimensions from pixels to points (1 point = 1/72 inch)
-                    float widthPoints = (bitmap.Width * 72f) / resolution;
-                    float heightPoints = (bitmap.Height * 72f) / resolution;
-
-                    // Add content before the barcode image
+                    // Write introductory text before the barcode
                     builder.Write("First Sentence.");
 
-                    // Insert the EMF image at the specified position with square text wrapping
+                    // Convert image dimensions from pixels to points (1 inch = 72 points)
+                    float widthPoints = (image.Width * 72f) / resolution;
+                    float heightPoints = (image.Height * 72f) / resolution;
+
+                    // Insert the EMF barcode as a floating image with specified positioning and wrapping
                     builder.InsertImage(
-                        emfStream.ToArray(),
+                        imageStream.ToArray(),
                         RelativeHorizontalPosition.Page,
                         leftPosition,
                         RelativeVerticalPosition.Page,
@@ -84,17 +87,17 @@ class Program
                         heightPoints,
                         WrapType.Square);
 
-                    // Add content after the barcode image
+                    // Write trailing text after the barcode
                     builder.Write("Second Sentence.");
 
-                    // Save the Word document to the file system
+                    // Save the populated Word document to disk
                     wordDoc.Save(docPath, SaveFormat.Docx);
                 }
             }
         }
 
-        // Inform the user where the output files are located
-        Console.WriteLine($"EMF file saved to: {emfPath}");
-        Console.WriteLine($"Word document saved to: {docPath}");
+        // Inform the user that the process completed successfully
+        Console.WriteLine("Barcode EMF embedded into Word document successfully.");
+        Console.WriteLine("Document saved at: " + docPath);
     }
 }

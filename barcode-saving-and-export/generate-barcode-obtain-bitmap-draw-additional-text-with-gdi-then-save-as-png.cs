@@ -1,6 +1,6 @@
 // Title: Generate Code128 barcode, add custom text with GDI+, and save as PNG
-// Description: This example creates a Code128 barcode, renders it to a bitmap, draws additional text using GDI+, and saves the result as a PNG file.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation combined with Aspose.Drawing for image manipulation. It covers using BarcodeGenerator, configuring barcode parameters, obtaining a Bitmap, drawing graphics, and saving the image. Developers creating custom barcode visuals, labels, or integrating barcode images into UI can use this pattern as a reference.
+// Description: This example creates a Code128 barcode, renders it to a bitmap, draws extra text using GDI+, and writes the result to a PNG file.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation combined with Aspose.Drawing graphics operations. The example uses BarcodeGenerator to produce a barcode image, then employs GDI+ (Graphics, Font, SolidBrush) to overlay additional information. Typical scenarios include annotating barcodes with human‑readable text, branding, or instructions before saving to common image formats like PNG.
 // Prompt: Generate a barcode, obtain a Bitmap, draw additional text with GDI+, then save as PNG.
 // Tags: code128, barcode generation, gdi+, drawing, png, aspose.barcode, aspose.drawing
 
@@ -12,12 +12,12 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a barcode, augmenting it with custom text using GDI+, and saving the final image as PNG.
+/// Demonstrates how to generate a barcode, annotate it with custom text using GDI+, and save the result as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Code128 barcode, draws extra text, and writes the image to disk.
+    /// Entry point of the example. Generates a Code128 barcode, adds extra text, and saves the image.
     /// </summary>
     static void Main()
     {
@@ -27,26 +27,26 @@ class Program
         // Initialize the barcode generator with Code128 symbology and the desired data.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
         {
-            // Set the X-dimension (module width) to 3 pixels for better readability.
-            generator.Parameters.Barcode.XDimension.Pixels = 3f;
-
-            // Generate the barcode image as a Bitmap.
+            // Generate the barcode image as a bitmap.
             using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Create a Graphics object from the bitmap to allow drawing additional elements.
+                // Create a Graphics object to draw on the bitmap.
                 using (Graphics graphics = Graphics.FromImage(bitmap))
                 {
-                    // Define font and brush for the custom text.
-                    var font = new Font("Arial", 12f);
-                    var brush = new SolidBrush(Color.Black);
-                    string text = "Sample Text";
+                    // Define the font for the additional text.
+                    using (Font font = new Font("Arial", 12f))
+                    {
+                        // Define a solid black brush for drawing the text.
+                        using (SolidBrush brush = new SolidBrush(Color.Black))
+                        {
+                            // Position the text near the bottom-left corner of the image.
+                            float x = 10f;
+                            float y = bitmap.Height - 30f;
 
-                    // Position the text near the bottom-left corner of the image.
-                    float x = 5f;
-                    float y = bitmap.Height - 20f;
-
-                    // Draw the custom text onto the bitmap.
-                    graphics.DrawString(text, font, brush, x, y);
+                            // Draw the custom string onto the bitmap.
+                            graphics.DrawString("Additional Text", font, brush, new PointF(x, y));
+                        }
+                    }
                 }
 
                 // Save the modified bitmap to a PNG file.
@@ -57,7 +57,7 @@ class Program
             }
         }
 
-        // Inform the user where the image has been saved.
+        // Inform the user where the image was saved.
         Console.WriteLine($"Barcode image saved to: {outputPath}");
     }
 }

@@ -1,99 +1,104 @@
-// Title: Batch generate Code39 barcodes from CSV and save as SVG
-// Description: Demonstrates reading a list of Code39 values from a CSV file and creating individual SVG barcode images for each entry.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.Code39 to produce vector graphics. Typical use cases include bulk barcode creation for inventory, shipping labels, or product catalogs, where developers need to read data sources and output scalable SVG files for web or print. The snippet shows file handling, CSV parsing, and safe filename generation, useful for batch processing scenarios.
+// Title: Batch generate Code39 barcodes from CSV and save as SVG files
+// Description: Demonstrates how to read a list of Code39 values from a CSV file and generate individual SVG barcode images using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing batch processing of data sources. It uses the BarcodeGenerator class with EncodeTypes.Code39 and BarCodeImageFormat.Svg to create vector images. Typical scenarios include creating product labels, inventory tags, or any bulk barcode output from external data such as CSV files.
 // Prompt: Batch generate Code39 barcodes from a CSV list and save each as an individual SVG file.
-// Tags: code39, barcode generation, csv, svg, batch processing, aspose.barcode, barcodegenerator
+// Tags: code39, barcode, batch, csv, svg, generation, aspose.barcode
 
 using System;
 using System.IO;
 using System.Text;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch generation of Code39 barcodes from a CSV file and saving each as an SVG.
+/// Generates Code39 barcodes from a CSV file and saves each barcode as an individual SVG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Reads codes from a CSV, generates barcodes, and writes SVG files.
+    /// Entry point of the application. Reads barcode data from a CSV, creates a temporary output folder,
+    /// and generates SVG files for each Code39 value using Aspose.BarCode.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string baseFolder = Path.Combine(Path.GetTempPath(), "BarcodesDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(baseFolder);
-
-        // Prepare a CSV file containing sample Code39 values
-        string csvPath = Path.Combine(baseFolder, "codes.csv");
-        string[] sampleCodes = new string[] { "ABC123", "XYZ789", "12345" };
-        File.WriteAllLines(csvPath, sampleCodes, Encoding.UTF8);
-
-        // Create an output folder where SVG barcode images will be stored
-        string outputFolder = Path.Combine(baseFolder, "Output");
+        // Create a unique temporary folder for output SVG files
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
-        // Read each line from the CSV and generate a corresponding barcode
+        // Create a temporary CSV file with sample Code39 values
+        string csvPath = Path.Combine(outputFolder, "codes.csv");
+        var sampleLines = new List<string>
+        {
+            "CodeText",   // Header row
+            "12345",
+            "ABC-123",
+            "HELLO",
+            "CODE39",
+            "TEST"
+        };
+        File.WriteAllLines(csvPath, sampleLines, Encoding.UTF8);
+
+        // Read CSV and collect barcode texts, skipping the header row
+        var codeTexts = new List<string>();
         using (var reader = new StreamReader(csvPath, Encoding.UTF8))
         {
+            bool isFirstLine = true;
             while (!reader.EndOfStream)
             {
                 string line = reader.ReadLine();
-
-                // Skip empty or whitespace‑only lines
                 if (string.IsNullOrWhiteSpace(line))
-                    continue;
+                    continue; // Skip empty lines
 
-                string codeText = line.Trim();
-
-                // Generate a Code39 barcode for the current text
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code39))
+                if (isFirstLine)
                 {
-                    generator.SetCodeText(codeText, Encoding.UTF8);
-
-                    // Build a safe file name by replacing invalid characters
-                    string safeFileName = codeText.Replace(Path.GetInvalidFileNameChars(), "_");
-                    string svgPath = Path.Combine(outputFolder, safeFileName + ".svg");
-
-                    try
-                    {
-                        // Save the barcode as an SVG image
-                        generator.Save(svgPath, BarCodeImageFormat.Svg);
-                        Console.WriteLine($"Saved barcode: {svgPath}");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error generating barcode for '{codeText}': {ex.Message}");
-                    }
+                    // Assume first line is header and ignore it
+                    isFirstLine = false;
+                    continue;
                 }
+
+                codeTexts.Add(line.Trim());
             }
         }
 
-        Console.WriteLine("Barcode generation completed.");
-    }
-}
-
-/// <summary>
-/// Extension methods for <see cref="System.String"/> used in this example.
-/// </summary>
-static class PathExtensions
-{
-    /// <summary>
-    /// Replaces each occurrence of any character in <paramref name="chars"/> with the specified <paramref name="replacement"/> string.
-    /// </summary>
-    /// <param name="source">The original string.</param>
-    /// <param name="chars">Array of characters to replace.</param>
-    /// <param name="replacement">The string to insert in place of each character.</param>
-    /// <returns>A new string with the specified characters replaced.</returns>
-    public static string Replace(this string source, char[] chars, string replacement)
-    {
-        var result = new StringBuilder(source);
-        foreach (char c in chars)
+        // Generate a barcode SVG for each code text
+        int index = 1;
+        foreach (string code in codeTexts)
         {
-            result.Replace(c.ToString(), replacement);
+            // Sanitize file name to avoid invalid characters
+            string safeName = code;
+            foreach (char c in Path.GetInvalidFileNameChars())
+                safeName = safeName.Replace(c, '_');
+
+            string svgPath = Path.Combine(outputFolder, $"barcode_{index}_{safeName}.svg");
+
+            // Use BarcodeGenerator to create a Code39 barcode
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code39))
+            {
+                generator.SetCodeText(code, Encoding.UTF8);
+                try
+                {
+                    // Save the barcode as an SVG file
+                    generator.Save(svgPath, BarCodeImageFormat.Svg);
+                    Console.WriteLine($"Saved: {svgPath}");
+                }
+                catch (Exception ex)
+                {
+                    // Handle evaluation license limitations or other errors
+                    if (ex.Message.Contains("evaluation"))
+                    {
+                        Console.WriteLine("Evaluation license limitation: cannot save SVG for this symbology.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Error generating barcode for '{code}': {ex.Message}");
+                    }
+                }
+            }
+
+            index++;
         }
-        return result.ToString();
+
+        Console.WriteLine("Barcode generation completed.");
     }
 }

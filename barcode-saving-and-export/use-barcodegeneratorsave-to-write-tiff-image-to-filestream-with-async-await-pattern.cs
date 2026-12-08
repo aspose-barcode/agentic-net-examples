@@ -1,8 +1,8 @@
-// Title: Asynchronous TIFF barcode generation using Aspose.BarCode
-// Description: Demonstrates how to generate a Code128 barcode and save it as a TIFF image asynchronously to a FileStream.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical scenarios include creating barcode images for documents, labels, or web services where non‑blocking I/O is required. Developers often need to write barcode images to streams efficiently, especially in async workflows.
+// Title: Generate Code128 barcode and save as TIFF using async FileStream
+// Description: Demonstrates creating a Code128 barcode with Aspose.BarCode and writing it to a TIFF file using an asynchronous FileStream.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class to produce barcodes and persist them in various image formats. Typical use cases include creating product labels, shipping tags, or inventory codes where asynchronous I/O improves scalability. Developers often need to generate barcodes on the fly and write them to streams or files without blocking the main thread.
 // Prompt: Use BarcodeGenerator.Save to write a TIFF image to a FileStream with async/await pattern.
-// Tags: barcode, code128, tiff, async, await, filestream, aspose.barcode, generation
+// Tags: barcode symbology, generation, tiff, async, filestream, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,42 +11,50 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates asynchronous generation and saving of a Code128 barcode as a TIFF image.
+/// Provides an entry point that generates a Code128 barcode and saves it as a TIFF image using asynchronous file I/O.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode and writes it to a temporary TIFF file using async/await.
+    /// Asynchronously creates a barcode image and writes it to a temporary TIFF file.
     /// </summary>
+    /// <param name="args">Command‑line arguments (not used).</param>
     static async Task Main(string[] args)
     {
-        // Define the output directory inside the system temporary folder.
-        string outputDirectory = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        // Determine a temporary file path for the output TIFF image.
+        string outputPath = Path.Combine(Path.GetTempPath(), "sample_barcode.tiff");
 
-        // Ensure the directory exists.
-        Directory.CreateDirectory(outputDirectory);
-
-        // Build the full path for the output TIFF file.
-        string outputPath = Path.Combine(outputDirectory, "barcode.tiff");
-
-        // Create an asynchronous FileStream for writing the image.
-        using (FileStream fileStream = new FileStream(
-            outputPath,
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: 4096,
-            useAsync: true))
-        {
-            // Initialize the barcode generator with Code128 symbology and the data to encode.
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
-            {
-                // Execute the synchronous Save method on a background thread to avoid blocking the async flow.
-                await Task.Run(() => generator.Save(fileStream, BarCodeImageFormat.Tiff));
-            }
-        }
+        // Generate the barcode and save it asynchronously.
+        await GenerateBarcodeAsync(outputPath);
 
         // Inform the user where the barcode image was saved.
         Console.WriteLine($"Barcode saved to: {outputPath}");
+    }
+
+    /// <summary>
+    /// Generates a Code128 barcode with sample text and saves it as a TIFF image to the specified file path.
+    /// </summary>
+    /// <param name="filePath">Full path of the TIFF file to create.</param>
+    private static async Task GenerateBarcodeAsync(string filePath)
+    {
+        // Initialize the barcode generator for Code128 symbology with the desired data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
+        {
+            // Open a FileStream configured for asynchronous operations.
+            using (var fileStream = new FileStream(
+                filePath,
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 4096,
+                useAsync: true))
+            {
+                // Save the barcode image to the stream in TIFF format (synchronous call).
+                generator.Save(fileStream, BarCodeImageFormat.Tiff);
+
+                // Flush any buffered data to the underlying file asynchronously.
+                await fileStream.FlushAsync();
+            }
+        }
     }
 }

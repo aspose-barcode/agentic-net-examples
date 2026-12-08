@@ -1,8 +1,8 @@
-// Title: Save Code128 barcode as BMP with custom foreground color
-// Description: Demonstrates generating a Code128 barcode, applying a custom blue foreground color, and saving it as a BMP image file.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to customize barcode appearance using the BarcodeGenerator and its Parameters. Developers often need to set colors, sizes, and output formats when creating barcodes for printing or embedding in documents. The snippet shows typical usage of EncodeTypes, BarCodeImageFormat, and Aspose.Drawing.Color for visual customization.
+// Title: Save Code128 barcode as BMP with custom color
+// Description: Demonstrates generating a Code128 barcode, applying a custom foreground color, and saving it as a BMP image file.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize barcode appearance using the BarcodeGenerator class. It shows setting the BarColor property to change the foreground color, selecting the Code128 symbology, and exporting the result to a BMP file. Developers working with barcode creation often need to adjust colors and output formats for branding or printing requirements.
 // Prompt: Save a Code128 barcode to a BMP file using a custom foreground color.
-// Tags: code128, barcode-generation, bmp, foreground-color, aspose.barcode, aspose.drawing
+// Tags: code128, barcode, generation, color, bmp, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
@@ -11,28 +11,37 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates saving a Code128 barcode as a BMP image with a custom foreground color using Aspose.BarCode.
+/// Entry point for the barcode generation example.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, applies color, saves the image, and writes the result path.
+    /// Generates a Code128 barcode with a custom blue foreground and saves it as a BMP file.
     /// </summary>
     static void Main()
     {
-        // Define the full path for the output BMP file
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "Code128.bmp");
+        // Define the output directory inside the system's temporary folder.
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeOutput");
 
-        // Initialize the barcode generator with Code128 symbology and the data to encode
+        // Ensure the output directory exists; create it if it does not.
+        if (!Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
+
+        // Build the full path for the BMP file to be saved.
+        string outputPath = Path.Combine(outputDir, "Code128.bmp");
+
+        // Initialize the barcode generator with Code128 symbology and the desired data.
         BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678");
 
-        // Set the barcode's foreground (bar) color to blue
+        // Set the barcode's foreground (bar) color to blue.
         generator.Parameters.Barcode.BarColor = Color.Blue;
 
-        // Save the generated barcode as a BMP image
+        // Save the generated barcode as a BMP image to the specified path.
         generator.Save(outputPath, BarCodeImageFormat.Bmp);
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to {outputPath}");
+        // Output the location of the saved barcode file.
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

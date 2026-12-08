@@ -1,17 +1,17 @@
-// Title: Generate Code128 Barcode with Margins and Export to SVG
-// Description: This example creates a Code128 barcode, applies uniform padding, disables auto‑size mode so the SVG viewBox matches the barcode dimensions, and saves the result as an SVG file.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation and image export. It covers the BarcodeGenerator class, setting barcode parameters such as padding and AutoSizeMode, and saving to vector formats like SVG. Useful for developers needing precise control over barcode layout and vector output for web or print.
+// Title: Generate Code39 barcode with custom margins and export to SVG
+// Description: Demonstrates creating a Code39 barcode, applying uniform padding, and saving it as an SVG file where the viewBox matches the barcode dimensions.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode parameters such as padding, colors, and output format using the BarcodeGenerator class. Typical use cases include creating printable barcodes with precise layout control for web or print media. Developers often need to adjust margins and export to vector formats like SVG for scalable rendering.
 // Prompt: Generate a barcode, set its margins, and export as SVG ensuring the viewBox matches the barcode size.
-// Tags: code128, barcode generation, svg, margins, autosizemode, aspose.barcode, barcodegenerator
+// Tags: code39, barcode, margin, svg, aspose.barcode, barcodegenerator, vector-output
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode, configures its margins,
-/// disables automatic sizing, and saves it as an SVG file with a matching viewBox.
+/// Example program that creates a Code39 barcode, sets custom margins, and saves it as an SVG file.
 /// </summary>
 class Program
 {
@@ -20,38 +20,31 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Define the full path for the output SVG file.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.svg");
+        // Define a temporary output folder and ensure it exists
+        string outputFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputFolder);
 
-        // Ensure the target directory exists before attempting to save.
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!Directory.Exists(outputDir))
+        // Build the full path for the SVG file
+        string outputPath = Path.Combine(outputFolder, "barcode.svg");
+
+        // Initialize the barcode generator for Code39 with the desired text
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "12345"))
         {
-            Directory.CreateDirectory(outputDir);
+            // Configure uniform padding (margins) in points
+            generator.Parameters.Barcode.Padding.Left.Point = 10f;
+            generator.Parameters.Barcode.Padding.Top.Point = 10f;
+            generator.Parameters.Barcode.Padding.Right.Point = 10f;
+            generator.Parameters.Barcode.Padding.Bottom.Point = 10f;
+
+            // Optional: set foreground (barcode) and background colors
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+
+            // Save the barcode as an SVG; the viewBox will match the generated image size
+            generator.Save(outputPath, BarCodeImageFormat.Svg);
         }
 
-        // Initialize the barcode generator with Code128 symbology and sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
-        {
-            // Configure uniform padding (margins) around the barcode in points.
-            generator.Parameters.Barcode.Padding.Left.Point = 5f;
-            generator.Parameters.Barcode.Padding.Top.Point = 5f;
-            generator.Parameters.Barcode.Padding.Right.Point = 5f;
-            generator.Parameters.Barcode.Padding.Bottom.Point = 5f;
-
-            // Disable automatic size adjustment so the SVG viewBox matches the exact barcode size.
-            generator.Parameters.AutoSizeMode = AutoSizeMode.None;
-
-            // Attempt to save the barcode as an SVG file.
-            try
-            {
-                generator.Save(outputPath, BarCodeImageFormat.Svg);
-                Console.WriteLine($"Barcode saved to SVG: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving SVG: {ex.Message}");
-            }
-        }
+        // Inform the user where the file was saved
+        Console.WriteLine("Barcode saved to: " + outputPath);
     }
 }

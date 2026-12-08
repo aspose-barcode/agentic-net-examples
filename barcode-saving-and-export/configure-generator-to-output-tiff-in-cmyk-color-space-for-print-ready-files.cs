@@ -1,44 +1,42 @@
-// Title: Generate a Code128 barcode saved as CMYK TIFF for print-ready output
-// Description: Demonstrates how to configure Aspose.BarCode to generate a Code128 barcode and save it as a TIFF image in the CMYK color space, suitable for high‑quality printing.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to produce print‑ready barcode images. Developers often need to create barcodes in specific color spaces (e.g., CMYK) for offset printing, and this snippet shows the typical setup and saving process.
+// Title: Generate a Code128 barcode saved as CMYK TIFF for print‑ready output
+// Description: Demonstrates how to configure Aspose.BarCode to produce a TIFF image in CMYK color space, suitable for high‑quality printing.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and image parameter settings (CMYK colors) to create print‑ready barcode files. Developers often need to output barcodes in specific color spaces (e.g., CMYK) for professional printing workflows, and this snippet shows the typical API calls for such scenarios.
 // Prompt: Configure the generator to output TIFF in CMYK color space for print‑ready files.
-// Tags: code128, barcode generation, tiff, cmyk, print-ready, aspose.barcode, image format
+// Tags: code128, generation, tiff, cmyk, barcodegenerator, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode and saves it as a CMYK TIFF image.
+/// Demonstrates generating a Code128 barcode and saving it as a CMYK TIFF image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode and writes the output file path to the console.
+    /// Entry point of the example. Creates output directory, configures CMYK colors, and saves the barcode.
     /// </summary>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Define the output directory relative to the current working directory
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        // Ensure the output directory exists
+        // Prepare a temporary output directory for the generated barcode file
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeCMYK");
         Directory.CreateDirectory(outputDir);
-        // Build the full file path for the resulting TIFF image
-        string filePath = Path.Combine(outputDir, "barcode_cmyk.tif");
+        string outputPath = Path.Combine(outputDir, "barcode_cmyk.tif");
 
         // Initialize the barcode generator with Code128 symbology and sample data
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
         {
-            // Optional: set barcode foreground and background colors
-            generator.Parameters.Barcode.BarColor = Color.Black;
-            generator.Parameters.BackColor = Color.White;
+            // Set CMYK colors for a print‑ready image: white background, black bars, and black text
+            generator.Parameters.Image.Pdf.CMYKBackColor = new CMYKColor(0, 0, 0, 0);      // White background
+            generator.Parameters.Image.Pdf.CMYKBarColor = new CMYKColor(0, 0, 0, 100);    // Black bars
+            generator.Parameters.Image.Pdf.CMYKCodetextColor = new CMYKColor(0, 0, 0, 100); // Black text
 
-            // Save the barcode as a TIFF image in CMYK color space
-            generator.Save(filePath, BarCodeImageFormat.TiffInCmyk);
+            // Save the barcode as a TIFF image using the CMYK color space
+            generator.Save(outputPath, BarCodeImageFormat.TiffInCmyk);
         }
 
         // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to: {filePath}");
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }
