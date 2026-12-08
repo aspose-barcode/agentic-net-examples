@@ -1,8 +1,8 @@
-// Title: Generate a high‑resolution transparent MaxiCode complex barcode
-// Description: Demonstrates creating a MaxiCode complex barcode with 300 DPI resolution and a transparent background, then saving it as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator along with MaxiCodeCodetextMode3 and related message classes to produce high‑quality barcodes. Developers often need to customize resolution, colors, and output formats when integrating barcodes into graphics‑intensive applications.
+// Title: Generate a MaxiCode Complex Barcode with High‑Resolution Transparent PNG
+// Description: Demonstrates creating a MaxiCode complex barcode using Aspose.BarCode, configuring 300 DPI resolution and a transparent background, and saving it as a PNG file.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the ComplexBarcodeGenerator class together with MaxiCode codetext objects to produce high‑quality images. Developers often need to generate complex symbologies such as MaxiCode for logistics, set image resolution, and apply transparent backgrounds for seamless integration into UI or print workflows.
 // Prompt: Configure ComplexBarcodeGenerator for high‑resolution output at 300 DPI with transparent background.
-// Tags: maxicode, complexbarcode, highresolution, transparentbackground, png, complexbarcodegenerator, maxicodecodetextmode3, maxicodestandardsecondmessage
+// Tags: maxicode, complex barcode, high resolution, transparent background, png, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -10,50 +10,51 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a MaxiCode complex barcode with high resolution and transparent background.
+/// Example program that creates a MaxiCode complex barcode,
+/// configures high‑resolution output with a transparent background,
+/// and saves the result as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates the barcode, configures parameters, and saves the image.
+    /// Entry point of the example. Builds the codetext, configures the generator,
+    /// and writes the barcode image to a temporary file.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the current directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "complex_barcode.png");
-
-        // Prepare the secondary message part of the MaxiCode payload
+        // Create a simple MaxiCode second message payload
         var secondMessage = new MaxiCodeStandardSecondMessage
         {
             Message = "Sample"
         };
 
-        // Build the main MaxiCode codetext with required fields
-        var codetext = new MaxiCodeCodetextMode3
+        // Assemble the full MaxiCode codetext for mode 2
+        var codetext = new MaxiCodeCodetextMode2
         {
-            PostalCode = "B1050",
-            CountryCode = 56,
-            ServiceCategory = 999,
+            PostalCode = "12345",
+            CountryCode = 1,
+            ServiceCategory = 0,
             SecondMessage = secondMessage
         };
+
+        // Output the constructed codetext string for verification
+        Console.WriteLine("Constructed codetext: " + codetext.GetConstructedCodetext());
 
         // Initialize the complex barcode generator with the prepared codetext
         using (var generator = new ComplexBarcodeGenerator(codetext))
         {
-            // Configure high resolution (300 DPI) for crisp output
+            // Configure high‑resolution output (300 DPI) and a transparent background
             generator.Parameters.Resolution = 300f;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.Transparent;
 
-            // Set the background to transparent so the barcode can be overlaid on any surface
-            generator.Parameters.BackColor = Color.Transparent;
+            // Determine a temporary file path for the PNG image
+            string outputPath = Path.Combine(Path.GetTempPath(), "complex_barcode.png");
 
-            // Save the generated barcode as a PNG image
+            // Save the barcode image to the specified path
             generator.Save(outputPath, BarCodeImageFormat.Png);
+            Console.WriteLine("Barcode saved to: " + outputPath);
         }
-
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Complex barcode saved to: {outputPath}");
     }
 }

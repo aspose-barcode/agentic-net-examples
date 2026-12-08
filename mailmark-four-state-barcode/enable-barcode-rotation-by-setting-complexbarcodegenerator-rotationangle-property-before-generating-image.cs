@@ -1,46 +1,53 @@
-// Title: Rotate Swiss QR barcode using ComplexBarcodeGenerator
-// Description: This example creates a Swiss QR bill barcode, sets a 90-degree rotation, and saves it as a PNG image.
-// Category-Description: Demonstrates Aspose.BarCode ComplexBarcode generation for Swiss QR bills, covering barcode creation, parameter customization (including rotation), and image export. Useful for developers needing to embed rotated QR codes in documents or UI, leveraging ComplexBarcodeGenerator and BarCodeImageFormat classes.
-// Prompt: Enable barcode rotation by setting ComplexBarcodeGenerator RotationAngle property before generating the image.
-// Tags: swiss qr, barcode rotation, complexbarcodegenerator, png, aspose.barcode
+// Title: Generate Rotated Mailmark 2D Barcode with Aspose.BarCode
+// Description: Demonstrates how to create a Mailmark2D complex barcode and rotate the generated image by 90 degrees using the ComplexBarcodeGenerator.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator together with Mailmark2DCodetext to produce high‑density 2‑D barcodes such as Mailmark. Typical scenarios include shipping labels, logistics tracking, and secure document encoding where rotation of the barcode image is required. Developers often need to adjust rotation, size, and format before embedding the barcode into PDFs or images.
+/// Prompt: Enable barcode rotation by setting ComplexBarcodeGenerator RotationAngle property before generating the image.
+/// Tags: mailmark2d, barcode rotation, complex barcode, png output, aspose.barcode, generation
 
 using System;
 using System.IO;
-using Aspose.BarCode.ComplexBarcode;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
+using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Generates a Swiss QR bill barcode, applies a rotation, and saves the result as a PNG file.
+/// Example program that creates a Mailmark2D barcode, rotates it, and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the barcode, rotates it, and writes the image to disk.
+    /// Entry point of the application. Prepares the Mailmark2D codetext, applies rotation, and saves the barcode image.
     /// </summary>
     static void Main()
     {
-        // Initialize Swiss QR code text with required bill information
-        var swissQr = new SwissQRCodetext();
-        swissQr.Bill.Creditor.Name = "John Doe";
-        swissQr.Bill.Creditor.CountryCode = "CH";
-        swissQr.Bill.Account = "CH9300762011623852957";
-        swissQr.Bill.Amount = 199.95m;
-        swissQr.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
-
-        // Define output file path in the temporary directory
-        string outputPath = Path.Combine(Path.GetTempPath(), "SwissQR_Rotated.png");
-
-        // Generate the barcode with a 90-degree rotation and save it as PNG
-        using (var generator = new ComplexBarcodeGenerator(swissQr))
+        // Prepare a Mailmark2D complex codetext with required fields.
+        var mailmark = new Mailmark2DCodetext
         {
-            // Set rotation angle (in degrees) before saving
-            generator.Parameters.RotationAngle = 90f;
-            generator.Save(outputPath, BarCodeImageFormat.Png);
-        }
+            VersionID = "1",
+            InformationTypeID = "0",
+            Class = "1",
+            RTSFlag = "0",
+            SupplyChainID = 384224,
+            ItemID = 16563762,
+            DestinationPostCodeAndDPS = "EF61AH8T ",
+            DataMatrixType = Mailmark2DType.Type_29,
+            CustomerContent = "CUST01"
+        };
 
-        // Inform the user where the rotated barcode image was saved
-        Console.WriteLine($"Rotated barcode saved to: {outputPath}");
+        // Create the barcode generator using the prepared codetext.
+        using (var generator = new ComplexBarcodeGenerator(mailmark))
+        {
+            // Set the rotation angle to 90 degrees clockwise.
+            generator.Parameters.RotationAngle = 90f;
+
+            // Define the output file path in the current working directory.
+            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MailmarkRotated.png");
+
+            // Save the rotated barcode image as PNG.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+
+            // Inform the user where the file was saved.
+            Console.WriteLine($"Rotated barcode saved to: {outputPath}");
+        }
     }
 }

@@ -1,32 +1,58 @@
-// Title: Asynchronous Mailmark Barcode Generation Example
-// Description: Demonstrates generating a Mailmark barcode asynchronously using Task.Run to avoid blocking the UI thread.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, showcasing the use of ComplexBarcodeGenerator and MailmarkCodetext classes. It illustrates typical scenarios where developers need to create high‑capacity Mailmark barcodes without freezing the UI, such as in desktop or web applications that require responsive performance.
+// Title: Asynchronous Mailmark 4-State Barcode Generation
+// Description: Demonstrates generating a Mailmark 4‑State barcode asynchronously to avoid blocking the UI thread.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of Aspose.BarCode.ComplexBarcode classes such as ComplexBarcodeGenerator and MailmarkCodetext to create postal Mailmark symbols. Typical scenarios include high‑volume mail processing, batch barcode creation, and UI applications where long‑running barcode generation must not freeze the interface. Developers often need to run these operations on background threads and save the result in common image formats.
 // Prompt: Implement asynchronous barcode generation with Task.Run to prevent UI thread blocking during complex Mailmark creation.
-// Tags: mailmark, barcode, asynchronous, task.run, complexbarcode, generation, png, aspose.barcode
+// Tags: mailmark, barcode, async, task.run, png, aspose.barcode, complexbarcode
 
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Aspose.BarCode;
 using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates asynchronous generation of a Mailmark barcode using Aspose.BarCode.
+/// Demonstrates asynchronous generation of a Mailmark 4‑State barcode using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a Mailmark barcode on a background thread and saves it to the specified path.
+    /// Entry point. Sets up the output directory, runs barcode generation asynchronously, and reports the result.
     /// </summary>
-    /// <param name="outputPath">Full file path where the PNG image will be saved.</param>
-    /// <returns>The same <paramref name="outputPath"/> after the file has been written.</returns>
-    static async Task<string> GenerateMailmarkAsync(string outputPath)
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Run the intensive barcode creation on a thread‑pool thread to keep the UI responsive.
-        return await Task.Run(() =>
+        // Define a temporary output directory for the generated barcode image.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeMailmarkDemo");
+        if (!Directory.Exists(outputDir))
         {
-            // Configure Mailmark specific data.
-            var mailmark = new MailmarkCodetext
+            // Create the directory if it does not already exist.
+            Directory.CreateDirectory(outputDir);
+        }
+
+        // Full path for the resulting PNG file.
+        string outputPath = Path.Combine(outputDir, "Mailmark4State.png");
+
+        // Run the barcode generation on a background thread to keep the UI responsive.
+        Task generationTask = GenerateMailmarkAsync(outputPath);
+        generationTask.Wait();
+
+        // Inform the user where the file was saved.
+        Console.WriteLine($"Mailmark 4-State barcode saved to: {outputPath}");
+    }
+
+    /// <summary>
+    /// Generates a Mailmark 4‑State barcode and saves it to the specified path.
+    /// The operation is executed inside <c>Task.Run</c> to offload work from the calling thread.
+    /// </summary>
+    /// <param name="outputPath">The file system path where the PNG image will be saved.</param>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    static Task GenerateMailmarkAsync(string outputPath)
+    {
+        return Task.Run(() =>
+        {
+            // Prepare the Mailmark codetext with required fields.
+            var mailmarkCode = new MailmarkCodetext
             {
                 Format = 4,
                 VersionID = 1,
@@ -36,37 +62,15 @@ class Program
                 DestinationPostCodePlusDPS = "EF61AH8T "
             };
 
-            // Use ComplexBarcodeGenerator to create the barcode image.
-            using (var generator = new ComplexBarcodeGenerator(mailmark))
+            // Create a generator for the complex Mailmark barcode.
+            using (var generator = new ComplexBarcodeGenerator(mailmarkCode))
             {
-                // Set the X‑dimension (module size) in pixels.
+                // Set the X‑dimension (module size) to 4 pixels for better readability.
                 generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-                // Save the generated barcode as a PNG file.
+                // Save the generated barcode as a PNG image.
                 generator.Save(outputPath, BarCodeImageFormat.Png);
             }
-
-            // Return the path so the caller can confirm the location.
-            return outputPath;
         });
-    }
-
-    /// <summary>
-    /// Entry point that creates a temporary folder, generates the barcode asynchronously, and writes the output path to the console.
-    /// </summary>
-    static async Task Main()
-    {
-        // Prepare a temporary directory for the output image.
-        string folder = Path.Combine(Path.GetTempPath(), "MailmarkDemo");
-        Directory.CreateDirectory(folder);
-
-        // Define the full file path for the generated PNG.
-        string filePath = Path.Combine(folder, "Mailmark4State.png");
-
-        // Generate the barcode without blocking the main thread.
-        string savedPath = await GenerateMailmarkAsync(filePath);
-
-        // Inform the user where the file was saved.
-        Console.WriteLine($"Mailmark barcode saved to: {savedPath}");
     }
 }

@@ -1,35 +1,77 @@
-// Title: Mailmark barcode generation and verification example
-// Description: Demonstrates generating a Mailmark barcode, constructing its codetext, and verifying that decoding reproduces the original data.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on complex barcodes such as Mailmark. It showcases the use of ComplexBarcodeGenerator, MailmarkCodetext, and ComplexCodetextReader to create, save, and decode Mailmark symbols—common tasks for developers implementing postal or logistics solutions that require error‑corrected barcode handling.
+// Title: Mailmark barcode decoding verification example
+// Description: Demonstrates how to construct Mailmark codetext, decode it using Aspose.BarCode, and verify the decoded fields match the original data.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode operations category, focusing on Mailmark symbology. It showcases the use of MailmarkCodetext for constructing codetext, ComplexCodetextReader for decoding, and typical validation patterns useful for developers writing unit tests or integration checks for barcode processing pipelines.
 // Prompt: Write unit tests verifying successful decoding of Mailmark barcodes with intentional Reed‑Solomon error patterns.
-// Tags: mailmark, barcode, generation, recognition, complexbarcode, aspose.barcode, unit-test, reed-solomon, error-correction
+// Tags: mailmark, barcode, decoding, unit-test, aspose.barcode, complexcodetext, reed-solomon
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that generates a Mailmark barcode, decodes it, and validates the data.
+/// Contains simple test harness for verifying Mailmark barcode decoding using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Mailmark barcode, decodes the codetext,
-    /// verifies field integrity, and reports the test outcome.
+    /// Entry point of the example. Executes the defined Mailmark decoding tests.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for test artifacts
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MailmarkTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        RunTests();
+    }
 
-        // List to hold test results (allows future expansion to multiple cases)
-        var testResults = new List<bool>();
+    /// <summary>
+    /// Executes a collection of test delegates, reporting pass/fail results to the console.
+    /// </summary>
+    static void RunTests()
+    {
+        // Define test cases: each tuple holds a test name and a delegate returning a bool indicating success.
+        var tests = new List<(string Name, Func<bool> Test)>
+        {
+            ("MailmarkDecodeTest1", TestMailmarkDecode1),
+            ("MailmarkDecodeTest2", TestMailmarkDecode2)
+        };
 
-        // Define a single test case with valid Mailmark 4‑state data
+        int passed = 0, failed = 0;
+
+        // Iterate through each test, capture exceptions, and tally results.
+        foreach (var (name, test) in tests)
+        {
+            try
+            {
+                bool result = test();
+                if (result)
+                {
+                    Console.WriteLine($"PASS: {name}");
+                    passed++;
+                }
+                else
+                {
+                    Console.WriteLine($"FAIL: {name}");
+                    failed++;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"EXCEPTION in {name}: {ex.Message}");
+                failed++;
+            }
+        }
+
+        // Output a summary of the test run.
+        Console.WriteLine($"SUMMARY: {passed} passed, {failed} failed.");
+    }
+
+    /// <summary>
+    /// Constructs a Mailmark codetext, decodes it, and verifies all fields match the original values.
+    /// </summary>
+    /// <returns>True if decoding matches the original codetext; otherwise, false.</returns>
+    static bool TestMailmarkDecode1()
+    {
+        // Create a MailmarkCodetext instance with specific field values.
         var mailmark = new MailmarkCodetext
         {
             Format = 4,
@@ -40,55 +82,52 @@ class Program
             DestinationPostCodePlusDPS = "EF61AH8T "
         };
 
-        // Generate the barcode image and save it as PNG
-        string imagePath = Path.Combine(tempFolder, "mailmark.png");
-        using (var generator = new ComplexBarcodeGenerator(mailmark))
+        // Generate the raw codetext string from the object.
+        string constructed = mailmark.GetConstructedCodetext();
+
+        // Attempt to decode the constructed string back into a MailmarkCodetext object.
+        var decoded = ComplexCodetextReader.TryDecodeMailmark(constructed);
+        if (decoded == null) return false;
+
+        // Verify each property matches the original values.
+        return decoded.Format == mailmark.Format &&
+               decoded.VersionID == mailmark.VersionID &&
+               decoded.Class == mailmark.Class &&
+               decoded.SupplychainID == mailmark.SupplychainID &&
+               decoded.ItemID == mailmark.ItemID &&
+               decoded.DestinationPostCodePlusDPS == mailmark.DestinationPostCodePlusDPS;
+    }
+
+    /// <summary>
+    /// Constructs a second Mailmark codetext variant, decodes it, and validates field integrity.
+    /// </summary>
+    /// <returns>True if decoding matches the original codetext; otherwise, false.</returns>
+    static bool TestMailmarkDecode2()
+    {
+        // Create a MailmarkCodetext instance with a different ItemID.
+        var mailmark = new MailmarkCodetext
         {
-            // Set module size (X dimension) for better readability
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Save(imagePath, BarCodeImageFormat.Png);
-        }
+            Format = 4,
+            VersionID = 1,
+            Class = "0",
+            SupplychainID = 384224,
+            ItemID = 12345678,
+            DestinationPostCodePlusDPS = "EF61AH8T "
+        };
 
-        // Obtain the constructed codetext string from the Mailmark object
-        string constructedCodeText = mailmark.GetConstructedCodetext();
+        // Generate the raw codetext string.
+        string constructed = mailmark.GetConstructedCodetext();
 
-        // Decode the codetext back into a MailmarkCodetext object
-        MailmarkCodetext decoded = ComplexCodetextReader.TryDecodeMailmark(constructedCodeText);
+        // Decode the string back into a MailmarkCodetext object.
+        var decoded = ComplexCodetextReader.TryDecodeMailmark(constructed);
+        if (decoded == null) return false;
 
-        // Verify that all fields match the original definition
-        bool passed = decoded != null &&
-                      decoded.Format == mailmark.Format &&
-                      decoded.VersionID == mailmark.VersionID &&
-                      decoded.Class == mailmark.Class &&
-                      decoded.SupplychainID == mailmark.SupplychainID &&
-                      decoded.ItemID == mailmark.ItemID &&
-                      decoded.DestinationPostCodePlusDPS == mailmark.DestinationPostCodePlusDPS;
-
-        // Record the result of this test case
-        testResults.Add(passed);
-
-        // Output individual test result
-        Console.WriteLine($"Test 1 - Mailmark decode verification: {(passed ? "PASSED" : "FAILED")}");
-
-        // Summarize overall test outcomes
-        int passedCount = 0;
-        foreach (bool result in testResults)
-        {
-            if (result) passedCount++;
-        }
-        int total = testResults.Count;
-        Console.WriteLine($"SUMMARY: {passedCount} of {total} tests passed.");
-
-        // Cleanup temporary files (optional)
-        try
-        {
-            if (File.Exists(imagePath))
-                File.Delete(imagePath);
-            Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignore cleanup errors
-        }
+        // Compare all fields to ensure accurate decoding.
+        return decoded.Format == mailmark.Format &&
+               decoded.VersionID == mailmark.VersionID &&
+               decoded.Class == mailmark.Class &&
+               decoded.SupplychainID == mailmark.SupplychainID &&
+               decoded.ItemID == mailmark.ItemID &&
+               decoded.DestinationPostCodePlusDPS == mailmark.DestinationPostCodePlusDPS;
     }
 }

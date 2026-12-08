@@ -1,32 +1,30 @@
-// Title: Parse Mailmark barcode raw CodeText using ComplexCodetextReader
-// Description: Demonstrates generating a Mailmark barcode, reading it, and parsing the raw CodeText with ComplexCodetextReader.TryDecodeMailmark to extract individual fields.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, focusing on complex barcode types such as Mailmark. It showcases the use of ComplexBarcodeGenerator, BarCodeReader, and ComplexCodetextReader to create a Mailmark barcode, read it from an image, and decode its structured codetext. Developers working with postal or logistics solutions often need to generate and parse Mailmark barcodes to retrieve routing and item information.
+// Title: Parse Mailmark Codetext from QR Barcode using ComplexCodetextReader
+// Description: Demonstrates encoding a Mailmark 4‑state codetext into a QR barcode, reading it back, and parsing the raw CodeText with ComplexCodetextReader.TryDecodeMailmark to extract individual fields.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on complex barcode types such as Mailmark. It showcases the use of BarcodeGenerator, BarCodeReader, and ComplexCodetextReader to create a barcode, decode it, and interpret its structured data. Developers working with postal or logistics solutions often need to embed and retrieve detailed information from Mailmark symbols, making this pattern a common requirement.
 // Prompt: Parse raw CodeText from BarCodeReader using ComplexCodetextReader.TryDecodeMailmark to retrieve fields.
-// Tags: mailmark, barcode, generation, recognition, complexcodetext, decoding, aspnet, c#
+// Tags: mailmark, qr, barcode, generation, recognition, complexcodetext, parsing, csharp
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Mailmark barcode, reading it, and decoding its raw CodeText using <see cref="ComplexCodetextReader"/>.
+/// Example program that creates a Mailmark barcode, reads it back, and parses its codetext.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example.
+    /// Entry point of the example. Encodes a Mailmark codetext into a QR code, decodes it,
+    /// and extracts the individual Mailmark fields using ComplexCodetextReader.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MailmarkDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "mailmark.png");
-
-        // Build a Mailmark 4‑state codetext object with required fields
+        // ------------------------------------------------------------
+        // 1. Build a Mailmark 4‑state codetext object with valid values.
+        // ------------------------------------------------------------
         var mailmark = new MailmarkCodetext
         {
             Format = 4,
@@ -37,53 +35,63 @@ class Program
             DestinationPostCodePlusDPS = "EF61AH8T "
         };
 
-        // Generate the barcode image and save it as PNG
-        using (var generator = new ComplexBarcodeGenerator(mailmark))
-        {
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Save(imagePath, BarCodeImageFormat.Png);
-        }
+        // ------------------------------------------------------------
+        // 2. Retrieve the raw codetext string that will be encoded.
+        // ------------------------------------------------------------
+        string rawMailmarkCodeText = mailmark.GetConstructedCodetext();
 
-        // Read the barcode from the saved image and obtain the raw CodeText
-        using (var reader = new BarCodeReader(imagePath, DecodeType.Mailmark))
+        // ------------------------------------------------------------
+        // 3. Encode the raw Mailmark codetext into a QR barcode.
+        // ------------------------------------------------------------
+        using (var qrGenerator = new BarcodeGenerator(EncodeTypes.QR, rawMailmarkCodeText))
         {
-            var results = reader.ReadBarCodes();
-            if (results.Length == 0)
+            // Set a reasonable module size for the generated image.
+            qrGenerator.Parameters.Barcode.XDimension.Pixels = 4;
+
+            // Save the generated barcode to a memory stream in PNG format.
+            using (var ms = new MemoryStream())
             {
-                Console.WriteLine("No barcode detected.");
-                return;
+                qrGenerator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0; // Reset stream position for reading.
+
+                // ------------------------------------------------------------
+                // 4. Read the QR barcode from the memory stream to obtain the raw CodeText.
+                // ------------------------------------------------------------
+                using (var reader = new BarCodeReader(ms, DecodeType.QR))
+                {
+                    var results = reader.ReadBarCodes();
+
+                    // Verify that a barcode was detected.
+                    if (results.Length == 0)
+                    {
+                        Console.WriteLine("No barcode detected.");
+                        return;
+                    }
+
+                    // Extract the CodeText from the first detected barcode.
+                    string extractedCodeText = results[0].CodeText;
+
+                    // ------------------------------------------------------------
+                    // 5. Parse the extracted Mailmark codetext into its component fields.
+                    // ------------------------------------------------------------
+                    MailmarkCodetext parsed = ComplexCodetextReader.TryDecodeMailmark(extractedCodeText);
+                    if (parsed == null)
+                    {
+                        Console.WriteLine("Failed to decode Mailmark codetext.");
+                        return;
+                    }
+
+                    // ------------------------------------------------------------
+                    // 6. Output the parsed Mailmark fields to the console.
+                    // ------------------------------------------------------------
+                    Console.WriteLine($"Format: {parsed.Format}");
+                    Console.WriteLine($"VersionID: {parsed.VersionID}");
+                    Console.WriteLine($"Class: {parsed.Class}");
+                    Console.WriteLine($"SupplychainID: {parsed.SupplychainID}");
+                    Console.WriteLine($"ItemID: {parsed.ItemID}");
+                    Console.WriteLine($"DestinationPostCodePlusDPS: {parsed.DestinationPostCodePlusDPS}");
+                }
             }
-
-            string rawCodeText = results[0].CodeText;
-            Console.WriteLine($"Raw CodeText: {rawCodeText}");
-
-            // Decode the raw CodeText into a strongly‑typed MailmarkCodetext object
-            MailmarkCodetext decoded = ComplexCodetextReader.TryDecodeMailmark(rawCodeText);
-            if (decoded == null)
-            {
-                Console.WriteLine("Failed to parse Mailmark codetext.");
-                return;
-            }
-
-            // Output the individual fields of the decoded Mailmark
-            Console.WriteLine("Decoded Mailmark fields:");
-            Console.WriteLine($"Format: {decoded.Format}");
-            Console.WriteLine($"VersionID: {decoded.VersionID}");
-            Console.WriteLine($"Class: {decoded.Class}");
-            Console.WriteLine($"SupplychainID: {decoded.SupplychainID}");
-            Console.WriteLine($"ItemID: {decoded.ItemID}");
-            Console.WriteLine($"DestinationPostCodePlusDPS: {decoded.DestinationPostCodePlusDPS}");
-        }
-
-        // Clean up temporary files
-        try
-        {
-            File.Delete(imagePath);
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Ignored – cleanup failure should not affect program exit
         }
     }
 }

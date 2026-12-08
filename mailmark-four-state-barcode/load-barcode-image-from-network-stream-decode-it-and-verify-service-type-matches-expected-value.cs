@@ -1,82 +1,82 @@
-// Title: Decode Barcode from Network Stream and Verify Type
-// Description: Demonstrates loading a barcode image via HTTP, decoding it with Aspose.BarCode, and checking that the detected symbology matches an expected value.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating how to use BarCodeReader with a stream to recognize any supported symbology. Typical use cases include processing images received from web services or APIs, where developers need to decode barcodes on the fly and validate their type. The example showcases key classes such as BarCodeReader, DecodeType, and BarCodeResult, which are commonly used for batch scanning, real‑time decoding, and verification scenarios.
+// Title: Decode a barcode from a network stream and verify its symbology
+// Description: Demonstrates loading a barcode image via HTTP, decoding it with Aspose.BarCode, and checking that the detected symbology matches an expected type.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating how to use BarCodeReader with a stream source. It covers common tasks such as downloading an image, reading all supported barcode types, and validating the decoded symbology. Developers working with barcode scanning in web or networked environments often need to verify that a specific barcode format (e.g., QR, Code128) is present, making this pattern a typical use case.
 // Prompt: Load a barcode image from a network stream, decode it, and verify service type matches expected value.
-// Tags: barcode, decoding, verification, network, http, aspose.barcode, barcodereader, decode type, qr
+// Tags: barcode, decoding, network, http, qrcode, aspose.barcode, barcodereader, verification
 
 using System;
 using System.IO;
 using System.Net.Http;
+using Aspose.BarCode;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Program that downloads a barcode image, decodes it, and verifies the symbology.
+/// Demonstrates loading a barcode image from a URL, decoding it, and verifying the detected barcode type.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Downloads the image, decodes barcodes, and checks against expected type.
+    /// Entry point. Downloads the image, reads barcodes, and checks for the expected symbology.
     /// </summary>
     static void Main()
     {
-        // Define the barcode image URL and the expected symbology name
-        string imageUrl = "https://example.com/sample-barcode.png";
-        string expectedTypeName = "QR";
+        // URL of a barcode image (replace with a valid image URL if needed)
+        string imageUrl = "https://raw.githubusercontent.com/aspose-barcode/Aspose.BarCode-for-.NET/master/Examples/Resources/qr.png";
 
-        // Download the image into a memory stream for processing
-        MemoryStream imageStream;
-        using (var httpClient = new HttpClient())
+        // Expected barcode type (service type) to verify against
+        BaseDecodeType expectedDecodeType = DecodeType.QR;
+
+        try
         {
-            try
+            // Create an HttpClient to download the image data
+            using (var httpClient = new HttpClient())
             {
-                // Retrieve the remote image as a stream
-                using (Stream networkStream = httpClient.GetStreamAsync(imageUrl).GetAwaiter().GetResult())
+                // Synchronously request the image content
+                using (var response = httpClient.GetAsync(imageUrl).Result)
                 {
-                    imageStream = new MemoryStream();
-                    networkStream.CopyTo(imageStream);
-                    // Reset position to the beginning before reading
-                    imageStream.Position = 0;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to download image: {ex.Message}");
-                return;
-            }
-        }
+                    // Throw if the HTTP request was not successful
+                    response.EnsureSuccessStatusCode();
 
-        // Initialize the barcode reader to recognize all supported types
-        using (var reader = new BarCodeReader(imageStream, DecodeType.AllSupportedTypes))
-        {
-            // Perform the decoding operation
-            BarCodeResult[] results = reader.ReadBarCodes();
+                    // Obtain the response stream containing the image bytes
+                    using (var stream = response.Content.ReadAsStreamAsync().Result)
+                    {
+                        // Initialize the barcode reader to scan all supported types from the stream
+                        using (var reader = new BarCodeReader(stream, DecodeType.AllSupportedTypes))
+                        {
+                            bool matchFound = false;
 
-            // Handle case where no barcode is found
-            if (results.Length == 0)
-            {
-                Console.WriteLine("No barcode detected in the image.");
-                return;
-            }
+                            // Iterate through all detected barcodes in the image
+                            foreach (BarCodeResult result in reader.ReadBarCodes())
+                            {
+                                Console.WriteLine($"CodeText: {result.CodeText}");
+                                Console.WriteLine($"CodeType: {result.CodeType}");
 
-            // Iterate through all detected barcodes
-            foreach (BarCodeResult result in results)
-            {
-                Console.WriteLine($"Decoded Type: {result.CodeTypeName}");
-                Console.WriteLine($"Decoded Text: {result.CodeText}");
+                                // Compare the detected type with the expected type
+                                if (result.CodeType == expectedDecodeType)
+                                {
+                                    Console.WriteLine("Service type matches expected value.");
+                                    matchFound = true;
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"Service type does NOT match expected ({expectedDecodeType}).");
+                                }
+                            }
 
-                // Verify that the detected type matches the expected value
-                if (string.Equals(result.CodeTypeName, expectedTypeName, StringComparison.OrdinalIgnoreCase))
-                {
-                    Console.WriteLine("Verification succeeded: barcode type matches expected value.");
-                }
-                else
-                {
-                    Console.WriteLine($"Verification failed: expected '{expectedTypeName}' but got '{result.CodeTypeName}'.");
+                            // Inform the user if no matching barcode was found
+                            if (!matchFound)
+                            {
+                                Console.WriteLine("No barcode with the expected service type was found.");
+                            }
+                        }
+                    }
                 }
             }
         }
-
-        // Release the memory stream resources
-        imageStream.Dispose();
+        catch (Exception ex)
+        {
+            // Output any errors that occurred during processing
+            Console.WriteLine($"Error processing barcode: {ex.Message}");
+        }
     }
 }

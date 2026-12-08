@@ -1,136 +1,199 @@
-// Title: Mailmark 4-State Barcode Generation Helper
-// Description: Demonstrates how to generate a UK Mailmark 4‑state barcode using Aspose.BarCode by encapsulating the codetext fields in a helper class.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of MailmarkCodetext and ComplexBarcodeGenerator classes to create Mailmark barcodes, a common requirement for postal automation and tracking solutions. Developers working with postal symbologies often need to set individual data fields, configure barcode dimensions, and export the result to image formats.
+// Title: Mailmark Barcode Generation Helper Example
+// Description: Demonstrates how to generate 4‑State and 2‑D Mailmark barcodes using Aspose.BarCode helper classes.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, showcasing the use of MailmarkCodetext and Mailmark2DCodetext with ComplexBarcodeGenerator. It illustrates typical scenarios such as setting individual data fields, configuring barcode dimensions, and saving the output as PNG images—common tasks for developers integrating postal barcode solutions.
 // Prompt: Create a helper class abstracting Mailmark barcode generation, exposing methods to set individual data fields.
-// Tags: mailmark, barcode, generation, complexbarcode, csharp, aspose.barcode, png, helper
+// Tags: mailmark, barcode, generation, complexbarcode, aspnet, csharp, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode.ComplexBarcode;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.ComplexBarcode;
 
-namespace MailmarkBarcodeDemo
+/// <summary>
+/// Helper class for creating 4‑State Mailmark barcodes.
+/// Provides methods to set each component of the Mailmark codetext and to generate the barcode image.
+/// </summary>
+class Mailmark4StateHelper
 {
-    /// <summary>
-    /// Helper class that abstracts the creation of a Mailmark 4‑state barcode.
-    /// It provides strongly‑typed methods for setting each component of the Mailmark codetext.
-    /// </summary>
-    class MailmarkHelper
+    // Underlying Mailmark codetext object that holds all field values.
+    private readonly MailmarkCodetext _code = new MailmarkCodetext();
+
+    /// <summary>Sets the format identifier.</summary>
+    public void SetFormat(int format)
     {
-        // Internal MailmarkCodetext instance that holds all barcode data fields.
-        private readonly MailmarkCodetext _codetext = new MailmarkCodetext();
-
-        /// <summary>
-        /// Sets the Mailmark format. Only format 4 (Mailmark 4‑state) is supported.
-        /// </summary>
-        /// <param name="format">The format identifier (must be 4).</param>
-        public void SetFormat(int format)
-        {
-            if (format != 4)
-                throw new ArgumentException("Only format 4 (Mailmark 4-state) is supported.");
-            _codetext.Format = format;
-        }
-
-        /// <summary>
-        /// Sets the version identifier of the Mailmark.
-        /// </summary>
-        /// <param name="versionId">Version ID value.</param>
-        public void SetVersionID(int versionId)
-        {
-            _codetext.VersionID = versionId;
-        }
-
-        /// <summary>
-        /// Sets the class field of the Mailmark.
-        /// </summary>
-        /// <param name="classValue">Class value (non‑empty string).</param>
-        public void SetClass(string classValue)
-        {
-            if (string.IsNullOrEmpty(classValue))
-                throw new ArgumentException("Class cannot be null or empty.");
-            _codetext.Class = classValue;
-        }
-
-        /// <summary>
-        /// Sets the supply‑chain identifier.
-        /// </summary>
-        /// <param name="supplyChainId">Supply chain ID value.</param>
-        public void SetSupplyChainID(int supplyChainId)
-        {
-            _codetext.SupplychainID = supplyChainId;
-        }
-
-        /// <summary>
-        /// Sets the item identifier.
-        /// </summary>
-        /// <param name="itemId">Item ID value.</param>
-        public void SetItemID(int itemId)
-        {
-            _codetext.ItemID = itemId;
-        }
-
-        /// <summary>
-        /// Sets the destination postcode plus DPS (Delivery Point Suffix).
-        /// Must be exactly 9 characters, including a trailing space if required.
-        /// </summary>
-        /// <param name="value">Postcode plus DPS string.</param>
-        public void SetDestinationPostCodePlusDPS(string value)
-        {
-            if (string.IsNullOrEmpty(value) || value.Length != 9)
-                throw new ArgumentException("DestinationPostCodePlusDPS must be exactly 9 characters, including trailing space.");
-            _codetext.DestinationPostCodePlusDPS = value;
-        }
-
-        /// <summary>
-        /// Generates the Mailmark barcode image and saves it to the specified path.
-        /// </summary>
-        /// <param name="outputPath">Full file path where the PNG image will be saved.</param>
-        public void Generate(string outputPath)
-        {
-            if (string.IsNullOrEmpty(outputPath))
-                throw new ArgumentException("Output path must be provided.");
-
-            // Ensure the output directory exists.
-            string directory = Path.GetDirectoryName(outputPath);
-            if (!Directory.Exists(directory))
-                Directory.CreateDirectory(directory);
-
-            // Create the barcode generator with the prepared codetext.
-            using (var generator = new ComplexBarcodeGenerator(_codetext))
-            {
-                // Set the X‑dimension (module size) to 4 pixels for better readability.
-                generator.Parameters.Barcode.XDimension.Pixels = 4;
-
-                // Save the barcode as a PNG image.
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-            }
-        }
+        _code.Format = format;
     }
 
-    class Program
+    /// <summary>Sets the version identifier.</summary>
+    public void SetVersionID(int versionId)
     {
-        /// <summary>
-        /// Demonstrates the usage of <see cref="MailmarkHelper"/> to create a Mailmark 4‑state barcode.
-        /// </summary>
-        static void Main()
+        _code.VersionID = versionId;
+    }
+
+    /// <summary>Sets the class value.</summary>
+    public void SetClass(string classValue)
+    {
+        _code.Class = classValue;
+    }
+
+    /// <summary>Sets the supply‑chain identifier.</summary>
+    public void SetSupplyChainID(int supplyChainId)
+    {
+        _code.SupplychainID = supplyChainId;
+    }
+
+    /// <summary>Sets the item identifier.</summary>
+    public void SetItemID(int itemId)
+    {
+        _code.ItemID = itemId;
+    }
+
+    /// <summary>Sets the destination postcode plus DPS.</summary>
+    public void SetDestinationPostCodePlusDPS(string value)
+    {
+        _code.DestinationPostCodePlusDPS = value;
+    }
+
+    /// <summary>
+    /// Generates the barcode image and saves it to the specified path.
+    /// </summary>
+    /// <param name="outputPath">Full file path where the PNG image will be saved.</param>
+    public void Generate(string outputPath)
+    {
+        // Use ComplexBarcodeGenerator with the prepared codetext.
+        using (var generator = new ComplexBarcodeGenerator(_code))
         {
-            // Initialize the helper and configure all required Mailmark fields.
-            var helper = new MailmarkHelper();
-            helper.SetFormat(4);
-            helper.SetVersionID(1);
-            helper.SetClass("0");
-            helper.SetSupplyChainID(384224);
-            helper.SetItemID(16563762);
-            helper.SetDestinationPostCodePlusDPS("EF61AH8T ");
-
-            // Define the output file location (temporary folder).
-            string outputFile = Path.Combine(Path.GetTempPath(), "Mailmark4State.png");
-
-            // Generate and save the barcode image.
-            helper.Generate(outputFile);
-
-            // Inform the user where the image was saved.
-            Console.WriteLine($"Mailmark barcode generated at: {outputFile}");
+            // Set X‑dimension (module size) to 4 pixels for better readability.
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            // Save the generated barcode as a PNG file.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
+    }
+}
+
+/// <summary>
+/// Helper class for creating 2‑D Mailmark barcodes (DataMatrix).
+/// Exposes setters for each codetext component and handles image generation.
+/// </summary>
+class Mailmark2DHelper
+{
+    // Underlying Mailmark 2‑D codetext object.
+    private readonly Mailmark2DCodetext _code = new Mailmark2DCodetext();
+
+    public void SetUPUCountryID(string value)
+    {
+        _code.UPUCountryID = value;
+    }
+
+    public void SetInformationTypeID(string value)
+    {
+        _code.InformationTypeID = value;
+    }
+
+    public void SetVersionID(string value)
+    {
+        _code.VersionID = value;
+    }
+
+    public void SetClass(string value)
+    {
+        _code.Class = value;
+    }
+
+    public void SetSupplyChainID(int value)
+    {
+        _code.SupplyChainID = value;
+    }
+
+    public void SetItemID(int value)
+    {
+        _code.ItemID = value;
+    }
+
+    public void SetDestinationPostCodeAndDPS(string value)
+    {
+        _code.DestinationPostCodeAndDPS = value;
+    }
+
+    public void SetRTSFlag(string value)
+    {
+        _code.RTSFlag = value;
+    }
+
+    public void SetReturnToSenderPostCode(string value)
+    {
+        _code.ReturnToSenderPostCode = value;
+    }
+
+    public void SetCustomerContent(string value)
+    {
+        _code.CustomerContent = value;
+    }
+
+    public void SetDataMatrixType(Mailmark2DType type)
+    {
+        _code.DataMatrixType = type;
+    }
+
+    /// <summary>
+    /// Generates the 2‑D Mailmark barcode image and saves it to the specified path.
+    /// </summary>
+    /// <param name="outputPath">Full file path where the PNG image will be saved.</param>
+    public void Generate(string outputPath)
+    {
+        // Use ComplexBarcodeGenerator with the prepared 2‑D codetext.
+        using (var generator = new ComplexBarcodeGenerator(_code))
+        {
+            // Configure module size.
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            // Save as PNG.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+        }
+    }
+}
+
+/// <summary>
+/// Demonstrates usage of Mailmark4StateHelper and Mailmark2DHelper to create barcode images.
+/// </summary>
+class Program
+{
+    /// <summary>
+    /// Entry point of the example. Generates sample Mailmark barcodes and writes their locations to the console.
+    /// </summary>
+    static void Main()
+    {
+        // Create a temporary directory for output files.
+        string outputDir = Path.Combine(Path.GetTempPath(), "MailmarkDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+
+        // -------------------- Generate Mailmark 4‑State barcode --------------------
+        var helper4 = new Mailmark4StateHelper();
+        helper4.SetFormat(4);
+        helper4.SetVersionID(1);
+        helper4.SetClass("0");
+        helper4.SetSupplyChainID(384224);
+        helper4.SetItemID(16563762);
+        helper4.SetDestinationPostCodePlusDPS("EF61AH8T ");
+        string path4 = Path.Combine(outputDir, "Mailmark4State.png");
+        helper4.Generate(path4);
+        Console.WriteLine("Mailmark 4‑State barcode saved to: " + path4);
+
+        // -------------------- Generate Mailmark 2‑D barcode (Type 7) --------------------
+        var helper2 = new Mailmark2DHelper();
+        helper2.SetUPUCountryID("JGB ");
+        helper2.SetInformationTypeID("0");
+        helper2.SetVersionID("1");
+        helper2.SetClass("1");
+        helper2.SetSupplyChainID(123);
+        helper2.SetItemID(1234);
+        helper2.SetDestinationPostCodeAndDPS(" QWE2 ");
+        helper2.SetRTSFlag("0");
+        helper2.SetReturnToSenderPostCode(" QWE2 ");
+        helper2.SetCustomerContent("CUST01");
+        helper2.SetDataMatrixType(Mailmark2DType.Type_7);
+        string path2 = Path.Combine(outputDir, "Mailmark2D_Type7.png");
+        helper2.Generate(path2);
+        Console.WriteLine("Mailmark 2‑D barcode saved to: " + path2);
     }
 }
