@@ -1,8 +1,8 @@
-// Title: Merge multiple barcode recognition XML state files into a summary document
-// Description: Demonstrates generating QR barcodes, exporting their recognition state to XML, and merging those XML files to produce a consolidated text summary of detected barcodes.
-// Category-Description: This example belongs to the Aspose.BarCode processing category, showcasing how to use BarcodeGenerator, BarCodeReader, and related state‑export/import APIs. Typical use cases include batch processing of scanned images, persisting recognition results, and later aggregating them for reporting or analytics. Developers often need to generate barcodes, capture recognition state, and combine multiple states into a single overview.
+// Title: Merge Barcode XML State Files and Summarize Detections
+// Description: Demonstrates generating barcodes, exporting their recognition state to XML, and merging those XML files into a single text summary of all detected barcodes.
+// Category-Description: This example belongs to the Aspose.BarCode processing category, showcasing how to use BarcodeGenerator, BarCodeReader, and the XML state export/import APIs. Typical use cases include batch barcode processing, state persistence, and reporting of detection results across multiple images. Developers often need to generate barcodes, read them, store recognition state, and later consolidate results for auditing or analytics.
 // Prompt: Implement a feature that merges multiple XML state files into a single document summarizing all detected barcodes.
-// Tags: qr, barcode, xml, merge, summary, generation, recognition, aspose.barcode, aspose.barcode.generation, aspose.barcode.recognition
+// Tags: barcode generation, barcode recognition, xml export, xml import, state merge, summary report, aspose.barcode, qrcode, code128, datamatrix
 
 using System;
 using System.IO;
@@ -10,106 +10,108 @@ using System.Collections.Generic;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates merging multiple barcode recognition XML state files into a single summary document.
+/// Demonstrates barcode generation, recognition state export, XML import, and merging of multiple state files into a summary report.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates QR barcodes, exports their recognition state to XML, imports the states, and creates a merged summary.
+    /// Entry point of the demo. Generates sample barcodes, exports their recognition state to XML,
+    /// imports the state back, and writes a consolidated summary of detected barcodes.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary working directory for all generated files.
-        string workDir = Path.Combine(Path.GetTempPath(), "MergeDemo_" + Guid.NewGuid().ToString("N"));
+        // Prepare a temporary working directory for generated images and XML files.
+        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeMergeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(workDir);
 
-        // Sample data: list of code texts for QR barcodes.
-        List<string> codeTexts = new List<string> { "HelloWorld", "Aspose.BarCode", "MergeDemo" };
-        List<string> imagePaths = new List<string>();
-        List<string> xmlPaths = new List<string>();
-
-        // Step 1: Generate QR barcode images and export their recognition state to XML.
-        for (int i = 0; i < codeTexts.Count; i++)
+        // Define sample barcodes to generate (type, text, expected decode type).
+        var samples = new List<(BaseEncodeType encodeType, string codeText, BaseDecodeType decodeType)>
         {
-            string imagePath = Path.Combine(workDir, $"barcode_{i}.png");
-            string xmlPath = Path.Combine(workDir, $"state_{i}.xml");
-            imagePaths.Add(imagePath);
-            xmlPaths.Add(xmlPath);
+            (EncodeTypes.QR, "Hello QR", DecodeType.QR),
+            (EncodeTypes.Code128, "ABC123456", DecodeType.Code128),
+            (EncodeTypes.DataMatrix, "DataMatrixSample", DecodeType.DataMatrix)
+        };
 
-            // Generate QR barcode image.
-            using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeTexts[i]))
+        var imagePaths = new List<string>();
+        var xmlPaths = new List<string>();
+        var allResults = new List<(string imagePath, BarCodeResult[] results)>();
+
+        // Generate barcodes, read them, and export recognition state to XML.
+        foreach (var (encodeType, codeText, decodeType) in samples)
+        {
+            // Unique file names for image and XML state.
+            string imageFile = Path.Combine(workDir, $"{encodeType}_{Guid.NewGuid().ToString("N")}.png");
+            string xmlFile = Path.Combine(workDir, $"{encodeType}_{Guid.NewGuid().ToString("N")}.xml");
+
+            // Generate barcode image.
+            using (var generator = new BarcodeGenerator(encodeType, codeText))
             {
-                generator.Save(imagePath, BarCodeImageFormat.Png);
+                generator.Save(imageFile, BarCodeImageFormat.Png);
             }
 
-            // Read the generated image and export its recognition state.
-            using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
+            // Read barcode and export its recognition state.
+            using (var reader = new BarCodeReader(imageFile, decodeType))
             {
-                // Perform a read to populate internal state.
                 BarCodeResult[] results = reader.ReadBarCodes();
+                allResults.Add((imageFile, results));
 
-                // Export state to XML (the image itself is not stored in the XML).
-                reader.ExportToXml(xmlPath);
+                // Export the reader state to an XML file.
+                reader.ExportToXml(xmlFile);
+                xmlPaths.Add(xmlFile);
             }
+
+            imagePaths.Add(imageFile);
         }
 
-        // Step 2: Merge XML state files and summarize detected barcodes.
-        List<string> summaryLines = new List<string>();
-        summaryLines.Add("Merged Barcode Recognition Summary");
-        summaryLines.Add($"Generated on: {DateTime.Now}");
-        summaryLines.Add(string.Empty);
-
-        for (int i = 0; i < xmlPaths.Count; i++)
+        // Merge XML state files and write a human‑readable summary.
+        string summaryPath = Path.Combine(workDir, "BarcodeSummary.txt");
+        using (var writer = new StreamWriter(summaryPath))
         {
-            string xmlPath = xmlPaths[i];
-            string imagePath = imagePaths[i];
+            writer.WriteLine("Barcode Detection Summary");
+            writer.WriteLine("==========================");
+            writer.WriteLine();
 
-            // Verify that both the XML state file and the corresponding image exist.
-            if (!File.Exists(xmlPath) || !File.Exists(imagePath))
+            for (int i = 0; i < xmlPaths.Count; i++)
             {
-                summaryLines.Add($"[Warning] Missing XML or image for index {i}, skipping.");
-                continue;
-            }
+                string xmlFile = xmlPaths[i];
+                string imageFile = imagePaths[i];
 
-            // Import reader state from XML.
-            using (var importedReader = BarCodeReader.ImportFromXml(xmlPath))
-            {
-                // Set the image source (required because it is not stored in XML).
-                importedReader.SetBarCodeImage(imagePath);
-                // Ensure the correct decode type is set.
-                importedReader.SetBarCodeReadType(DecodeType.QR);
+                writer.WriteLine($"State File: {Path.GetFileName(xmlFile)}");
+                writer.WriteLine($"Associated Image: {Path.GetFileName(imageFile)}");
 
-                // Read barcodes using the imported state.
-                BarCodeResult[] results = importedReader.ReadBarCodes();
-
-                summaryLines.Add($"File: {Path.GetFileName(imagePath)}");
-                if (results.Length == 0)
+                // Import reader state from the XML file.
+                using (var importedReader = BarCodeReader.ImportFromXml(xmlFile))
                 {
-                    summaryLines.Add("  No barcodes detected.");
-                }
-                else
-                {
-                    foreach (BarCodeResult result in results)
+                    // Associate the original image with the imported state (state does not store the image).
+                    importedReader.SetBarCodeImage(imageFile);
+
+                    // Re‑read barcodes using the imported state.
+                    BarCodeResult[] results = importedReader.ReadBarCodes();
+
+                    if (results.Length == 0)
                     {
-                        summaryLines.Add($"  Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                        writer.WriteLine("  No barcodes detected.");
+                    }
+                    else
+                    {
+                        foreach (var result in results)
+                        {
+                            writer.WriteLine($"  Type: {result.CodeTypeName}");
+                            writer.WriteLine($"  Text: {result.CodeText}");
+                            writer.WriteLine($"  Quality: {result.ReadingQuality}");
+                        }
                     }
                 }
-                summaryLines.Add(string.Empty);
+
+                writer.WriteLine();
             }
         }
 
-        // Write the summary to a text file.
-        string summaryPath = Path.Combine(workDir, "Summary.txt");
-        File.WriteAllLines(summaryPath, summaryLines);
-
-        // Output summary to console.
-        Console.WriteLine("=== Barcode Merge Summary ===");
-        foreach (string line in summaryLines)
-        {
-            Console.WriteLine(line);
-        }
-        Console.WriteLine($"Summary file saved to: {summaryPath}");
+        // Inform the user where the summary file was created.
+        Console.WriteLine("Barcode summary generated at:");
+        Console.WriteLine(summaryPath);
     }
 }

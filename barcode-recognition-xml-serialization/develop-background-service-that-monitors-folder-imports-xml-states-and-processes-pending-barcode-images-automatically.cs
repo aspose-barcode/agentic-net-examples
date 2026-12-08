@@ -1,109 +1,115 @@
-// Title: Barcode Generation, XML State Export, and Import Processing Example
-// Description: Demonstrates creating Code128 barcode images, exporting their recognition state to XML, and later importing that state to read barcodes from the images.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing how to use BarcodeGenerator for image creation, BarCodeReader for recognition, and the ImportFromXml feature to persist and reuse recognition settings. Developers often need to generate barcodes, store recognition configurations, and later process large sets of images automatically, such as in background services or scheduled jobs.
+// Title: Barcode generation, XML state export/import, and automated processing example
+// Description: Demonstrates creating barcode images, exporting the BarCodeReader state to XML, importing that state, and reading barcodes from the generated images.
+// Category-Description: This example belongs to the Aspose.BarCode state management category, showcasing how to use BarcodeGenerator, BarCodeReader, and their XML export/import features. Developers often need to persist reader configurations, share them across services, or automate batch processing of barcode images; this snippet illustrates typical use cases such as generating barcodes, saving reader settings, and later reusing them for recognition tasks.
 // Prompt: Develop a background service that monitors a folder, imports XML states, and processes pending barcode images automatically.
-// Tags: code128, generation, recognition, png, xml, import, export, barcodereader, barcodegenerator
+// Tags: barcode generation, barcode recognition, xml export, xml import, state management, aspose.barcode, code128, qr, datamatrix
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that generates barcode images, exports their recognition state to XML,
-/// and then imports the state to read the barcodes from the images.
+/// Demonstrates barcode generation, exporting reader state to XML, importing the state, and processing images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point that creates sample barcodes, saves reader settings to XML, and reads the barcodes using imported state.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for generated files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a dedicated working folder in the temp directory
+        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeService_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workDir);
 
-        var imageFiles = new List<string>();
-        var stateFiles = new List<string>();
-
-        // ------------------------------------------------------------
-        // Generate sample barcode images and export their recognition state to XML
-        // ------------------------------------------------------------
-        for (int i = 1; i <= 3; i++)
+        // Define sample barcode specifications (type, text, output file name)
+        var samples = new List<(BaseEncodeType encode, string text, string fileName)>
         {
-            string codeText = $"CODE{i:D3}";
-            string imagePath = Path.Combine(tempFolder, $"barcode{i}.png");
-            string statePath = Path.Combine(tempFolder, $"state{i}.xml");
+            (EncodeTypes.Code128, "ABC123", "code128.png"),
+            (EncodeTypes.QR, "https://example.com", "qr.png"),
+            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
+        };
 
-            // Generate barcode image using Code128 symbology
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        var xmlFiles = new List<string>();
+
+        // Generate barcode images and corresponding XML state files
+        foreach (var (encode, text, fileName) in samples)
+        {
+            string imagePath = Path.Combine(workDir, fileName);
+            string xmlPath = Path.Combine(workDir, Path.GetFileNameWithoutExtension(fileName) + ".xml");
+
+            // Generate barcode image using BarcodeGenerator
+            using (var generator = new BarcodeGenerator(encode, text))
             {
-                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
                 generator.Save(imagePath, BarCodeImageFormat.Png);
             }
 
-            imageFiles.Add(imagePath);
-            stateFiles.Add(statePath);
-
-            // Read the generated barcode and export the reader state to XML
-            using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
+            // Create a BarCodeReader, configure settings, and export its state to XML
+            using (var reader = new BarCodeReader())
             {
-                // Example setting: enable FNC stripping
                 reader.BarcodeSettings.StripFNC = true;
-                reader.ExportToXml(statePath);
+                reader.QualitySettings.XDimension = XDimensionMode.Small;
+                reader.ExportToXml(xmlPath);
             }
+
+            xmlFiles.Add(xmlPath);
         }
 
-        // ------------------------------------------------------------
-        // Process pending barcode images using imported XML states
-        // ------------------------------------------------------------
-        for (int i = 0; i < stateFiles.Count; i++)
+        // Process each XML state file: import state, assign image, and read barcodes
+        foreach (string xmlPath in xmlFiles)
         {
-            string xmlPath = stateFiles[i];
-            string imgPath = imageFiles[i];
-
-            // Verify that both the XML state file and the image exist
-            if (!File.Exists(xmlPath) || !File.Exists(imgPath))
+            if (!File.Exists(xmlPath))
             {
-                Console.WriteLine($"Missing file for index {i + 1}, skipping.");
+                Console.WriteLine($"XML state file not found: {xmlPath}");
                 continue;
             }
 
-            // Import the previously saved reader state from XML
-            using (var importedReader = BarCodeReader.ImportFromXml(xmlPath))
+            // Derive the corresponding image path from the XML file name
+            string imagePath = Path.Combine(workDir, Path.GetFileNameWithoutExtension(xmlPath) + ".png");
+            if (!File.Exists(imagePath))
             {
-                // Associate the imported state with the corresponding barcode image
-                importedReader.SetBarCodeImage(imgPath);
-                BarCodeResult[] results = importedReader.ReadBarCodes();
+                Console.WriteLine($"Image file not found for XML '{xmlPath}': {imagePath}");
+                continue;
+            }
 
-                Console.WriteLine($"Processing '{Path.GetFileName(imgPath)}':");
+            // Import reader state from XML
+            using (var reader = BarCodeReader.ImportFromXml(xmlPath))
+            {
+                // Assign the barcode image to the imported reader
+                reader.SetBarCodeImage(imagePath);
+
+                // Attempt to read barcodes using all supported types
+                BarCodeResult[] results;
+                try
+                {
+                    results = reader.ReadBarCodes();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error reading barcode from '{imagePath}': {ex.Message}");
+                    continue;
+                }
+
+                Console.WriteLine($"Processing '{Path.GetFileName(imagePath)}':");
                 if (results.Length == 0)
                 {
-                    Console.WriteLine("  No barcode detected.");
+                    Console.WriteLine("  No barcodes detected.");
                 }
                 else
                 {
-                    foreach (var result in results)
+                    foreach (BarCodeResult result in results)
                     {
-                        Console.WriteLine($"  Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                        Console.WriteLine($"  Type: {result.CodeTypeName}, Text: {result.CodeText}, Quality: {result.ReadingQuality}");
                     }
                 }
             }
         }
 
-        // ------------------------------------------------------------
-        // Cleanup temporary folder (optional)
-        // ------------------------------------------------------------
-        try
-        {
-            Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignore any cleanup errors
-        }
+        // Optional cleanup: delete the temporary working directory
+        // Directory.Delete(workDir, true);
     }
 }

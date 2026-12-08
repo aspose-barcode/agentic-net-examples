@@ -1,89 +1,99 @@
-// Title: Encrypt and Decrypt Barcode Generator XML State
-// Description: Demonstrates exporting a barcode generator's state to XML, encrypting it with AES, and then decrypting to recreate the barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode state management category, showcasing how to use ExportToXml and ImportFromXml together with .NET cryptography to protect sensitive barcode data. It highlights key API classes such as BarcodeGenerator, EncodeTypes, and BarCodeImageFormat, and is useful for developers needing secure storage or transmission of barcode configurations.
+// Title: Encrypt and Decrypt Barcode Generator State XML
+// Description: Demonstrates exporting a barcode generator's state to XML, encrypting the XML, then decrypting and importing it to regenerate the barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode state management category, showcasing how to use BarcodeGenerator.ExportToXml and BarcodeGenerator.ImportFromXml together with .NET cryptography (Aes) to protect sensitive barcode data. Developers often need to persist barcode settings securely, and this pattern illustrates key API classes (BarcodeGenerator, EncodeTypes, BarCodeImageFormat) and typical use cases such as secure storage, transmission, and later reconstruction of barcodes.
 // Prompt: Implement a feature that encrypts the XML state file after ExportToXml to protect sensitive barcode data.
-// Tags: barcode symbology, export, import, encryption, aes, xml, aspose.barcode
+// Tags: barcode symbology, encryption, xml, export, import, aspose.barcode, qr, aes
 
 using System;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates encrypting the XML state of a barcode generator and restoring it.
+/// Example program that generates a QR barcode, encrypts its generator state XML,
+/// then decrypts the XML to recreate the barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a QR code, encrypts its generator state, then decrypts and regenerates the image.
+    /// Entry point of the example. Performs barcode generation, state export, encryption,
+    /// decryption, state import, and image regeneration.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary output directory
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlEnc_" + Guid.NewGuid().ToString("N"));
+        // Prepare output directory and file paths
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
         Directory.CreateDirectory(outputDir);
-        string encryptedFilePath = Path.Combine(outputDir, "generator_encrypted.bin");
-        string barcodeImagePath = Path.Combine(outputDir, "barcode.png");
+        string encryptedXmlPath = Path.Combine(outputDir, "generatorState.enc");
+        string originalImagePath = Path.Combine(outputDir, "barcode.png");
+        string restoredImagePath = Path.Combine(outputDir, "barcodeFromEncrypted.png");
 
-        // Generate a random AES key and IV (for demonstration only; store securely in production)
-        byte[] aesKey = new byte[32]; // 256‑bit key
-        byte[] aesIv = new byte[16];  // 128‑bit IV
-        using (var rng = RandomNumberGenerator.Create())
+        // Derive a 256‑bit AES key from a password (demo purposes only)
+        byte[] key = SHA256.Create().ComputeHash(Encoding.UTF8.GetBytes("MySecretPassword"));
+        // Fixed IV for simplicity; replace with a random IV in production scenarios
+        byte[] iv = new byte[16];
+
+        // 1. Generate a QR barcode, export its state to XML, then encrypt the XML
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SensitiveData"))
         {
-            rng.GetBytes(aesKey);
-            rng.GetBytes(aesIv);
-        }
+            // Configure barcode appearance
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-        // Create a QR barcode generator and export its state to an in‑memory XML stream
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SensitiveData123"))
-        {
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
+            // Export generator state to an in‑memory XML stream
             using (var xmlStream = new MemoryStream())
             {
                 generator.ExportToXml(xmlStream);
                 byte[] xmlBytes = xmlStream.ToArray();
 
-                // Encrypt the XML bytes with AES and write the ciphertext to a file
+                // Encrypt the XML bytes using AES
                 using (var aes = Aes.Create())
                 {
-                    aes.Key = aesKey;
-                    aes.IV = aesIv;
+                    aes.Key = key;
+                    aes.IV = iv;
                     using (var encryptor = aes.CreateEncryptor())
                     using (var encryptedStream = new MemoryStream())
                     using (var cryptoStream = new CryptoStream(encryptedStream, encryptor, CryptoStreamMode.Write))
                     {
                         cryptoStream.Write(xmlBytes, 0, xmlBytes.Length);
                         cryptoStream.FlushFinalBlock();
-                        File.WriteAllBytes(encryptedFilePath, encryptedStream.ToArray());
+                        byte[] encryptedData = encryptedStream.ToArray();
+
+                        // Persist the encrypted state to disk
+                        File.WriteAllBytes(encryptedXmlPath, encryptedData);
                     }
                 }
+
+                // Save the original barcode image for reference
+                generator.Save(originalImagePath, BarCodeImageFormat.Png);
             }
         }
 
-        // Read the encrypted file and decrypt the XML back into a memory stream
-        byte[] encryptedData = File.ReadAllBytes(encryptedFilePath);
+        // 2. Decrypt the previously saved XML and import the generator state
+        byte[] encryptedContent = File.ReadAllBytes(encryptedXmlPath);
+        byte[] decryptedXml;
         using (var aes = Aes.Create())
         {
-            aes.Key = aesKey;
-            aes.IV = aesIv;
+            aes.Key = key;
+            aes.IV = iv;
             using (var decryptor = aes.CreateDecryptor())
+            using (var encryptedStream = new MemoryStream(encryptedContent))
+            using (var cryptoStream = new CryptoStream(encryptedStream, decryptor, CryptoStreamMode.Read))
             using (var decryptedStream = new MemoryStream())
-            using (var cryptoStream = new CryptoStream(new MemoryStream(encryptedData), decryptor, CryptoStreamMode.Read))
             {
                 cryptoStream.CopyTo(decryptedStream);
-                decryptedStream.Position = 0;
-
-                // Import the barcode generator state from the decrypted XML and save the barcode image
-                using (var importedGenerator = BarcodeGenerator.ImportFromXml(decryptedStream))
-                {
-                    importedGenerator.Save(barcodeImagePath, BarCodeImageFormat.Png);
-                }
+                decryptedXml = decryptedStream.ToArray();
             }
         }
 
-        Console.WriteLine("Encrypted XML saved to: " + encryptedFilePath);
-        Console.WriteLine("Generated barcode image saved to: " + barcodeImagePath);
+        // Import the generator state from the decrypted XML and regenerate the barcode image
+        using (var xmlStream = new MemoryStream(decryptedXml))
+        {
+            var importedGenerator = BarcodeGenerator.ImportFromXml(xmlStream);
+            importedGenerator.Save(restoredImagePath, BarCodeImageFormat.Png);
+        }
+
+        Console.WriteLine("Barcode state encrypted, saved, decrypted, and regenerated successfully.");
     }
 }

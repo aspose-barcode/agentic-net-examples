@@ -1,110 +1,134 @@
 // Title: XML Serialization Wrapper for Aspose.BarCode Reader
-// Description: Demonstrates how to serialize a BarCodeReader to XML, then deserialize it and reassign a different image source.
-// Category-Description: This example belongs to the Aspose.BarCode serialization and image handling category. It showcases the use of BarCodeReader.ExportToXml, BarCodeReader.ImportFromXml, and SetBarCodeImage to persist reader settings and switch image sources. Developers working with barcode scanning automation often need to store reader configurations, transfer them between environments, or change the source image without recreating the reader instance.
+// Description: Demonstrates how to wrap Aspose.BarCode's BarCodeReader to export and import its state via XML and reassign the barcode image from a folder.
+// Category-Description: This example belongs to the Aspose.BarCode serialization and image handling category. It showcases the use of BarCodeReader, BarcodeGenerator, and related classes to persist reader configuration to XML, reload it, and point the reader to a new image file. Developers working with barcode scanning automation often need to save and restore reader settings, making XML serialization a practical approach for configuration management and repeatable scans.
 // Prompt: Write a wrapper class that abstracts XML serialization of the reader and reassigns the image from a folder.
-// Tags: barcode, xml-serialization, reader, aspose.barcode, code128, image-handling
+// Tags: barcode, symbology, serialization, xml, reader, wrapper, aspose.barcode, image handling
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Wrapper that abstracts XML serialization of a <see cref="BarCodeReader"/> and allows reassigning the image source.
+/// Provides a disposable wrapper around <see cref="BarCodeReader"/> that
+/// abstracts XML export/import of the reader state and allows reassigning
+/// the barcode image from a specified folder.
 /// </summary>
-class BarcodeReaderXmlWrapper
+class BarcodeReaderXmlWrapper : IDisposable
 {
+    private BarCodeReader _reader;
+
     /// <summary>
-    /// Serializes the state of a <see cref="BarCodeReader"/> to an XML file.
+    /// Initializes a new instance of <see cref="BarcodeReaderXmlWrapper"/>
+    /// using the image at <paramref name="imagePath"/> and the specified decode type.
     /// </summary>
-    /// <param name="imagePath">Path to the barcode image to be read.</param>
+    /// <param name="imagePath">Full path to the barcode image file.</param>
     /// <param name="decodeType">The barcode symbology to decode.</param>
-    /// <param name="xmlPath">Destination path for the generated XML file.</param>
-    public void SerializeReader(string imagePath, BaseDecodeType decodeType, string xmlPath)
+    public BarcodeReaderXmlWrapper(string imagePath, BaseDecodeType decodeType)
     {
-        // Verify that the source image exists before attempting to read it.
-        if (!File.Exists(imagePath))
-            throw new FileNotFoundException($"Image file not found: {imagePath}");
+        // Cast to SingleDecodeType as required by the BarCodeReader constructor overload.
+        SingleDecodeType singleDecode = (SingleDecodeType)decodeType;
+        _reader = new BarCodeReader(imagePath, singleDecode);
+    }
 
-        // Create a reader for the specified image and symbology.
-        using (var reader = new BarCodeReader(imagePath, decodeType))
+    /// <summary>
+    /// Exports the current reader state to an XML file.
+    /// </summary>
+    /// <param name="xmlPath">Destination path for the XML file.</param>
+    public void Export(string xmlPath)
+    {
+        _reader.ExportToXml(xmlPath);
+    }
+
+    /// <summary>
+    /// Imports a previously exported reader state from XML and reassigns the image.
+    /// </summary>
+    /// <param name="xmlPath">Path to the XML file containing the saved state.</param>
+    /// <param name="newImagePath">Path to the barcode image to associate with the imported reader.</param>
+    public void Import(string xmlPath, string newImagePath)
+    {
+        // Dispose the existing reader before importing a new instance.
+        _reader.Dispose();
+        _reader = BarCodeReader.ImportFromXml(xmlPath);
+        // Reassign the barcode image to the imported reader.
+        _reader.SetBarCodeImage(newImagePath);
+    }
+
+    /// <summary>
+    /// Reads barcodes from the current image and writes the results to the console.
+    /// </summary>
+    public void ReadAndPrint()
+    {
+        foreach (BarCodeResult result in _reader.ReadBarCodes())
         {
-            // Example setting – can be customized per requirements.
-            reader.BarcodeSettings.StripFNC = true;
-
-            // Export the reader's configuration and state to an XML file.
-            reader.ExportToXml(xmlPath);
+            Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
         }
     }
 
     /// <summary>
-    /// Deserializes a <see cref="BarCodeReader"/> from an XML file and assigns a new image source.
+    /// Releases all resources used by the underlying <see cref="BarCodeReader"/>.
     /// </summary>
-    /// <param name="xmlPath">Path to the XML file containing the serialized reader state.</param>
-    /// <param name="newImagePath">Path to the new barcode image to be associated with the reader.</param>
-    /// <returns>A <see cref="BarCodeReader"/> instance configured with the imported settings and new image.</returns>
-    public BarCodeReader DeserializeReader(string xmlPath, string newImagePath)
+    public void Dispose()
     {
-        // Ensure the XML file and the new image both exist.
-        if (!File.Exists(xmlPath))
-            throw new FileNotFoundException($"XML file not found: {xmlPath}");
-        if (!File.Exists(newImagePath))
-            throw new FileNotFoundException($"Image file not found: {newImagePath}");
-
-        // Import the reader configuration from XML.
-        var reader = BarCodeReader.ImportFromXml(xmlPath);
-
-        // Assign the new image to the imported reader.
-        reader.SetBarCodeImage(newImagePath);
-        return reader; // Caller is responsible for disposing the reader.
+        _reader?.Dispose();
     }
 }
 
 class Program
 {
     /// <summary>
-    /// Entry point that demonstrates generating a barcode, serializing the reader, and deserializing with a different image.
+    /// Entry point of the example. Generates a QR barcode, demonstrates XML export/import,
+    /// and reassigns the image using the <see cref="BarcodeReaderXmlWrapper"/>.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working folder to hold generated files.
-        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workFolder);
+        // Create a unique temporary folder for all demo files.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for the original image, XML state, and a copy of the image.
-        string barcodeImagePath = Path.Combine(workFolder, "sample.png");
-        string xmlPath = Path.Combine(workFolder, "readerState.xml");
-        string newImagePath = Path.Combine(workFolder, "sample_copy.png");
+        // Define paths for the barcode image and the XML state file.
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
+        string xmlPath = Path.Combine(tempFolder, "readerState.xml");
 
-        // Generate a sample Code128 barcode image.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Generate a sample QR barcode and save it as a PNG file.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello Aspose"))
         {
-            generator.Save(barcodeImagePath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Copy the image to simulate a different source location.
-        File.Copy(barcodeImagePath, newImagePath, true);
-
-        // Instantiate the wrapper that handles XML serialization.
-        var wrapper = new BarcodeReaderXmlWrapper();
-
-        // Serialize the reader state using the original image.
-        wrapper.SerializeReader(barcodeImagePath, DecodeType.Code128, xmlPath);
-
-        // Deserialize the reader and assign the copied image.
-        using (var reader = wrapper.DeserializeReader(xmlPath, newImagePath))
+        // Verify that the image was created successfully.
+        if (!File.Exists(barcodePath))
         {
-            // Read barcodes from the newly assigned image.
-            var results = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes read: {results.Length}");
-            foreach (var result in results)
-            {
-                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-            }
+            Console.WriteLine("Failed to create barcode image.");
+            return;
+        }
+
+        // Use the wrapper to read, export state, import state, and read again.
+        using (var wrapper = new BarcodeReaderXmlWrapper(barcodePath, DecodeType.QR))
+        {
+            Console.WriteLine("Initial read:");
+            wrapper.ReadAndPrint();
+
+            // Export the current reader configuration to XML.
+            wrapper.Export(xmlPath);
+            Console.WriteLine($"Exported reader state to: {xmlPath}");
+
+            // Re-import the saved state and reassign the same image.
+            wrapper.Import(xmlPath, barcodePath);
+            Console.WriteLine("Read after importing state:");
+            wrapper.ReadAndPrint();
         }
 
         // Optional cleanup of the temporary folder.
-        try { Directory.Delete(workFolder, true); } catch { }
+        try
+        {
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Suppress any errors during cleanup.
+        }
     }
 }

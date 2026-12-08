@@ -1,106 +1,98 @@
-// Title: Barcode generation, detection, and checkpoint export to XML
-// Description: Demonstrates creating several barcode images, recognizing them, and exporting the reader state as XML checkpoints after each successful detection.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for detecting them, and the ExportToXml method for persisting the reader state. Typical scenarios include batch processing of barcode images, audit logging, and recovery checkpoints in automated workflows. Developers often need to generate barcodes, read them from files, and store intermediate results for later analysis.
+// Title: Barcode Generation, Detection, and Checkpoint Export to XML
+// Description: Demonstrates generating several barcode images, detecting them, and exporting the reader state to XML after each successful detection.
+// Category-Description: Shows Aspose.BarCode generation and recognition workflow. Uses BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and ExportToXml for checkpointing. Typical use cases include batch processing of images, audit trails, and state persistence during long-running barcode scanning operations. Developers often need to generate barcodes, read them, and store intermediate results for debugging or recovery.
 // Prompt: Implement checkpoint functionality by exporting the state to XML after each successful barcode detection.
-// Tags: barcode generation, barcode recognition, checkpoint, xml export, code128, qr, pdf417, aspose.barcode
+// Tags: barcode generation, barcode recognition, checkpoint, xml export, aspose.barcode, code128, qr, datamatrix
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode creation, detection, and checkpoint export using Aspose.BarCode.
+/// Example program that creates barcode images, reads them, and saves a checkpoint XML after each successful detection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates sample barcodes, reads them, and exports checkpoints.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working directory for generated images and checkpoints
-        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeCheckpoint_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // Create a unique temporary folder for all generated files and checkpoints
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Checkpoint_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // List to hold paths of generated barcode image files
-        List<string> barcodeFiles = new List<string>();
-
-        // Generate sample barcodes of different symbologies
-        GenerateBarcode(EncodeTypes.Code128, "1234567890", Path.Combine(workDir, "code128.png"));
-        GenerateBarcode(EncodeTypes.QR, "Hello World", Path.Combine(workDir, "qr.png"));
-        GenerateBarcode(EncodeTypes.Pdf417, "Sample PDF417 Data", Path.Combine(workDir, "pdf417.png"));
-
-        // Add generated file paths to the collection for processing
-        barcodeFiles.Add(Path.Combine(workDir, "code128.png"));
-        barcodeFiles.Add(Path.Combine(workDir, "qr.png"));
-        barcodeFiles.Add(Path.Combine(workDir, "pdf417.png"));
-
-        // Process each barcode image and export a checkpoint after successful detection
-        int index = 1;
-        foreach (string filePath in barcodeFiles)
+        // Define sample barcode data (type, text, output file name)
+        var samples = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
         {
-            // Verify that the image file exists before attempting recognition
-            if (!File.Exists(filePath))
+            (EncodeTypes.Code128, "ABC123456", "code128.png"),
+            (EncodeTypes.QR, "https://example.com", "qr.png"),
+            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
+        };
+
+        // --------------------------------------------------------------------
+        // Generate barcode images and save them to the temporary folder
+        // --------------------------------------------------------------------
+        foreach (var (encodeType, codeText, fileName) in samples)
+        {
+            using (var generator = new BarcodeGenerator(encodeType, codeText))
             {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
+                string filePath = Path.Combine(tempFolder, fileName);
+                generator.Save(filePath, BarCodeImageFormat.Png);
             }
+        }
 
-            // Initialize BarCodeReader for the current image
-            using (BarCodeReader reader = new BarCodeReader())
+        // --------------------------------------------------------------------
+        // Build a list of the generated image file paths
+        // --------------------------------------------------------------------
+        var barcodeFiles = new List<string>();
+        foreach (var (_, _, fileName) in samples)
+        {
+            string filePath = Path.Combine(tempFolder, fileName);
+            if (File.Exists(filePath))
+                barcodeFiles.Add(filePath);
+        }
+
+        // --------------------------------------------------------------------
+        // Decode each barcode image and export the reader state as an XML checkpoint
+        // --------------------------------------------------------------------
+        BaseDecodeType decodeAll = DecodeType.AllSupportedTypes;
+        int checkpointIndex = 1;
+
+        foreach (string imagePath in barcodeFiles)
+        {
+            if (!File.Exists(imagePath))
+                continue;
+
+            using (var reader = new BarCodeReader(imagePath, decodeAll))
             {
-                // Load the image to be recognized
-                reader.SetBarCodeImage(filePath);
-
-                // Perform barcode detection
                 BarCodeResult[] results = reader.ReadBarCodes();
 
                 if (results != null && results.Length > 0)
                 {
-                    Console.WriteLine($"Detected {results.Length} barcode(s) in '{Path.GetFileName(filePath)}':");
-                    foreach (BarCodeResult result in results)
+                    Console.WriteLine($"Detected {results.Length} barcode(s) in '{Path.GetFileName(imagePath)}':");
+                    foreach (var result in results)
                     {
                         Console.WriteLine($"  Type: {result.CodeTypeName}, Text: {result.CodeText}");
                     }
 
-                    // Export the reader's internal state to an XML checkpoint file
-                    string checkpointPath = Path.Combine(workDir, $"checkpoint_{index}.xml");
+                    // Export the current reader state to an XML file (checkpoint)
+                    string checkpointPath = Path.Combine(tempFolder, $"checkpoint_{checkpointIndex}.xml");
                     reader.ExportToXml(checkpointPath);
-                    Console.WriteLine($"Checkpoint exported to: {checkpointPath}");
+                    Console.WriteLine($"Reader state exported to '{Path.GetFileName(checkpointPath)}'.");
+                    checkpointIndex++;
                 }
                 else
                 {
-                    Console.WriteLine($"No barcodes detected in '{Path.GetFileName(filePath)}'.");
+                    Console.WriteLine($"No barcode detected in '{Path.GetFileName(imagePath)}'.");
                 }
             }
-
-            index++;
         }
 
         Console.WriteLine("Processing completed.");
-    }
-
-    /// <summary>
-    /// Generates a barcode image using the specified symbology and text.
-    /// </summary>
-    /// <param name="encodeType">The barcode symbology to use.</param>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <param name="outputPath">The file path where the barcode image will be saved.</param>
-    static void GenerateBarcode(BaseEncodeType encodeType, string codeText, string outputPath)
-    {
-        // Create a BarcodeGenerator with the desired type and content
-        using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
-        {
-            // Set simple appearance: black bars on white background
-            generator.Parameters.Barcode.BarColor = Color.Black;
-            generator.Parameters.BackColor = Color.White;
-
-            // Save the generated barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
-            Console.WriteLine($"Generated barcode saved to: {outputPath}");
-        }
     }
 }

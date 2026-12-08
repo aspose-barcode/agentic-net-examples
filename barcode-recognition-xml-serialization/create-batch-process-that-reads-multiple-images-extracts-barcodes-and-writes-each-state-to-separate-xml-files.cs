@@ -1,24 +1,23 @@
-// Title: Batch barcode generation, recognition, and XML export
-// Description: Demonstrates how to generate multiple barcode images, read them in a batch, and export each recognition result to an XML file.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing the use of BarcodeGenerator for creating barcodes, BarCodeReader for recognizing them, and ExportToXml for persisting recognition state. Typical use cases include automated scanning pipelines, bulk data extraction, and archival of barcode metadata. Developers often need to process many images efficiently and store results in a structured format such as XML.
+// Title: Batch barcode extraction and XML export
+// Description: Demonstrates how to generate multiple barcode images, read them in a batch, and export each recognition result to a separate XML file.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes, BarCodeReader to decode them, and ExportToXml to persist the recognition state. Typical scenarios include bulk processing of scanned documents, automated inventory checks, and archival of barcode data. Developers working with batch barcode workflows often need to generate test images, read multiple files efficiently, and store results in a machine‑readable format such as XML.
 // Prompt: Create a batch process that reads multiple images, extracts barcodes, and writes each state to separate XML files.
-// Tags: barcode generation, barcode recognition, batch processing, xml export, aspose.barcode, code128, qr, datamatrix, pdf417, aztec
+// Tags: barcode symbology, batch processing, xml export, generation, recognition, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using System.Collections.Generic;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch generation of barcode images, recognition of each image, and exporting the recognition state to XML files.
+/// Demonstrates batch generation of barcode images, their recognition, and exporting each recognition state to an XML file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, processes them, and cleans up temporary files.
+    /// Entry point of the example. Generates sample barcodes, reads them, and writes recognition results to XML files.
     /// </summary>
     static void Main()
     {
@@ -26,72 +25,56 @@ class Program
         string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(batchFolder);
 
-        // List to hold generated image file paths
-        List<string> imageFiles = new List<string>();
-
-        // Sample data for barcode generation (symbology and corresponding text)
-        var samples = new (BaseEncodeType encode, string text)[]
+        // ------------------------------------------------------------
+        // Generate sample barcode images (Code128) and collect file paths
+        // ------------------------------------------------------------
+        List<string> barcodeFiles = new List<string>();
+        for (int i = 0; i < 5; i++)
         {
-            (EncodeTypes.Code128, "CODE128_SAMPLE"),
-            (EncodeTypes.QR, "https://example.com"),
-            (EncodeTypes.DataMatrix, "DM123456"),
-            (EncodeTypes.Pdf417, "PDF417_SAMPLE_TEXT"),
-            (EncodeTypes.Aztec, "AZTEC_SAMPLE")
-        };
+            string codeText = $"CODE{i:D3}";
+            string imagePath = Path.Combine(batchFolder, $"barcode_{i}.png");
 
-        // Generate barcode images and store their file paths
-        foreach (var (encode, text) in samples)
-        {
-            string fileName = Path.Combine(batchFolder, $"{encode}_{Guid.NewGuid().ToString("N")}.png");
-            using (BarcodeGenerator generator = new BarcodeGenerator(encode, text))
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                // Save the generated barcode as a PNG image
-                generator.Save(fileName, BarCodeImageFormat.Png);
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+                generator.Save(imagePath, BarCodeImageFormat.Png);
             }
-            imageFiles.Add(fileName);
+
+            barcodeFiles.Add(imagePath);
         }
 
-        // Process each image: read barcodes and export recognition state to XML
-        foreach (string imagePath in imageFiles)
+        // ------------------------------------------------------------
+        // Process each generated image: read barcodes and export state to XML
+        // ------------------------------------------------------------
+        foreach (string filePath in barcodeFiles)
         {
-            if (!File.Exists(imagePath))
+            if (!File.Exists(filePath))
             {
-                Console.WriteLine($"File not found: {imagePath}");
+                Console.WriteLine($"File not found: {filePath}");
                 continue;
             }
 
-            // Determine the XML file name based on the image name
-            string xmlPath = Path.ChangeExtension(imagePath, ".xml");
-
             try
             {
-                using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+                using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
                 {
-                    // Perform recognition and obtain results
+                    // Perform reading to populate internal state
                     BarCodeResult[] results = reader.ReadBarCodes();
 
-                    // Export the reader state (including recognized barcodes) to XML
+                    // Export the reader state to an XML file (same name with .xml extension)
+                    string xmlPath = Path.ChangeExtension(filePath, ".xml");
                     reader.ExportToXml(xmlPath);
 
-                    Console.WriteLine($"Processed '{Path.GetFileName(imagePath)}' - {results.Length} barcode(s) found. XML saved to '{Path.GetFileName(xmlPath)}'.");
+                    Console.WriteLine($"Processed '{Path.GetFileName(filePath)}' - Detected {results.Length} barcode(s). XML saved to '{Path.GetFileName(xmlPath)}'.");
                 }
             }
             catch (ArgumentException ex)
             {
-                // Handle image loading failures gracefully
-                Console.WriteLine($"Warning: Could not load image '{imagePath}'. {ex.Message}");
+                Console.WriteLine($"Error processing file '{filePath}': {ex.Message}");
             }
         }
 
-        // Cleanup: optionally delete the temporary folder and its contents
-        // Comment out the following block if you want to inspect the generated files.
-        try
-        {
-            Directory.Delete(batchFolder, true);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Cleanup failed: {ex.Message}");
-        }
+        // Note: The temporary folder and its contents are left on disk for inspection.
     }
 }

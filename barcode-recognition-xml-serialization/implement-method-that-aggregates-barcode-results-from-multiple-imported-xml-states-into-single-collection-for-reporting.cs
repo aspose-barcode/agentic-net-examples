@@ -1,8 +1,8 @@
-// Title: Aggregate Barcode Results from Multiple XML Reader States
-// Description: Demonstrates generating barcodes, exporting reader state to XML, importing those states, and aggregating the results into a single collection for reporting.
-// Category-Description: This example belongs to the Aspose.BarCode reading and state management category. It showcases the use of BarcodeGenerator, BarCodeReader, ExportToXml, and ImportFromXml APIs to handle barcode data across multiple files. Developers often need to persist reader configurations, import them later, and combine results for batch processing or reporting scenarios.
+// Title: Aggregate Barcode Results from Multiple XML States
+// Description: Demonstrates how to import barcode reader states from XML files, associate them with images, and combine the recognition results into a single collection for reporting.
+// Category-Description: This example belongs to the Aspose.BarCode state management category, illustrating the use of BarCodeReader.ImportFromXml, SetBarCodeImage, and ReadBarCodes to process previously saved reader configurations. Developers often need to persist barcode recognition settings, reuse them across sessions, and consolidate results from batch operations. The snippet shows typical workflow for generating barcodes, exporting reader state, and aggregating outcomes.
 // Prompt: Implement a method that aggregates barcode results from multiple imported XML states into a single collection for reporting.
-// Tags: barcode, aggregation, xml, import, export, aspose.barcode, code128, reader, generator
+// Tags: barcode, aggregation, xml, import, result, aspose.barcode, code128, png, generation, recognition
 
 using System;
 using System.IO;
@@ -12,29 +12,29 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates aggregation of barcode results from multiple imported XML reader states.
+/// Demonstrates aggregation of barcode recognition results from multiple imported XML states.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates sample barcodes, exports reader states, aggregates results, and displays them.
+    /// Entry point. Generates sample barcodes, exports reader states, aggregates results, and displays them.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working directory for generated images and XML files
-        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeAgg_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // Create a unique temporary folder for generated files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeAgg_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Sample data: generate barcodes, read them, and export reader state to XML
-        int sampleCount = 3;
+        // Prepare collections to hold paths of generated images and exported XML state files
         var imagePaths = new List<string>();
         var xmlPaths = new List<string>();
 
-        for (int i = 0; i < sampleCount; i++)
+        // Generate sample barcode images and corresponding XML state files
+        for (int i = 0; i < 3; i++)
         {
-            string codeText = $"CODE{i + 1}";
-            string imagePath = Path.Combine(workDir, $"barcode_{i}.png");
-            string xmlPath = Path.Combine(workDir, $"reader_{i}.xml");
+            string codeText = $"Sample{i + 1}";
+            string imagePath = Path.Combine(tempFolder, $"barcode_{i}.png");
+            string xmlPath = Path.Combine(tempFolder, $"state_{i}.xml");
 
             // Generate barcode image using Code128 symbology
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
@@ -42,66 +42,80 @@ class Program
                 generator.Save(imagePath, BarCodeImageFormat.Png);
             }
 
-            // Read barcode and export the reader state to XML
-            using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+            // Create a BarCodeReader, configure a setting, and export its state to XML (image not included)
+            using (var reader = new BarCodeReader())
             {
-                reader.ReadBarCodes(); // Populate FoundBarCodes
+                // Example setting: strip FNC characters during recognition
+                reader.BarcodeSettings.StripFNC = true;
+                // Export the reader state to an XML file
                 reader.ExportToXml(xmlPath);
             }
 
+            // Store the generated file paths for later aggregation
             imagePaths.Add(imagePath);
             xmlPaths.Add(xmlPath);
         }
 
-        // Aggregate results from imported XML states
-        List<BarCodeResult> aggregatedResults = AggregateBarcodeResults(xmlPaths, imagePaths);
+        // Aggregate results from the exported XML states and associated images
+        List<BarCodeResult> aggregatedResults = AggregateResults(xmlPaths.ToArray(), imagePaths.ToArray());
 
-        // Reporting: output aggregated barcode results to console
+        // Report aggregated results to the console
         Console.WriteLine("Aggregated Barcode Results:");
         foreach (var result in aggregatedResults)
         {
-            Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+            Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
         }
 
-        // Cleanup (optional)
-        // Directory.Delete(workDir, true);
+        // Cleanup temporary files (optional)
+        try
+        {
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Ignore cleanup errors
+        }
     }
 
     /// <summary>
-    /// Imports barcode reader states from XML files, reassigns the corresponding images, reads barcodes, and aggregates all results.
+    /// Imports barcode reader states from XML files, assigns corresponding images, reads barcodes, and aggregates the results.
     /// </summary>
-    /// <param name="xmlFiles">List of XML file paths containing exported reader states.</param>
-    /// <param name="imageFiles">List of image file paths corresponding to each XML state.</param>
-    /// <returns>A combined list of <see cref="BarCodeResult"/> objects from all imported states.</returns>
-    static List<BarCodeResult> AggregateBarcodeResults(List<string> xmlFiles, List<string> imageFiles)
+    /// <param name="xmlPaths">Array of file paths to the exported XML state files.</param>
+    /// <param name="imagePaths">Array of file paths to the barcode images that match the XML states.</param>
+    /// <returns>List of <see cref="BarCodeResult"/> containing all recognized barcodes.</returns>
+    static List<BarCodeResult> AggregateResults(string[] xmlPaths, string[] imagePaths)
     {
-        var allResults = new List<BarCodeResult>();
+        var aggregated = new List<BarCodeResult>();
 
-        for (int i = 0; i < xmlFiles.Count; i++)
+        // Ensure we process only the matching pairs of XML and image files
+        int count = Math.Min(xmlPaths.Length, imagePaths.Length);
+        for (int i = 0; i < count; i++)
         {
-            string xmlPath = xmlFiles[i];
-            string imagePath = imageFiles[i];
-
-            // Skip iteration if either the XML or image file is missing
-            if (!File.Exists(xmlPath) || !File.Exists(imagePath))
-                continue;
-
-            // Import reader settings from XML
-            using (var reader = BarCodeReader.ImportFromXml(xmlPath))
+            try
             {
-                // Set the image source (image path is not stored in the XML)
-                reader.SetBarCodeImage(imagePath);
-
-                // Read barcodes using the imported settings
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                if (results != null)
+                // Import reader state from the XML file
+                using (var reader = BarCodeReader.ImportFromXml(xmlPaths[i]))
                 {
-                    allResults.AddRange(results);
+                    // Assign the corresponding barcode image to the imported reader
+                    reader.SetBarCodeImage(imagePaths[i]);
+
+                    // Perform barcode recognition
+                    BarCodeResult[] results = reader.ReadBarCodes();
+
+                    // Add any recognized results to the aggregated collection
+                    if (results != null)
+                    {
+                        aggregated.AddRange(results);
+                    }
                 }
+            }
+            catch (ArgumentException ex)
+            {
+                // Handle cases where the image cannot be loaded (e.g., missing or corrupted file)
+                Console.WriteLine($"Warning: Skipping file due to error - {ex.Message}");
             }
         }
 
-        return allResults;
+        return aggregated;
     }
 }

@@ -1,8 +1,8 @@
-// Title: Read Multiple Barcodes with Custom Options and XML Serialization
-// Description: Generates a Code128 and a QR barcode, combines them into a single image, reads both barcodes using custom reader settings, and demonstrates exporting/importing the reader configuration to XML.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases key API classes such as BarcodeGenerator, BarCodeReader, and related settings (BarcodeSettings, QualitySettings). Typical use cases include processing images that contain several barcodes, customizing decoding behavior, and persisting reader configurations for later reuse. Developers often need to fine‑tune reader options and serialize them for batch processing or distributed environments.
+// Title: Read multiple barcodes from a combined image and serialize reader settings to XML
+// Description: This example generates Code128 and QR barcodes, merges them into a single image, reads both barcodes using custom reader options, and demonstrates exporting and importing the reader configuration as XML.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition workflows, covering BarcodeGenerator, BarCodeReader, custom BarcodeSettings, QualitySettings, and XML serialization of reader state. Useful for developers needing to process multiple symbologies in one image, persist reader configurations, or integrate barcode handling into automated pipelines.
 // Prompt: Implement support for custom reader options, such as reading multiple barcodes per image, and serialize them to XML.
-// Tags: barcode, generation, recognition, multiple-barcodes, custom-reader-options, xml-serialization, aspose.barcode, code128, qr
+// Tags: barcode generation, barcode recognition, multiple symbologies, xml serialization, custom reader options, aspose.barcode, code128, qr
 
 using System;
 using System.IO;
@@ -13,93 +13,104 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation, combining images, reading multiple barcodes with custom settings,
-/// and exporting/importing the reader configuration to XML using Aspose.BarCode.
+/// Demonstrates barcode generation, image composition, multi‑barcode reading with custom options,
+/// and exporting/importing reader settings to XML using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example.
+    /// Entry point of the example. Generates barcodes, combines them, reads them with custom settings,
+    /// and shows how to persist and restore reader configuration via XML.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for all generated files.
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarCodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a temporary working directory for all generated files
+        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workDir);
 
-        // Define file paths for the combined image and the exported reader state.
-        string combinedImagePath = Path.Combine(tempFolder, "combined.png");
-        string readerXmlPath = Path.Combine(tempFolder, "readerState.xml");
+        // Define file paths for individual barcodes, the combined image, and the XML state file
+        string barcode1Path = Path.Combine(workDir, "code128.png");
+        string barcode2Path = Path.Combine(workDir, "qr.png");
+        string combinedPath = Path.Combine(workDir, "combined.png");
+        string xmlPath = Path.Combine(workDir, "readerState.xml");
 
-        // Generate the first barcode (Code128) and the second barcode (QR), then combine them.
+        // Generate the first barcode (Code128) and save it as PNG
         using (var generator1 = new BarcodeGenerator(EncodeTypes.Code128, "ABC123"))
         {
-            using (var bitmap1 = generator1.GenerateBarCodeImage())
+            generator1.Save(barcode1Path, BarCodeImageFormat.Png);
+        }
+
+        // Generate the second barcode (QR) and save it as PNG
+        using (var generator2 = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
+        {
+            generator2.Save(barcode2Path, BarCodeImageFormat.Png);
+        }
+
+        // Combine both barcode images into a single bitmap with a small vertical gap
+        using (var bmp1 = new Bitmap(barcode1Path))
+        using (var bmp2 = new Bitmap(barcode2Path))
+        {
+            int combinedWidth = Math.Max(bmp1.Width, bmp2.Width);
+            int combinedHeight = bmp1.Height + bmp2.Height + 10; // 10 px gap between images
+
+            using (var combinedBitmap = new Bitmap(combinedWidth, combinedHeight))
+            using (var graphics = Graphics.FromImage(combinedBitmap))
             {
-                using (var generator2 = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
-                {
-                    using (var bitmap2 = generator2.GenerateBarCodeImage())
-                    {
-                        // Determine combined image dimensions.
-                        int width = Math.Max(bitmap1.Width + bitmap2.Width + 30, 400);
-                        int height = Math.Max(Math.Max(bitmap1.Height, bitmap2.Height) + 20, 200);
-
-                        // Create a larger bitmap to hold both barcodes side by side.
-                        using (var combined = new Bitmap(width, height))
-                        {
-                            using (var graphics = Graphics.FromImage(combined))
-                            {
-                                graphics.Clear(Aspose.Drawing.Color.White);
-                                graphics.DrawImage(bitmap1, new Rectangle(10, 10, bitmap1.Width, bitmap1.Height));
-                                graphics.DrawImage(bitmap2, new Rectangle(bitmap1.Width + 20, 10, bitmap2.Width, bitmap2.Height));
-
-                                // Save the combined image to disk.
-                                combined.Save(combinedImagePath, ImageFormat.Png);
-                            }
-                        }
-                    }
-                }
+                graphics.Clear(Color.White);
+                graphics.DrawImage(bmp1, 0, 0);
+                graphics.DrawImage(bmp2, 0, bmp1.Height + 10);
+                combinedBitmap.Save(combinedPath, ImageFormat.Png);
             }
         }
 
-        // Prepare a reader that can decode all supported barcode types.
-        BaseDecodeType decodeAll = DecodeType.AllSupportedTypes;
-        using (var reader = new BarCodeReader(combinedImagePath, decodeAll))
+        // Verify that the combined image was created successfully
+        if (!File.Exists(combinedPath))
         {
-            // Apply custom reader options.
-            reader.BarcodeSettings.StripFNC = true;
-            reader.QualitySettings.XDimension = XDimensionMode.Small;
-            reader.QualitySettings.AllowIncorrectBarcodes = true;
+            Console.WriteLine("Failed to create combined barcode image.");
+            return;
+        }
 
-            // Read all barcodes present in the combined image.
-            BarCodeResult[] results = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes found: {results.Length}");
-            foreach (var result in results)
+        // Initialize BarCodeReader with the combined image and enable all supported symbologies
+        using (var reader = new BarCodeReader(combinedPath, DecodeType.AllSupportedTypes))
+        {
+            // Apply custom reader options
+            reader.BarcodeSettings.StripFNC = true;          // Remove Function Code characters
+            reader.QualitySettings = QualitySettings.HighQuality; // Use high‑quality processing
+
+            // Export the current reader configuration to an XML file
+            reader.ExportToXml(xmlPath);
+            Console.WriteLine($"Reader state exported to XML: {xmlPath}");
+
+            // Read all barcodes present in the combined image
+            Console.WriteLine("Reading barcodes from combined image:");
+            foreach (var result in reader.ReadBarCodes())
             {
                 Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
             }
-
-            // Export the current reader configuration (settings only) to an XML file.
-            reader.ExportToXml(readerXmlPath);
-            Console.WriteLine($"Reader state exported to: {readerXmlPath}");
         }
 
-        // Import the previously saved reader configuration and read the barcodes again.
-        using (var importedReader = BarCodeReader.ImportFromXml(readerXmlPath))
+        // Import the previously saved reader configuration from XML and read again
+        using (var importedReader = BarCodeReader.ImportFromXml(xmlPath))
         {
-            // Associate the same image with the imported reader (image data is not stored in XML).
-            importedReader.SetBarCodeImage(combinedImagePath);
+            // The image source is not stored in the XML, so set it explicitly
+            importedReader.SetBarCodeImage(combinedPath);
 
-            // Perform barcode detection using the imported settings.
-            BarCodeResult[] importedResults = importedReader.ReadBarCodes();
-            Console.WriteLine($"Barcodes read after import: {importedResults.Length}");
-            foreach (var result in importedResults)
+            // Read barcodes using the imported settings
+            Console.WriteLine("Reading barcodes with imported reader settings:");
+            foreach (var result in importedReader.ReadBarCodes())
             {
-                Console.WriteLine($"[Imported] Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
             }
         }
 
-        // Optional cleanup: delete the temporary folder and its contents.
-        // Directory.Delete(tempFolder, true);
+        // Optional cleanup of temporary files and directories
+        try
+        {
+            Directory.Delete(workDir, true);
+        }
+        catch
+        {
+            // Suppress any cleanup errors (e.g., files in use)
+        }
     }
 }

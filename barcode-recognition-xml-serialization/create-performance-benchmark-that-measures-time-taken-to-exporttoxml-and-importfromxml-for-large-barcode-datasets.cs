@@ -1,87 +1,119 @@
 // Title: Benchmark ExportToXml and ImportFromXml for large barcode datasets
-// Description: Demonstrates measuring the performance of exporting and importing barcode definitions to and from XML using Aspose.BarCode. Useful for evaluating throughput when handling many barcodes.
-// Category-Description: This example belongs to the Aspose.BarCode performance benchmarking category, showcasing the use of BarcodeGenerator, ExportToXml, and ImportFromXml APIs. Developers often need to assess serialization speed for bulk barcode processing, such as batch generation, storage, or transmission scenarios. The snippet illustrates typical patterns for timing these operations in .NET applications.
+// Description: Demonstrates measuring performance of Aspose.BarCode's XML export and import for multiple barcode symbologies.
+// Category-Description: This example belongs to the Aspose.BarCode performance testing category, showcasing how to use BarcodeGenerator, ExportToXml, and ImportFromXml APIs. Developers often need to benchmark serialization speed when handling large barcode collections for storage or transmission. The snippet illustrates typical use cases such as bulk barcode generation, XML serialization, and deserialization, helping optimize throughput in high‑volume scenarios.
 // Prompt: Create a performance benchmark that measures time taken to ExportToXml and ImportFromXml for large barcode datasets.
-// Tags: barcode, performance, benchmark, exporttoxml, importfromxml, aspose.barcode, serialization
+// Tags: barcode, performance, benchmark, xml, exporttoxml, importfromxml, aspose.barcode, encode-types
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates a performance benchmark for ExportToXml and ImportFromXml using Aspose.BarCode.
+/// Provides a simple performance benchmark for exporting and importing barcode definitions to and from XML.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, measures export and import times, and outputs results.
+    /// Entry point of the benchmark application.
+    /// Generates a set of barcode generators, measures ExportToXml and ImportFromXml timings, and outputs the results.
     /// </summary>
     static void Main()
     {
-        // Prepare a collection of sample barcode definitions (symbology type and text).
-        var samples = new List<(BaseEncodeType Encode, string Text)>
+        // Define a list of symbology names that correspond to EncodeTypes members.
+        var symbologies = new List<string>
         {
-            (EncodeTypes.QR, "SampleQR1"),
-            (EncodeTypes.Code128, "CODE12812345"),
-            (EncodeTypes.Pdf417, "PDF417_SAMPLE_TEXT"),
-            (EncodeTypes.DataMatrix, "DMATRIX123"),
-            (EncodeTypes.Aztec, "AZTEC_SAMPLE")
+            "Code128",
+            "QR",
+            "Pdf417",
+            "DataMatrix",
+            "Aztec"
         };
 
-        // Create a BarcodeGenerator for each sample and apply a simple parameter change.
+        // Create a BarcodeGenerator for each symbology.
         var generators = new List<BarcodeGenerator>();
-        foreach (var (encode, text) in samples)
+        foreach (var name in symbologies)
         {
-            var gen = new BarcodeGenerator(encode, text);
-            // Adjust the X-dimension to a specific pixel size.
-            gen.Parameters.Barcode.XDimension.Pixels = 2f;
-            generators.Add(gen);
+            // Use reflection to obtain the EncodeTypes field matching the symbology name.
+            var field = typeof(EncodeTypes).GetField(name, BindingFlags.Public | BindingFlags.Static);
+            if (field == null)
+            {
+                Console.WriteLine($"Unknown symbology: {name}");
+                continue;
+            }
+
+            // Cast the field value to BaseEncodeType and instantiate the generator with sample text.
+            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+            var generator = new BarcodeGenerator(encodeType, $"Sample_{name}");
+
+            // Adjust a parameter to ensure some variation in the generated barcode.
+            generator.Parameters.Barcode.XDimension.Pixels = 2;
+
+            generators.Add(generator);
         }
 
-        // Benchmark the ExportToXml operation for all generators.
-        var exportStreams = new List<MemoryStream>();
-        var swExport = Stopwatch.StartNew();
+        // Lists to store timing results and the generated XML streams.
+        var exportTimes = new List<long>();
+        var importTimes = new List<long>();
+        var xmlStreams = new List<MemoryStream>();
+
+        // -------------------- Export to XML benchmark --------------------
         foreach (var gen in generators)
         {
             var ms = new MemoryStream();
+            var sw = Stopwatch.StartNew();
+
+            // Serialize the barcode definition to XML.
             gen.ExportToXml(ms);
-            ms.Position = 0; // Reset stream position for subsequent reading.
-            exportStreams.Add(ms);
-        }
-        swExport.Stop();
 
-        // Benchmark the ImportFromXml operation for all previously exported streams.
-        var importedGenerators = new List<BarcodeGenerator>();
-        var swImport = Stopwatch.StartNew();
-        foreach (var ms in exportStreams)
+            sw.Stop();
+            exportTimes.Add(sw.ElapsedMilliseconds);
+            ms.Position = 0; // Reset stream position for later import.
+            xmlStreams.Add(ms);
+        }
+
+        // -------------------- Import from XML benchmark --------------------
+        foreach (var ms in xmlStreams)
         {
-            var importedGen = BarcodeGenerator.ImportFromXml(ms);
-            importedGenerators.Add(importedGen);
+            var sw = Stopwatch.StartNew();
+
+            // Deserialize the barcode definition from XML.
+            using (var importedGen = BarcodeGenerator.ImportFromXml(ms))
+            {
+                // No further processing required; timing only.
+            }
+
+            sw.Stop();
+            importTimes.Add(sw.ElapsedMilliseconds);
+            ms.Position = 0; // Reset for potential reuse.
         }
-        swImport.Stop();
 
-        // Output the measured times to the console.
-        Console.WriteLine($"ExportToXml total time for {generators.Count} items: {swExport.ElapsedMilliseconds} ms");
-        Console.WriteLine($"ImportFromXml total time for {exportStreams.Count} items: {swImport.ElapsedMilliseconds} ms");
+        // -------------------- Output results --------------------
+        Console.WriteLine("ExportToXml timings (ms):");
+        for (int i = 0; i < exportTimes.Count; i++)
+        {
+            Console.WriteLine($"{symbologies[i]}: {exportTimes[i]}");
+        }
 
-        // Clean up resources: dispose generators and memory streams.
+        Console.WriteLine("ImportFromXml timings (ms):");
+        for (int i = 0; i < importTimes.Count; i++)
+        {
+            Console.WriteLine($"{symbologies[i]}: {importTimes[i]}");
+        }
+
+        // -------------------- Cleanup resources --------------------
         foreach (var gen in generators)
         {
-            using (gen) { }
+            gen.Dispose();
         }
 
-        foreach (var gen in importedGenerators)
+        foreach (var ms in xmlStreams)
         {
-            using (gen) { }
-        }
-
-        foreach (var ms in exportStreams)
-        {
-            using (ms) { }
+            ms.Dispose();
         }
     }
 }

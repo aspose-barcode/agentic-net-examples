@@ -1,84 +1,70 @@
-// Title: Import BarCodeReader state from XML and decode a QR barcode
-// Description: Demonstrates exporting a BarCodeReader configuration to an XML file, importing it into a new reader instance, and decoding a QR barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode state management category, showcasing how to persist and restore BarCodeReader settings using XML. It uses key API classes such as BarcodeGenerator for barcode creation, BarCodeReader for decoding, and the ExportToXml/ImportFromXml methods for state serialization. Typical use cases include saving reader configurations for later reuse, sharing settings across applications, or simplifying deployment scenarios where consistent decoding parameters are required.
+// Title: Import BarCodeReader state from XML and decode a barcode image
+// Description: Demonstrates exporting a BarCodeReader configuration to an XML file, importing it into a new reader instance, and decoding a barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode state management category, showcasing how to persist and restore BarCodeReader settings using XML. It highlights key API classes such as BarcodeGenerator, BarCodeReader, BarcodeSettings, and QualitySettings. Typical use cases include saving reader configurations for later reuse, sharing settings across applications, and reducing setup overhead in batch processing scenarios.
 // Prompt: Import a saved XML state file into a new reader instance before setting the image.
-// Tags: barcode, qr, import, export, xml, state, reader, generation, aspose.barcode, csharp
+// Tags: barcode, symbology, import, export, xml, state, reader, generation, aspose.barcode, code128, png
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates exporting a BarCodeReader's configuration to XML,
-/// importing it into a new reader, and decoding a QR barcode image.
+/// Example program that generates a barcode, saves reader settings to XML,
+/// imports those settings into a new reader, and decodes the barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR barcode, saves the reader state,
-    /// imports the state into a new reader, and reads the barcode.
+    /// Entry point of the example. Executes the generation, export, import,
+    /// and recognition steps while handling temporary files.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary working directory for demo files
+        // Prepare a temporary working directory for generated files
         string workDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(workDir);
 
-        // Define file paths for the barcode image and the exported XML state
-        string barcodePath = Path.Combine(workDir, "barcode.png");
+        // Define paths for the barcode image and the XML state file
+        string barcodePath = Path.Combine(workDir, "sample.png");
         string xmlPath = Path.Combine(workDir, "readerState.xml");
 
-        // ------------------------------------------------------------
-        // Generate a sample QR barcode image
-        // ------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
+        // Step 1: Generate a Code128 barcode image and save it as PNG
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Set the module size (pixel dimension) for the QR code
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            // Save the generated barcode as a PNG file
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully
-        if (!File.Exists(barcodePath))
+        // Step 2: Create a BarCodeReader, configure its settings, and export the configuration to XML
+        using (BarCodeReader writer = new BarCodeReader())
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
+            writer.SetBarCodeReadType(DecodeType.Code128);
+            writer.BarcodeSettings.StripFNC = true;
+            writer.QualitySettings.XDimension = XDimensionMode.Small;
+            writer.ExportToXml(xmlPath);
         }
 
-        // ------------------------------------------------------------
-        // Create a BarCodeReader, configure a setting, and export its state to XML
-        // ------------------------------------------------------------
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.QR))
+        // Step 3: Import the saved XML state into a new reader, set the image, and perform recognition
+        using (BarCodeReader reader = BarCodeReader.ImportFromXml(xmlPath))
         {
-            // Example setting: ignore FNC characters during decoding
-            reader.BarcodeSettings.StripFNC = true;
-            // Export the current reader configuration to an XML file
-            reader.ExportToXml(xmlPath);
-        }
+            // Verify that the barcode image exists before attempting to read it
+            if (!File.Exists(barcodePath))
+            {
+                Console.WriteLine("Barcode image not found: " + barcodePath);
+                return;
+            }
 
-        // Verify that the XML state file was created successfully
-        if (!File.Exists(xmlPath))
-        {
-            Console.WriteLine("Failed to export reader state to XML.");
-            return;
-        }
+            // Image path and decode type are not stored in the XML, so set them explicitly
+            reader.SetBarCodeImage(barcodePath);
+            reader.SetBarCodeReadType(DecodeType.Code128);
 
-        // ------------------------------------------------------------
-        // Import the saved XML state into a new reader instance
-        // ------------------------------------------------------------
-        using (BarCodeReader importedReader = BarCodeReader.ImportFromXml(xmlPath))
-        {
-            // The image source and decode type are not stored in the XML,
-            // so they must be set explicitly after import.
-            importedReader.SetBarCodeImage(barcodePath);
-            importedReader.SetBarCodeReadType(DecodeType.QR);
+            // Output the imported settings to confirm successful import
+            Console.WriteLine($"Imported StripFNC: {reader.BarcodeSettings.StripFNC}");
+            Console.WriteLine($"Imported XDimension mode: {reader.QualitySettings.XDimension}");
 
-            // Perform barcode detection and decoding
-            BarCodeResult[] results = importedReader.ReadBarCodes();
+            // Perform barcode recognition
+            BarCodeResult[] results = reader.ReadBarCodes();
             Console.WriteLine($"Barcodes read: {results.Length}");
             foreach (BarCodeResult result in results)
             {
@@ -86,18 +72,15 @@ class Program
             }
         }
 
-        // ------------------------------------------------------------
-        // Cleanup temporary files (optional)
-        // ------------------------------------------------------------
+        // Cleanup temporary files and directory
         try
         {
-            File.Delete(barcodePath);
-            File.Delete(xmlPath);
-            Directory.Delete(workDir);
+            if (Directory.Exists(workDir))
+                Directory.Delete(workDir, true);
         }
         catch
         {
-            // Ignored - cleanup not critical for demo
+            // Ignore any errors that occur during cleanup
         }
     }
 }
