@@ -1,79 +1,89 @@
-// Title: Barcode generation with selectable measurement units and resolution
-// Description: Demonstrates creating Code128 barcodes while allowing the caller to choose measurement units (pixels, mm, inches, points) and image resolution (dpi). The images are saved as PNG files.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to configure XDimension units and image resolution using the BarcodeGenerator class. Typical use cases include dynamic barcode creation in web applications where users can specify size preferences. Developers often need to adjust measurement units and DPI to meet printing or display requirements.
+// Title: Barcode generation with selectable measurement unit and resolution
+// Description: Demonstrates how to generate a Code128 barcode while allowing the user to choose the XDimension measurement unit and image resolution.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and XDimension properties. Typical scenarios include dynamic barcode creation in web applications where users can specify size units (pixels, inches, points, millimeters) and desired DPI for high‑quality rendering. Developers often need to adjust these settings to meet printing or display requirements.
 // Prompt: Integrate barcode generation into ASP.NET MVC view, letting users select measurement unit and resolution before rendering.
-// Tags: code128, generation, png, barcodegenerator, aspose.barcode
+// Tags: barcode, generation, code128, measurement unit, resolution, aspnet mvc, aspose.barcode, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation with configurable measurement units and resolution.
+/// Example program that generates a Code128 barcode image with configurable
+/// XDimension measurement unit and image resolution. Intended to illustrate
+/// how such settings could be driven by user input in an ASP.NET MVC view.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates sample barcodes for each unit and resolution combination and saves them as PNG files.
+    /// Entry point. Parses optional command‑line arguments for unit and resolution,
+    /// configures the barcode generator accordingly, and saves the resulting PNG image.
     /// </summary>
-    static void Main()
+    /// <param name="args">
+    /// args[0] (optional): measurement unit ("Pixels", "Inches", "Point", "Millimeters").
+    /// args[1] (optional): image resolution in DPI (positive integer).
+    /// </param>
+    static void Main(string[] args)
     {
-        // Create a unique temporary directory to store generated barcode images.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Simulate user selection of measurement unit and resolution.
+        // In a real MVC app these values would come from form fields.
+        string unit = args.Length > 0 ? args[0] : "Millimeters";
+        int resolution = (args.Length > 1 && int.TryParse(args[1], out int r) && r > 0) ? r : 300;
 
-        // Sample barcode data and configuration options.
-        string codeText = "ASPOSE123";
-        string[] units = { "Pixels", "Millimeters", "Inches", "Points" };
-        float[] resolutions = { 96f, 300f };
-
-        int index = 1;
-        // Iterate over each measurement unit.
-        foreach (string unit in units)
+        // Determine a sample XDimension value appropriate for the chosen unit.
+        float xDimValue;
+        switch (unit.Trim().ToLowerInvariant())
         {
-            // Iterate over each resolution (dpi) value.
-            foreach (float res in resolutions)
-            {
-                // Build a descriptive file name for the generated image.
-                string fileName = $"Barcode_{unit}_{res}dpi.png";
-                string filePath = Path.Combine(outputDir, fileName);
-
-                // Initialize the barcode generator with Code128 symbology and the sample text.
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
-                {
-                    // Configure the XDimension based on the selected measurement unit.
-                    switch (unit)
-                    {
-                        case "Pixels":
-                            generator.Parameters.Barcode.XDimension.Pixels = 3f;
-                            break;
-                        case "Millimeters":
-                            generator.Parameters.Barcode.XDimension.Millimeters = 2f;
-                            break;
-                        case "Inches":
-                            generator.Parameters.Barcode.XDimension.Inches = 0.05f;
-                            break;
-                        case "Points":
-                            generator.Parameters.Barcode.XDimension.Point = 2f;
-                            break;
-                    }
-
-                    // Set the image resolution (dots per inch).
-                    generator.Parameters.Resolution = res;
-
-                    // Save the generated barcode as a PNG file.
-                    generator.Save(filePath, BarCodeImageFormat.Png);
-                }
-
-                // Output the result path to the console for verification.
-                Console.WriteLine($"[{index}] Generated barcode: {filePath}");
-                index++;
-            }
+            case "pixels":
+                xDimValue = 3f;
+                break;
+            case "inches":
+                xDimValue = 0.05f; // 0.05 inches ≈ 1.27 mm
+                break;
+            case "point":
+                xDimValue = 2f; // 2 points (1 point = 1/72 inch)
+                break;
+            case "millimeters":
+            default:
+                xDimValue = 2f;
+                unit = "Millimeters";
+                break;
         }
 
-        // Summarize the location of all generated barcode images.
-        Console.WriteLine($"All barcodes saved to: {outputDir}");
+        // Temporary file path for the generated barcode image.
+        string outputPath = Path.Combine(Path.GetTempPath(), "barcode.png");
+
+        // Create and configure the barcode generator.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        {
+            // Apply the selected measurement unit to the XDimension property.
+            switch (unit)
+            {
+                case "Pixels":
+                    generator.Parameters.Barcode.XDimension.Pixels = xDimValue;
+                    break;
+                case "Inches":
+                    generator.Parameters.Barcode.XDimension.Inches = xDimValue;
+                    break;
+                case "Point":
+                    generator.Parameters.Barcode.XDimension.Point = xDimValue;
+                    break;
+                case "Millimeters":
+                    generator.Parameters.Barcode.XDimension.Millimeters = xDimValue;
+                    break;
+            }
+
+            // Set the desired image resolution (dots per inch).
+            generator.Parameters.Resolution = resolution;
+
+            // Save the barcode as a PNG file.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+        }
+
+        // Output diagnostic information to the console.
+        Console.WriteLine($"Barcode generated with XDimension unit: {unit}, value: {xDimValue}");
+        Console.WriteLine($"Resolution set to: {resolution} dpi");
+        Console.WriteLine($"Image saved to: {outputPath}");
     }
 }

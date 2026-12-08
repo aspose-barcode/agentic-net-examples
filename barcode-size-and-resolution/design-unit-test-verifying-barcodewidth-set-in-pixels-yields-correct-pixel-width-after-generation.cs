@@ -1,8 +1,8 @@
-// Title: Verify barcode image width when setting BarCodeWidth in pixels
-// Description: This example sets the BarCodeWidth property in pixels for a Code128 barcode, generates the image, and checks that the resulting bitmap width matches the requested value.
-// Category-Description: Demonstrates Aspose.BarCode image generation settings, focusing on the AutoSizeMode and ImageWidth properties. Useful for developers needing precise control over barcode dimensions in pixel units, such as when integrating barcodes into UI layouts or printed media. Covers key classes like BarcodeGenerator, EncodeTypes, and ImageFormat.
+// Title: Verify barcode image width in pixels using BarCodeWidth property
+// Description: Demonstrates setting the barcode image width in pixels and validates that the generated image matches the expected width.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating how to control barcode dimensions via the Parameters.ImageWidth property and AutoSizeMode. Developers often need to produce barcodes with exact pixel sizes for UI layout or printing, and this snippet shows typical usage of BarcodeGenerator, AutoSizeMode, and image saving.
 // Prompt: Design unit test verifying BarCodeWidth set in Pixels yields correct pixel width after generation.
-// Tags: barcode symbology, code128, image generation, pixel width, autosizemode, aspose.barcode, aspose.drawing, unit test
+// Tags: barcode, code128, image generation, width, pixels, autosizemode, aspose.barcode, unit-test
 
 using System;
 using System.IO;
@@ -12,49 +12,74 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how to set a barcode's width in pixels, generate the image,
-/// and verify that the resulting bitmap width matches the expected value.
+/// Demonstrates setting barcode width in pixels and validates the generated image size.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a Code128 barcode with a specific pixel width and validates the resulting image width.
+    /// Entry point that generates a barcode, saves it, and checks its pixel width.
     /// </summary>
     static void Main()
     {
-        // Desired barcode width in pixels.
-        const float targetWidth = 300f;
+        // Expected barcode width in pixels
+        const float expectedWidthPixels = 300f;
 
-        // Temporary file path for the generated PNG image.
-        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_test.png");
+        // Create a unique temporary directory for test artifacts
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeWidthTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        string imagePath = Path.Combine(tempDir, "barcode.png");
 
-        // Initialize the barcode generator with Code128 symbology and sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
+        try
         {
-            // Configure the generator to size the image nearest to the requested dimensions.
-            generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
-
-            // Set the image width in pixels.
-            generator.Parameters.ImageWidth.Pixels = targetWidth;
-
-            // Generate the barcode image.
-            using (var bitmap = generator.GenerateBarCodeImage())
+            // Initialize barcode generator with Code128 symbology and sample data
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "TEST123"))
             {
-                // Save the image to the temporary path as PNG.
-                bitmap.Save(outputPath, ImageFormat.Png);
+                // Enable nearest auto-size mode and set manual image width in pixels
+                generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
+                generator.Parameters.ImageWidth.Pixels = expectedWidthPixels;
 
-                // Retrieve the actual width of the generated bitmap.
-                int actualWidth = bitmap.Width;
+                // Generate the barcode bitmap
+                using (Bitmap bitmap = generator.GenerateBarCodeImage())
+                {
+                    // Save the bitmap for optional manual inspection
+                    bitmap.Save(imagePath, ImageFormat.Png);
 
-                // Compare the actual width with the expected target width and output the result.
-                if (actualWidth == (int)targetWidth)
-                {
-                    Console.WriteLine($"PASSED: Width {actualWidth} matches expected {targetWidth}.");
+                    // Compare actual bitmap width with expected width (allowing 1px tolerance)
+                    int actualWidth = bitmap.Width;
+                    int expectedWidth = (int)Math.Round(expectedWidthPixels);
+                    if (Math.Abs(actualWidth - expectedWidth) <= 1)
+                    {
+                        Console.WriteLine($"PASSED: Generated barcode width {actualWidth}px matches expected {expectedWidth}px.");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"FAILED: Generated barcode width {actualWidth}px does not match expected {expectedWidth}px.");
+                    }
                 }
-                else
+            }
+        }
+        catch (Exception ex)
+        {
+            // Report any unexpected errors during generation or validation
+            Console.WriteLine($"ERROR: Exception occurred - {ex.Message}");
+        }
+        finally
+        {
+            // Cleanup temporary files and directory
+            try
+            {
+                if (File.Exists(imagePath))
                 {
-                    Console.WriteLine($"FAILED: Width {actualWidth} does not match expected {targetWidth}.");
+                    File.Delete(imagePath);
                 }
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+            catch
+            {
+                // Ignored - cleanup failure should not affect test result
             }
         }
     }

@@ -1,57 +1,74 @@
-// Title: Inches ↔ Millimeters conversion helper for barcode sizing
-// Description: Demonstrates helper methods to convert between inches and millimeters and applies the conversion to set barcode X‑dimension.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode dimensions using the BarcodeGenerator class. It shows typical use cases such as size calculations for printing, where developers need to convert measurement units before assigning them to generator parameters. The snippet covers EncodeTypes, BarcodeGenerator, and image saving, common tasks for barcode creation in .NET applications.
+// Title: Inches to Millimeters Conversion Helper for Barcode Generation
+// Description: Demonstrates helper methods that convert between inches and millimeters and uses them to set barcode XDimension in Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode dimensions using different measurement units. It showcases the BarcodeGenerator class, EncodeTypes, and the XDimension property, which developers frequently adjust for size‑specific printing or display requirements.
 // Prompt: Create helper method converting values between Inches and Millimeters for barcode size calculations.
-// Tags: barcode, conversion, inches, millimeters, size, generation, code128, png, aspose.barcode
+// Tags: barcode, conversion, inches, millimeters, size, aspose.barcode, generation, helper
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates conversion helpers between inches and millimeters and generates a Code128 barcode using Aspose.BarCode.
+/// Demonstrates conversion helpers and barcode generation using Aspose.BarCode.
 /// </summary>
 class Program
 {
-    // Helper method: convert inches to millimeters
-    static float InchesToMillimeters(float inches) => inches * 25.4f;
-
-    // Helper method: convert millimeters to inches
-    static float MillimetersToInches(float millimeters) => millimeters / 25.4f;
+    /// <summary>
+    /// Converts a value in inches to millimeters.
+    /// </summary>
+    /// <param name="inches">The measurement in inches.</param>
+    /// <returns>The equivalent measurement in millimeters.</returns>
+    static float InchesToMillimeters(float inches)
+    {
+        return inches * 25.4f;
+    }
 
     /// <summary>
-    /// Entry point. Converts measurement units, configures barcode dimensions, and saves the barcode image.
+    /// Converts a value in millimeters to inches.
+    /// </summary>
+    /// <param name="millimeters">The measurement in millimeters.</param>
+    /// <returns>The equivalent measurement in inches.</returns>
+    static float MillimetersToInches(float millimeters)
+    {
+        return millimeters / 25.4f;
+    }
+
+    /// <summary>
+    /// Entry point that showcases conversion helpers and creates sample barcodes with dimensions specified in inches and millimeters.
     /// </summary>
     static void Main()
     {
-        // Define measurement in inches
-        float inches = 0.2f;
+        // Sample conversion output
+        float inches = 0.5f;
+        float mm = InchesToMillimeters(inches);
+        Console.WriteLine($"{inches} inches = {mm} millimeters");
+        Console.WriteLine($"{mm} millimeters = {MillimetersToInches(mm)} inches");
 
-        // Convert inches to millimeters for barcode sizing
-        float millimeters = InchesToMillimeters(inches);
+        // Prepare output folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Output conversion results
-        Console.WriteLine($"{inches} inches = {millimeters} millimeters");
-        Console.WriteLine($"{millimeters} millimeters = {MillimetersToInches(millimeters)} inches");
-
-        // Build full path for the output PNG file
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
-
-        // Initialize barcode generator with Code128 symbology and data string
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Generate barcode using inches for XDimension
+        string pathInches = Path.Combine(outputDir, "Barcode_Inches.png");
+        using (var generatorInches = new BarcodeGenerator(EncodeTypes.Code128, "INCHES"))
         {
-            // Set X-dimension (module width) using the converted millimeter value
-            generator.Parameters.Barcode.XDimension.Millimeters = millimeters;
-
-            // Define image resolution (dots per inch)
-            generator.Parameters.Resolution = 300;
-
-            // Save the generated barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Set XDimension in inches (0.1 inch)
+            generatorInches.Parameters.Barcode.XDimension.Inches = 0.1f;
+            generatorInches.Save(pathInches, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to {outputPath}");
+        // Generate barcode using millimeters (converted from inches) for XDimension
+        string pathMillimeters = Path.Combine(outputDir, "Barcode_Millimeters.png");
+        using (var generatorMm = new BarcodeGenerator(EncodeTypes.Code128, "MILLIMETERS"))
+        {
+            // Convert 0.1 inch to millimeters and assign to XDimension
+            generatorMm.Parameters.Barcode.XDimension.Millimeters = InchesToMillimeters(0.1f);
+            generatorMm.Save(pathMillimeters, BarCodeImageFormat.Png);
+        }
+
+        // Inform the user where the barcodes were saved
+        Console.WriteLine($"Barcodes saved to: {outputDir}");
     }
 }

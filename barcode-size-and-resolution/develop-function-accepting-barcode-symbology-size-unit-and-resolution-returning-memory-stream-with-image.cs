@@ -1,8 +1,8 @@
-// Title: Generate barcode image and save to file using Aspose.BarCode
-// Description: Demonstrates creating a barcode of a specified symbology, size unit, and resolution, then returning it as a MemoryStream.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator, EncodeTypes, and image format settings. Developers commonly need to generate barcodes dynamically for PDFs, labels, or web responses, adjusting dimensions and resolution to meet printing or display requirements.
+// Title: Generate Barcode Image and Return as MemoryStream
+// Description: Demonstrates creating a barcode with a specified symbology, size unit, and resolution, then returning the image in a memory stream.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class together with EncodeTypes to produce barcodes. Typical use cases include creating dynamic barcode images for reports, labels, or web applications where developers need to control size units and image resolution. The snippet illustrates common steps such as resolving symbology via reflection, configuring XDimension, setting DPI, and saving to a MemoryStream in PNG format.
 // Prompt: Develop function accepting barcode symbology, size unit, and resolution, returning memory stream with image.
-// Tags: barcode, generation, code128, pixel, resolution, memorystream, aspose.barcode, png
+// Tags: barcode, symbology, generation, png, memorystream, aspose.barcode, encode types, resolution, size unit
 
 using System;
 using System.IO;
@@ -11,38 +11,33 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates barcode generation using Aspose.BarCode.
+/// Example program that generates a barcode image using Aspose.BarCode and writes it to a file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a Code128 barcode, saves it to a temporary PNG file, and writes details to console.
+    /// Entry point. Generates a sample barcode and saves it to a temporary PNG file.
     /// </summary>
     static void Main()
     {
-        try
+        // Sample arguments for demonstration
+        string symbology = "Code128";
+        string sizeUnit = "Pixels";
+        float resolution = 300f;
+
+        // Generate the barcode image as a memory stream
+        using (MemoryStream barcodeStream = GenerateBarcode(symbology, sizeUnit, resolution))
         {
-            // Generate barcode with specified symbology, size unit, and resolution
-            using (MemoryStream barcodeStream = GenerateBarcode("Code128", "Pixel", 300f))
+            // Define output path in the system's temporary folder
+            string outputPath = Path.Combine(Path.GetTempPath(), "sample_barcode.png");
+
+            // Write the memory stream contents to a file
+            using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
             {
-                // Define output path in the system's temporary folder
-                string outputPath = Path.Combine(Path.GetTempPath(), "barcode.png");
-
-                // Write the memory stream contents to a file
-                using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                {
-                    barcodeStream.CopyTo(file);
-                }
-
-                // Inform the user where the file was saved and its size
-                Console.WriteLine($"Barcode image saved to: {outputPath}");
-                Console.WriteLine($"Stream length: {barcodeStream.Length} bytes");
+                barcodeStream.CopyTo(file);
             }
-        }
-        catch (Exception ex)
-        {
-            // Output any errors that occur during generation or file operations
-            Console.WriteLine($"Error: {ex.Message}");
+
+            Console.WriteLine($"Barcode image saved to: {outputPath}");
         }
     }
 
@@ -50,54 +45,47 @@ class Program
     /// Generates a barcode image based on the provided symbology, size unit, and resolution.
     /// </summary>
     /// <param name="symbologyName">Name of the barcode symbology (e.g., "Code128").</param>
-    /// <param name="sizeUnit">Unit for X-dimension size ("Pixel", "Millimeter", "Point", "Inch").</param>
+    /// <param name="sizeUnit">Unit for XDimension (Pixels, Millimeters, Inches, or Point).</param>
     /// <param name="resolution">Image resolution in DPI.</param>
-    /// <returns>A MemoryStream containing the generated PNG barcode image.</returns>
+    /// <returns>A MemoryStream containing the barcode image in PNG format.</returns>
     static MemoryStream GenerateBarcode(string symbologyName, string sizeUnit, float resolution)
     {
-        // Retrieve the EncodeTypes field that matches the symbology name
+        // Resolve symbology name to BaseEncodeType via reflection
         FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
         if (field == null)
             throw new ArgumentException($"Unknown symbology: {symbologyName}");
 
-        // Cast the field value to BaseEncodeType
         BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-        var memoryStream = new MemoryStream();
 
-        // Initialize the barcode generator with the selected symbology and sample text
-        using (var generator = new BarcodeGenerator(encodeType, "Sample"))
+        // Create generator with sample code text
+        var generator = new BarcodeGenerator(encodeType, "123456");
+
+        // Set XDimension based on the requested unit
+        switch (sizeUnit.Trim().ToLowerInvariant())
         {
-            // Set X-dimension based on the requested size unit
-            switch (sizeUnit.ToLowerInvariant())
-            {
-                case "pixel":
-                case "pixels":
-                    generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                    break;
-                case "millimeter":
-                case "millimeters":
-                    generator.Parameters.Barcode.XDimension.Millimeters = 2f;
-                    break;
-                case "point":
-                    generator.Parameters.Barcode.XDimension.Point = 2f;
-                    break;
-                case "inch":
-                case "inches":
-                    generator.Parameters.Barcode.XDimension.Inches = 0.1f;
-                    break;
-                default:
-                    throw new ArgumentException($"Unsupported size unit: {sizeUnit}");
-            }
-
-            // Apply the desired image resolution
-            generator.Parameters.Resolution = resolution;
-
-            // Save the barcode image to the memory stream in PNG format
-            generator.Save(memoryStream, BarCodeImageFormat.Png);
+            case "pixels":
+                generator.Parameters.Barcode.XDimension.Pixels = 3f;
+                break;
+            case "millimeters":
+                generator.Parameters.Barcode.XDimension.Millimeters = 1f;
+                break;
+            case "inches":
+                generator.Parameters.Barcode.XDimension.Inches = 0.1f;
+                break;
+            case "point":
+                generator.Parameters.Barcode.XDimension.Point = 12f;
+                break;
+            default:
+                throw new ArgumentException($"Unsupported size unit: {sizeUnit}");
         }
 
-        // Reset stream position for reading by the caller
-        memoryStream.Position = 0;
-        return memoryStream;
+        // Set image resolution (dots per inch)
+        generator.Parameters.Resolution = resolution;
+
+        // Save the barcode to a memory stream in PNG format
+        MemoryStream ms = new MemoryStream();
+        generator.Save(ms, BarCodeImageFormat.Png);
+        ms.Position = 0; // Reset stream position for reading
+        return ms;
     }
 }

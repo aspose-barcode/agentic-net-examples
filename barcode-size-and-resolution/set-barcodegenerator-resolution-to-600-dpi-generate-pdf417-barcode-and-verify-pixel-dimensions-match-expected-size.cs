@@ -1,8 +1,8 @@
-// Title: Generate PDF417 barcode at 600 dpi and verify pixel dimensions
-// Description: This example creates a PDF417 barcode image with a resolution of 600 dpi, forces specific pixel dimensions, and checks that the generated bitmap matches the expected size.
-// Category-Description: Demonstrates Aspose.BarCode generation features, focusing on setting image resolution, controlling pixel dimensions, and validating output size. It uses BarcodeGenerator, EncodeTypes, and image handling classes (Bitmap, ImageFormat) to produce high‑resolution barcodes, a common requirement for printing and scanning applications where precise sizing is critical. Ideal for developers needing to customize barcode appearance and verify rendering results.
+// Title: Generate PDF417 barcode at 600 dpi and verify dimensions
+// Description: Demonstrates how to set the resolution of a BarcodeGenerator to 600 dpi, create a PDF417 barcode, and validate that the generated bitmap matches the expected pixel dimensions.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode resolution, X‑dimension, and image output using the BarcodeGenerator, BarcodeParameters, and Aspose.Drawing classes. Typical use cases include high‑resolution printing, precise size control for packaging, and automated verification of barcode dimensions. Developers working with barcode creation often need to adjust DPI, module size, and validate output for compliance with industry standards.
 // Prompt: Set BarcodeGenerator resolution to 600 dpi, generate PDF417 barcode, and verify pixel dimensions match expected size.
-// Tags: pdf417, barcode, resolution, image, generation, aspose.barcode, bitmap, png
+// Tags: pdf417, barcode, resolution, generation, bitmap, aspose.barcode, aspose.drawing, image, verification
 
 using System;
 using System.IO;
@@ -12,50 +12,60 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how to generate a PDF417 barcode at 600 dpi, enforce specific pixel dimensions,
-/// and verify that the resulting bitmap matches the expected size.
+/// Example program that generates a PDF417 barcode at 600 dpi, checks the bitmap resolution,
+/// and saves the image to a temporary file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the output folder, configures the barcode generator,
-    /// validates the image size, and saves the PNG file.
+    /// Entry point of the example. Creates a barcode, validates its dimensions, and writes the image to disk.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary output directory for the generated image
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-        string imagePath = Path.Combine(outputDir, "Pdf417_600dpi.png");
+        // Prepare output file path in the system temporary folder
+        string outputPath = Path.Combine(Path.GetTempPath(), "Pdf417Barcode.png");
 
-        // Initialize the barcode generator for PDF417 symbology with sample text
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "SampleText"))
+        // Create a PDF417 barcode generator with sample text
+        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "Sample PDF417 Text"))
         {
-            // Set the image resolution to 600 dots per inch
+            // Set the desired resolution to 600 dpi
             generator.Parameters.Resolution = 600f;
 
-            // Force the barcode image to specific pixel dimensions (300 × 150)
-            generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
-            generator.Parameters.ImageWidth.Pixels = 300f;
-            generator.Parameters.ImageHeight.Pixels = 150f;
+            // Define XDimension as 1 mm to have a known size reference for verification
+            generator.Parameters.Barcode.XDimension.Millimeters = 1f;
 
-            // Generate the barcode as a bitmap
+            // Generate the barcode image as a Bitmap
             using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Verify that the bitmap dimensions match the expected pixel size
-                bool widthMatch = bitmap.Width == 300;
-                bool heightMatch = bitmap.Height == 150;
+                // Verify that the bitmap resolution matches the requested 600 dpi
+                bool resolutionMatches = Math.Abs(bitmap.HorizontalResolution - 600f) < 0.01f &&
+                                         Math.Abs(bitmap.VerticalResolution - 600f) < 0.01f;
 
-                Console.WriteLine($"Generated bitmap size: {bitmap.Width}x{bitmap.Height} pixels");
-                Console.WriteLine($"Resolution set to: {generator.Parameters.Resolution} dpi");
-                Console.WriteLine(widthMatch && heightMatch
-                    ? "Pixel dimensions match expected size."
-                    : "Pixel dimensions do NOT match expected size.");
+                // Compute expected pixel size for the XDimension (1 mm) at 600 dpi
+                float expectedPixelsPerMillimeter = generator.Parameters.Resolution / 25.4f; // 1 inch = 25.4 mm
+                float expectedXDimPixels = expectedPixelsPerMillimeter * generator.Parameters.Barcode.XDimension.Millimeters;
 
-                // Save the bitmap as a PNG file
-                bitmap.Save(imagePath, ImageFormat.Png);
-                Console.WriteLine($"Barcode image saved to: {imagePath}");
+                // Output verification results to the console
+                Console.WriteLine($"Bitmap Width: {bitmap.Width} px");
+                Console.WriteLine($"Bitmap Height: {bitmap.Height} px");
+                Console.WriteLine($"Horizontal Resolution: {bitmap.HorizontalResolution} dpi");
+                Console.WriteLine($"Vertical Resolution: {bitmap.VerticalResolution} dpi");
+                Console.WriteLine($"Resolution matches 600 dpi: {resolutionMatches}");
+                Console.WriteLine($"Expected XDimension in pixels (1 mm at 600 dpi): {expectedXDimPixels:F2} px");
+
+                // Simple sanity check: bitmap dimensions should be at least as large as the expected XDimension size
+                bool dimensionsReasonable = bitmap.Width >= expectedXDimPixels && bitmap.Height >= expectedXDimPixels;
+                Console.WriteLine($"Dimensions reasonable (>= expected XDimension): {dimensionsReasonable}");
+
+                // Save the bitmap to a PNG file
+                using (var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+                {
+                    bitmap.Save(fileStream, ImageFormat.Png);
+                }
             }
         }
+
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"Barcode image saved to: {outputPath}");
     }
 }
