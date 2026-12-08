@@ -1,8 +1,8 @@
 // Title: Generate Code 16K barcode PNG with custom quiet zones
-// Description: This example creates a Code 16K barcode image in PNG format, allowing the user to specify the barcode data and quiet‑zone coefficients via command‑line arguments.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation using the BarcodeGenerator class with EncodeTypes.Code16K. Typical scenarios include creating high‑density barcodes for inventory, shipping labels, or product packaging where precise quiet‑zone control is required. Developers often need to adjust X‑dimension and quiet‑zone settings to meet scanner specifications, making this example a useful reference for similar barcode creation tasks.
+// Description: This example creates a Code 16K barcode, configures its module size and quiet‑zone coefficients, and saves the result as a PNG image.
+// Category-Description: Demonstrates Aspose.BarCode generation features, including EncodeTypes, BarcodeGenerator, and barcode parameter customization. Commonly used for producing high‑density barcodes for inventory, shipping, and retail applications where precise quiet zones are required. Developers often need to adjust X‑dimension and quiet‑zone settings to meet scanner specifications.
 // Prompt: Create PowerShell module accepting barcode data, outputting Code 16K PNG with specified quiet zones.
-// Tags: barcode, code16k, generation, png, quietzone, aspose.barcode, csharp
+// Tags: barcode, code16k, generation, png, quiet zones, aspose.barcode, csharp
 
 using System;
 using System.IO;
@@ -10,76 +10,58 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates how to generate a Code 16K barcode PNG file with configurable quiet‑zone coefficients.
+/// Generates a Code 16K barcode PNG file with configurable quiet zones.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Parses optional command‑line arguments, validates parameters, and saves the barcode image.
+    /// Entry point. Accepts optional command‑line arguments for barcode text and quiet‑zone coefficients,
+    /// creates the barcode, and saves it as PNG.
     /// </summary>
-    /// <param name="args">
-    /// Expected arguments:
-    /// 0 – barcode text (default: "Aspose.Barcode")
-    /// 1 – left quiet‑zone coefficient (default: 10, minimum: 10)
-    /// 2 – right quiet‑zone coefficient (default: 10, minimum: 1)
-    /// 3 – output file path (default: current directory + "Code16K.png")
-    /// </param>
+    /// <param name="args">Command‑line arguments: [0] barcode text, [1] left quiet zone coefficient, [2] right quiet zone coefficient.</param>
     static void Main(string[] args)
     {
-        // Default values for barcode generation
-        string codeText = "Aspose.Barcode";
-        int quietLeft = 10;
-        int quietRight = 10;
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "Code16K.png");
+        // Input parameters with defaults
+        string codeText = args.Length > 0 ? args[0] : "Aspose.Barcode";
+        int quietLeft = 10;   // Default left quiet zone coefficient
+        int quietRight = 10;  // Default right quiet zone coefficient
 
-        // --------------------------------------------------------------------
-        // Parse command‑line arguments if they are provided
-        // --------------------------------------------------------------------
-        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
-            codeText = args[0];
-
-        if (args.Length > 1 && int.TryParse(args[1], out int left))
-            quietLeft = left;
-
-        if (args.Length > 2 && int.TryParse(args[2], out int right))
-            quietRight = right;
-
-        if (args.Length > 3 && !string.IsNullOrWhiteSpace(args[3]))
-            outputPath = args[3];
-
-        // --------------------------------------------------------------------
-        // Validate quiet‑zone coefficients (Aspose requires minimum values)
-        // --------------------------------------------------------------------
-        if (quietLeft < 10)
-            throw new ArgumentOutOfRangeException(nameof(quietLeft), "QuietZoneLeftCoef must be >= 10.");
-
-        if (quietRight < 1)
-            throw new ArgumentOutOfRangeException(nameof(quietRight), "QuietZoneRightCoef must be >= 1.");
-
-        // --------------------------------------------------------------------
-        // Ensure the output directory exists before saving the image
-        // --------------------------------------------------------------------
-        string outDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outDir) && !Directory.Exists(outDir))
-            Directory.CreateDirectory(outDir);
-
-        // --------------------------------------------------------------------
-        // Generate the Code 16K barcode using Aspose.BarCode
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, codeText))
+        // Parse optional left quiet zone coefficient, enforce minimum of 10
+        if (args.Length > 1 && int.TryParse(args[1], out int leftParsed))
         {
-            // Set the X‑dimension (module width) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-            // Apply custom quiet‑zone coefficients
-            generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = quietLeft;
-            generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = quietRight;
-
-            // Save the barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            quietLeft = leftParsed < 10 ? 10 : leftParsed;
         }
 
-        // Inform the user where the file was saved
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Parse optional right quiet zone coefficient, enforce minimum of 1
+        if (args.Length > 2 && int.TryParse(args[2], out int rightParsed))
+        {
+            quietRight = rightParsed < 1 ? 1 : rightParsed;
+        }
+
+        // Determine output file path in the current directory
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "Code16K.png");
+
+        try
+        {
+            // Initialize barcode generator for Code16K symbology
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, codeText))
+            {
+                // Set module (X‑dimension) size in pixels
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+
+                // Apply quiet zone coefficients
+                generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = quietLeft;
+                generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = quietRight;
+
+                // Save the generated barcode as a PNG image
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+            }
+
+            Console.WriteLine($"Barcode generated successfully: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error generating barcode: {ex.Message}");
+        }
     }
 }

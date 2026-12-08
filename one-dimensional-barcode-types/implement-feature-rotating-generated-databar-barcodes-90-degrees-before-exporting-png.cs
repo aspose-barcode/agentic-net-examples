@@ -1,8 +1,8 @@
-// Title: Rotating DataBar Omnidirectional Barcode 90 Degrees and Exporting to PNG
-// Description: Demonstrates generating a GS1‑formatted DataBar Omnidirectional barcode, rotating it 90° clockwise, and saving as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode parameters such as X‑dimension, bar height, and rotation angle using the BarcodeGenerator class. Typical use cases include creating rotated barcodes for label designs, packaging, or UI components where orientation matters. Developers often need to adjust rotation, size, and output format when integrating barcode generation into automated workflows.
+// Title: Rotate DataBar barcode 90 degrees and export as PNG
+// Description: Demonstrates rotating a DataBar Omni‑Directional barcode 90° before saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to configure barcode parameters such as symbology, dimensions, and rotation, and then export the result to an image file. Developers working with barcode creation often need to adjust orientation for layout constraints, integrate barcodes into PDFs or UI components, and output common image formats like PNG. The key API classes used are BarcodeGenerator, EncodeTypes, and BarCodeImageFormat.
 // Prompt: Implement feature rotating generated DataBar barcodes 90 degrees before exporting PNG.
-// Tags: databar, rotation, png, aspose.barcode, generation
+// Tags: databar, rotation, png, aspose.barcode, generation, barcode
 
 using System;
 using System.IO;
@@ -10,38 +10,31 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Generates a DataBar Omnidirectional barcode, rotates it 90 degrees, and saves it as a PNG file.
+/// Generates a DataBar Omni‑Directional barcode, rotates it 90 degrees, and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the output directory, configures the barcode generator,
-    /// applies rotation, and writes the resulting image to disk.
+    /// Entry point of the example. Creates an output directory, configures the barcode generator,
+    /// applies a 90‑degree rotation, and writes the image to disk.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Determine a temporary folder for the output image.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarCodeDemo");
-        if (!Directory.Exists(outputDir))
-        {
-            // Create the directory if it does not already exist.
-            Directory.CreateDirectory(outputDir);
-        }
+        // Build a unique temporary folder to store the generated image.
+        string outputDir = Path.Combine(Path.GetTempPath(), "DataBarRotated_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Full path for the generated PNG file.
+        // Define the full path for the PNG output file.
         string outputPath = Path.Combine(outputDir, "DatabarRotated90.png");
 
-        // DataBar Omnidirectional requires a GS1‑formatted code text.
-        string codeText = "(01)12345678901231";
-
-        // Initialize the barcode generator with the desired symbology and data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.DatabarOmniDirectional, codeText))
+        // Initialize the barcode generator with DataBar Omni‑Directional symbology and sample data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.DatabarOmniDirectional, "(01)12345678901231"))
         {
-            // Optional appearance settings: set module size and bar height.
+            // Set the X‑dimension (module width) to 2 pixels for better readability.
             generator.Parameters.Barcode.XDimension.Pixels = 2;
-            generator.Parameters.Barcode.BarHeight.Pixels = 30;
 
-            // Rotate the barcode 90 degrees clockwise.
+            // Rotate the barcode image by 90 degrees clockwise.
             generator.Parameters.RotationAngle = 90f;
 
             // Save the rotated barcode as a PNG image.
@@ -49,6 +42,6 @@ class Program
         }
 
         // Inform the user where the file was saved.
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        Console.WriteLine($"Rotated DataBar barcode saved to: {outputPath}");
     }
 }

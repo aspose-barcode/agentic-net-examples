@@ -1,8 +1,8 @@
-// Title: Generate Codabar Barcode and Embed in PDF
-// Description: Creates a Codabar barcode with start symbol A and stop symbol D, saves it as a PNG image, and embeds the image into a PDF report.
-// Category-Description: This example demonstrates how to use Aspose.BarCode to generate barcodes and Aspose.Pdf to embed images into PDF documents. It covers barcode configuration (symbology, start/stop symbols, dimensions), image export to a memory stream, and PDF creation with image placement. Developers working on reporting, invoicing, or document automation frequently need to generate barcodes and include them in PDF outputs.
+// Title: Generate Codabar barcode and embed in PDF
+// Description: Demonstrates creating a Codabar barcode with start symbol A and stop symbol D, saving it as PNG, and inserting the image into a PDF report.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showing how to configure Codabar parameters, render the barcode to an image, and combine it with Aspose.Pdf to produce a document. Developers working with barcode creation for reports, invoices, or labels often need to generate barcodes programmatically and embed them into PDF files using the BarcodeGenerator, BarCodeImageFormat, and Document classes.
 // Prompt: Generate a Codabar barcode with start symbol A, stop symbol D, and embed the PNG in a PDF report.
-// Tags: codabar, barcode, generation, pdf, aspose.barcode, aspose.pdf, image, png, embed
+// Tags: codabar, barcode generation, pdf embedding, aspose.barcode, aspose.pdf, png, csharp
 
 using System;
 using System.IO;
@@ -11,59 +11,64 @@ using Aspose.BarCode.Generation;
 using Aspose.Pdf;
 
 /// <summary>
-/// Demonstrates generating a Codabar barcode and embedding it into a PDF document using Aspose libraries.
+/// Example program that creates a Codabar barcode, saves it as a PNG image,
+/// and embeds the image into a PDF document.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Codabar barcode, saves it as PNG in memory,
-    /// creates a PDF, embeds the barcode image, and saves the PDF to disk.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Define output PDF file name and barcode data (including start/stop symbols)
-        string pdfPath = "CodabarReport.pdf";
-        string barcodeData = "A12345D";
+        // Define output directory and file paths
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        Directory.CreateDirectory(outputDir);
+        string barcodePath = Path.Combine(outputDir, "codabar.png");
+        string pdfPath = Path.Combine(outputDir, "report.pdf");
 
-        // Initialize the barcode generator for Codabar symbology
-        using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, barcodeData))
+        // Use a memory stream to hold the generated barcode image
+        using (var barcodeStream = new MemoryStream())
         {
-            // Configure start and stop symbols as required
-            generator.Parameters.Barcode.Codabar.StartSymbol = CodabarSymbol.A;
-            generator.Parameters.Barcode.Codabar.StopSymbol = CodabarSymbol.D;
-
-            // Set the X-dimension (module width) in pixels for better image quality
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-            // Save the generated barcode to a memory stream in PNG format
-            using (var ms = new MemoryStream())
+            // Generate Codabar barcode with specific start/stop symbols
+            using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, "12345"))
             {
-                generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for reading
+                generator.Parameters.Barcode.Codabar.StartSymbol = CodabarSymbol.A;
+                generator.Parameters.Barcode.Codabar.StopSymbol = CodabarSymbol.D;
+                generator.Parameters.Barcode.XDimension.Pixels = 2f; // Set module width
+                generator.Save(barcodeStream, BarCodeImageFormat.Png);
+            }
 
-                // Create a new PDF document and add a page
-                using (var pdfDoc = new Document())
+            // Reset stream position for subsequent reads
+            barcodeStream.Position = 0;
+
+            // Optional: Save the PNG file to disk
+            using (var fileStream = File.Create(barcodePath))
+            {
+                barcodeStream.CopyTo(fileStream);
+            }
+
+            // Reset stream again before using it for PDF embedding
+            barcodeStream.Position = 0;
+
+            // Create a new PDF document and add the barcode image
+            using (var pdfDoc = new Document())
+            {
+                var page = pdfDoc.Pages.Add();
+                var pdfImage = new Image
                 {
-                    var page = pdfDoc.Pages.Add();
-
-                    // Create an Aspose.Pdf.Image object from the memory stream
-                    var pdfImage = new Aspose.Pdf.Image
-                    {
-                        ImageStream = ms,
-                        FixWidth = 200.0,   // Desired image width in points
-                        FixHeight = 100.0   // Desired image height in points
-                    };
-
-                    // Add the image to the page's paragraph collection
-                    page.Paragraphs.Add(pdfImage);
-
-                    // Save the PDF document to the specified file path
-                    pdfDoc.Save(pdfPath);
-                }
+                    ImageStream = barcodeStream,
+                    FixWidth = 200.0,
+                    FixHeight = 100.0,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                page.Paragraphs.Add(pdfImage);
+                pdfDoc.Save(pdfPath);
             }
         }
 
-        // Inform the user that the PDF report has been generated
-        Console.WriteLine($"PDF report generated: {pdfPath}");
+        // Inform the user where the files were saved
+        Console.WriteLine($"Barcode image saved to: {barcodePath}");
+        Console.WriteLine($"PDF report saved to: {pdfPath}");
     }
 }

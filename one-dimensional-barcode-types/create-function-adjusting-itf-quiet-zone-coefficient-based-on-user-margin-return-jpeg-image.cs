@@ -1,73 +1,62 @@
-// Title: Adjust ITF14 Quiet Zone Coefficient and Save as JPEG
-// Description: Demonstrates how to set a custom quiet‑zone coefficient for an ITF‑14 barcode and export the result as a JPEG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and barcode parameter objects (XDimension, ITF) to customize barcode appearance. Typical scenarios include adjusting quiet‑zone margins for printing standards or scanner requirements. Developers often need to modify quiet‑zone settings, change image formats, and save the output to files or streams.
+// Title: Adjust ITF14 Barcode Quiet Zone Coefficient and Save as JPEG
+// Description: Demonstrates how to set the quiet zone coefficient for an ITF14 barcode and generate a JPEG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes.ITF14, and image export options. Developers often need to customize barcode appearance—such as quiet zone size—to meet printing standards or layout requirements. The code illustrates creating a barcode, modifying its ITF-specific parameters, and retrieving the result as a JPEG byte array.
 // Prompt: Create function adjusting ITF quiet zone coefficient based on user margin, return JPEG image.
-// Tags: itf14, quietzone, barcode, generation, jpeg, aspose.barcode, imageformat, encoding
+// Tags: itf14, barcode, quiet zone, jpeg, aspose.barcode, generation, image format
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating an ITF‑14 barcode with a user‑defined quiet‑zone coefficient and saving it as a JPEG image.
+/// Demonstrates adjusting the quiet zone coefficient of an ITF14 barcode and saving it as a JPEG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, writes the JPEG to disk, and reports the result.
+    /// Entry point. Generates an ITF14 barcode with a custom quiet zone and writes the JPEG to disk.
     /// </summary>
     static void Main()
     {
-        // Sample margin value for the quiet‑zone coefficient.
-        int margin = 20;
+        // Define the quiet zone coefficient to be applied (e.g., 20)
+        int quietZoneCoef = 20;
 
-        try
-        {
-            // Generate the barcode image as a JPEG byte array.
-            byte[] jpegData = GenerateItfBarcodeWithQuietZone(margin);
+        // Sample ITF14 code text (14 digits)
+        string codeText = "12345678901231";
 
-            // Determine the output file path in the current directory.
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ITF_QuietZoneMargin.jpg");
+        // Generate the barcode image as a JPEG byte array
+        byte[] jpegData = GenerateITFBarcode(quietZoneCoef, codeText);
 
-            // Write the JPEG data to the file system.
-            File.WriteAllBytes(outputPath, jpegData);
+        // Determine the output file path in the current directory
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "ITF_QuietZone.jpg");
 
-            Console.WriteLine($"Barcode image saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Output any errors that occur during generation or file I/O.
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        // Write the JPEG data to the file system
+        File.WriteAllBytes(outputPath, jpegData);
+
+        // Inform the user where the file was saved
+        Console.WriteLine($"ITF barcode saved to: {outputPath}");
     }
 
     /// <summary>
-    /// Generates an ITF‑14 barcode with the specified quiet‑zone coefficient and returns the image as a JPEG byte array.
+    /// Creates an ITF14 barcode with the specified quiet zone coefficient and returns the image as a JPEG byte array.
     /// </summary>
-    /// <param name="margin">Quiet‑zone coefficient; must be at least 10.</param>
+    /// <param name="quietZoneCoef">The quiet zone coefficient to apply to the barcode.</param>
+    /// <param name="codeText">The 14‑digit code text for the ITF barcode.</param>
     /// <returns>Byte array containing the JPEG representation of the barcode.</returns>
-    static byte[] GenerateItfBarcodeWithQuietZone(int margin)
+    static byte[] GenerateITFBarcode(int quietZoneCoef, string codeText)
     {
-        // Validate the quiet‑zone coefficient.
-        if (margin < 10)
-            throw new ArgumentOutOfRangeException(nameof(margin), "Quiet zone coefficient must be at least 10.");
-
-        // Create a barcode generator for ITF‑14 with a sample value.
-        using (var generator = new BarcodeGenerator(EncodeTypes.ITF14, "12345678901231"))
+        // Initialize the barcode generator for ITF14 with the provided code text
+        using (var generator = new BarcodeGenerator(EncodeTypes.ITF14, codeText))
         {
-            // Set the X‑dimension (module width) in pixels.
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
+            // Apply the custom quiet zone coefficient
+            generator.Parameters.Barcode.ITF.QuietZoneCoef = quietZoneCoef;
 
-            // Apply the user‑defined quiet‑zone coefficient.
-            generator.Parameters.Barcode.ITF.QuietZoneCoef = margin;
-
-            // Save the barcode to a memory stream in JPEG format.
+            // Save the generated barcode to a memory stream in JPEG format
             using (var ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Jpeg);
+                // Return the JPEG data as a byte array
                 return ms.ToArray();
             }
         }

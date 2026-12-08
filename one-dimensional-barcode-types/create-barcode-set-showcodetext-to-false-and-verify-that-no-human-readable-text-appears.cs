@@ -1,55 +1,42 @@
 // Title: Generate Code128 barcode without human‑readable text
-// Description: Demonstrates creating a Code128 barcode, disabling the displayed code text, and saving the image to a temporary folder.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce barcodes. Typical scenarios include creating machine‑readable barcodes where the human‑readable text is hidden for aesthetic or security reasons. Developers often need to control code‑text visibility, image format, and output location when integrating barcode generation into applications.
+// Description: Demonstrates how to create a Code128 barcode, hide the human‑readable code text, and save the image to a file.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and CodeTextParameters to customize barcode appearance. Developers often need to produce barcodes that are machine‑readable only, omitting the textual representation for cleaner graphics or security reasons. The snippet shows typical steps: instantiate a generator, adjust visual parameters, and export the result.
 // Prompt: Create a barcode, set ShowCodeText to false, and verify that no human‑readable text appears.
-// Tags: code128, barcode, hide text, generation, png, aspose.barcode, c#, aspnet
+// Tags: code128, barcode, hide text, generation, png, aspose.barcode, codetextparameters
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with hidden human‑readable text,
-/// saves it as a PNG file, and verifies that the text visibility setting is applied.
+/// Example program that creates a Code128 barcode without displaying the human‑readable code text.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point. Generates the barcode, hides the code text, saves the image, and writes verification info to the console.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Create a unique temporary folder for the output files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Define the output file path in the temporary folder.
+        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_no_text.png");
 
-        // Define the full path for the generated barcode image
-        string outputPath = Path.Combine(tempFolder, "barcode.png");
-
-        // ------------------------------------------------------------
-        // Generate a barcode with the human‑readable text hidden
-        // ------------------------------------------------------------
+        // Create a BarcodeGenerator for Code128 with the desired value.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            // Set the code‑text location to None to hide the text
+            // Hide the human‑readable text by setting its location to None.
             generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None;
 
-            // Save the barcode image as PNG
+            // Save the generated barcode as a PNG image.
             generator.Save(outputPath, BarCodeImageFormat.Png);
+
+            // Output the current CodeText location to verify the setting.
+            Console.WriteLine("CodeText location set to: " + generator.Parameters.Barcode.CodeTextParameters.Location);
         }
 
-        // ------------------------------------------------------------
-        // Verify that the code‑text visibility setting is applied
-        // ------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
-        {
-            bool isTextHidden = generator.Parameters.Barcode.CodeTextParameters.Location == CodeLocation.None;
-            Console.WriteLine($"Human‑readable text hidden: {isTextHidden}");
-        }
-
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode image saved at: {outputPath}");
+        // Inform the user where the barcode image was saved.
+        Console.WriteLine("Barcode saved to: " + outputPath);
     }
 }

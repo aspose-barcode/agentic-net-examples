@@ -1,16 +1,18 @@
 // Title: Generate Codablock‑F barcode with multiline data and save as BMP
 // Description: Demonstrates creating a Codablock‑F barcode containing multiple lines of text and exporting it to a BMP image file.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.CodablockF. It shows setting barcode dimensions, aspect ratio, and saving the result in BMP format—common tasks for developers needing high‑density 2‑D barcodes in desktop or web applications.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.CodablockF. It shows setting visual parameters such as X‑dimension and aspect ratio, handling multiline input, and saving the result in BMP format—common tasks for developers needing high‑density 2‑D barcodes in desktop or web applications.
 // Prompt: Generate a Codablock‑F barcode with multiline data and export the image as a BMP file.
-// Tags: codablock-f, barcode generation, multiline data, bmp output, aspose.barcode, encode types
+// Tags: codablock-f, barcode generation, multiline data, bmp output, aspose.barcode, barcodegenerator
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a Codablock‑F barcode with multiline data and saves it as a BMP image.
+/// Example program that creates a Codablock‑F barcode with multiline text and saves it as a BMP image.
 /// </summary>
 class Program
 {
@@ -19,30 +21,24 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Determine a temporary directory for the output and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "CodablockFExample");
-        Directory.CreateDirectory(outputDir);
+        // Determine the full path for the output BMP file in the current working directory
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "CodablockF_Multiline.bmp");
 
-        // Build the full file path for the BMP image
-        string outputPath = Path.Combine(outputDir, "CodablockF_Multiline.bmp");
+        // Define the barcode data containing multiple lines separated by newline characters
+        string codeText = "First line\nSecond line\nThird line";
 
-        // Define multiline data using line‑feed characters
-        string multilineData = "Line1\nLine2\nLine3";
-
-        // Initialize the barcode generator with Codablock‑F symbology and the multiline data
-        using (var generator = new BarcodeGenerator(EncodeTypes.CodablockF, multilineData))
+        // Create a BarcodeGenerator for Codablock‑F using the multiline text
+        using (var generator = new BarcodeGenerator(EncodeTypes.CodablockF, codeText))
         {
-            // Set the X‑dimension (module size) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-            // Adjust the aspect ratio specific to Codablock‑F
+            // Optional visual settings: set X‑dimension (pixel size of a module) and aspect ratio for Codablock‑F
+            generator.Parameters.Barcode.XDimension.Pixels = 2;
             generator.Parameters.Barcode.Codablock.AspectRatio = 15;
 
-            // Save the generated barcode as a BMP image
+            // Save the generated barcode image as a BMP file
             generator.Save(outputPath, BarCodeImageFormat.Bmp);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Output the location of the saved barcode image
+        Console.WriteLine($"Codablock-F barcode saved to: {outputPath}");
     }
 }

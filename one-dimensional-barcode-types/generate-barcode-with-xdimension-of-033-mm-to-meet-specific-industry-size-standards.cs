@@ -1,8 +1,8 @@
 // Title: Generate Code128 barcode with specific XDimension (0.33 mm)
-// Description: This example creates a Code128 barcode image with an XDimension of 0.33 mm, demonstrating how to control module size for industry standards.
-// Category-Description: Aspose.BarCode generation examples showing how to use BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to produce barcodes for packaging, labeling, and inventory. Developers often need to adjust dimensions, symbology, and output formats to meet regulatory or branding requirements. This snippet illustrates setting the XDimension property and saving the result as a PNG, a common workflow in automated barcode creation pipelines.
+// Description: Demonstrates how to create a Code128 barcode image with an X‑dimension of 0.33 mm, suitable for industry size standards.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to produce barcode images. Typical scenarios include creating barcodes for product labeling, inventory tracking, and packaging where precise dimensions are required. Developers often need to control barcode size parameters such as XDimension to meet regulatory or printing specifications.
 // Prompt: Generate a barcode with XDimension of 0.33 mm to meet specific industry size standards.
-// Tags: barcode, code128, xdimension, millimeters, png, aspose.barcode, generation
+// Tags: code128, xdimension, barcode generation, png, aspose.barcode, c#
 
 using System;
 using System.IO;
@@ -10,33 +10,33 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode with a custom XDimension of 0.33 mm.
+/// Example program that generates a Code128 barcode image with a custom XDimension.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the barcode and saves it as a PNG file.
+    /// Entry point of the application. Creates a temporary directory, generates the barcode, and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Define the output directory and ensure it exists
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Define a temporary output directory for the generated barcode image.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
         Directory.CreateDirectory(outputDir);
 
-        // Build the full path for the generated barcode image
-        string outputPath = Path.Combine(outputDir, "Barcode_XDim_0_33mm.png");
+        // Build the full file path for the PNG image.
+        string outputPath = Path.Combine(outputDir, "barcode.png");
 
-        // Initialize the barcode generator with Code128 symbology and sample data
+        // Initialize the barcode generator with Code128 symbology and the desired data.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Configure the XDimension (module width) to 0.33 millimeters
+            // Set the XDimension to 0.33 mm to meet specific size standards.
             generator.Parameters.Barcode.XDimension.Millimeters = 0.33f;
 
-            // Save the generated barcode as a PNG image to the specified path
+            // Save the generated barcode as a PNG image to the specified path.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode generated at: {outputPath}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

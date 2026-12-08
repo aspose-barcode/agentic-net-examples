@@ -1,106 +1,91 @@
-// Title: Batch barcode generation from Excel to PNG files
-// Description: Demonstrates reading an Excel file row‑by‑row, using each cell value as the barcode text, and saving each barcode as a PNG image.
-// Category-Description: Shows how to use Aspose.Cells to read spreadsheet data together with Aspose.BarCode to generate barcodes. Typical use cases include bulk creation of product labels, inventory tags, or QR codes from a data source. Developers often work with Workbook, Worksheet, BarcodeGenerator, and image export APIs to automate barcode production.
+// Title: Batch generate Code128 barcodes from Excel rows to PNG files
+// Description: Demonstrates reading an Excel spreadsheet, using each cell value as barcode text, and exporting PNG images with Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showing how to combine Aspose.Cells for data extraction with Aspose.BarCode for image creation. It covers typical batch‑processing scenarios where developers need to turn tabular data into barcodes, using classes like Workbook, Worksheet, BarcodeGenerator, and BarCodeImageFormat. Ideal for automating label creation, inventory tagging, or any workflow that requires bulk barcode output.
 // Prompt: Batch generate barcodes from an Excel spreadsheet, using each row’s value as CodeText and exporting PNG files.
-// Tags: barcode, batch, excel, code128, png, aspose.barcode, aspose.cells, generation
+// Tags: code128, barcode generation, excel, png, aspose.barcode, aspose.cells, batch, image export
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Cells;
+using Aspose.Cells.Drawing;
 
 /// <summary>
-/// Example program that creates a temporary Excel file, reads each row,
-/// generates a Code128 barcode for the cell value, and saves the barcode as a PNG image.
+/// Example program that reads an Excel file, generates a Code128 barcode for each non‑empty cell in the first column,
+/// and saves the barcodes as PNG images in a temporary folder.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs the end‑to‑end barcode generation workflow.
+    /// Entry point of the application. Creates sample data, processes the Excel file, and writes PNG barcode files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the generated barcode images.
+        // Create a unique temporary folder for the output PNG files.
         string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
-        // Create a temporary Excel file containing sample barcode texts.
-        string excelPath = Path.Combine(Path.GetTempPath(), "BarcodesInput_" + Guid.NewGuid().ToString("N") + ".xlsx");
+        // Generate a temporary Excel workbook containing sample barcode texts.
+        string excelPath = Path.Combine(Path.GetTempPath(), "SampleData_" + Guid.NewGuid().ToString("N") + ".xlsx");
         CreateSampleExcel(excelPath);
 
-        // Open the Excel workbook for reading.
-        using (Workbook workbook = new Workbook(excelPath))
+        // Load the workbook and select the first worksheet.
+        var workbook = new Workbook(excelPath);
+        var worksheet = workbook.Worksheets[0];
+
+        // Determine the last row that contains data.
+        int maxRow = worksheet.Cells.MaxDataRow;
+
+        // Iterate through each row in the first column.
+        for (int row = 0; row <= maxRow; row++)
         {
-            var worksheet = workbook.Worksheets[0];
-            int rowCount = worksheet.Cells.MaxDataRow + 1; // Total rows with data.
+            var cell = worksheet.Cells[row, 0];
+            string codeText = cell.StringValue?.Trim();
 
-            // Iterate through each row and generate a barcode if the cell contains text.
-            for (int row = 0; row < rowCount; row++)
+            // Skip empty cells.
+            if (string.IsNullOrEmpty(codeText))
+                continue;
+
+            // Build the output file name and path.
+            string fileName = $"Barcode_{row + 1}.png";
+            string filePath = Path.Combine(outputFolder, fileName);
+
+            // Generate a Code128 barcode for the cell value.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                var cell = worksheet.Cells[row, 0];
-                string codeText = cell.StringValue?.Trim();
+                // Optional: adjust the module (X) dimension for better readability.
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-                // Skip empty cells.
-                if (string.IsNullOrEmpty(codeText))
-                    continue;
-
-                // Build a safe file name for the PNG image.
-                string safeFileName = MakeSafeFileName(codeText);
-                string outputPath = Path.Combine(outputFolder, $"{safeFileName}_{row}.png");
-
-                // Generate the barcode using Code128 symbology.
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
-                {
-                    // Adjust barcode dimensions for better readability.
-                    generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                    // Save the barcode image as PNG.
-                    generator.Save(outputPath, BarCodeImageFormat.Png);
-                }
-
-                // Inform the user about the generated file.
-                Console.WriteLine($"Generated barcode for '{codeText}' at '{outputPath}'");
+                // Save the barcode image as PNG.
+                generator.Save(filePath, BarCodeImageFormat.Png);
             }
+
+            Console.WriteLine($"Generated barcode for \"{codeText}\" at: {filePath}");
         }
 
-        // Final summary of the output location.
         Console.WriteLine($"All barcodes saved to: {outputFolder}");
     }
 
     /// <summary>
-    /// Creates a simple Excel workbook with a single column of sample barcode texts.
+    /// Creates a simple Excel workbook with sample barcode texts in the first column and saves it to the specified path.
     /// </summary>
-    /// <param name="path">Full path where the workbook will be saved.</param>
+    /// <param name="path">Full file path where the workbook will be saved.</param>
     static void CreateSampleExcel(string path)
     {
-        using (Workbook wb = new Workbook())
-        {
-            var ws = wb.Worksheets[0];
-            string[] samples = new string[] { "ABC123", "987654321", "HelloWorld", "2023-10-29", "Sample5" };
-            for (int i = 0; i < samples.Length; i++)
-            {
-                ws.Cells[i, 0].PutValue(samples[i]);
-            }
-            wb.Save(path, SaveFormat.Xlsx);
-        }
-    }
+        var wb = new Workbook();
+        var ws = wb.Worksheets[0];
 
-    /// <summary>
-    /// Sanitizes a string to be used safely as a file name by replacing invalid characters with underscores.
-    /// </summary>
-    /// <param name="name">Original string.</param>
-    /// <returns>Sanitized file‑name‑compatible string.</returns>
-    static string MakeSafeFileName(string name)
-    {
-        var sb = new StringBuilder();
-        foreach (char c in name)
+        // Sample barcode texts to be written to the worksheet.
+        string[] samples = { "ABC123", "987654321", "HelloWorld", "20231202", "Aspose" };
+
+        // Populate the first column with the sample values.
+        for (int i = 0; i < samples.Length; i++)
         {
-            if (char.IsLetterOrDigit(c) || c == '_' || c == '-')
-                sb.Append(c);
-            else
-                sb.Append('_');
+            ws.Cells[i, 0].PutValue(samples[i]);
         }
-        return sb.ToString();
+
+        // Save the workbook in XLSX format.
+        wb.Save(path, SaveFormat.Xlsx);
     }
 }

@@ -1,27 +1,28 @@
-// Title: Batch generate Code128 barcodes from identifiers and save as JPEG files
-// Description: Demonstrates how to generate a series of Code128 barcodes using Aspose.BarCode, assigning each database record's identifier as the CodeText, and saving the images as JPEG files.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating bulk creation of barcodes from a data source. It uses the BarcodeGenerator class with EncodeTypes to define symbology, and BarCodeImageFormat for output. Developers often need to automate barcode creation for inventory, shipping, or labeling systems, and this pattern shows how to loop through records, configure generator settings, and persist images efficiently.
+// Title: Batch barcode generation from identifiers and saving as JPEG
+// Description: Demonstrates how to generate Code128 barcodes for a list of identifiers (simulating database records) and save each as a JPEG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical use cases include bulk creation of product labels, inventory tags, or any scenario where identifiers from a data source need visual representation as barcodes. Developers often need to loop through data, configure generator settings, and store images in a file system.
 // Prompt: Batch generate barcodes from a database query, using each record’s identifier as CodeText and saving as JPEG.
-// Tags: code128, barcode generation, batch processing, jpeg output, aspose.barcode, c#, aspnet
+// Tags: code128, barcode generation, batch processing, jpeg output, aspose.barcode, csharp
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates batch generation of Code128 barcodes from a list of identifiers and saves them as JPEG images.
+/// Demonstrates batch generation of Code128 barcodes from a collection of identifiers
+/// and saves each barcode as a JPEG file in a temporary folder.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates barcodes for each identifier and writes them to a temporary folder.
+    /// Entry point of the example. Simulates retrieving identifiers, creates a temporary
+    /// output directory, generates a barcode for each identifier, and writes status messages to the console.
     /// </summary>
-    static void Main()
+    static void Main(string[] args)
     {
-        // Simulated database records: list of identifiers to be used as CodeText.
+        // Simulated database records: each record has an identifier to be used as CodeText.
         List<string> identifiers = new List<string>
         {
             "ID001",
@@ -31,11 +32,12 @@ class Program
             "ID005"
         };
 
-        // In a real scenario, replace the above list with a database query, e.g.:
+        // In a real scenario, replace the above list with a database query that retrieves identifiers.
+        // Example (not executed here):
         // using (var connection = new SqlConnection(connectionString))
         // {
         //     connection.Open();
-        //     using (var command = new SqlCommand("SELECT Identifier FROM MyTable", connection))
+        //     var command = new SqlCommand("SELECT Identifier FROM MyTable", connection);
         //     using (var reader = command.ExecuteReader())
         //     {
         //         while (reader.Read())
@@ -45,36 +47,33 @@ class Program
         //     }
         // }
 
-        // Create a unique temporary folder to store generated barcode images.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the generated barcode images.
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
-        // Iterate over each identifier and generate a corresponding barcode image.
-        foreach (string id in identifiers)
+        Console.WriteLine("Generating barcodes in folder: " + outputFolder);
+
+        // Generate a barcode for each identifier and save as JPEG.
+        for (int i = 0; i < identifiers.Count; i++)
         {
-            string filePath = Path.Combine(outputFolder, id + ".jpg");
-            try
-            {
-                // Initialize the barcode generator with Code128 symbology and the current identifier as CodeText.
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, id))
-                {
-                    // Optional: configure generator parameters for JPEG output.
-                    generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
-                    generator.Parameters.Resolution = 72f; // lower DPI for smaller JPEG size
-                    generator.Parameters.UseAntiAlias = false;
+            string codeText = identifiers[i];
+            string fileName = $"Barcode_{i + 1}_{codeText}.jpg";
+            string filePath = Path.Combine(outputFolder, fileName);
 
-                    // Save the generated barcode as a JPEG file.
-                    generator.Save(filePath, BarCodeImageFormat.Jpeg);
-                }
-
-                Console.WriteLine($"Generated barcode for '{id}' at: {filePath}");
-            }
-            catch (Exception ex)
+            // Initialize the barcode generator with Code128 symbology and the current identifier.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                Console.WriteLine($"Failed to generate barcode for '{id}': {ex.Message}");
+                // Optional: adjust resolution or other parameters if needed.
+                // generator.Parameters.Resolution = 72f;
+                // generator.Parameters.UseAntiAlias = false;
+
+                // Save the generated barcode image as JPEG.
+                generator.Save(filePath, BarCodeImageFormat.Jpeg);
             }
+
+            Console.WriteLine($"Saved barcode for '{codeText}' to '{filePath}'.");
         }
 
-        Console.WriteLine("Batch barcode generation completed.");
+        Console.WriteLine("Barcode generation completed.");
     }
 }

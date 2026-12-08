@@ -1,47 +1,39 @@
-// Title: Generate a purple Code128 barcode image
-// Description: Demonstrates how to set a custom foreground color (RGB 128,0,128) for a Code128 barcode and save it as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and color parameters to customize barcode appearance. Typical use cases include branding, product labeling, and creating visually distinct barcodes. Developers often need to adjust barcode colors, background, and output formats using the Parameters API.
+// Title: Generate a Purple Code128 Barcode with Custom RGB Color
+// Description: Demonstrates how to generate a Code128 barcode and apply a custom purple foreground color using RGB values.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to customize barcode appearance with the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical use cases include branding, product labeling, and visual differentiation by applying specific colors. Developers often need to adjust barcode colors to match corporate identity or design guidelines.
 // Prompt: Apply a custom foreground color using RGB (128,0,128) to produce a purple barcode for branding purposes.
-// Tags: code128, color, png, generation, aspose.barcode, aspose.drawing
+// Tags: code128, barcode generation, custom color, png, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a purple Code128 barcode and saves it as a PNG image.
+/// Contains the entry point for the barcode generation example.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Generates a Code128 barcode with a custom purple color and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory for the generated barcode image.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Define the full path where the barcode image will be saved.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "purple_barcode.png");
 
-        // Build the full file path for the PNG output.
-        string outputPath = Path.Combine(outputDir, "purple_barcode.png");
-
-        // Create a BarcodeGenerator for Code128 with the desired text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        // Create a BarcodeGenerator for Code128 symbology with the desired text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample"))
         {
-            // Set the barcode (foreground) color to purple using RGB (128,0,128).
-            generator.Parameters.Barcode.BarColor = Color.FromArgb(255, 128, 0, 128);
+            // Set the barcode's foreground (bar) color to purple using RGB (128, 0, 128).
+            generator.Parameters.Barcode.BarColor = Color.FromArgb(128, 0, 128);
 
-            // Set the background color to white.
-            generator.Parameters.BackColor = Color.White;
-
-            // Save the barcode image as a PNG file.
+            // Save the generated barcode as a PNG image to the specified path.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
+        // Inform the user where the barcode image has been saved.
         Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

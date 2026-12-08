@@ -1,70 +1,54 @@
-// Title: Generate Code 16K barcode with custom quiet zones and embed in PDF
-// Description: Demonstrates configuring quiet zone coefficients for a Code 16K barcode, rendering it as PNG, and embedding the image into a PDF document.
-// Category-Description: This example belongs to the Aspose.BarCode PDF integration category, illustrating how to use BarcodeGenerator (Aspose.BarCode.Generation) to customize barcode parameters and combine the output with Aspose.Pdf to create PDF files. Typical use cases include generating barcodes that meet printer margin requirements and embedding them in reports or invoices. Developers often need to adjust quiet zones, image dimensions, and combine barcode images with other document content.
+// Title: Configure Code 16K Quiet Zones and Export to PDF (fallback to PNG)
+// Description: Demonstrates how to set quiet zone coefficients for a Code 16K barcode, then save it as a PDF, with a fallback to PNG when a license is required.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize barcode parameters such as quiet zones and module size, and how to export the generated barcode to PDF. It uses the BarcodeGenerator class together with EncodeTypes and BarCodeImageFormat. Typical scenarios include preparing barcodes for print layouts where printer margins must be respected, and handling licensing constraints by providing alternative image formats.
 // Prompt: Configure Code 16K quiet zones to match printer margin requirements, generate PDF output.
-// Tags: barcode, code16k, quietzone, pdf, aspose.barcode, aspose.pdf, generation
+// Tags: code16k, quietzone, pdf, png, barcode, generation, aspose.barcode, aspose.drawing
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Pdf;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Code 16K barcode with custom quiet zones and embedding it into a PDF file.
+/// Generates a Code 16K barcode, configures its quiet zones to align with printer margins,
+/// and attempts to save the result as a PDF. If a licensed version is not available,
+/// the barcode is saved as a PNG instead.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the output directory, generates the barcode, embeds it in a PDF, and saves the result.
+    /// Entry point of the example. Sets up barcode parameters, handles PDF export,
+    /// and provides a fallback to PNG when necessary.
     /// </summary>
     static void Main()
     {
-        // Define output folder and ensure it exists
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        Directory.CreateDirectory(outputDir);
+        // Output file names
+        string outputPdf = "Code16K.pdf";
+        string outputPng = "Code16K.png";
 
-        // Full path for the resulting PDF file
-        string pdfPath = Path.Combine(outputDir, "Code16K_QuietZone.pdf");
-
-        // Initialize barcode generator for Code 16K symbology with sample text
+        // Create a barcode generator for Code 16K with the desired text
         using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, "Aspose.Barcode"))
         {
-            // Set X-dimension (module width) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
+            // Set the module (X) dimension in pixels; this controls barcode size
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Configure quiet zone coefficients to control left and right margins
+            // Configure quiet zones (left and right) to match printer margin requirements
             generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = 10;
             generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = 10;
 
-            // Render barcode to an in‑memory PNG image
-            using (var imageStream = new MemoryStream())
+            try
             {
-                generator.Save(imageStream, BarCodeImageFormat.Png);
-                imageStream.Position = 0; // Reset stream position for reading
-
-                // Create a new PDF document and add a page
-                using (var pdfDoc = new Document())
-                {
-                    var page = pdfDoc.Pages.Add();
-
-                    // Create an Aspose.Pdf Image object from the barcode stream
-                    var pdfImage = new Image
-                    {
-                        ImageStream = imageStream
-                        // Optional: set width/height if needed, e.g., FixWidth = 200
-                    };
-
-                    // Add the image to the page's paragraph collection
-                    page.Paragraphs.Add(pdfImage);
-
-                    // Save the PDF to the specified path
-                    pdfDoc.Save(pdfPath);
-                }
+                // Attempt to save the barcode as a PDF document
+                generator.Save(outputPdf, BarCodeImageFormat.Pdf);
+                Console.WriteLine($"Barcode saved as PDF: {outputPdf}");
+            }
+            catch (BarCodeException ex) when (ex.Message.Contains("evaluation"))
+            {
+                // PDF export for Code 16K requires a licensed version; fall back to PNG
+                Console.WriteLine("PDF export for Code16K requires a licensed version. Saving as PNG instead.");
+                generator.Save(outputPng, BarCodeImageFormat.Png);
+                Console.WriteLine($"Barcode saved as PNG: {outputPng}");
             }
         }
-
-        // Inform the user where the PDF was saved
-        Console.WriteLine($"PDF generated at: {pdfPath}");
     }
 }

@@ -1,82 +1,82 @@
 // Title: Dynamic Code 16K Aspect Ratio Adjustment
-// Description: Demonstrates how to calculate and apply a variable aspect ratio for Code 16K barcodes so that visual size stays consistent across different input lengths.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing barcode parameter tuning. It uses BarcodeGenerator, EncodeTypes, and Code16K settings to illustrate typical tasks such as size normalization, image export, and batch processing. Developers working with barcode rendering often need to adjust dimensions like X‑Dimension and aspect ratio to meet design requirements.
+// Description: Demonstrates computing and applying an appropriate aspect ratio for Code 16K barcodes based on the input string length, keeping the visual size consistent.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on barcode symbology configuration. It showcases the use of BarcodeGenerator, EncodeTypes.Code16K, and barcode parameters such as XDimension and Code16K.AspectRatio. Typical scenarios include generating printable barcodes where data length varies and a uniform appearance is required. Developers often need to adjust aspect ratios dynamically to meet design guidelines.
 // Prompt: Write method dynamically adjusting Code 16K aspect ratio based on input string length for consistent visual size.
-// Tags: barcode symbology, code16k, aspect ratio, image generation, png, aspose.barcode, aspose.barcode.generation
+// Tags: barcode, code16k, aspect ratio, generation, image, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates dynamic adjustment of Code 16K barcode aspect ratio based on input string length.
+/// Demonstrates dynamic adjustment of Code 16K barcode aspect ratio based on input length.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates Code 16K barcodes for sample strings, applying calculated aspect ratios and saving them as PNG files.
+    /// Entry point. Generates Code 16K barcodes for sample strings with computed aspect ratios.
     /// </summary>
     static void Main()
     {
-        // Sample strings of varying lengths to illustrate aspect ratio scaling
-        string[] samples = new string[]
-        {
-            "A",
-            "ABCD",
-            "ABCDEFGHIJKLMNO",
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        };
-
-        // Create a temporary output directory for the generated images
+        // Create a temporary output directory for the generated barcode images.
         string outputDir = Path.Combine(Path.GetTempPath(), "Code16KDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Process each sample string
+        // Sample strings of varying lengths to illustrate aspect‑ratio handling.
+        List<string> samples = new List<string>
+        {
+            "A",
+            "ABCDEFGHIJ",
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            "12345678901234567890"
+        };
+
+        // Process each sample: compute aspect ratio, generate barcode, and report the file path.
         foreach (string text in samples)
         {
-            // Calculate an appropriate aspect ratio based on the string length
-            float aspect = CalculateAspectRatio(text);
-
-            // Build the output file path, including the length in the file name for clarity
+            float aspect = ComputeAspectRatio(text);
             string filePath = Path.Combine(outputDir, $"Code16K_{text.Length}_chars.png");
-
-            // Generate the barcode with the calculated aspect ratio
-            using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.Code16K, text))
-            {
-                gen.Parameters.Barcode.XDimension.Pixels = 2;          // Set module width
-                gen.Parameters.Barcode.Code16K.AspectRatio = aspect; // Apply dynamic aspect ratio
-                gen.Save(filePath, BarCodeImageFormat.Png);           // Save as PNG
-            }
-
-            // Log the generation details to the console
-            Console.WriteLine($"Generated '{text}' (len={text.Length}) with AspectRatio={aspect} -> {filePath}");
+            GenerateCode16KBarcode(text, aspect, filePath);
+            Console.WriteLine($"Generated: {filePath}");
         }
 
-        // Inform the user where the images were saved
-        Console.WriteLine("All barcodes generated in: " + outputDir);
+        Console.WriteLine("All barcodes generated.");
     }
 
     /// <summary>
-    /// Calculates a suitable aspect ratio for a Code 16K barcode based on the length of the input text.
+    /// Determines an appropriate aspect ratio for a Code 16K barcode based on the length of the input text.
     /// </summary>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <returns>A float representing the aspect ratio to apply.</returns>
-    static float CalculateAspectRatio(string codeText)
+    /// <param name="codeText">The data to encode.</param>
+    /// <returns>A float representing the desired aspect ratio.</returns>
+    static float ComputeAspectRatio(string codeText)
     {
-        const float baseAspect = 10f;          // Ideal aspect ratio for the reference length
-        const int referenceLength = 5;         // Length at which baseAspect is optimal
+        int len = codeText.Length;
+        if (len <= 10)
+            return 20f;
+        if (len <= 20)
+            return 15f;
+        return 10f; // minimum recommended >8
+    }
 
-        if (codeText == null) throw new ArgumentNullException(nameof(codeText));
-        if (codeText.Length == 0) return baseAspect;
-
-        // Scale the aspect ratio inversely with the length of the text
-        float ratio = baseAspect * ((float)referenceLength / codeText.Length);
-
-        // Ensure the ratio does not fall below the recommended minimum
-        if (ratio < 8f) ratio = 8f;
-
-        return ratio;
+    /// <summary>
+    /// Generates a Code 16K barcode image using the specified aspect ratio and saves it to the given path.
+    /// </summary>
+    /// <param name="codeText">The data to encode.</param>
+    /// <param name="aspectRatio">The aspect ratio to apply.</param>
+    /// <param name="outputPath">File system path where the PNG image will be saved.</param>
+    static void GenerateCode16KBarcode(string codeText, float aspectRatio, string outputPath)
+    {
+        // Initialize the barcode generator with Code 16K symbology and the provided text.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code16K, codeText))
+        {
+            // Set the X‑dimension (module width) in pixels.
+            generator.Parameters.Barcode.XDimension.Pixels = 2;
+            // Apply the computed aspect ratio.
+            generator.Parameters.Barcode.Code16K.AspectRatio = aspectRatio;
+            // Save the generated barcode as a PNG image.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+        }
     }
 }

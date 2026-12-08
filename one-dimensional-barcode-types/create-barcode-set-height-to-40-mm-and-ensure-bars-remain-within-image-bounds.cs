@@ -1,8 +1,8 @@
-// Title: Generate a Code128 barcode with 40 mm bar height within image bounds
-// Description: Demonstrates creating a Code128 barcode, setting the bar height to 40 mm, and saving it as a PNG while keeping the bars inside the image dimensions.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode dimensions using the BarcodeGenerator class. Typical use cases include producing high‑resolution barcodes for printing or labeling where precise bar height is required. Developers often need to control size parameters without enabling auto‑sizing to ensure the barcode fits within a predefined image canvas.
+// Title: Generate Code128 barcode with custom height and no padding
+// Description: Demonstrates creating a Code128 barcode, setting its bar height to 40 mm, and configuring image dimensions so the bars stay within the image bounds.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to control barcode size, image height, and padding using the BarcodeGenerator class. Developers often need to produce barcodes that fit precisely within a predefined image size for printing or UI display, and this snippet shows the typical API usage for setting AutoSizeMode, bar height, image height, and padding.
 // Prompt: Create a barcode, set Height to 40 mm, and ensure bars remain within image bounds.
-// Tags: code128, set-height, png, barcodgenerator, aspose.barcode
+// Tags: code128, barcode generation, height, padding, image bounds, aspose.barcode, png
 
 using System;
 using System.IO;
@@ -10,38 +10,40 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with a specific bar height
-/// and saves it as a PNG image.
+/// Demonstrates generating a Code128 barcode with a specific bar height and no padding,
+/// ensuring the barcode fits within the image bounds.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Creates the output directory, configures the barcode generator,
-    /// sets the bar height to 40 mm, and saves the image.
+    /// Entry point that creates the barcode, configures dimensions, saves as PNG, and writes the output path.
     /// </summary>
     static void Main()
     {
-        // Define the output folder path relative to the current directory
-        string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-
-        // Ensure the output folder exists
-        if (!Directory.Exists(outputFolder))
-        {
-            Directory.CreateDirectory(outputFolder);
-        }
+        // Define the output directory and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        Directory.CreateDirectory(outputDir);
 
         // Full path for the generated barcode image
-        string outputPath = Path.Combine(outputFolder, "Barcode40mm.png");
+        string outputPath = Path.Combine(outputDir, "barcode.png");
 
-        // Initialize the barcode generator with Code128 symbology and the desired text
+        // Initialize the barcode generator for Code128 with the desired text
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE"))
         {
-            // Set the bar height to 40 millimeters
+            // Disable automatic sizing to allow manual dimension control
+            generator.Parameters.AutoSizeMode = AutoSizeMode.None;
+
+            // Set the bar height to 40 mm
             generator.Parameters.Barcode.BarHeight.Millimeters = 40f;
 
-            // Keep the default AutoSizeMode (None) so the barcode fits within the image bounds
-            // No additional width/height settings are required
+            // Set the overall image height to 50 mm to keep bars within bounds
+            generator.Parameters.ImageHeight.Millimeters = 50f;
+
+            // Remove all padding so the barcode occupies the full image width
+            generator.Parameters.Barcode.Padding.Left.Millimeters = 0f;
+            generator.Parameters.Barcode.Padding.Right.Millimeters = 0f;
+            generator.Parameters.Barcode.Padding.Top.Millimeters = 0f;
+            generator.Parameters.Barcode.Padding.Bottom.Millimeters = 0f;
 
             // Save the barcode as a PNG file
             generator.Save(outputPath, BarCodeImageFormat.Png);

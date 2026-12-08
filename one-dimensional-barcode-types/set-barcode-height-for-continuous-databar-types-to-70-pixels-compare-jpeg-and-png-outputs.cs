@@ -1,22 +1,22 @@
-// Title: DataBar Height Adjustment and Image Format Comparison
-// Description: Demonstrates setting the barcode height for continuous DataBar symbologies to 70 pixels and compares the resulting JPEG and PNG file sizes.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode dimensions using the BarcodeGenerator class and its Parameters. It shows typical use cases such as customizing bar height for DataBar types and evaluating output image formats (JPEG vs PNG) for size and quality considerations. Developers working with barcode rendering often need to adjust visual properties and compare formats for storage or transmission efficiency.
+// Title: Set DataBar barcode height to 70 pixels and compare JPEG vs PNG outputs
+// Description: Demonstrates how to configure the bar height for continuous DataBar symbologies and generate both JPEG and PNG images.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical use cases include customizing barcode dimensions and evaluating file size differences across image formats, which developers often need when optimizing barcode rendering for web or print.
 // Prompt: Set barcode height for continuous DataBar types to 70 pixels, compare JPEG and PNG outputs.
-// Tags: databar, barcode height, image format comparison, jpeg, png, aspose.barcode, barcodegenerator, parameters
+// Tags: databar, barcode height, image format comparison, jpeg, png, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates setting barcode height for continuous DataBar types and comparing JPEG and PNG outputs.
+/// Demonstrates setting bar height for continuous DataBar types and comparing JPEG and PNG outputs.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates DataBar barcodes with a height of 70 pixels, saves them as JPEG and PNG, and reports file sizes.
+    /// Entry point that generates barcodes with a 70‑pixel height for each continuous DataBar type,
+    /// saves them as JPEG and PNG, and prints the file sizes.
     /// </summary>
     static void Main()
     {
@@ -24,11 +24,8 @@ class Program
         string outputDir = Path.Combine(Path.GetTempPath(), "DataBarHeightDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Sample GS1-128 code text used for all barcodes
-        string codeText = "(01)12345678901231";
-
-        // Define the continuous DataBar symbologies to be processed
-        BaseEncodeType[] dataBarTypes = new BaseEncodeType[]
+        // Define the continuous DataBar symbologies to process
+        BaseEncodeType[] continuousTypes = new BaseEncodeType[]
         {
             EncodeTypes.DatabarOmniDirectional,
             EncodeTypes.DatabarTruncated,
@@ -36,38 +33,44 @@ class Program
             EncodeTypes.DatabarExpanded
         };
 
-        // Iterate over each DataBar type, generate images, and compare file sizes
-        foreach (BaseEncodeType type in dataBarTypes)
+        // Sample code text to encode (GS1 format)
+        string codeText = "(01)12345678901231";
+
+        // Iterate over each DataBar type, generate JPEG and PNG images, and compare sizes
+        foreach (BaseEncodeType type in continuousTypes)
         {
-            // Retrieve a friendly name for the current symbology
-            string typeName = type.TypeName;
+            // Derive a readable name for the current barcode type
+            string typeName = type.GetType().Name.Replace("EncodeType", "").Replace("EncodeTypes.", "");
+            string baseFileName = $"{typeName}_BarHeight70";
 
-            // Build file paths for JPEG and PNG outputs
-            string jpegPath = Path.Combine(outputDir, $"{typeName}_70px.jpg");
-            string pngPath = Path.Combine(outputDir, $"{typeName}_70px.png");
-
-            // Generate the barcode with the specified height and save in both formats
+            // ---------- Generate JPEG ----------
+            string jpegPath = Path.Combine(outputDir, baseFileName + ".jpg");
             using (var generator = new BarcodeGenerator(type, codeText))
             {
-                // Set barcode height to 70 pixels
+                // Set the bar height to 70 pixels
                 generator.Parameters.Barcode.BarHeight.Pixels = 70f;
-
                 // Save as JPEG
                 generator.Save(jpegPath, BarCodeImageFormat.Jpeg);
+            }
 
+            // ---------- Generate PNG ----------
+            string pngPath = Path.Combine(outputDir, baseFileName + ".png");
+            using (var generator = new BarcodeGenerator(type, codeText))
+            {
+                // Set the same bar height for PNG output
+                generator.Parameters.Barcode.BarHeight.Pixels = 70f;
                 // Save as PNG
                 generator.Save(pngPath, BarCodeImageFormat.Png);
             }
 
-            // Retrieve file sizes for comparison
+            // ---------- Compare file sizes ----------
             long jpegSize = new FileInfo(jpegPath).Length;
             long pngSize = new FileInfo(pngPath).Length;
 
-            // Output the size information to the console
             Console.WriteLine($"{typeName}: JPEG size = {jpegSize} bytes, PNG size = {pngSize} bytes");
         }
 
-        // Inform the user where the images have been saved
-        Console.WriteLine($"Generated images are located in: {outputDir}");
+        // Inform the user where the files were saved
+        Console.WriteLine($"Generated files are located in: {outputDir}");
     }
 }

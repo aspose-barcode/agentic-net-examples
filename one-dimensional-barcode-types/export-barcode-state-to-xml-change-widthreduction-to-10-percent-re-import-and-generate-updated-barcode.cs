@@ -1,57 +1,90 @@
-// Title: Export barcode state to XML, modify width reduction, and regenerate barcode
-// Description: Demonstrates exporting a barcode generator's state to XML, adjusting the BarWidthReduction property, and creating an updated barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode generation and state management category. It showcases how to use BarcodeGenerator, ExportToXml, and ImportFromXml to persist and modify barcode settings. Typical use cases include batch processing, dynamic barcode updates, and configuration versioning, which developers often need when integrating barcode generation into automated workflows.
+// Title: Export and Reimport Barcode State via XML with Width Reduction Adjustment
+// Description: Demonstrates exporting a barcode's configuration to XML, modifying the BarWidthReduction property, reimporting the state, and generating an updated barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode generation and configuration management category. It showcases key API classes such as BarcodeGenerator, ExportToXml, and ImportFromXml. Typical use cases include persisting barcode settings, batch editing configurations via XML, and regenerating barcodes after adjustments—common tasks for developers integrating dynamic barcode generation into applications.
 // Prompt: Export barcode state to XML, change WidthReduction to 10 percent, re‑import, and generate updated barcode.
-// Tags: barcode, code128, widthreduction, xml, export, import, aspose.barcode, generation, png
+// Tags: barcode symbology, export, import, xml, widthreduction, aspose.barcode, code128, png
 
 using System;
 using System.IO;
+using System.Xml.Linq;
+using System.Linq;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates exporting a barcode's state to XML, modifying the bar width reduction,
-/// and regenerating the barcode image using Aspose.BarCode.
+/// Demonstrates exporting a barcode's state to XML, editing the BarWidthReduction,
+/// reimporting the modified state, and generating an updated barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates an initial barcode, saves its state,
-    /// updates the BarWidthReduction, and saves the updated barcode.
+    /// Entry point of the example. Executes the export‑modify‑import workflow.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for all generated files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // --------------------------------------------------------------------
+        // Prepare a temporary output directory for all generated files.
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Define file paths for the original barcode, the updated barcode, and the XML state file
-        string originalImagePath = Path.Combine(tempFolder, "original.png");
-        string updatedImagePath = Path.Combine(tempFolder, "updated.png");
-        string xmlPath = Path.Combine(tempFolder, "barcode_state.xml");
+        // Define file paths for the original barcode, the XML state, and the updated barcode.
+        string originalImagePath = Path.Combine(outputDir, "original.png");
+        string xmlPath = Path.Combine(outputDir, "state.xml");
+        string updatedImagePath = Path.Combine(outputDir, "updated.png");
 
-        // Generate the initial barcode and export its configuration to an XML file
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456789"))
+        // --------------------------------------------------------------------
+        // Create the initial barcode, save it as PNG, and export its configuration to XML.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Save the barcode image in PNG format
             generator.Save(originalImagePath, BarCodeImageFormat.Png);
-
-            // Export the generator's current state to XML for later reuse
             generator.ExportToXml(xmlPath);
         }
 
-        // Import the previously saved state, modify the BarWidthReduction, and generate a new barcode
-        using (var importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
+        // --------------------------------------------------------------------
+        // Load the exported XML and set BarWidthReduction to 10 percent.
+        // If the element does not exist, add it under the <Barcode> node.
+        // --------------------------------------------------------------------
+        if (File.Exists(xmlPath))
         {
-            // Set BarWidthReduction to 10 percent (using Point unit as per API)
-            importedGenerator.Parameters.Barcode.BarWidthReduction.Point = 10f;
+            XDocument doc = XDocument.Load(xmlPath);
+            var reductionElement = doc.Descendants("BarWidthReduction").FirstOrDefault();
 
-            // Save the updated barcode image in PNG format
-            importedGenerator.Save(updatedImagePath, BarCodeImageFormat.Png);
+            if (reductionElement != null)
+            {
+                reductionElement.Value = "10";
+            }
+            else
+            {
+                var barcodeElement = doc.Descendants("Barcode").FirstOrDefault();
+                if (barcodeElement != null)
+                {
+                    barcodeElement.Add(new XElement("BarWidthReduction", "10"));
+                }
+            }
+
+            doc.Save(xmlPath);
+        }
+        else
+        {
+            Console.WriteLine("Exported XML file not found.");
+            return;
         }
 
-        // Output the locations of the generated files
+        // --------------------------------------------------------------------
+        // Import the modified XML state and generate the updated barcode image.
+        // --------------------------------------------------------------------
+        using (var generator = BarcodeGenerator.ImportFromXml(xmlPath))
+        {
+            generator.Save(updatedImagePath, BarCodeImageFormat.Png);
+        }
+
+        // --------------------------------------------------------------------
+        // Output the locations of the generated files for user reference.
+        // --------------------------------------------------------------------
         Console.WriteLine("Original barcode saved to: " + originalImagePath);
+        Console.WriteLine("Modified XML saved to: " + xmlPath);
         Console.WriteLine("Updated barcode saved to: " + updatedImagePath);
     }
 }

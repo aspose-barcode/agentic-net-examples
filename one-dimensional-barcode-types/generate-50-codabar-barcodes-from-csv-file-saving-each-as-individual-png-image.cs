@@ -1,8 +1,8 @@
-// Title: Generate 50 Codabar barcodes from CSV and save as PNG images
-// Description: This example reads up to 50 data strings from a CSV file, creates a Codabar barcode for each entry, and stores the images as separate PNG files.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation for the Codabar symbology. It covers reading input data, configuring barcode parameters, and exporting images using BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Useful for developers needing batch barcode creation for inventory, shipping, or point‑of‑sale systems.
+// Title: Generate 50 Codabar barcodes from CSV and save as PNG
+// Description: The example reads up to 50 Codabar values from a CSV file, creates a barcode for each, and stores the images as PNG files in a temporary folder.
+// Category-Description: This sample belongs to the Aspose.BarCode generation category, demonstrating how to use BarcodeGenerator with EncodeTypes.Codabar to produce image files. Typical use cases include batch barcode creation from data sources such as CSV, Excel, or databases. Developers often need to configure barcode parameters (e.g., X‑dimension) and export to common image formats like PNG or JPEG.
 // Prompt: Generate 50 Codabar barcodes from a CSV file, saving each as an individual PNG image.
-// Tags: codabar, barcode generation, csv, png, aspose.barcode, batch processing
+// Tags: codabar, barcode, generation, png, csv, aspose.barcode, encode, file-io
 
 using System;
 using System.IO;
@@ -10,56 +10,69 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Program that generates up to 50 Codabar barcodes from a CSV file and saves each as a PNG image.
+/// Demonstrates batch generation of Codabar barcodes from a CSV file and saving each barcode as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Prepares sample CSV if missing, reads data, creates output folder, generates barcodes, and reports the result.
+    /// Entry point of the example. Reads barcode data, creates images, and writes status to the console.
     /// </summary>
     static void Main()
     {
-        // Ensure a CSV file with sample Codabar data exists in the temp folder
+        // --------------------------------------------------------------------
+        // Prepare CSV file path (temporary location). Create sample data if missing.
+        // --------------------------------------------------------------------
         string csvPath = Path.Combine(Path.GetTempPath(), "codabar_data.csv");
         if (!File.Exists(csvPath))
         {
+            // Create a sample CSV containing 50 Codabar values with start/stop symbols.
             using (var writer = new StreamWriter(csvPath))
             {
-                // Write 50 lines, each containing a valid Codabar string (start/stop characters A)
-                for (int i = 0; i < 50; i++)
+                for (int i = 1; i <= 50; i++)
                 {
-                    string code = $"A{i:D5}A";
+                    // Example format: A0001B, A0002B, etc.
+                    string code = $"A{i:D4}B";
                     writer.WriteLine(code);
                 }
             }
         }
 
-        // Load all lines from the CSV and limit processing to a maximum of 50 entries
-        string[] lines = File.ReadAllLines(csvPath);
-        int count = Math.Min(lines.Length, 50);
+        // --------------------------------------------------------------------
+        // Read up to 50 lines from the CSV file.
+        // --------------------------------------------------------------------
+        string[] allLines = File.ReadAllLines(csvPath);
+        int count = Math.Min(allLines.Length, 50);
 
-        // Create a unique output directory for the generated PNG images
-        string outputFolder = Path.Combine(Path.GetTempPath(), "CodabarBarcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // --------------------------------------------------------------------
+        // Create an output directory for the generated PNG images.
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "CodabarOutput_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Iterate through each line, generate a barcode, and save it as a PNG file
+        // --------------------------------------------------------------------
+        // Iterate through each barcode value, generate the image, and save it.
+        // --------------------------------------------------------------------
         for (int i = 0; i < count; i++)
         {
-            string codeText = lines[i].Trim();
+            string codeText = allLines[i].Trim();
             if (string.IsNullOrEmpty(codeText))
-                continue; // Skip empty lines
+                continue; // Skip empty lines.
 
-            string filePath = Path.Combine(outputFolder, $"barcode_{i + 1:D2}.png");
-
-            // Use Aspose.BarCode to generate a Codabar barcode with optional module size configuration
+            // Generate a Codabar barcode using the specified text.
             using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, codeText))
             {
-                generator.Parameters.Barcode.XDimension.Pixels = 2f; // Set module (X) dimension
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                // Optional: set the module (X) size to 2 pixels for better readability.
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+
+                // Build the output file path and save the barcode as a PNG image.
+                string outPath = Path.Combine(outputDir, $"Codabar_{i + 1}.png");
+                generator.Save(outPath, BarCodeImageFormat.Png);
             }
         }
 
-        // Inform the user where the barcode images have been saved
-        Console.WriteLine($"Generated {count} Codabar barcode images in: {outputFolder}");
+        // --------------------------------------------------------------------
+        // Inform the user about the number of generated images and their location.
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Generated {count} Codabar PNG images in: {outputDir}");
     }
 }

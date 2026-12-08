@@ -1,8 +1,8 @@
-// Title: Generate Code128 barcode with 20% width reduction
-// Description: Demonstrates how to reduce the bar width of a Code128 barcode by 20 percent using Aspose.BarCode, useful for fitting barcodes onto narrow label spaces.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to configure barcode parameters such as XDimension and BarWidthReduction. Developers working with label printing, inventory tracking, or any scenario requiring compact barcodes can use these APIs (BarcodeGenerator, EncodeTypes, BarCodeImageFormat) to customize size and appearance before saving to an image file. Typical use cases include narrow product labels, RFID tag printing, and space‑constrained packaging.
+// Title: Barcode Width Reduction Example with Code128
+// Description: Demonstrates how to reduce the bar width of a Code128 barcode by 20 percent to fit narrow label spaces.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode appearance using the BarcodeGenerator class. It shows setting the X‑dimension (module width) and applying a BarWidthReduction to accommodate tight label layouts—common tasks for developers creating printable barcodes for inventory, shipping, or retail.
 // Prompt: Set barcode width reduction to 20 percent to fit narrow label spaces.
-// Tags: code128, width reduction, barcode generation, png, aspose.barcode, barcodereduction, label printing
+// Tags: barcode, width reduction, code128, aspose.barcode, image generation, png, label printing
 
 using System;
 using System.IO;
@@ -10,33 +10,37 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that creates a Code128 barcode, applies a 20 percent bar width reduction,
-/// and saves the result as a PNG image.
+/// Generates a Code128 barcode with a 20 percent bar width reduction and saves it as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the example. Creates the output folder, configures the barcode generator,
+    /// applies a 20 percent width reduction, and writes the image to disk.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the current working directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "BarWidthReduction20.png");
+        // Define a temporary directory for the output image
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarWidthReductionDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Initialize the barcode generator with Code128 symbology and the data "NARROW".
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "NARROW"))
+        // Full path for the generated PNG file
+        string outputPath = Path.Combine(outputDir, "Code128_Reduction20.png");
+
+        // Initialize the barcode generator for Code128 with the desired text
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE"))
         {
-            // Set the module (X) dimension to 10 pixels. This defines the base bar width.
-            generator.Parameters.Barcode.XDimension.Pixels = 10f;
+            // Set the module (X) dimension to 10 pixels
+            generator.Parameters.Barcode.XDimension.Pixels = 10;
 
-            // Reduce the bar width by 20 percent (2 pixels of the 10‑pixel XDimension).
-            generator.Parameters.Barcode.BarWidthReduction.Pixels = 2f;
+            // Reduce the bar width by 20 percent (2 pixels of the 10‑pixel module)
+            generator.Parameters.Barcode.BarWidthReduction.Pixels = 2;
 
-            // Save the generated barcode image as a PNG file.
+            // Save the barcode image as PNG
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
-        Console.WriteLine($"Barcode saved to {outputPath}");
+        // Inform the user where the image was saved
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

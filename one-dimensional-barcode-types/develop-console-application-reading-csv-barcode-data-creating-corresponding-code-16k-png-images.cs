@@ -1,8 +1,8 @@
-// Title: Generate Code 16K barcodes from CSV data
-// Description: This example reads a CSV file containing barcode text and output file names, then creates Code 16K PNG images using Aspose.BarCode.
-// Category-Description: Demonstrates basic Aspose.BarCode generation for the Code 16K symbology. It covers reading input data, configuring barcode parameters (module size, aspect ratio, quiet zones), and saving images. Developers working with barcode creation, batch processing, or file‑based workflows can use this pattern as a starting point for automating barcode image production.
+// Title: Generate Code 16K barcodes from CSV data and save as PNG images
+// Description: This example reads a CSV file containing plain‑text values, creates a Code 16K barcode for each entry, and writes the images to a temporary folder.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation for the Code 16K symbology. It shows how to configure barcode parameters, process input from a CSV file, and save PNG output using the BarcodeGenerator class. Useful for developers who need to batch‑create high‑density linear barcodes for inventory, shipping, or labeling scenarios.
 // Prompt: Develop console application reading CSV barcode data, creating corresponding Code 16K PNG images.
-// Tags: barcode, code16k, csv, png, aspose.barcode, generation, console
+// Tags: code16k, barcode generation, csv input, png output, aspose.barcode, console app
 
 using System;
 using System.IO;
@@ -10,78 +10,53 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Console application that reads barcode data from a CSV file and generates Code 16K PNG images.
+/// Console application that reads barcode texts from a CSV file,
+/// generates Code 16K barcodes, and saves them as PNG images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Reads CSV, creates output directory, generates barcodes, and writes status messages.
+    /// Entry point of the program.
     /// </summary>
     static void Main()
     {
-        // Define input CSV path and output directory
-        string csvPath = "barcodes.csv";
-        string outputDir = "output";
+        // Create a unique temporary folder to store the CSV file and generated images
+        string tempDir = Path.Combine(Path.GetTempPath(), "Code16K_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Ensure the output directory exists
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // If the CSV file does not exist, create a sample file with example data
-        if (!File.Exists(csvPath))
-        {
-            using (var writer = new StreamWriter(csvPath))
-            {
-                writer.WriteLine("Aspose.Barcode,code1.png");
-                writer.WriteLine("12345678901231,code2.png");
-                writer.WriteLine("HELLO123,code3.png");
-            }
-        }
+        // Prepare a sample CSV file with barcode texts (one value per line)
+        string csvPath = Path.Combine(tempDir, "data.csv");
+        string[] sampleLines = new[] { "ABC123", "HELLO", "CODE16K" };
+        File.WriteAllLines(csvPath, sampleLines);
 
         // Read all lines from the CSV file
         string[] lines = File.ReadAllLines(csvPath);
-        for (int i = 0; i < lines.Length; i++)
+        int index = 1;
+
+        // Process each non‑empty line and generate a barcode image
+        foreach (string rawLine in lines)
         {
-            string line = lines[i].Trim();
-
-            // Skip empty lines
-            if (string.IsNullOrEmpty(line))
+            string codeText = rawLine.Trim();
+            if (string.IsNullOrEmpty(codeText))
                 continue;
 
-            // Split each line into barcode text and output file name
-            string[] parts = line.Split(',');
-            if (parts.Length < 2)
+            // Define the output PNG file path for the current barcode
+            string outPath = Path.Combine(tempDir, $"barcode_{index}.png");
+
+            // Generate the Code 16K barcode with custom parameters
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code16K, codeText))
             {
-                Console.WriteLine($"Skipping invalid line {i + 1}: '{line}'");
-                continue;
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;               // Set module width
+                generator.Parameters.Barcode.Code16K.AspectRatio = 10f;           // Adjust aspect ratio
+                generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = 10;      // Left quiet zone
+                generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = 10;     // Right quiet zone
+                generator.Save(outPath, BarCodeImageFormat.Png);                  // Save as PNG
             }
 
-            string codeText = parts[0];
-            string fileName = parts[1];
-            string outputPath = Path.Combine(outputDir, fileName);
-
-            // Generate the barcode using Aspose.BarCode
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code16K, codeText))
-            {
-                // Set module size (pixel width of the smallest bar)
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-                // Set aspect ratio (recommended value > 8 for Code 16K)
-                generator.Parameters.Barcode.Code16K.AspectRatio = 10;
-
-                // Optional quiet zone settings (defaults are acceptable)
-                generator.Parameters.Barcode.Code16K.QuietZoneLeftCoef = 10;
-                generator.Parameters.Barcode.Code16K.QuietZoneRightCoef = 1;
-
-                // Save the generated barcode as a PNG image
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-            }
-
-            Console.WriteLine($"Generated '{outputPath}' for code text '{codeText}'.");
+            Console.WriteLine($"Generated barcode {index}: {outPath}");
+            index++;
         }
 
-        Console.WriteLine("Barcode generation completed.");
+        Console.WriteLine($"All barcode images saved in: {tempDir}");
     }
 }

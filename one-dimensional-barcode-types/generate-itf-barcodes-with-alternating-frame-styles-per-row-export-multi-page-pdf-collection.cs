@@ -1,8 +1,8 @@
-// Title: Generate ITF14 barcodes with alternating frame styles and export as multi‑page PDF
-// Description: Demonstrates creating ITF14 barcodes with different border styles per row and compiling them into a multi‑page PDF document.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing the use of BarcodeGenerator, ITF14 settings, and Aspose.Pdf for document creation. Developers often need to generate barcodes with varied visual styles and combine them into PDFs for reporting, labeling, or batch printing scenarios. The code illustrates key API classes such as BarcodeGenerator, ITF14BorderType, and Aspose.Pdf.Document, providing a reusable pattern for similar tasks.
+// Title: Generate ITF-14 Barcodes with Alternating Frame Styles and Export to Multi‑Page PDF
+// Description: Demonstrates creating ITF‑14 barcodes with different border styles, embedding each barcode on its own PDF page, and saving the result as a multi‑page PDF file.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It shows how to use BarcodeGenerator, set barcode parameters such as X‑dimension and ITF‑14 border type, and combine generated images with Aspose.Pdf to produce a PDF document. Typical use cases include batch creation of product barcodes, packaging labels, and automated report generation where each barcode must appear on a separate page.
 // Prompt: Generate ITF barcodes with alternating frame styles per row, export multi‑page PDF collection.
-// Tags: itf14, barcode, generation, pdf, aspose.barcode, aspose.pdf, borderstyle, multi-page
+// Tags: itf14, barcode generation, pdf export, aspose.barcode, aspose.pdf, border styles, multi-page pdf, c#
 
 using System;
 using System.IO;
@@ -10,28 +10,30 @@ using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Pdf;
-using Aspose.Pdf.Text;
 
 /// <summary>
-/// Demonstrates generating ITF14 barcodes with alternating frame styles and exporting them as a multi‑page PDF.
+/// Demonstrates generating ITF‑14 barcodes with various frame styles,
+/// embedding each barcode on a separate PDF page, and saving the PDF.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates barcode images with different border styles, assembles them into a PDF, and saves the result.
+    /// Entry point of the example. Creates barcode images, builds a PDF,
+    /// and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Define output directory and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "ItfPdfDemo");
+        // --------------------------------------------------------------------
+        // Prepare output directory and PDF file path
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "ITF_PdfDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
         string pdfPath = Path.Combine(outputDir, "ITF_Barcodes.pdf");
 
-        // Sample 14‑digit code (valid ITF14)
-        string codeText = "12345678901231";
-
-        // Define frame styles to alternate across pages
-        ITF14BorderType[] styles = new ITF14BorderType[]
+        // --------------------------------------------------------------------
+        // Define the set of border styles to apply (limited to 4 in evaluation mode)
+        // --------------------------------------------------------------------
+        var borderStyles = new ITF14BorderType[]
         {
             ITF14BorderType.None,
             ITF14BorderType.Frame,
@@ -39,59 +41,72 @@ class Program
             ITF14BorderType.FrameOut
         };
 
-        // Limit to maximum 4 pages (evaluation mode restriction)
-        int maxPages = Math.Min(styles.Length, 4);
+        // --------------------------------------------------------------------
+        // Generate barcode images for each border style and store them in memory
+        // --------------------------------------------------------------------
+        var barcodeBytes = new List<byte[]>();
 
-        // Store generated barcode images in memory streams
-        List<MemoryStream> barcodeStreams = new List<MemoryStream>();
-
-        // Generate a barcode for each style
-        for (int i = 0; i < maxPages; i++)
+        for (int i = 0; i < Math.Min(4, borderStyles.Length); i++)
         {
-            using (var generator = new BarcodeGenerator(EncodeTypes.ITF14, codeText))
+            using (var generator = new BarcodeGenerator(EncodeTypes.ITF14, "12345678901231"))
             {
-                // Set basic appearance parameters
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                generator.Parameters.Barcode.ITF.BorderType = styles[i];
-                generator.Parameters.Barcode.ITF.BorderThickness.Pixels = 5f;
+                // Set barcode visual parameters
+                generator.Parameters.Barcode.XDimension.Pixels = 2;
+                generator.Parameters.Barcode.ITF.BorderType = borderStyles[i];
 
                 // Save barcode as PNG into a memory stream
-                var ms = new MemoryStream();
-                generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for later reading
-                barcodeStreams.Add(ms);
+                using (var ms = new MemoryStream())
+                {
+                    generator.Save(ms, BarCodeImageFormat.Png);
+                    barcodeBytes.Add(ms.ToArray());
+                }
             }
         }
 
-        // Create a PDF document and add each barcode image as a separate page
+        // --------------------------------------------------------------------
+        // Create a PDF document and embed each barcode image on its own page
+        // --------------------------------------------------------------------
+        var imageStreams = new List<MemoryStream>();
         using (var pdfDoc = new Document())
         {
-            for (int i = 0; i < barcodeStreams.Count; i++)
+            foreach (var bytes in barcodeBytes)
             {
+                var imgStream = new MemoryStream(bytes);
+                imageStreams.Add(imgStream);
+
+                // Add a new page for the current barcode
                 var page = pdfDoc.Pages.Add();
 
-                var img = new Aspose.Pdf.Image
+                // Configure the PDF image object
+                var pdfImage = new Aspose.Pdf.Image
                 {
-                    ImageStream = barcodeStreams[i],
-                    FixWidth = 200.0,
-                    FixHeight = 200.0,
+                    ImageStream = imgStream,
+                    FixWidth = 200,
+                    FixHeight = 100,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new MarginInfo { Top = 20 }
                 };
 
-                page.Paragraphs.Add(img);
+                // Add the image to the page's paragraph collection
+                page.Paragraphs.Add(pdfImage);
             }
 
             // Save the assembled PDF to disk
             pdfDoc.Save(pdfPath);
         }
 
-        // Release memory streams after PDF creation
-        foreach (var ms in barcodeStreams)
+        // --------------------------------------------------------------------
+        // Clean up memory streams used for the images
+        // --------------------------------------------------------------------
+        foreach (var ms in imageStreams)
         {
             ms.Dispose();
         }
 
-        Console.WriteLine($"PDF with {maxPages} ITF barcodes saved to: {pdfPath}");
+        // --------------------------------------------------------------------
+        // Inform the user where the PDF was saved
+        // --------------------------------------------------------------------
+        Console.WriteLine("PDF with ITF barcodes saved to:");
+        Console.WriteLine(pdfPath);
     }
 }

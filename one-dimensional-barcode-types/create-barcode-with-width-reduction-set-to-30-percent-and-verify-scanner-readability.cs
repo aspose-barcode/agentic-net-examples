@@ -1,6 +1,6 @@
-// Title: Generate Code128 barcode with 30% width reduction and verify readability
-// Description: This example creates a Code128 barcode, reduces its width by 30 percent, saves it as a PNG file, and checks that it can be decoded correctly.
-// Category-Description: Demonstrates Aspose.BarCode generation and recognition APIs. It uses BarcodeGenerator to customize barcode dimensions (XDimension and BarWidthReduction) and BarCodeReader to validate the output. Typical for developers who need to fine‑tune barcode size for limited space while ensuring scanner compatibility. Suitable for collections of examples on barcode customization, image export, and read‑back verification.
+// Title: Create Code128 barcode with 30% width reduction and verify readability
+// Description: Demonstrates generating a Code128 barcode with a 30 percent width reduction using Aspose.BarCode, saving it as PNG, and confirming that a scanner can decode it.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to customize barcode dimensions (XDimension and BarWidthReduction) and BarCodeReader to validate that the produced image can be read by typical scanners. Developers working with barcode creation, image output formats, and post‑generation verification will find these patterns useful.
 // Prompt: Create a barcode with width reduction set to 30 percent and verify scanner readability.
 // Tags: code128, width-reduction, barcode-generation, barcode-recognition, png, aspose.barcode, csharp
 
@@ -9,40 +9,53 @@ using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode with a 30% width reduction and verifying its readability.
+/// Demonstrates creating a Code128 barcode with width reduction and verifying its readability.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, saves it, and validates it using a reader.
+    /// Entry point of the example. Generates the barcode, saves it, and checks scanner readability.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary directory for the output image
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(tempDir);
+        // --------------------------------------------------------------------
+        // Prepare a unique temporary folder for the output image
+        // --------------------------------------------------------------------
+        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
 
-        // Define the output file path and the barcode text
-        string barcodePath = Path.Combine(tempDir, "barcode30pr.png");
-        string codeText = "ASPOSE30";
+        // --------------------------------------------------------------------
+        // Define barcode content and target file path
+        // --------------------------------------------------------------------
+        string codeText = "ASPOSE123";
+        string barcodePath = Path.Combine(outputFolder, "Code128_30PercentReduction.png");
 
-        // Generate a Code128 barcode with a 30% width reduction (approximate)
+        // --------------------------------------------------------------------
+        // Generate a Code128 barcode with a 30% width reduction
+        //   - XDimension set to 10 pixels (module width)
+        //   - BarWidthReduction set to 3 pixels (~30% of XDimension)
+        // --------------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Set the base module width (X-dimension) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 10f;
-
-            // Reduce the barcode width by 30% of the base module width
-            generator.Parameters.Barcode.BarWidthReduction.Pixels = 3f; // 30% of 10px
-
-            // Save the generated barcode as a PNG image
+            generator.Parameters.Barcode.XDimension.Pixels = 10;
+            generator.Parameters.Barcode.BarWidthReduction.Pixels = 3; // approx 30%
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the saved barcode can be read correctly
+        // --------------------------------------------------------------------
+        // Verify that the barcode image was created successfully
+        // --------------------------------------------------------------------
+        if (!File.Exists(barcodePath))
+        {
+            Console.WriteLine("Failed to create barcode image.");
+            return;
+        }
+
+        // --------------------------------------------------------------------
+        // Attempt to read the barcode using Aspose.BarCode's recognizer
+        // --------------------------------------------------------------------
         bool readable = false;
         using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
         {
@@ -53,8 +66,10 @@ class Program
             }
         }
 
+        // --------------------------------------------------------------------
         // Output the results
-        Console.WriteLine($"Barcode generated at: {barcodePath}");
-        Console.WriteLine($"Readability verification: {(readable ? "Success" : "Failure")}");
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Barcode saved to: {barcodePath}");
+        Console.WriteLine($"Scanner readability verification: {(readable ? "Success" : "Failed")}");
     }
 }

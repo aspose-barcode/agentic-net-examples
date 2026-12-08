@@ -1,92 +1,75 @@
-// Title: Batch generate barcodes from XML configuration files
-// Description: This example exports sample barcode settings to XML files, then imports each XML to generate PNG barcode images, illustrating a typical batch workflow.
-// Category-Description: Demonstrates Aspose.BarCode's XML export/import capabilities, using BarcodeGenerator, BarcodeGenerator.ImportFromXml, and image saving. Common for applications that need to store barcode definitions, share them across systems, or process large sets of configurations in a batch. Developers often use these APIs to automate barcode creation from predefined settings.
+// Title: Batch generate barcodes from XML configurations
+// Description: Demonstrates creating sample XML barcode configurations, importing them, generating PNG images, and logging any errors encountered during the process.
+// Category-Description: This example belongs to the Aspose.BarCode batch processing category. It showcases the use of BarcodeGenerator for exporting configuration to XML, importing from XML, and saving barcode images. Typical scenarios include automated generation of multiple barcodes from predefined settings, error handling, and logging. Developers working with bulk barcode creation often need to manage configuration files, generate images in various formats, and capture processing issues for later review.
 // Prompt: Batch process a directory of XML configuration files, generating corresponding barcode images and logging any errors encountered.
-// Tags: barcode, symbology, batch, xml, image generation, aspose.barcode, png, error logging
+// Tags: barcode symbology, batch processing, xml import, png output, aspose.barcode, generation
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch processing of XML barcode configuration files to generate PNG images and log errors.
+/// Provides a simple console application that creates sample XML barcode configurations,
+/// imports them, generates PNG barcode images, and logs any processing errors.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates sample XML configurations, imports them, generates barcode images, and writes a summary.
+    /// Entry point of the application. Executes the batch creation, import, and image generation workflow.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary working directory for the demo
-        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // Create a dedicated temporary folder for the batch operation
+        string batchFolder = Path.Combine(Path.GetTempPath(), "BatchBarcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(batchFolder);
 
-        // Subdirectory where generated barcode images will be saved
-        string outputDir = Path.Combine(workDir, "Output");
-        Directory.CreateDirectory(outputDir);
-
-        // Path to a simple log file that will capture any errors during processing
-        string logPath = Path.Combine(workDir, "error.log");
-
-        // Collect the full paths of the XML configuration files that will be generated
+        // Prepare sample XML configuration files
         List<string> xmlFiles = new List<string>();
-
-        // Define a few sample barcode configurations to be exported as XML
-        var samples = new List<(BaseEncodeType type, string text, string fileName)>
+        for (int i = 1; i <= 3; i++)
         {
-            (EncodeTypes.Code128, "Sample123", "code128.xml"),
-            (EncodeTypes.QR, "https://example.com", "qr.xml"),
-            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.xml")
-        };
+            // Define the path for the current XML configuration file
+            string xmlPath = Path.Combine(batchFolder, $"config{i}.xml");
 
-        // Export each sample configuration to an individual XML file
-        foreach (var sample in samples)
-        {
-            string xmlPath = Path.Combine(workDir, sample.fileName);
-            try
+            // Generate a barcode configuration and export it to XML
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"Sample{i}"))
             {
-                using (var generator = new BarcodeGenerator(sample.type, sample.text))
-                {
-                    // Example of setting a simple parameter (black barcode color)
-                    generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                    generator.ExportToXml(xmlPath);
-                }
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.ExportToXml(xmlPath);
+            }
 
-                // Keep track of the successfully created XML file
-                xmlFiles.Add(xmlPath);
-            }
-            catch (Exception ex)
-            {
-                // Log any export errors to the log file
-                File.AppendAllText(logPath, $"Error exporting {sample.fileName}: {ex.Message}{Environment.NewLine}");
-            }
+            // Keep track of the generated XML file paths
+            xmlFiles.Add(xmlPath);
         }
 
-        // Import each XML configuration and generate the corresponding barcode image
+        // Process each XML configuration: import, generate barcode image, log errors
+        string logPath = Path.Combine(batchFolder, "process.log");
         foreach (string xmlFile in xmlFiles)
         {
             try
             {
+                // Import barcode settings from the XML file
                 using (var generator = BarcodeGenerator.ImportFromXml(xmlFile))
                 {
-                    string imageFileName = Path.GetFileNameWithoutExtension(xmlFile) + ".png";
-                    string imagePath = Path.Combine(outputDir, imageFileName);
+                    // Determine the output image path (same name, .png extension)
+                    string imagePath = Path.ChangeExtension(xmlFile, ".png");
+
+                    // Save the generated barcode image in PNG format
                     generator.Save(imagePath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"Generated barcode image: {imagePath}");
                 }
             }
             catch (Exception ex)
             {
-                // Log any import or image generation errors to the log file
-                File.AppendAllText(logPath, $"Error processing {Path.GetFileName(xmlFile)}: {ex.Message}{Environment.NewLine}");
+                // Record any exception details to the log file
+                string message = $"Error processing '{xmlFile}': {ex.Message}{Environment.NewLine}";
+                File.AppendAllText(logPath, message);
+                Console.WriteLine(message);
             }
         }
 
-        // Output a brief summary of the batch operation
-        Console.WriteLine($"Processing completed. Images saved to: {outputDir}");
-        Console.WriteLine($"Log file (if any errors): {logPath}");
+        // Inform the user that batch processing has finished
+        Console.WriteLine($"Batch processing completed. Files are located in: {batchFolder}");
     }
 }

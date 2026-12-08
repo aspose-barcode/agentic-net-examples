@@ -1,8 +1,8 @@
-// Title: Generate high‑resolution Code128 barcode image at 600 DPI
-// Description: Demonstrates how to create a Code128 barcode image with a resolution of 600 DPI, suitable for high‑quality glossy label printing.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Developers often need to produce high‑resolution barcodes for print media, adjust module size, and export to common image formats. The snippet shows typical steps for setting resolution, customizing dimensions, and saving the image.
+// Title: Generate high‑resolution Code128 barcode image for glossy label printing
+// Description: Demonstrates how to create a Code128 barcode at 600 DPI using Aspose.BarCode, suitable for high‑quality glossy label applications.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical scenarios include producing high‑resolution barcodes for printing on glossy labels, packaging, or product identification where clarity and detail are critical. Developers often need to adjust resolution, module size, and output format to meet printing specifications.
 // Prompt: Generate a barcode image at 600 DPI resolution for high‑quality glossy label printing.
-// Tags: code128, barcode generation, png, resolution, aspose.barcode
+// Tags: code128, highresolution, png, barcodelibrary, generation
 
 using System;
 using System.IO;
@@ -10,40 +10,36 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Entry point for the barcode generation example.
+/// Demonstrates generating a high‑resolution Code128 barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a Code128 barcode image at 600 DPI and saves it as PNG.
+    /// Entry point. Creates a temporary folder, generates a 600 DPI Code128 barcode, and saves it as PNG.
     /// </summary>
     static void Main()
     {
-        // Determine the output directory (creates "Output" folder in the current working directory)
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        if (!Directory.Exists(outputDir))
-        {
-            // Ensure the directory exists before saving the image
-            Directory.CreateDirectory(outputDir);
-        }
+        // Prepare a unique temporary output folder
+        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
 
-        // Full path for the resulting PNG file
-        string outputPath = Path.Combine(outputDir, "barcode_600dpi.png");
+        // Define the full path for the resulting PNG file
+        string outputPath = Path.Combine(outputFolder, "HighResBarcode.png");
 
-        // Initialize the barcode generator with Code128 symbology and sample data
+        // Initialize the barcode generator with Code128 symbology and the desired data
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Set the image resolution to 600 DPI for high‑quality glossy label printing
+            // Set the image resolution to 600 DPI for glossy label printing
             generator.Parameters.Resolution = 600f;
 
-            // Optionally adjust the module (X) dimension; here set to 0.5 points
-            generator.Parameters.Barcode.XDimension.Point = 0.5f;
+            // Optionally adjust the module (X) dimension for better scaling on high‑resolution output
+            generator.Parameters.Barcode.XDimension.Millimeters = 0.5f;
 
-            // Save the generated barcode as a PNG image to the specified path
+            // Save the generated barcode as a PNG image
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the image was saved
-        Console.WriteLine($"Barcode image saved to: {outputPath}");
+        // Inform the user where the barcode image was saved
+        Console.WriteLine("Barcode image saved to: " + outputPath);
     }
 }

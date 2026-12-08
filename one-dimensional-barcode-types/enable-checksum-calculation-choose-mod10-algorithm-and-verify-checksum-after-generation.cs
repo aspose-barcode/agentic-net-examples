@@ -1,8 +1,8 @@
 // Title: Codabar Barcode Generation with Mod10 Checksum and Verification
-// Description: Demonstrates how to generate a Codabar barcode with Mod10 checksum enabled, save it as PNG, and then read it back to verify the checksum.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating 1D barcodes, BarCodeReader for decoding, and checksum validation features. Typical scenarios include inventory labeling, point‑of‑sale systems, and any application that requires data integrity checks on Codabar symbols. Developers often need to enable checksums, select algorithms, and confirm correctness during round‑trip processing.
-/// Prompt: Enable checksum calculation, choose Mod10 algorithm, and verify the checksum after generation.
-// Tags: codabar, checksum, mod10, generation, recognition, png, aspose.barcode, csharp
+// Description: Demonstrates how to generate a Codabar barcode with checksum enabled using the Mod10 algorithm, save it as PNG, and then read it back to verify the checksum.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to configure checksum settings for Codabar symbology, and how to employ BarCodeReader with checksum validation to read and verify the generated barcode. Developers working with one‑dimensional barcodes often need to enable and validate checksums to ensure data integrity, making this pattern useful for inventory, shipping, and point‑of‑sale applications.
+// Prompt: Enable checksum calculation, choose Mod10 algorithm, and verify the checksum after generation.
+// Tags: codabar, checksum, mod10, barcode generation, barcode recognition, aspose.barcode, png, .net
 
 using System;
 using System.IO;
@@ -10,70 +10,70 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Codabar barcode with a Mod10 checksum,
-/// saves it to a PNG file, and then reads it back to verify the checksum.
+/// Demonstrates Codabar barcode generation with Mod10 checksum and verification using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs barcode generation, saves the image,
-    /// reads the image back, and outputs the decoded text and checksum value.
+    /// Entry point of the example.
+    /// Generates a barcode, saves it, reads it back, and validates the checksum.
     /// </summary>
     static void Main()
     {
-        // -----------------------------------------------------------------
-        // Prepare a temporary output directory and define the barcode file path.
-        // -----------------------------------------------------------------
-        string outputDir = Path.Combine(Path.GetTempPath(), "CodabarDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-        string barcodePath = Path.Combine(outputDir, "codabar.png");
+        // Create a unique temporary directory for the demo files
+        string tempDir = Path.Combine(Path.GetTempPath(), "CodabarChecksumDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // -----------------------------------------------------------------
-        // Generate a Codabar barcode with Mod10 checksum enabled.
-        // -----------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Codabar, "-12345-"))
+        // Define the output file path and the barcode text
+        string barcodePath = Path.Combine(tempDir, "codabar_mod10.png");
+        string codeText = "-12345-";
+
+        // Generate Codabar barcode with checksum enabled and Mod10 algorithm
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Codabar, codeText))
         {
-            // Set visual parameters.
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-            // Enable checksum calculation.
-            generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
-
-            // Choose Mod10 algorithm for Codabar.
-            generator.Parameters.Barcode.Codabar.ChecksumMode = CodabarChecksumMode.Mod10;
-
-            // Define start/stop symbols (both set to 'A' in this example).
-            generator.Parameters.Barcode.Codabar.StartSymbol = CodabarSymbol.A;
-            generator.Parameters.Barcode.Codabar.StopSymbol = CodabarSymbol.A;
-
-            // Save the generated barcode as a PNG image.
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.XDimension.Pixels = 2;                     // Set barcode module size
+            generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes; // Enable checksum calculation
+            generator.Parameters.Barcode.Codabar.ChecksumMode = CodabarChecksumMode.Mod10; // Choose Mod10 algorithm
+            generator.Save(barcodePath, BarCodeImageFormat.Png);                    // Save as PNG image
         }
 
-        // -----------------------------------------------------------------
-        // Read the saved barcode image and verify the checksum.
-        // -----------------------------------------------------------------
+        Console.WriteLine($"Barcode saved to: {barcodePath}");
+
+        // Read the generated barcode and verify the checksum
         using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Codabar))
         {
-            // Turn on checksum validation during decoding.
-            reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
-
-            // Iterate through all detected barcodes (should be only one).
+            reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On; // Enable checksum validation during reading
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine($"Decoded CodeText: {result.CodeText}");
+                Console.WriteLine($"Code Type: {result.CodeTypeName}");
+                Console.WriteLine($"Code Text: {result.CodeText}");
 
-                // For 1D barcodes, the checksum value (if present) is available here.
-                Console.WriteLine($"Checksum (if any): {result.Extended.OneD.CheckSum}");
+                // Output extended OneD data if available (value and checksum)
+                if (result.Extended?.OneD != null)
+                {
+                    Console.WriteLine($"Value: {result.Extended.OneD.Value}");
+                    Console.WriteLine($"Checksum: {result.Extended.OneD.CheckSum}");
+                }
+                else
+                {
+                    Console.WriteLine("No OneD extended data available.");
+                }
             }
         }
 
-        // -----------------------------------------------------------------
-        // Optional clean‑up of temporary files.
-        // -----------------------------------------------------------------
-        // File.Delete(barcodePath);
-        // Directory.Delete(outputDir);
+        // Clean up temporary files and directory
+        try
+        {
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            Directory.Delete(tempDir, true);
+        }
+        catch
+        {
+            // Ignore cleanup errors
+        }
     }
 }

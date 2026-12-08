@@ -1,82 +1,102 @@
-// Title: Export Codabar barcode configuration to XML, modify stop symbol, re-import and generate PNG
-// Description: Demonstrates exporting a Codabar barcode generator's settings to XML, editing the stop symbol, importing the modified XML, and creating a barcode image with the new stop character.
-// Category-Description: This example belongs to the Aspose.BarCode configuration management category, illustrating how to persist barcode generator settings using XML, adjust parameters programmatically, and regenerate barcodes. It showcases key classes like BarcodeGenerator, EncodeTypes, and BarCodeImageFormat, which developers commonly use for saving, loading, and customizing barcode configurations across applications.
+// Title: Export Codabar barcode to XML, modify stop symbol, and regenerate
+// Description: Demonstrates exporting a Codabar barcode configuration to XML, changing the stop character from 'A' to 'B', re‑importing the XML, and generating a new barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and configuration category. It showcases the use of BarcodeGenerator, XML export/import, and Codabar-specific parameters such as StartSymbol and StopSymbol. Developers working with barcode customization, configuration persistence, or batch processing often need to modify barcode settings via XML and regenerate images.
 // Prompt: Export barcode XML, modify CodabarStopSymbol to B, re‑import, and generate barcode with new stop character.
-// Tags: codabar, xml, export, import, png, barcodegenerator, parameters
+// Tags: codabar, barcode, xml, export, import, stop-symbol, aspose.barcode, generation
 
 using System;
 using System.IO;
-using System.Linq;
 using System.Xml.Linq;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that exports a Codabar barcode configuration to XML,
-/// modifies the stop symbol, re-imports the configuration, and generates a PNG image.
+/// Example program that creates a Codabar barcode, exports its configuration to XML,
+/// modifies the stop symbol, re‑imports the configuration, and generates a new barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs the export‑modify‑import workflow and saves the resulting barcode image.
+    /// Entry point of the example. Performs the full workflow of export‑modify‑import for a Codabar barcode.
     /// </summary>
     static void Main()
     {
-        // Prepare the output directory where XML and PNG files will be stored.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // --------------------------------------------------------------------
+        // Prepare a temporary output directory for all generated files.
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Define file paths for the intermediate XML and final PNG image.
-        string xmlPath = Path.Combine(outputDir, "codabar.xml");
-        string imagePath = Path.Combine(outputDir, "codabar_B.png");
+        // Define file paths for the initial barcode, the final barcode, and the XML configuration.
+        string initialImagePath = Path.Combine(outputDir, "initial.png");
+        string finalImagePath   = Path.Combine(outputDir, "final.png");
+        string xmlPath          = Path.Combine(outputDir, "barcode.xml");
 
-        // Step 1: Create a Codabar generator with default start/stop symbols and export its configuration to XML.
+        // --------------------------------------------------------------------
+        // Create the initial Codabar barcode with default start/stop symbols (A).
+        // --------------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Codabar, "12345"))
         {
-            // Explicitly set start and stop symbols to 'A' (default) for clarity.
             generator.Parameters.Barcode.Codabar.StartSymbol = CodabarSymbol.A;
-            generator.Parameters.Barcode.Codabar.StopSymbol = CodabarSymbol.A;
+            generator.Parameters.Barcode.Codabar.StopSymbol  = CodabarSymbol.A;
 
-            // Persist the generator's settings to an XML file.
+            // Save the barcode image and export its configuration to XML.
+            generator.Save(initialImagePath, BarCodeImageFormat.Png);
             generator.ExportToXml(xmlPath);
         }
 
-        // Step 2: Load the exported XML, locate the <StopSymbol> element, and change its value to 'B'.
+        // --------------------------------------------------------------------
+        // Load the exported XML and change the stop symbol from 'A' to 'B'.
+        // --------------------------------------------------------------------
         if (File.Exists(xmlPath))
         {
             XDocument doc = XDocument.Load(xmlPath);
-            var stopSymbolElement = doc.Descendants("StopSymbol").FirstOrDefault();
-            if (stopSymbolElement != null)
+
+            // Try to locate the <StopSymbol> element (case‑insensitive).
+            var stopElement = doc.Descendants()
+                                 .FirstOrDefault(e => e.Name.LocalName.Equals("StopSymbol", StringComparison.OrdinalIgnoreCase));
+
+            if (stopElement != null)
             {
-                stopSymbolElement.Value = "B";
-                doc.Save(xmlPath);
+                stopElement.Value = "B";
             }
             else
             {
-                Console.WriteLine("StopSymbol element not found in XML.");
-                return;
+                // Fallback: some versions may use <CodabarStopSymbol>.
+                var altElement = doc.Descendants()
+                                    .FirstOrDefault(e => e.Name.LocalName.Equals("CodabarStopSymbol", StringComparison.OrdinalIgnoreCase));
+                if (altElement != null)
+                {
+                    altElement.Value = "B";
+                }
+                else
+                {
+                    Console.WriteLine("Stop symbol element not found in XML. No changes applied.");
+                }
             }
+
+            // Persist the modified XML back to disk.
+            doc.Save(xmlPath);
         }
         else
         {
-            Console.WriteLine("Exported XML file not found.");
+            Console.WriteLine("XML file not found. Exiting.");
             return;
         }
 
-        // Step 3: Import the modified XML back into a generator and create the barcode image.
-        using (var generator = BarcodeGenerator.ImportFromXml(xmlPath))
+        // --------------------------------------------------------------------
+        // Import the modified XML configuration and generate the barcode with the new stop symbol.
+        // --------------------------------------------------------------------
+        using (var generatorModified = BarcodeGenerator.ImportFromXml(xmlPath))
         {
-            // Optional verification: output the stop symbol after import.
-            var stopSymbol = generator.Parameters.Barcode.Codabar.StopSymbol;
-            Console.WriteLine($"Stop symbol after import: {stopSymbol}");
-
-            // Save the generated barcode as a PNG file.
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generatorModified.Save(finalImagePath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Barcode image saved to: {imagePath}");
+        // --------------------------------------------------------------------
+        // Output the locations of the generated files for verification.
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Initial barcode saved to: {initialImagePath}");
+        Console.WriteLine($"Modified barcode saved to: {finalImagePath}");
+        Console.WriteLine($"XML configuration file: {xmlPath}");
     }
 }

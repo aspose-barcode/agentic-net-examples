@@ -1,80 +1,63 @@
-// Title: Batch generate Code128 barcodes from JSON and save as JPEG
-// Description: Demonstrates how to deserialize a JSON array of strings, use each string as the CodeText for a Code128 barcode, and save the generated images as JPEG files.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to work with the BarcodeGenerator class to create barcodes programmatically. Typical use cases include bulk barcode creation for inventory, shipping labels, or product catalogs. Developers often need to parse input data (e.g., JSON, CSV) and produce image files in formats such as PNG, JPEG, or BMP using Aspose.BarCode APIs.
+// Title: Batch generate Code128 barcodes from a JSON array and save as JPEG
+// Description: Demonstrates deserializing a JSON array of strings, creating a Code128 barcode for each element, and writing the results as JPEG images.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating bulk barcode creation using the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical scenarios include preparing product labels, inventory tags, or any situation where many barcodes must be produced programmatically. Developers often need to loop through data sources, configure generator parameters, and export images in common formats such as JPEG or PNG.
 // Prompt: Batch generate barcodes from a JSON array, using each element as CodeText and saving each as JPEG.
-// Tags: code128, barcode generation, json, jpeg, aspose.barcode, batch, csharp
+// Tags: code128, barcode generation, json, batch, jpeg, aspose.barcode, aspnet
 
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that reads a JSON array of strings, generates a Code128 barcode for each string,
-/// and saves the resulting images as JPEG files in a temporary folder.
+/// Provides an example that reads a JSON array of code texts, generates Code128 barcodes,
+/// and writes each barcode image to a JPEG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point that performs the batch barcode generation.
     /// </summary>
     static void Main()
     {
-        // Sample JSON array containing the code texts for the barcodes.
-        string json = "[\"ABC123\",\"XYZ789\",\"HelloWorld\"]";
+        // Define a sample JSON array containing the code texts for the barcodes.
+        string json = "[\"123456\",\"ABCDEF\",\"9876543210\"]";
 
         // Deserialize the JSON into a list of strings.
-        List<string> codeTexts;
-        try
+        List<string> codeTexts = JsonSerializer.Deserialize<List<string>>(json);
+        if (codeTexts == null || codeTexts.Count == 0)
         {
-            codeTexts = JsonSerializer.Deserialize<List<string>>(json);
-            if (codeTexts == null)
-                throw new ArgumentException("JSON deserialization returned null.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to parse JSON: {ex.Message}");
+            Console.WriteLine("No code texts found in JSON.");
             return;
         }
 
-        // Create a unique temporary output folder for the generated barcode images.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        Console.WriteLine($"Saving barcodes to: {outputFolder}");
+        // Create a unique temporary directory to store the generated barcode images.
+        string outputDir = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
         // Iterate over each code text and generate a corresponding barcode image.
         for (int i = 0; i < codeTexts.Count; i++)
         {
             string text = codeTexts[i];
-            string filePath = Path.Combine(outputFolder, $"barcode_{i + 1}.jpeg");
+            string filePath = Path.Combine(outputDir, $"barcode_{i + 1}.jpeg");
 
-            try
+            // Initialize the barcode generator with Code128 symbology and the current text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, text))
             {
-                // Initialize the barcode generator for Code128 symbology.
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, ""))
-                {
-                    // Assign the code text with UTF-8 encoding.
-                    generator.SetCodeText(text, Encoding.UTF8);
+                // Prevent exceptions for invalid code texts; they will be rendered as is.
+                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
 
-                    // Optional configuration: suppress exceptions for invalid code text,
-                    // set a modest resolution, and disable anti-aliasing to keep file size low.
-                    generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
-                    generator.Parameters.Resolution = 72f;
-                    generator.Parameters.UseAntiAlias = false;
-
-                    // Save the generated barcode as a JPEG image.
-                    generator.Save(filePath, BarCodeImageFormat.Jpeg);
-                }
-
-                Console.WriteLine($"Generated: {filePath}");
+                // Save the generated barcode as a JPEG file.
+                generator.Save(filePath, BarCodeImageFormat.Jpeg);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error generating barcode for \"{text}\": {ex.Message}");
-            }
+
+            Console.WriteLine($"Saved barcode to: {filePath}");
         }
+
+        Console.WriteLine("Batch barcode generation completed.");
     }
 }

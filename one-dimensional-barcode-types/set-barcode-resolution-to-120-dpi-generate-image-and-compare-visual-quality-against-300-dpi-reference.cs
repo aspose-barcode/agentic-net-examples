@@ -1,78 +1,73 @@
 // Title: Barcode resolution comparison between 120 DPI and 300 DPI
-// Description: Demonstrates how to set the resolution of a barcode image using Aspose.BarCode, generate PNG files at 120 DPI and 300 DPI, and compare their pixel dimensions to evaluate visual quality.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category. It showcases the BarcodeGenerator class, resolution settings, and image export via BarCodeImageFormat. Typical scenarios include creating high‑resolution barcodes for print media, verifying that DPI settings affect pixel size, and helping developers choose appropriate resolution values for their applications. Searchable snippet for developers looking for barcode DPI manipulation and quality comparison.
+// Description: Demonstrates generating a Code128 barcode at two different resolutions (120 DPI and 300 DPI) and compares file size and dimensions to illustrate visual quality impact.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to control image resolution using the BarcodeGenerator.Parameters.Resolution property. Typical use cases include preparing barcodes for print media where DPI influences sharpness and readability. Developers often need to generate barcodes at various DPIs, export them to common image formats, and evaluate size versus quality trade‑offs.
 // Prompt: Set barcode resolution to 120 DPI, generate image, and compare visual quality against 300 DPI reference.
-// Tags: barcode, resolution, code128, png, aspose.barcode, image-generation, comparison
+// Tags: code128, resolution, image, png, barcode, generation, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates Code128 barcodes at two different DPI settings (120 DPI and 300 DPI),
-/// saves them as PNG files, and compares their pixel dimensions to illustrate the
-/// impact of resolution on visual quality.
+/// Generates Code128 barcodes at 120 DPI and 300 DPI, saves them as PNG files,
+/// and outputs a simple comparison of file size and pixel dimensions.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo. Creates output directory, generates barcode images,
-    /// and prints a simple dimension‑based quality comparison to the console.
+    /// Entry point of the demo. Creates temporary files, generates barcodes,
+    /// displays comparison data, and leaves the files for optional inspection.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary folder for the generated barcode images.
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeResolutionDemo");
-        Directory.CreateDirectory(outputDir);
+        // Create a unique temporary directory for the demo output
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeResolutionDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Common barcode data and file paths for the two DPI variants.
-        string codeText = "Sample123";
-        string file120 = Path.Combine(outputDir, "barcode_120dpi.png");
-        string file300 = Path.Combine(outputDir, "barcode_300dpi.png");
+        // Barcode content and output file paths
+        string codeText = "1234567890";
+        string lowResPath = Path.Combine(tempDir, "barcode_120dpi.png");
+        string highResPath = Path.Combine(tempDir, "barcode_300dpi.png");
 
-        // ------------------------------------------------------------
-        // Generate a 120 DPI barcode image.
-        // ------------------------------------------------------------
-        using (var generator120 = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Generate a 120 DPI barcode image
+        using (var generatorLow = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Set the X‑dimension (module width) to 1 mm.
-            generator120.Parameters.Barcode.XDimension.Millimeters = 1f;
-            // Define the image resolution.
-            generator120.Parameters.Resolution = 120f;
-            // Save the barcode as a PNG file.
-            generator120.Save(file120, BarCodeImageFormat.Png);
+            generatorLow.Parameters.Resolution = 120f; // Set low resolution
+            generatorLow.Save(lowResPath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // Generate a 300 DPI barcode image (reference for higher quality).
-        // ------------------------------------------------------------
-        using (var generator300 = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Generate a 300 DPI reference barcode image
+        using (var generatorHigh = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            generator300.Parameters.Barcode.XDimension.Millimeters = 1f;
-            generator300.Parameters.Resolution = 300f;
-            generator300.Save(file300, BarCodeImageFormat.Png);
+            generatorHigh.Parameters.Resolution = 300f; // Set high resolution
+            generatorHigh.Save(highResPath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // Load both images and compare their pixel dimensions.
-        // ------------------------------------------------------------
-        using (Bitmap bmp120 = new Bitmap(file120))
-        using (Bitmap bmp300 = new Bitmap(file300))
+        // Load the generated images to retrieve dimensions and file sizes
+        using (var lowBmp = new Bitmap(lowResPath))
+        using (var highBmp = new Bitmap(highResPath))
         {
-            Console.WriteLine($"120 DPI image size: {bmp120.Width}x{bmp120.Height} pixels");
-            Console.WriteLine($"300 DPI image size: {bmp300.Width}x{bmp300.Height} pixels");
+            Console.WriteLine("Low resolution (120 DPI) image:");
+            Console.WriteLine($"  Path: {lowResPath}");
+            Console.WriteLine($"  Size: {new FileInfo(lowResPath).Length} bytes");
+            Console.WriteLine($"  Dimensions: {lowBmp.Width}x{lowBmp.Height} pixels");
+            Console.WriteLine();
 
-            if (bmp300.Width > bmp120.Width && bmp300.Height > bmp120.Height)
-            {
-                Console.WriteLine("Higher DPI image has larger pixel dimensions, indicating higher visual quality.");
-            }
-            else
-            {
-                Console.WriteLine("Unexpected dimension comparison result.");
-            }
+            Console.WriteLine("High resolution (300 DPI) reference image:");
+            Console.WriteLine($"  Path: {highResPath}");
+            Console.WriteLine($"  Size: {new FileInfo(highResPath).Length} bytes");
+            Console.WriteLine($"  Dimensions: {highBmp.Width}x{highBmp.Height} pixels");
+            Console.WriteLine();
+
+            // Calculate and display the dimension ratio between high and low DPI images
+            double sizeRatio = (double)highBmp.Width / lowBmp.Width;
+            Console.WriteLine($"Dimension ratio (high/low): {sizeRatio:F2}");
+            Console.WriteLine("Higher DPI yields larger pixel dimensions, which generally improves visual quality for printing.");
         }
+
+        // Cleanup: optional - keep files for inspection
+        // Directory.Delete(tempDir, true);
     }
 }

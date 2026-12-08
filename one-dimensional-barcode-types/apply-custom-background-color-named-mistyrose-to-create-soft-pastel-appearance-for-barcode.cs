@@ -1,8 +1,8 @@
-// Title: Generate Code128 barcode with MistyRose background color
-// Description: Demonstrates how to create a Code128 barcode and apply a custom MistyRose background for a soft pastel look.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and color customization. Developers often need to generate barcodes with specific visual styles for branding or UI integration, and this snippet illustrates setting background colors and saving the image in PNG format.
+// Title: Apply MistyRose background color to a Code128 barcode
+// Description: This example generates a Code128 barcode, sets a soft MistyRose background, and saves it as a PNG image.
+// Category-Description: Demonstrates Aspose.BarCode image customization, focusing on background color settings. It uses BarcodeGenerator, EncodeTypes, and Parameters classes to modify visual appearance. Developers often need to adjust barcode aesthetics for branding or UI integration, and this snippet shows the typical approach for setting colors before rendering.
 // Prompt: Apply a custom background color named “MistyRose” to create a soft pastel appearance for the barcode.
-// Tags: code128, background-color, png, aspose.barcode, barcode-generation
+// Tags: code128, background-color, png, aspose.barcode, barcodegenerator, parameters, color
 
 using System;
 using System.IO;
@@ -11,31 +11,31 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with a MistyRose background.
+/// Demonstrates applying a custom background color to a barcode using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, saves it as PNG, and writes the output path.
+    /// Generates a Code128 barcode with a MistyRose background and saves it as PNG.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory for the generated barcode image
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        // Define the file path where the barcode image will be saved
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "MistyRoseBarcode.png");
 
-        // Ensure the output directory exists
-        Directory.CreateDirectory(outputDir);
+        // Define the text to encode in the barcode
+        string codeText = "Sample123";
 
-        // Combine directory and file name to get the full output path
-        string outputPath = Path.Combine(outputDir, "barcode.png");
-
-        // Initialize the barcode generator with Code128 symbology and sample data
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        // Initialize the barcode generator with Code128 symbology and the specified text
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Apply the custom MistyRose background color for a soft pastel appearance
+            // Set a soft pastel background color
             generator.Parameters.BackColor = Color.MistyRose;
 
-            // Save the generated barcode as a PNG image to the specified path
+            // Optional: keep default bar color (black) or set a complementary color
+            // generator.Parameters.Barcode.BarColor = Color.Black;
+
+            // Save the generated barcode image to the specified path in PNG format
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 

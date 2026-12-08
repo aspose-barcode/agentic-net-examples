@@ -1,76 +1,69 @@
-// Title: Export barcode configuration to XML, modify bar color, and generate updated image
-// Description: This example shows how to export a barcode generator's settings to an XML file, change the bar color to green, re‑import the configuration, and create a new barcode image.
-// Category-Description: Aspose.BarCode configuration management examples demonstrate how to persist barcode generator settings using XML, adjust visual properties such as bar color, and reload the configuration to produce updated barcodes. These samples use BarcodeGenerator, ExportToXml, ImportFromXml, and image saving APIs, helping developers automate barcode styling and maintain consistent settings across applications.
+// Title: Export and Modify Barcode Configuration via XML
+// Description: Demonstrates exporting a barcode generator's settings to an XML file, editing the bar color to green, re‑importing the configuration, and creating an updated barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode configuration management category. It shows how to use BarcodeGenerator.ExportToXml, edit the resulting XML, and reload the settings with BarcodeGenerator.ImportFromXml. Typical use cases include persisting barcode settings, batch editing, or integrating with external configuration tools. Developers often need to adjust visual properties such as colors, dimensions, or symbology without rebuilding the generator in code.
 // Prompt: Export barcode configuration to XML, edit ForeColor attribute to green, re‑import, and generate updated image.
-// Tags: barcode, export, import, xml, color, code128, png, aspose.barcode, configuration
+// Tags: barcode, export, xml, colormodification, code128, png, aspose.barcode, configuration
 
 using System;
 using System.IO;
-using System.Xml.Linq;
 using System.Linq;
+using System.Xml.Linq;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates exporting a barcode configuration to XML, editing the bar color, re‑importing, and generating an updated image.
+/// Example program that exports a barcode configuration to XML, modifies the bar color,
+/// re‑imports the configuration, and generates a new barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that performs the export‑modify‑import workflow and saves the resulting barcode image.
+    /// Entry point of the example. Performs the export‑modify‑import workflow and saves the results.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary working directory for intermediate files
-        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // Prepare a temporary folder for the XML configuration and output image.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo");
+        Directory.CreateDirectory(tempFolder);
 
-        // Define paths for the exported XML configuration and the final barcode image
-        string xmlPath = Path.Combine(workDir, "barcodeConfig.xml");
-        string outputPath = Path.Combine(workDir, "updatedBarcode.png");
+        // Define file paths for the XML configuration and the generated PNG image.
+        string xmlPath = Path.Combine(tempFolder, "config.xml");
+        string imagePath = Path.Combine(tempFolder, "barcode.png");
 
-        // Step 1: Create a barcode generator and export its configuration to an XML file
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // --------------------------------------------------------------------
+        // 1. Create an initial barcode generator and export its settings to XML.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Export the current generator settings to the specified XML file
+            // Set a specific X-dimension for the barcode bars.
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+
+            // Export the current configuration to an XML file.
             generator.ExportToXml(xmlPath);
         }
 
-        // Step 2: Load the exported XML, modify the BarColor element to Green
-        if (!File.Exists(xmlPath))
-        {
-            Console.WriteLine("Exported XML file not found.");
-            return;
-        }
-
+        // ---------------------------------------------------------------
+        // 2. Load the exported XML and modify the BarColor element to Green.
+        // ---------------------------------------------------------------
         XDocument doc = XDocument.Load(xmlPath);
-        var barColorElement = doc.Root?.Descendants("BarColor").FirstOrDefault();
-
+        var barColorElement = doc.Descendants("BarColor").FirstOrDefault();
         if (barColorElement != null)
         {
-            // Update existing BarColor element value
             barColorElement.Value = "Green";
         }
-        else
-        {
-            // If BarColor element is missing, add it under the <Barcode> element
-            var barcodeElement = doc.Root?.Descendants("Barcode").FirstOrDefault();
-            if (barcodeElement != null)
-            {
-                barcodeElement.Add(new XElement("BarColor", "Green"));
-            }
-        }
-
-        // Save the modified XML back to the file system
         doc.Save(xmlPath);
 
-        // Step 3: Import the modified configuration and generate the updated barcode image
-        using (var importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
+        // ---------------------------------------------------------------
+        // 3. Import the modified configuration and generate the updated image.
+        // ---------------------------------------------------------------
+        using (var generator = BarcodeGenerator.ImportFromXml(xmlPath))
         {
-            // Save the barcode as a PNG image using the updated settings
-            importedGenerator.Save(outputPath, BarCodeImageFormat.Png);
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Updated barcode image saved to: {outputPath}");
+        // Output the locations of the generated files for verification.
+        Console.WriteLine($"XML configuration saved at: {xmlPath}");
+        Console.WriteLine($"Generated barcode image saved at: {imagePath}");
     }
 }
