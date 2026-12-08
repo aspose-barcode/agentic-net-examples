@@ -1,67 +1,49 @@
-// Title: Compare generation time and image size of Mailmark Type 7 vs Type 29 barcodes
-// Description: This example generates Mailmark 2D barcodes of type 7 and type 29, measures the time taken to create each image and reports the resulting file sizes.
-// Category-Description: Demonstrates Aspose.BarCode complex barcode generation using the ComplexBarcodeGenerator and Mailmark2DCodetext classes. Typical scenarios include creating Mailmark 2D symbols for postal automation, comparing performance characteristics of different Mailmark types, and evaluating output file sizes for storage or transmission. Developers working with postal barcode standards often need to benchmark generation speed and image footprint across symbology variants.
+// Title: Mailmark Type 7 vs Type 29 Generation Time and Image Size Comparison
+// Description: Demonstrates how to generate Mailmark 2D barcodes of type 7 and type 29, measuring the time taken and resulting image file size.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex 2‑D barcodes such as Mailmark. It showcases the use of Mailmark2DCodetext, ComplexBarcodeGenerator, and related parameters to create PNG images, a common task for developers needing to compare performance and output size of different Mailmark types.
 // Prompt: Compare generation time and image size between Mailmark type 7 and type 29 barcodes.
-// Tags: barcode symbology, generation, performance, mailmark, png, aspose.barcode, complexbarcode, csharp
+// Tags: mailmark, barcode, generation, performance, image size, c#, aspose.barcode, complexbarcode, png
 
 using System;
 using System.IO;
 using System.Diagnostics;
-using Aspose.BarCode.ComplexBarcode;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Provides an example that generates Mailmark 2D barcodes of two different types,
-/// measures their generation time, and reports the resulting image file sizes.
+/// Generates Mailmark barcodes of two different types, measures generation time,
+/// and reports the resulting image file sizes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary files for Mailmark Type 7 and Type 29,
-    /// invokes the generation routine, prints performance data, and cleans up the files.
+    /// Entry point. Creates a temporary directory and runs the comparison for
+    /// Mailmark type 7 and type 29.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the generated images
-        string tempDir = Path.Combine(Path.GetTempPath(), "MailmarkCompare_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for the output images.
+        string tempDir = Path.Combine(Path.GetTempPath(), "MailmarkComparison_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
 
-        // Define output file paths for each Mailmark type
-        string pathType7 = Path.Combine(tempDir, "Mailmark2D_Type7.png");
-        string pathType29 = Path.Combine(tempDir, "Mailmark2D_Type29.png");
-
-        // Generate the barcodes and capture timing and size information
-        var result7 = GenerateMailmark(Mailmark2DType.Type_7, pathType7);
-        var result29 = GenerateMailmark(Mailmark2DType.Type_29, pathType29);
-
-        // Output the comparison results to the console
-        Console.WriteLine($"Mailmark Type 7 - Generation Time: {result7.Time.TotalMilliseconds} ms, Image Size: {result7.Size} bytes");
-        Console.WriteLine($"Mailmark Type 29 - Generation Time: {result29.Time.TotalMilliseconds} ms, Image Size: {result29.Size} bytes");
-
-        // Optional cleanup of temporary files and directory
-        try
-        {
-            File.Delete(pathType7);
-            File.Delete(pathType29);
-            Directory.Delete(tempDir);
-        }
-        catch
-        {
-            // Suppress any errors during cleanup
-        }
+        // Generate and compare type 7 barcode.
+        CompareAndReport("Type7", Mailmark2DType.Type_7, tempDir);
+        // Generate and compare type 29 barcode.
+        CompareAndReport("Type29", Mailmark2DType.Type_29, tempDir);
     }
 
     /// <summary>
-    /// Generates a Mailmark 2D barcode of the specified type, saves it to the given path,
-    /// and returns the elapsed generation time and resulting file size.
+    /// Generates a Mailmark barcode of the specified type, measures the time taken,
+    /// saves the image, and writes the generation time and file size to the console.
     /// </summary>
+    /// <param name="label">Label used for output file naming and console reporting.</param>
     /// <param name="type">The Mailmark 2D type (e.g., Type_7 or Type_29).</param>
-    /// <param name="outputPath">The full file path where the PNG image will be saved.</param>
-    /// <returns>A tuple containing the generation <see cref="TimeSpan"/> and the image file size in bytes.</returns>
-    private static (TimeSpan Time, long Size) GenerateMailmark(Mailmark2DType type, string outputPath)
+    /// <param name="outputDir">Directory where the generated PNG will be saved.</param>
+    static void CompareAndReport(string label, Mailmark2DType type, string outputDir)
     {
-        // Prepare Mailmark 2D codetext with sample data
-        Mailmark2DCodetext mailmark = new Mailmark2DCodetext
+        // Configure the Mailmark data payload.
+        var mailmark = new Mailmark2DCodetext
         {
             UPUCountryID = "JGB ",
             InformationTypeID = "0",
@@ -69,24 +51,30 @@ class Program
             Class = "1",
             SupplyChainID = 123,
             ItemID = 1234,
-            CustomerContent = "CUSTOM",
-            ReturnToSenderPostCode = " QWE2 "
+            DestinationPostCodeAndDPS = "EF61AH8T ",
+            CustomerContent = "CUST01",
+            DataMatrixType = type
         };
-        mailmark.DataMatrixType = type;
 
-        // Start timing the barcode generation
-        Stopwatch sw = Stopwatch.StartNew();
+        // Determine the full file path for the PNG image.
+        string filePath = Path.Combine(outputDir, $"Mailmark_{label}.png");
+        var stopwatch = new Stopwatch();
+
+        // Start timing the barcode generation.
+        stopwatch.Start();
         using (var generator = new ComplexBarcodeGenerator(mailmark))
         {
-            // Set the X-dimension (module size) in pixels
+            // Set the X-dimension (module size) in pixels.
             generator.Parameters.Barcode.XDimension.Pixels = 4;
-            // Save the generated barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Save the generated barcode as a PNG file.
+            generator.Save(filePath, BarCodeImageFormat.Png);
         }
-        sw.Stop();
+        // Stop timing after the image has been saved.
+        stopwatch.Stop();
 
-        // Determine the size of the generated file
-        long fileSize = new FileInfo(outputPath).Length;
-        return (sw.Elapsed, fileSize);
+        // Retrieve the size of the generated file.
+        long fileSize = new FileInfo(filePath).Length;
+        // Output the results.
+        Console.WriteLine($"{label}: Generation Time = {stopwatch.ElapsedMilliseconds} ms, Image Size = {fileSize} bytes");
     }
 }

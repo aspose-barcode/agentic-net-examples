@@ -1,49 +1,47 @@
-// Title: Generate Code128 Barcode and Return as Image File
-// Description: Demonstrates generating a Code128 barcode image using Aspose.BarCode and saving it to a temporary file, which can be returned from an ASP.NET MVC controller as a FileResult.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class to encode data, specify symbology, and export the result to common image formats such as PNG. Developers creating web applications often need to produce barcodes on‑the‑fly for invoices, shipping labels, or inventory tracking, and typically return the image directly from a controller action using FileResult.
+// Title: Generate Code128 Barcode and Output as Base64 PNG
+// Description: Demonstrates generating a Code128 barcode using Aspose.BarCode, saving it as PNG, converting to Base64, and printing the string.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes to create barcodes, save them in various image formats, and handle the output stream. Typical use cases include creating barcode images for web applications, embedding them in HTML or returning them from ASP.NET MVC actions. Developers often need to generate barcodes on the fly and return them as FileResult or Base64 strings for client-side rendering.
 // Prompt: Integrate barcode generation into an ASP.NET MVC controller and return the image as a FileResult.
-// Tags: code128, barcode generation, image output, aspnet mvc, fileresult, aspose.barcode, png
+// Tags: code128, barcode generation, png, base64, aspose.barcode, asp.net mvc, filereturn
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Simple console program that demonstrates the core barcode generation logic
-/// which can be reused inside an ASP.NET MVC controller.
+/// Example program that generates a Code128 barcode, saves it as PNG,
+/// converts the image to a Base64 string, and writes the result to the console.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a Code128 barcode, saves it as a PNG file,
-    /// and writes the file location to the console.
+    /// Entry point of the example. Generates the barcode and outputs its Base64 representation.
     /// </summary>
     static void Main()
     {
-        // Define the data to encode in the barcode.
+        // Define the text to encode in the barcode.
         string codeText = "12345678";
 
-        // Choose the barcode symbology (Code128) using the EncodeTypes enum.
-        BaseEncodeType encodeType = EncodeTypes.Code128;
-
-        // Build a unique temporary file path for the generated PNG image.
-        string tempPath = Path.Combine(
-            Path.GetTempPath(),
-            "barcode_" + Guid.NewGuid().ToString("N") + ".png");
-
-        // Create a BarcodeGenerator instance with the selected type and data.
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
+        // Create a BarcodeGenerator for Code128 symbology with the specified text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Save the generated barcode image to the temporary file in PNG format.
-            generator.Save(tempPath, BarCodeImageFormat.Png);
+            // Use a memory stream to hold the generated PNG image.
+            using (var ms = new MemoryStream())
+            {
+                // Save the barcode image to the memory stream in PNG format.
+                generator.Save(ms, BarCodeImageFormat.Png);
+
+                // Reset the stream position to the beginning before reading.
+                ms.Position = 0;
+
+                // Convert the PNG byte array to a Base64 string.
+                string base64 = Convert.ToBase64String(ms.ToArray());
+
+                // Output the Base64 string to the console.
+                Console.WriteLine("Barcode PNG Base64:");
+                Console.WriteLine(base64);
+            }
         }
-
-        // Output the location of the generated image (useful for debugging).
-        Console.WriteLine("Barcode image generated at: " + tempPath);
-
-        // In an ASP.NET MVC controller the return would be:
-        // return File(tempPath, "image/png");
     }
 }

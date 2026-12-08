@@ -1,49 +1,29 @@
-// Title: Generate Mailmark2D Barcode from JSON Data
-// Description: This example deserializes a JSON string into a Mailmark2DCodetext object and creates a Mailmark2D barcode image.
-// Category-Description: Demonstrates Aspose.BarCode complex barcode generation for the Mailmark2D symbology. It covers deserialization of JSON into the Mailmark2DCodetext DTO, barcode creation with ComplexBarcodeGenerator, saving as PNG, and optional decoding using BarCodeReader. Developers working with postal barcodes, data matrix codes, or any Aspose.BarCode complex barcode scenarios will find this pattern useful for integrating JSON-driven barcode generation into their applications.
+// Title: Generate Mailmark 2D Barcode from JSON
+// Description: Demonstrates deserializing a JSON string into a Mailmark2DCodetext object and creating a Mailmark 2‑D barcode image using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as Mailmark 2‑D. It showcases the use of ComplexBarcodeGenerator, BarCodeImageFormat, and related parameter settings to produce high‑resolution barcode images. Developers working with postal or logistics solutions often need to convert structured data into Mailmark 2‑D barcodes for automated mail processing.
 // Prompt: Deserialize JSON back into a Mailmark2DCodetext instance and generate the corresponding barcode.
-// Tags: mailmark2d, json, deserialization, barcode-generation, aspose.barcode, complexbarcode
+// Tags: mailmark, 2d barcode, json deserialization, aspnet, aspose.barcode, complexbarcodegenerator, png
 
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates deserialization of JSON into a Mailmark2DCodetext object and generation of a Mailmark2D barcode.
+/// Demonstrates deserialization of Mailmark2DCodetext from JSON and barcode generation.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// DTO matching the JSON structure for deserialization.
-    /// </summary>
-    private class Mailmark2DJson
-    {
-        public string UPUCountryID { get; set; }
-        public string InformationTypeID { get; set; }
-        public string VersionID { get; set; }
-        public string Class { get; set; }
-        public string RTSFlag { get; set; }
-        public int SupplyChainID { get; set; }
-        public int ItemID { get; set; }
-        public string DestinationPostCodeAndDPS { get; set; }
-        public string ReturnToSenderPostCode { get; set; }
-        public string CustomerContent { get; set; }
-        public string CustomerContentEncodeMode { get; set; }
-        public string DataMatrixType { get; set; }
-    }
-
-    /// <summary>
-    /// Entry point of the example. Deserializes JSON, creates a Mailmark2D barcode, saves it, and optionally decodes it.
+    /// Entry point that deserializes JSON, creates a Mailmark 2D barcode, and saves it as PNG.
     /// </summary>
     static void Main()
     {
-        // Sample JSON representing a Mailmark2DCodetext
+        // JSON payload representing a Mailmark2DCodetext object
         string json = @"{
-            ""UPUCountryID"": ""JGB "",
             ""InformationTypeID"": ""0"",
             ""VersionID"": ""1"",
             ""Class"": ""1"",
@@ -51,72 +31,50 @@ class Program
             ""SupplyChainID"": 384224,
             ""ItemID"": 16563762,
             ""DestinationPostCodeAndDPS"": ""EF61AH8T "",
-            ""ReturnToSenderPostCode"": "" QWE2 "",
-            ""CustomerContent"": ""CUSTOM DATA"",
+            ""CustomerContent"": ""CUST01"",
             ""CustomerContentEncodeMode"": ""C40"",
             ""DataMatrixType"": ""Type_9""
         }";
 
-        // Deserialize JSON into the DTO
-        Mailmark2DJson data = JsonSerializer.Deserialize<Mailmark2DJson>(json);
-        if (data == null)
+        // Configure JSON serializer to ignore case and handle enum strings
+        var options = new JsonSerializerOptions
         {
-            Console.WriteLine("Failed to deserialize JSON.");
+            PropertyNameCaseInsensitive = true,
+            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+        };
+
+        Mailmark2DCodetext mailmark2d;
+        try
+        {
+            // Attempt to deserialize the JSON into a Mailmark2DCodetext instance
+            mailmark2d = JsonSerializer.Deserialize<Mailmark2DCodetext>(json, options);
+            if (mailmark2d == null)
+            {
+                Console.WriteLine("Deserialization returned null.");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Output any deserialization errors and abort
+            Console.WriteLine($"Failed to deserialize JSON: {ex.Message}");
             return;
         }
 
-        // Map DTO fields to a Mailmark2DCodetext instance
-        var mailmark2d = new Mailmark2DCodetext
-        {
-            UPUCountryID = data.UPUCountryID,
-            InformationTypeID = data.InformationTypeID,
-            VersionID = data.VersionID,
-            Class = data.Class,
-            RTSFlag = data.RTSFlag,
-            SupplyChainID = data.SupplyChainID,
-            ItemID = data.ItemID,
-            DestinationPostCodeAndDPS = data.DestinationPostCodeAndDPS,
-            ReturnToSenderPostCode = data.ReturnToSenderPostCode,
-            CustomerContent = data.CustomerContent,
-            CustomerContentEncodeMode = Enum.Parse<DataMatrixEncodeMode>(data.CustomerContentEncodeMode),
-            DataMatrixType = Enum.Parse<Mailmark2DType>(data.DataMatrixType)
-        };
+        // Determine a temporary file path for the generated PNG image
+        string outputPath = Path.Combine(Path.GetTempPath(), "Mailmark2D.png");
 
-        // Prepare output directory and file path
-        string outputDir = Path.Combine(Path.GetTempPath(), "Mailmark2DExample");
-        Directory.CreateDirectory(outputDir);
-        string barcodePath = Path.Combine(outputDir, "Mailmark2D.png");
-
-        // Generate the Mailmark2D barcode and save as PNG
+        // Generate the Mailmark 2D barcode using the deserialized object
         using (var generator = new ComplexBarcodeGenerator(mailmark2d))
         {
+            // Set the X-dimension (module size) to 4 pixels for better readability
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+
+            // Save the barcode image as PNG
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Barcode saved to: {barcodePath}");
-
-        // Decode the generated barcode to verify the content
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.DataMatrix))
-        {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
-            {
-                Mailmark2DCodetext decoded = ComplexCodetextReader.TryDecodeMailmark2D(result.CodeText);
-                if (decoded != null)
-                {
-                    Console.WriteLine("Decoded Mailmark2D fields:");
-                    Console.WriteLine($"UPUCountryID: {decoded.UPUCountryID}");
-                    Console.WriteLine($"InformationTypeID: {decoded.InformationTypeID}");
-                    Console.WriteLine($"VersionID: {decoded.VersionID}");
-                    Console.WriteLine($"Class: {decoded.Class}");
-                    Console.WriteLine($"RTSFlag: {decoded.RTSFlag}");
-                    Console.WriteLine($"SupplyChainID: {decoded.SupplyChainID}");
-                    Console.WriteLine($"ItemID: {decoded.ItemID}");
-                    Console.WriteLine($"DestinationPostCodeAndDPS: {decoded.DestinationPostCodeAndDPS}");
-                    Console.WriteLine($"ReturnToSenderPostCode: {decoded.ReturnToSenderPostCode}");
-                    Console.WriteLine($"CustomerContent: {decoded.CustomerContent}");
-                }
-            }
-        }
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"Barcode generated and saved to: {outputPath}");
     }
 }

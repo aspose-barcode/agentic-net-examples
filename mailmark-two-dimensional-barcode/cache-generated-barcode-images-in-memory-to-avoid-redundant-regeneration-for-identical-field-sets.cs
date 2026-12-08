@@ -1,110 +1,114 @@
-// Title: Barcode generation with in-memory caching
-// Description: Demonstrates generating barcodes using Aspose.BarCode and caching the resulting images in memory to avoid duplicate generation for identical parameters.
-// Category-Description: This example belongs to the Aspose.BarCode generation and caching category. It shows how to use BarcodeGenerator, set basic parameters, and store generated PNG images in a Dictionary for reuse. Developers working with high‑volume barcode creation often need to cache results to improve performance and reduce CPU load.
+// Title: Barcode Image Caching Example
+// Description: Demonstrates caching of generated barcode images in memory to avoid redundant regeneration for identical parameters.
+// Category-Description: Shows how to use Aspose.BarCode's BarcodeGenerator together with a simple in‑memory dictionary cache. This example belongs to the barcode generation and optimization category, illustrating typical use cases where developers need to generate barcodes repeatedly with the same data and want to improve performance by reusing previously generated images. Key API classes include BarcodeGenerator, EncodeTypes, and BarCodeImageFormat.
 // Prompt: Cache generated barcode images in memory to avoid redundant regeneration for identical field sets.
-// Tags: barcode generation, caching, memory cache, aspnet, aspose.barcode, png, code128, qr, datamatrix
+// Tags: barcode, caching, code128, png, aspose.barcode, generation, memory cache, encode types
 
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an in‑memory cache for barcode images generated with Aspose.BarCode.
-/// </summary>
-class BarcodeCache
-{
-    // Internal dictionary that maps a unique key (encode type + text) to the generated PNG bytes.
-    private readonly Dictionary<string, byte[]> _cache = new Dictionary<string, byte[]>();
-
-    /// <summary>
-    /// Retrieves a cached barcode image or generates a new one if it does not exist.
-    /// </summary>
-    /// <param name="encodeType">The barcode symbology to use (e.g., Code128, QR).</param>
-    /// <param name="codeText">The text or data to encode in the barcode.</param>
-    /// <returns>A byte array containing the PNG image of the barcode.</returns>
-    public byte[] GetOrCreateBarcode(BaseEncodeType encodeType, string codeText)
-    {
-        // Build a deterministic cache key from the encode type and the text.
-        string key = $"{encodeType.TypeName}|{codeText}";
-
-        // Return the cached image if it already exists.
-        if (_cache.TryGetValue(key, out byte[] cachedData))
-        {
-            Console.WriteLine($"Cache hit for key: {key}");
-            return cachedData;
-        }
-
-        // Cache miss – generate a new barcode.
-        Console.WriteLine($"Cache miss for key: {key}. Generating barcode.");
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
-        {
-            // Set a simple visual property (black barcode on default background).
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-
-            // Save the generated barcode to a memory stream in PNG format.
-            using (var ms = new MemoryStream())
-            {
-                generator.Save(ms, BarCodeImageFormat.Png);
-                byte[] data = ms.ToArray();
-
-                // Store the generated image in the cache for future requests.
-                _cache[key] = data;
-                return data;
-            }
-        }
-    }
-}
-
-/// <summary>
-/// Demonstrates the use of <see cref="BarcodeCache"/> to generate and cache barcode images.
+/// Provides a simple demonstration of in‑memory caching for barcode images generated with Aspose.BarCode.
 /// </summary>
 class Program
 {
+    // In‑memory cache: key = "symbology|codeText", value = PNG byte array
+    private static readonly Dictionary<string, byte[]> _cache = new Dictionary<string, byte[]>();
+
     /// <summary>
-    /// Entry point of the demo application. Generates several barcodes, some of which are duplicates,
-    /// and saves them to a temporary directory while leveraging the in‑memory cache.
+    /// Entry point of the example. Generates barcodes, writes them to files, and shows cache hits/misses.
     /// </summary>
     static void Main()
     {
-        // Prepare an output directory in the system's temporary folder.
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeCacheDemo");
-        if (!Directory.Exists(outputDir))
+        // Define a sample symbology and code text
+        string symbology = "Code128";
+        string codeText = "12345";
+
+        // First request – generates the barcode and stores it in the cache
+        byte[] image1 = GetBarcodeImage(symbology, codeText);
+        File.WriteAllBytes("barcode1.png", image1);
+        Console.WriteLine("Generated barcode1.png");
+
+        // Second request with identical fields – should retrieve the image from the cache
+        byte[] image2 = GetBarcodeImage(symbology, codeText);
+        File.WriteAllBytes("barcode2.png", image2);
+        Console.WriteLine("Retrieved cached barcode2.png");
+
+        // Different code text – forces generation of a new barcode
+        string codeText2 = "ABCDE";
+        byte[] image3 = GetBarcodeImage(symbology, codeText2);
+        File.WriteAllBytes("barcode3.png", image3);
+        Console.WriteLine("Generated barcode3.png");
+    }
+
+    /// <summary>
+    /// Retrieves a barcode image from the cache or generates a new one if not present.
+    /// </summary>
+    /// <param name="symbologyName">The name of the barcode symbology (e.g., "Code128").</param>
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <returns>PNG image data as a byte array.</returns>
+    private static byte[] GetBarcodeImage(string symbologyName, string codeText)
+    {
+        // Build a unique cache key from the input parameters
+        string key = symbologyName + "|" + codeText;
+
+        // Return cached data if it exists
+        if (_cache.TryGetValue(key, out var cachedData))
         {
-            Directory.CreateDirectory(outputDir);
+            Console.WriteLine("Cache hit for key: " + key);
+            return cachedData;
         }
 
-        // Instantiate the cache manager.
-        var cache = new BarcodeCache();
+        // Resolve the EncodeTypes enum value from the symbology name
+        BaseEncodeType encodeType = ResolveEncodeType(symbologyName);
 
-        // Define a list of field sets (encode type + code text) to process.
-        var fieldSets = new List<(BaseEncodeType encodeType, string codeText)>
+        // Generate a new barcode image
+        byte[] imageData = GenerateBarcode(encodeType, codeText);
+
+        // Store the newly generated image in the cache
+        _cache[key] = imageData;
+        Console.WriteLine("Cache miss - generated new barcode for key: " + key);
+        return imageData;
+    }
+
+    /// <summary>
+    /// Maps a symbology name to the corresponding <see cref="BaseEncodeType"/> value using reflection.
+    /// </summary>
+    /// <param name="symbologyName">The name of the symbology.</param>
+    /// <returns>The matching <see cref="BaseEncodeType"/>.</returns>
+    /// <exception cref="ArgumentException">Thrown when the symbology name is not found.</exception>
+    private static BaseEncodeType ResolveEncodeType(string symbologyName)
+    {
+        // Look up the static field in EncodeTypes that matches the provided name
+        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
+        if (field == null)
         {
-            (EncodeTypes.Code128, "ABC123"),
-            (EncodeTypes.QR, "https://example.com"),
-            (EncodeTypes.Code128, "ABC123"), // duplicate to test caching
-            (EncodeTypes.DataMatrix, "DataMatrixSample"),
-            (EncodeTypes.QR, "https://example.com") // duplicate
-        };
+            throw new ArgumentException($"Unknown symbology: {symbologyName}");
+        }
+        return (BaseEncodeType)field.GetValue(null);
+    }
 
-        // Iterate over each field set, retrieve or generate the barcode, and write it to disk.
-        for (int i = 0; i < fieldSets.Count; i++)
+    /// <summary>
+    /// Generates a PNG barcode image using the specified encode type and text.
+    /// </summary>
+    /// <param name="encodeType">The barcode symbology type.</param>
+    /// <param name="codeText">The text to encode.</param>
+    /// <returns>PNG image data as a byte array.</returns>
+    private static byte[] GenerateBarcode(BaseEncodeType encodeType, string codeText)
+    {
+        // Create a BarcodeGenerator, render to a memory stream, and return the byte array
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            var (encodeType, codeText) = fieldSets[i];
-            byte[] imageData = cache.GetOrCreateBarcode(encodeType, codeText);
-            string filePath = Path.Combine(outputDir, $"barcode_{i + 1}.png");
-
-            // Write the PNG bytes to a file.
-            using (var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+            using (var ms = new MemoryStream())
             {
-                fileStream.Write(imageData, 0, imageData.Length);
+                generator.Save(ms, BarCodeImageFormat.Png);
+                return ms.ToArray();
             }
-
-            Console.WriteLine($"Saved barcode to: {filePath}");
         }
-
-        Console.WriteLine("Barcode generation and caching completed.");
     }
 }

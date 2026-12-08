@@ -1,60 +1,56 @@
-// Title: Log detailed decoding information for a Code128 barcode
-// Description: Generates a Code128 barcode image, reads it, and logs comprehensive decoding details such as code text, type, region, and extended info for troubleshooting.
-// Category-Description: This example demonstrates Aspose.BarCode generation and recognition workflows. It uses BarcodeGenerator to create a barcode image and BarCodeReader to decode it, showcasing typical use cases like validating barcode quality, extracting metadata, and troubleshooting decoding issues. Developers working with barcode creation, scanning, or diagnostics frequently rely on these core API classes to integrate barcode functionality into .NET applications.
+// Title: QR Code Generation and Detailed Decoding Log
+// Description: Demonstrates generating a QR barcode image, saving it to a temporary folder, and reading it back while logging comprehensive decoding information for troubleshooting.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them, covering typical scenarios such as temporary file handling, image format selection, and extracting extended QR code metadata. Developers working with barcode automation, validation, or diagnostics often need to log detailed decoding fields to troubleshoot scanning issues.
 // Prompt: Log detailed decoding information, including field names and values, to assist troubleshooting.
-// Tags: barcode, code128, generation, recognition, decoding, logging, aspose.barcode, csharp
+// Tags: qr, barcode generation, barcode recognition, decoding details, aspose.barcode, csharp
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how to generate a Code128 barcode, read it, and output detailed decoding information for troubleshooting purposes.
+/// Generates a QR barcode, saves it to a temporary location, and reads it back while outputting detailed decoding information.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary barcode image, decodes it, and logs all relevant fields.
+    /// Entry point of the example. Performs barcode creation, verification, decoding, and cleanup.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder to store the barcode image
+        // Create a unique temporary folder for the demo files
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define the full path for the generated barcode image
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
+        // Define the full path for the generated QR barcode image
+        string barcodePath = Path.Combine(tempFolder, "qr.png");
 
-        // Generate a sample Code128 barcode and save it as PNG
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "AsposeSample123"))
+        // Generate a QR barcode with specific visual parameters and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test123"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 3f;
-            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.XDimension.Point = 2f;      // Set module size
+            generator.Parameters.Barcode.BarColor = Color.Black;   // Set barcode color
+            generator.Parameters.BackColor = Color.White;          // Set background color
+            generator.Save(barcodePath, BarCodeImageFormat.Png);   // Save image to file
         }
 
-        // Verify that the image file was successfully created
+        // Verify that the barcode image was successfully created
         if (!File.Exists(barcodePath))
         {
-            Console.WriteLine("Failed to create barcode image.");
+            Console.WriteLine("Failed to generate barcode image.");
             return;
         }
 
-        // Initialize the barcode reader with all supported decode types
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
+        // Initialize a reader that can decode all supported barcode types
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
         {
-            // Optional: configure quality settings for more detailed output
-            reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
-            reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-            reader.QualitySettings.MinimalXDimension = 2f;
-
-            // Perform the decoding operation
+            // Read all barcodes found in the image
             BarCodeResult[] results = reader.ReadBarCodes();
 
-            // Handle case where no barcode was detected
+            // If no barcodes were detected, inform the user and exit
             if (results.Length == 0)
             {
                 Console.WriteLine("No barcode detected.");
@@ -62,45 +58,43 @@ class Program
             }
 
             // Iterate through each detected barcode and log detailed information
-            int index = 1;
-            foreach (BarCodeResult result in results)
+            foreach (var result in results)
             {
-                Console.WriteLine($"--- Barcode #{index} ---");
-                Console.WriteLine($"CodeText          : {result.CodeText}");
-                Console.WriteLine($"CodeTypeName      : {result.CodeTypeName}");
-                Console.WriteLine($"ReadingQuality    : {result.ReadingQuality}");
+                Console.WriteLine("=== Decoding Details ===");
+                Console.WriteLine($"Code Type   : {result.CodeTypeName}");
+                Console.WriteLine($"Code Text   : {result.CodeText}");
+                Console.WriteLine($"Quality     : {result.ReadingQuality}");
 
-                // Log region (bounding box) details
+                // Log the geometric region of the barcode within the image
                 var bounds = result.Region.Rectangle;
-                Console.WriteLine($"Region X          : {bounds.X}");
-                Console.WriteLine($"Region Y          : {bounds.Y}");
-                Console.WriteLine($"Region Width      : {bounds.Width}");
-                Console.WriteLine($"Region Height     : {bounds.Height}");
-                Console.WriteLine($"Region Angle      : {result.Region.Angle}");
+                Console.WriteLine($"Region X    : {bounds.X}");
+                Console.WriteLine($"Region Y    : {bounds.Y}");
+                Console.WriteLine($"Region W    : {bounds.Width}");
+                Console.WriteLine($"Region H    : {bounds.Height}");
+                Console.WriteLine($"Angle       : {result.Region.Angle}");
 
-                // Log any extended information if available
-                if (result.Extended != null)
+                // If extended QR metadata is available, log additional QR-specific fields
+                if (result.Extended != null && result.Extended.QR != null)
                 {
-                    Console.WriteLine($"Extended Info     : {result.Extended}");
-                }
-                else
-                {
-                    Console.WriteLine("Extended Info     : None");
+                    var qrExt = result.Extended.QR;
+                    Console.WriteLine($"QR Version  : {qrExt.Version}");
+                    Console.WriteLine($"QR SA Total : {qrExt.StructuredAppendModeBarCodesQuantity}");
+                    Console.WriteLine($"QR SA Index : {qrExt.StructuredAppendModeBarCodeIndex}");
+                    Console.WriteLine($"QR SA Parity: {qrExt.StructuredAppendModeParityData}");
                 }
 
-                index++;
+                Console.WriteLine(); // Blank line for readability between results
             }
         }
 
-        // Clean up temporary files (optional)
+        // Clean up temporary files and folder (optional)
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore cleanup errors
+            // Suppress any errors during cleanup to avoid interrupting the demo flow
         }
     }
 }

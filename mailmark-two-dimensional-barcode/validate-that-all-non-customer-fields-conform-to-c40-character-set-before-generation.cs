@@ -1,8 +1,8 @@
-// Title: Validate non‑customer fields for C40 character set before Mailmark 2D barcode generation
-// Description: Demonstrates how to validate specific Mailmark 2D fields against the C40 character set prior to generating a barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as Mailmark 2D. It showcases the use of Aspose.BarCode.ComplexBarcode.Mailmark2DCodetext, ComplexBarcodeGenerator, and validation logic for character set compliance. Developers creating postal or logistics barcodes often need to ensure data fields meet encoding requirements before rendering the barcode.
+// Title: Validate C40 Character Set for Mailmark 2D Barcode Fields
+// Description: Demonstrates how to verify that non‑customer fields conform to the C40 character set before generating a Mailmark 2D barcode using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on validation of data before encoding. It showcases the use of Mailmark2DCodetext, ComplexBarcodeGenerator, and related classes to create a Mailmark 2D barcode. Developers often need to ensure that input data meets specific encoding requirements, such as the C40 character set, to avoid generation errors.
 // Prompt: Validate that all non‑customer fields conform to the C40 character set before generation.
-// Tags: mailmark,barcode,generation,c40,validation,complexbarcode,aspnet,aspnetcore,aspose.barcode
+// Tags: mailmark2d, c40 validation, barcode generation, aspose.barcode, complexbarcode, data validation
 
 using System;
 using System.IO;
@@ -12,82 +12,86 @@ using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
 /// Example program that validates non‑customer fields against the C40 character set
-/// and generates a Mailmark 2D barcode image using Aspose.BarCode.
+/// and generates a Mailmark 2D barcode using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates sample Mailmark 2D data, validates required fields,
-    /// and generates a PNG barcode image if validation succeeds.
+    /// Checks whether the supplied text contains only characters allowed in the C40 encoding set.
+    /// </summary>
+    /// <param name="text">The string to validate.</param>
+    /// <returns>True if the text is C40‑compatible; otherwise, false.</returns>
+    static bool IsC40Valid(string text)
+    {
+        if (text == null) return false;
+        foreach (char c in text)
+        {
+            // C40 permits digits, uppercase letters, and space.
+            if (char.IsDigit(c) || (c >= 'A' && c <= 'Z') || c == ' ')
+                continue;
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Entry point. Validates fields, constructs the Mailmark2DCodetext object,
+    /// and generates a PNG image of the barcode.
     /// </summary>
     static void Main()
     {
-        // ------------------------------------------------------------
-        // Prepare sample Mailmark 2D data (non‑customer fields and content)
-        // ------------------------------------------------------------
-        var mailmark = new Mailmark2DCodetext
+        // Sample non‑customer fields for Mailmark 2D barcode.
+        string upuCountryID = "JGB ";
+        string informationTypeID = "0";
+        string versionID = "1";
+        string classID = "1";
+        int supplyChainID = 384224;
+        int itemID = 16563762;
+        string destinationPostCodeAndDPS = "EF61AH8T ";
+        Mailmark2DType dataMatrixType = Mailmark2DType.Type_7;
+
+        // Group string fields for validation (customer data excluded).
+        var fields = new (string Name, string Value)[]
         {
-            UPUCountryID = "JGB ",
-            InformationTypeID = "0",
-            VersionID = "1",
-            Class = "1",
-            SupplyChainID = 123,
-            ItemID = 456,
-            DestinationPostCodeAndDPS = "EF61AH8T ",
-            CustomerContent = "ABC123",
-            CustomerContentEncodeMode = DataMatrixEncodeMode.C40,
-            DataMatrixType = Mailmark2DType.Type_7
+            ("UPUCountryID", upuCountryID),
+            ("InformationTypeID", informationTypeID),
+            ("VersionID", versionID),
+            ("Class", classID),
+            ("DestinationPostCodeAndDPS", destinationPostCodeAndDPS)
         };
 
-        // ------------------------------------------------------------
-        // Validate non‑customer fields to ensure they contain only C40‑allowed characters
-        // ------------------------------------------------------------
-        if (!ValidateC40(mailmark.UPUCountryID, "UPUCountryID") ||
-            !ValidateC40(mailmark.InformationTypeID, "InformationTypeID") ||
-            !ValidateC40(mailmark.VersionID, "VersionID") ||
-            !ValidateC40(mailmark.Class, "Class") ||
-            !ValidateC40(mailmark.DestinationPostCodeAndDPS, "DestinationPostCodeAndDPS"))
+        // Validate each field against the C40 character set.
+        foreach (var (Name, Value) in fields)
         {
-            Console.WriteLine("Validation failed. Barcode generation aborted.");
-            return;
+            if (!IsC40Valid(Value))
+            {
+                Console.WriteLine($"Field '{Name}' contains invalid characters for C40 encoding.");
+                return;
+            }
         }
 
-        // ------------------------------------------------------------
-        // Generate the Mailmark 2D barcode and save it as a PNG file
-        // ------------------------------------------------------------
+        // Populate the Mailmark2DCodetext object with validated data.
+        var mailmark2D = new Mailmark2DCodetext
+        {
+            UPUCountryID = upuCountryID,
+            InformationTypeID = informationTypeID,
+            VersionID = versionID,
+            Class = classID,
+            SupplyChainID = supplyChainID,
+            ItemID = itemID,
+            DestinationPostCodeAndDPS = destinationPostCodeAndDPS,
+            DataMatrixType = dataMatrixType
+        };
+
+        // Define output path for the generated barcode image.
         string outputPath = Path.Combine(Path.GetTempPath(), "Mailmark2D.png");
-        using (var generator = new ComplexBarcodeGenerator(mailmark))
+
+        // Generate and save the barcode using ComplexBarcodeGenerator.
+        using (var generator = new ComplexBarcodeGenerator(mailmark2D))
         {
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Barcode generated successfully at: {outputPath}");
-    }
-
-    /// <summary>
-    /// Validates that the provided text conforms to the C40 character set (digits, uppercase A‑Z, and space).
-    /// </summary>
-    /// <param name="text">The string to validate.</param>
-    /// <param name="fieldName">Name of the field being validated (used for error messages).</param>
-    /// <returns>True if the text is valid; otherwise, false.</returns>
-    static bool ValidateC40(string text, string fieldName)
-    {
-        if (string.IsNullOrEmpty(text))
-        {
-            Console.WriteLine($"{fieldName} is null or empty.");
-            return false;
-        }
-
-        foreach (char c in text)
-        {
-            if (c == ' ') continue;
-            if (c >= '0' && c <= '9') continue;
-            if (c >= 'A' && c <= 'Z') continue;
-
-            Console.WriteLine($"{fieldName} contains invalid character '{c}'. Allowed: digits, uppercase A‑Z, space.");
-            return false;
-        }
-
-        return true;
+        Console.WriteLine($"Mailmark 2D barcode generated successfully at: {outputPath}");
     }
 }
