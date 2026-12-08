@@ -1,56 +1,54 @@
 // Title: Retrieve Generated Barcode Image Dimensions
-// Description: Demonstrates how to generate a barcode with specific image dimensions and programmatically verify the resulting image size.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, AutoSizeMode, and image sizing properties (ImageWidth, ImageHeight). Developers often need to create barcodes that fit exact layout constraints, such as printing labels or embedding images in documents, and must confirm that the generated bitmap matches those constraints.
+// Description: Demonstrates generating a barcode with specified ImageWidth and ImageHeight and programmatically confirming the resulting bitmap dimensions match those settings.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, its Parameters, and AutoSizeMode to control output size. Developers often need to verify that generated barcode images meet exact pixel dimensions for UI layout, printing, or integration with other systems.
 // Prompt: Programmatically retrieve the generated barcode image dimensions to confirm they match the specified ImageWidth and ImageHeight.
-// Tags: barcode, generation, image dimensions, autosizemode, code128, aspose.barcode, aspnet
+// Tags: barcode, code128, image dimensions, generation, aspose.barcode, bitmap
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with predefined image dimensions
-/// and validates that the produced bitmap matches those dimensions.
+/// Provides an example that generates a Code128 barcode image with specific dimensions
+/// and verifies the resulting bitmap size matches the requested width and height.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, checks its size, and saves it to a file.
+    /// Entry point that creates a barcode, sets image size, generates the image,
+    /// and checks actual dimensions against the desired values.
     /// </summary>
     static void Main()
     {
-        // Desired dimensions for the barcode image (in pixels)
+        // Desired image dimensions in pixels
         float desiredWidth = 300f;
         float desiredHeight = 150f;
 
-        // Initialize the barcode generator with Code128 symbology and sample data
+        // Initialize the barcode generator with Code128 symbology and data
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            // Configure the generator to respect the explicit ImageWidth and ImageHeight values
+            // Use interpolation mode to allow explicit sizing
             generator.Parameters.AutoSizeMode = AutoSizeMode.Interpolation;
+
+            // Set the target image width and height
             generator.Parameters.ImageWidth.Pixels = desiredWidth;
             generator.Parameters.ImageHeight.Pixels = desiredHeight;
 
             // Generate the barcode image as a bitmap
-            using (var bitmap = generator.GenerateBarCodeImage())
+            using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Retrieve actual dimensions of the generated bitmap
+                // Retrieve actual bitmap dimensions
                 int actualWidth = bitmap.Width;
                 int actualHeight = bitmap.Height;
 
-                // Output the dimensions to the console for verification
-                Console.WriteLine($"Generated image size: {actualWidth}x{actualHeight}");
-                bool matches = actualWidth == (int)desiredWidth && actualHeight == (int)desiredHeight;
-                Console.WriteLine($"Matches specified dimensions: {matches}");
+                // Determine whether the actual dimensions match the desired ones
+                bool widthMatch = actualWidth == (int)desiredWidth;
+                bool heightMatch = actualHeight == (int)desiredHeight;
 
-                // Save the bitmap to a PNG file for visual inspection
-                using (var fileStream = new FileStream("barcode.png", FileMode.Create, FileAccess.Write))
-                {
-                    bitmap.Save(fileStream, ImageFormat.Png);
-                }
+                // Output the comparison results
+                Console.WriteLine($"Desired Width: {desiredWidth}px, Actual Width: {actualWidth}px, Match: {widthMatch}");
+                Console.WriteLine($"Desired Height: {desiredHeight}px, Actual Height: {actualHeight}px, Match: {heightMatch}");
             }
         }
     }

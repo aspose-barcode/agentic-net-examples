@@ -1,127 +1,97 @@
-// Title: Generate Barcode Images from CSV with Padding and Rotation
-// Description: This example reads barcode specifications from a CSV file (or uses built‑in sample data) and creates PNG images applying custom padding and rotation.
-// Category-Description: Demonstrates Aspose.BarCode generation workflow, including EncodeTypes resolution, BarcodeGenerator configuration, and image export. Ideal for developers needing batch barcode creation with layout adjustments such as padding and rotation. Covers key classes like EncodeTypes, BarcodeGenerator, and BarCodeImageFormat, typical for inventory, shipping, or labeling solutions.
+// Title: Generate barcode images from CSV with padding and rotation
+// Description: Demonstrates reading a CSV file containing barcode symbology and data, then creating PNG images with uniform padding and a 45° rotation using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to programmatically create barcodes from external data sources. It highlights key API classes such as BarcodeGenerator, EncodeTypes, and BarCodeImageFormat, which developers commonly use for batch barcode creation, custom layout adjustments, and image export in various formats.
 // Prompt: Create an app that reads a CSV list of barcode data and generates images with padding and rotation.
-// Tags: barcode, symbology, generation, padding, rotation, csv, png, aspose.barcode, aspnet
+// Tags: barcode, symbology, generation, png, padding, rotation, aspose.barcode, csv
 
 using System;
 using System.IO;
-using System.Globalization;
+using System.Collections.Generic;
 using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates reading barcode definitions from a CSV file and generating PNG images
-/// with custom padding and rotation using Aspose.BarCode.
+/// Reads barcode definitions from a CSV file and generates PNG images with padding and rotation.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Accepts an optional CSV file path argument, processes each line,
-    /// and writes barcode images to a temporary folder.
+    /// Entry point of the application. Creates a temporary workspace, writes sample CSV data,
+    /// processes each line to generate a barcode image, and saves the results to an output folder.
     /// </summary>
-    /// <param name="args">Command‑line arguments; first argument may be the CSV file path.</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine CSV source: command‑line argument or fallback to sample data.
-        string csvPath = args.Length > 0 ? args[0] : string.Empty;
-        string[] csvLines;
+        // Create a dedicated temporary folder for CSV and output images
+        string baseFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(baseFolder);
 
-        if (!string.IsNullOrEmpty(csvPath) && File.Exists(csvPath))
-        {
-            // Load all lines from the provided CSV file.
-            csvLines = File.ReadAllLines(csvPath);
-        }
-        else
-        {
-            // Use built‑in sample CSV data when no valid file is supplied.
-            // Format: Symbology,CodeText,PadLeft,PadTop,PadRight,PadBottom,RotationAngle
-            csvLines = new[]
-            {
-                "Code128,Sample123,10,10,10,10,45",
-                "QR,Hello World,5,5,5,5,90",
-                "DataMatrix,ABCDEF,15,0,15,0,-45"
-            };
-        }
+        // Define the path for the sample CSV file
+        string csvPath = Path.Combine(baseFolder, "data.csv");
 
-        // Create a unique temporary output folder for the generated barcode images.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        // Write sample CSV content: SymbologyName,CodeText
+        File.WriteAllLines(csvPath, new[]
+        {
+            "Code128,HelloWorld",
+            "QR,https://example.com",
+            "DataMatrix,ASPOSE",
+            "Pdf417,1234567890",
+            "Aztec,SampleAztec"
+        });
+
+        // Create an output folder for the generated barcode images
+        string outputFolder = Path.Combine(baseFolder, "output");
         Directory.CreateDirectory(outputFolder);
-        Console.WriteLine($"Output folder: {outputFolder}");
 
-        int lineNumber = 0;
-        // Process each CSV line individually.
-        foreach (string rawLine in csvLines)
+        // Read all lines from the CSV file
+        string[] lines = File.ReadAllLines(csvPath);
+        int index = 0;
+
+        // Process each non‑empty line in the CSV
+        foreach (string line in lines)
         {
-            lineNumber++;
-            string line = rawLine.Trim();
-
-            // Skip empty lines or lines that start with a comment marker.
-            if (string.IsNullOrEmpty(line) || line.StartsWith("#"))
+            if (string.IsNullOrWhiteSpace(line))
                 continue;
 
-            // Split the line into its constituent columns.
-            string[] parts = line.Split(',');
-            if (parts.Length < 7)
-            {
-                Console.WriteLine($"Line {lineNumber}: insufficient columns, skipping.");
+            // Split the line into symbology name and code text (max 2 parts)
+            string[] parts = line.Split(new[] { ',' }, 2);
+            if (parts.Length != 2)
                 continue;
-            }
 
-            // Extract and trim individual values.
             string symbologyName = parts[0].Trim();
             string codeText = parts[1].Trim();
 
-            // Parse numeric padding and rotation values using invariant culture.
-            if (!float.TryParse(parts[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float padLeft) ||
-                !float.TryParse(parts[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float padTop) ||
-                !float.TryParse(parts[4].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float padRight) ||
-                !float.TryParse(parts[5].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float padBottom) ||
-                !float.TryParse(parts[6].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float rotationAngle))
-            {
-                Console.WriteLine($"Line {lineNumber}: invalid numeric values, skipping.");
-                continue;
-            }
-
-            // Resolve the symbology enum value via reflection on EncodeTypes.
+            // Resolve the symbology name to a BaseEncodeType using reflection
             FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
             if (field == null)
             {
-                Console.WriteLine($"Line {lineNumber}: unknown symbology '{symbologyName}', skipping.");
+                Console.WriteLine($"Unknown symbology: {symbologyName}");
                 continue;
             }
 
-            BaseEncodeType encodeType = field.GetValue(null) as BaseEncodeType;
-            if (encodeType == null)
-            {
-                Console.WriteLine($"Line {lineNumber}: failed to obtain encode type for '{symbologyName}', skipping.");
-                continue;
-            }
+            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
 
-            // Build the output file path for the current barcode image.
-            string outputPath = Path.Combine(outputFolder, $"barcode_{lineNumber}.png");
-
-            // Generate the barcode with specified padding and rotation.
+            // Generate the barcode with specified padding and rotation
             using (var generator = new BarcodeGenerator(encodeType, codeText))
             {
-                // Apply custom padding (in points).
-                generator.Parameters.Barcode.Padding.Left.Point = padLeft;
-                generator.Parameters.Barcode.Padding.Top.Point = padTop;
-                generator.Parameters.Barcode.Padding.Right.Point = padRight;
-                generator.Parameters.Barcode.Padding.Bottom.Point = padBottom;
+                // Apply 10‑pixel padding on all sides
+                generator.Parameters.Barcode.Padding.Left.Pixels = 10f;
+                generator.Parameters.Barcode.Padding.Top.Pixels = 10f;
+                generator.Parameters.Barcode.Padding.Right.Pixels = 10f;
+                generator.Parameters.Barcode.Padding.Bottom.Pixels = 10f;
 
-                // Apply rotation angle.
-                generator.Parameters.RotationAngle = rotationAngle;
+                // Rotate the barcode image by 45 degrees
+                generator.Parameters.RotationAngle = 45f;
 
-                // Save the barcode image as PNG.
-                generator.Save(outputPath, BarCodeImageFormat.Png);
+                // Construct the output file path and save as PNG
+                string imagePath = Path.Combine(outputFolder, $"barcode_{index}_{symbologyName}.png");
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+                Console.WriteLine($"Generated: {imagePath}");
             }
 
-            Console.WriteLine($"Line {lineNumber}: barcode saved to {outputPath}");
+            index++;
         }
 
-        Console.WriteLine("Processing completed.");
+        Console.WriteLine($"All barcodes saved to: {outputFolder}");
     }
 }

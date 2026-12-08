@@ -1,8 +1,8 @@
-// Title: Automatic Padding Adjustment for Rotated Barcode
-// Description: Demonstrates how to increase barcode padding after applying rotation to ensure no edges are clipped.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and rotation/padding parameters. Developers often need to rotate barcodes for design layouts while preserving readability; adjusting padding prevents the rotated image from being cut off. The snippet shows how to configure rotation, padding, and optional borders before saving to PNG.
+// Title: Adjust barcode padding after rotation to avoid clipping
+// Description: Demonstrates how to generate a rotated Code128 barcode with sufficient padding on all sides to prevent the barcode edges from being cut off in the resulting image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and barcode parameter settings such as rotation and padding. Developers often need to rotate barcodes for design purposes while ensuring the full barcode remains visible; this snippet illustrates the typical approach for handling padding adjustments in image output.
 // Prompt: Create a script that automatically adjusts padding after rotation to prevent barcode edges from being cut off.
-// Tags: barcode symbology, rotation, padding, code128, png, aspose.barcode, image generation
+// Tags: barcode symbology, rotation, padding, png, barcodegenerator, generation
 
 using System;
 using System.IO;
@@ -10,44 +10,48 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Generates a Code128 barcode, rotates it, and adds sufficient padding to avoid clipping.
+/// Generates a rotated Code128 barcode with generous padding to ensure no clipping occurs.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary folder, generates a rotated barcode with extra padding,
-    /// saves it as a PNG file, and writes the output path to the console.
+    /// Entry point of the application. Creates a temporary output folder, configures barcode settings,
+    /// generates the barcode image, and saves it to disk.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodePaddingDemo");
+        // Prepare a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodePaddingDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Full path for the resulting image file
-        string outputPath = Path.Combine(outputDir, "RotatedBarcode.png");
+        // Define barcode content and visual parameters
+        string codeText = "ASPOSE12345";
+        float rotationAngle = 45f; // Rotation in degrees
+        float paddingPoints = 50f; // Padding in points to avoid clipping
 
-        // Initialize the barcode generator with Code128 symbology and the desired text
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE"))
+        // Create and configure the barcode generator
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Rotate the barcode by 45 degrees
-            generator.Parameters.RotationAngle = 45f;
+            // Apply rotation to the barcode
+            generator.Parameters.RotationAngle = rotationAngle;
 
-            // Increase padding on all sides to avoid cutting off after rotation
-            generator.Parameters.Barcode.Padding.Left.Point = 30f;
-            generator.Parameters.Barcode.Padding.Top.Point = 30f;
-            generator.Parameters.Barcode.Padding.Right.Point = 30f;
-            generator.Parameters.Barcode.Padding.Bottom.Point = 30f;
+            // Set uniform padding on all four sides
+            generator.Parameters.Barcode.Padding.Left.Point = paddingPoints;
+            generator.Parameters.Barcode.Padding.Top.Point = paddingPoints;
+            generator.Parameters.Barcode.Padding.Right.Point = paddingPoints;
+            generator.Parameters.Barcode.Padding.Bottom.Point = paddingPoints;
 
-            // Optional: make the border visible for visual reference
+            // Optional: make the border visible to illustrate the effect of padding
             generator.Parameters.Border.Visible = true;
             generator.Parameters.Border.Width.Point = 1f;
 
-            // Save the barcode image as PNG
+            // Save the generated barcode as a PNG image
+            string outputPath = Path.Combine(outputDir, "RotatedWithPadding.png");
             generator.Save(outputPath, BarCodeImageFormat.Png);
+            Console.WriteLine("Barcode saved to: " + outputPath);
         }
 
-        // Inform the user where the image was saved
-        Console.WriteLine($"Barcode image saved to: {outputPath}");
+        // Optional cleanup: delete the temporary folder after use
+        // Directory.Delete(outputDir, true);
     }
 }

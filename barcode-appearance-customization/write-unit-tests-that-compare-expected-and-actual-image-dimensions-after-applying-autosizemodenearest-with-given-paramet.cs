@@ -1,19 +1,21 @@
-// Title: AutoSizeMode.Nearest Barcode Image Dimension Verification
-// Description: Demonstrates generating DataMatrix barcodes with AutoSizeMode.Nearest and validates the resulting image dimensions.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, showcasing how to configure AutoSizeMode, image size, and X‑Dimension for DataMatrix barcodes. It uses BarcodeGenerator, GenerationParameters, and Aspose.Drawing to create PNG images, a common task for developers needing precise barcode sizing in automated tests or batch processing.
+// Title: AutoSizeMode.Nearest Image Dimension Verification
+// Description: Demonstrates how to generate DataMatrix barcodes with AutoSizeMode.Nearest and verify the resulting image dimensions match expected values.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, AutoSizeMode, and image size parameters. Developers often need to ensure that barcode images are generated with precise dimensions for layout or printing purposes. The snippet shows setting image width, height, XDimension, and retrieving the bitmap size for validation.
 // Prompt: Write unit tests that compare expected and actual image dimensions after applying AutoSizeMode.Nearest with given parameters.
-// Tags: datamatrix, autosizemode, nearest, image-dimensions, barcode-generation, aspose.barcode, png, unit-test
+// Tags: datamatrix, autosizemode, image-dimensions, barcode-generation, aspose.barcode, unit-test, png, bitmap
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Contains a simple console‑based test harness that generates DataMatrix barcodes
-/// with AutoSizeMode.Nearest and verifies the output image dimensions.
+/// Contains a simple test harness that generates DataMatrix barcodes using
+/// <see cref="AutoSizeMode.Nearest"/> and validates the produced image dimensions
+/// against expected values.
 /// </summary>
 class Program
 {
@@ -23,91 +25,121 @@ class Program
     class TestCase
     {
         public string CodeText { get; set; }
-        public int ImageWidthPixels { get; set; }
-        public int ImageHeightPixels { get; set; }
-        public int XDimensionPixels { get; set; }
+        public float ImageWidthPixels { get; set; }
+        public float ImageHeightPixels { get; set; }
+        public float XDimensionPixels { get; set; }
         public int ExpectedWidth { get; set; }
         public int ExpectedHeight { get; set; }
     }
 
     /// <summary>
-    /// Entry point. Generates barcodes for predefined test cases, saves them,
-    /// reads back the image size, and reports pass/fail results.
+    /// Entry point of the example. Builds a list of <see cref="TestCase"/> objects,
+    /// runs each test, and reports the overall result.
     /// </summary>
     static void Main()
     {
-        // Create a temporary directory to store generated barcode images.
-        string tempDir = Path.Combine(Path.GetTempPath(), "AutoSizeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-
-        // Define test cases with expected dimensions.
-        var tests = new[]
+        // Define test scenarios with varying code texts and size parameters.
+        var tests = new List<TestCase>
         {
             new TestCase
             {
                 CodeText = "Test1",
-                ImageWidthPixels = 300,
-                ImageHeightPixels = 300,
-                XDimensionPixels = 3,
+                ImageWidthPixels = 300f,
+                ImageHeightPixels = 150f,
+                XDimensionPixels = 3f,
                 ExpectedWidth = 300,
-                ExpectedHeight = 300
+                ExpectedHeight = 150
             },
             new TestCase
             {
-                CodeText = "Sample2",
-                ImageWidthPixels = 200,
-                ImageHeightPixels = 100,
-                XDimensionPixels = 2,
-                ExpectedWidth = 200,
-                ExpectedHeight = 100
+                CodeText = "LongerCodeTextExample",
+                ImageWidthPixels = 500f,
+                ImageHeightPixels = 200f,
+                XDimensionPixels = 2f,
+                ExpectedWidth = 500,
+                ExpectedHeight = 200
+            },
+            new TestCase
+            {
+                CodeText = "1234567890",
+                ImageWidthPixels = 250f,
+                ImageHeightPixels = 250f,
+                XDimensionPixels = 4f,
+                ExpectedWidth = 250,
+                ExpectedHeight = 250
             }
         };
 
-        int passed = 0;
         int failed = 0;
+        int index = 1;
 
-        // Iterate over each test case, generate the barcode, and verify dimensions.
+        // Execute each test case and count failures.
         foreach (var test in tests)
         {
-            // Build a unique file path for the generated PNG image.
-            string filePath = Path.Combine(tempDir, $"barcode_{Guid.NewGuid().ToString("N")}.png");
+            bool passed = RunTest(test, index);
+            if (!passed) failed++;
+            index++;
+        }
 
-            // Configure the barcode generator with AutoSizeMode.Nearest and other parameters.
+        // Summarize test run results.
+        Console.WriteLine($"TOTAL: {tests.Count} tests, FAILED: {failed}");
+    }
+
+    /// <summary>
+    /// Generates a barcode for the supplied <see cref="TestCase"/>, saves it to a memory stream,
+    /// loads it into a <see cref="Bitmap"/>, and compares the actual dimensions with the expected ones.
+    /// </summary>
+    /// <param name="test">The test case containing input parameters and expected dimensions.</param>
+    /// <param name="testNumber">Sequential identifier for reporting.</param>
+    /// <returns>True if the actual dimensions match the expected values; otherwise false.</returns>
+    static bool RunTest(TestCase test, int testNumber)
+    {
+        try
+        {
+            // Initialize the barcode generator with DataMatrix symbology.
             using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, test.CodeText))
             {
+                // Apply AutoSizeMode.Nearest and set size-related parameters.
                 generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
                 generator.Parameters.ImageWidth.Pixels = test.ImageWidthPixels;
                 generator.Parameters.ImageHeight.Pixels = test.ImageHeightPixels;
                 generator.Parameters.Barcode.XDimension.Pixels = test.XDimensionPixels;
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
 
-            // Load the saved image to obtain actual dimensions.
-            int actualWidth;
-            int actualHeight;
-            using (var bitmap = new Bitmap(filePath))
-            {
-                actualWidth = bitmap.Width;
-                actualHeight = bitmap.Height;
-            }
+                // Save the generated barcode to a memory stream in PNG format.
+                using (var ms = new MemoryStream())
+                {
+                    generator.Save(ms, BarCodeImageFormat.Png);
+                    ms.Position = 0;
 
-            // Compare actual dimensions with expected values.
-            bool widthMatch = actualWidth == test.ExpectedWidth;
-            bool heightMatch = actualHeight == test.ExpectedHeight;
+                    // Load the image from the stream to inspect its dimensions.
+                    using (var bitmap = new Bitmap(ms))
+                    {
+                        int actualWidth = bitmap.Width;
+                        int actualHeight = bitmap.Height;
 
-            if (widthMatch && heightMatch)
-            {
-                Console.WriteLine($"PASS: {test.CodeText} => Width={actualWidth}, Height={actualHeight}");
-                passed++;
-            }
-            else
-            {
-                Console.WriteLine($"FAIL: {test.CodeText} => Expected ({test.ExpectedWidth}x{test.ExpectedHeight}), Got ({actualWidth}x{actualHeight})");
-                failed++;
+                        bool widthMatch = actualWidth == test.ExpectedWidth;
+                        bool heightMatch = actualHeight == test.ExpectedHeight;
+
+                        if (widthMatch && heightMatch)
+                        {
+                            Console.WriteLine($"Test {testNumber}: PASS (Width={actualWidth}, Height={actualHeight})");
+                            return true;
+                        }
+                        else
+                        {
+                            Console.WriteLine($"Test {testNumber}: FAIL");
+                            Console.WriteLine($"  Expected Width={test.ExpectedWidth}, Height={test.ExpectedHeight}");
+                            Console.WriteLine($"  Actual   Width={actualWidth}, Height={actualHeight}");
+                            return false;
+                        }
+                    }
+                }
             }
         }
-
-        // Output a summary of test results.
-        Console.WriteLine($"Test Summary: {passed} passed, {failed} failed.");
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Test {testNumber}: EXCEPTION - {ex.Message}");
+            return false;
+        }
     }
 }

@@ -1,8 +1,8 @@
-// Title: Batch generation of rotated Code128 barcodes saved as PNG files
-// Description: Generates a set of Code128 barcodes, rotates each by 90 degrees, and saves them as PNG images in a temporary folder.
-// Category-Description: Demonstrates Aspose.BarCode batch processing for barcode generation, rotation, and image export. Uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create Code128 barcodes, apply a rotation angle, and write PNG files. Ideal for developers needing to produce multiple rotated barcodes for labeling, packaging, or UI display.
+// Title: Batch barcode generation with 90-degree rotation and PNG output
+// Description: Generates a set of barcodes, rotates each by 90 degrees, and saves them as PNG files in a temporary folder.
+// Category-Description: Demonstrates batch processing using Aspose.BarCode. Shows how to use BarcodeGenerator, set rotation via Parameters.RotationAngle, and save images in PNG format. Useful for developers needing to create multiple barcodes with consistent orientation for printing or display.
 // Prompt: Create a batch process that rotates each generated barcode by 90 degrees before saving as PNG files.
-// Tags: code128, rotation, png, aspose.barcode, generation
+// Tags: barcode symbology, rotation, png, aspose.barcode, batch processing, barcodegenerator
 
 using System;
 using System.IO;
@@ -11,8 +11,8 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a batch of Code128 barcodes, rotates each by 90°,
-/// and saves the results as PNG files in a temporary directory.
+/// Example program that generates a batch of barcodes, rotates each by 90 degrees,
+/// and saves them as PNG files in a temporary directory.
 /// </summary>
 class Program
 {
@@ -22,46 +22,54 @@ class Program
     static void Main()
     {
         // Create a unique temporary folder for the batch output
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BatchBarcodes_" + Guid.NewGuid().ToString("N"));
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
-        // Sample barcode data to be encoded
-        List<string> codeTexts = new List<string>
+        // Define sample barcode data: a tuple of EncodeTypes member and the code text
+        var samples = new List<(BaseEncodeType encodeType, string codeText)>
         {
-            "1234567890",
-            "ABCDEF1234",
-            "9876543210",
-            "HELLO2026",
-            "BARCODE5"
+            (EncodeTypes.Code128, "Sample128"),
+            (EncodeTypes.QR, "QR Sample"),
+            (EncodeTypes.DataMatrix, "DM12345"),
+            (EncodeTypes.Pdf417, "PDF417 Sample"),
+            (EncodeTypes.EAN13, "123456789012")
         };
 
-        // Iterate over each barcode text, generate the barcode, rotate it, and save as PNG
-        for (int i = 0; i < codeTexts.Count; i++)
-        {
-            string codeText = codeTexts[i];
-            string filePath = Path.Combine(outputFolder, $"barcode_{i + 1}.png");
+        // List to keep track of successfully saved file paths
+        var savedFiles = new List<string>();
 
+        // Iterate over each sample, generate, rotate, and save the barcode
+        foreach (var (encodeType, codeText) in samples)
+        {
             try
             {
-                // Initialize the generator with Code128 symbology and the current text
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+                // Initialize the barcode generator with the specified type and text
+                using (var generator = new BarcodeGenerator(encodeType, codeText))
                 {
-                    // Apply a 90-degree rotation to the generated barcode
-                    generator.Parameters.RotationAngle = 90;
+                    // Rotate the barcode image by 90 degrees
+                    generator.Parameters.RotationAngle = 90f;
 
-                    // Save the rotated barcode as a PNG image
+                    // Build a unique file name for the PNG output
+                    string fileName = $"{encodeType.GetType().Name}_{Guid.NewGuid().ToString("N")}.png";
+                    string filePath = Path.Combine(outputFolder, fileName);
+
+                    // Save the rotated barcode as a PNG file
                     generator.Save(filePath, BarCodeImageFormat.Png);
+                    savedFiles.Add(filePath);
                 }
-
-                Console.WriteLine($"Saved rotated barcode to: {filePath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during generation or saving
-                Console.WriteLine($"Failed to generate barcode for '{codeText}': {ex.Message}");
+                // Log any errors that occur during barcode generation
+                Console.WriteLine($"Error generating barcode for '{codeText}': {ex.Message}");
             }
         }
 
-        Console.WriteLine("Batch processing completed.");
+        // Output the list of generated barcode file paths
+        Console.WriteLine("Generated barcode files:");
+        foreach (var file in savedFiles)
+        {
+            Console.WriteLine(file);
+        }
     }
 }
