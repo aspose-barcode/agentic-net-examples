@@ -1,48 +1,44 @@
 // Title: Batch decode Mailmark barcodes from Base64 strings
-// Description: Demonstrates generating Mailmark 4‑state barcodes, encoding them as Base64 strings, then decoding the collection and aggregating the extracted information.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category. It showcases the use of ComplexBarcodeGenerator to create Mailmark barcodes, BarCodeReader for bulk decoding, and ComplexCodetextReader to interpret Mailmark codetext. Typical scenarios include processing large volumes of Mailmark images received from external systems, extracting shipment details, and consolidating results for reporting or further business logic.
+// Description: Demonstrates generating Mailmark 4‑state barcodes, encoding them as Base64, then decoding the images in a batch and aggregating the results.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the ComplexBarcodeGenerator for creating Mailmark barcodes, the BarCodeReader for decoding, and the ComplexCodetextReader for parsing Mailmark codetext. Typical use cases include bulk processing of scanned mail items, automated verification of Mailmark data, and integration into mail‑handling workflows where developers need to generate, transmit, and later decode barcode information programmatically.
 // Prompt: Perform batch decoding of Mailmark barcodes from a collection of base64 strings and aggregate results.
-// Tags: mailmark, barcode, batch decoding, base64, aspose.barcode, complexbarcode, codetext
+// Tags: mailmark, barcode, batch decoding, base64, aspnet, aspose.barcode, complexbarcode, codetext parsing
 
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Aspose.BarCode;
+using System.Collections.Generic;
+using System.Text;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
-using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates batch generation, Base64 encoding, and decoding of Mailmark barcodes using Aspose.BarCode.
+/// Demonstrates batch generation, Base64 encoding, decoding, and aggregation of Mailmark barcodes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates sample Mailmark barcodes, encodes them to Base64,
-    /// decodes each image, extracts key fields, and prints an aggregated summary.
+    /// Entry point. Generates sample Mailmark barcodes, encodes them to Base64, decodes them back, and aggregates the parsed results.
     /// </summary>
     static void Main()
     {
-        // ------------------------------------------------------------
-        // 1. Generate sample Mailmark 4‑state barcodes and collect Base64 strings
-        // ------------------------------------------------------------
+        // Step 1: Generate sample Mailmark 4‑state barcodes and collect their Base64 strings
         List<string> base64Barcodes = new List<string>();
         for (int i = 0; i < 3; i++)
         {
-            // Create Mailmark codetext with varying ItemID
+            // Create distinct MailmarkCodetext for each barcode
             MailmarkCodetext mailmark = new MailmarkCodetext
             {
                 Format = 4,
                 VersionID = 1,
                 Class = "0",
                 SupplychainID = 384224,
-                ItemID = 16563762 + i,
+                ItemID = 16563762 + i, // vary ItemID to make each barcode unique
                 DestinationPostCodePlusDPS = "EF61AH8T "
             };
 
-            // Generate barcode image into a memory stream
+            // Generate barcode image into a MemoryStream
             using (var generator = new ComplexBarcodeGenerator(mailmark))
             {
                 generator.Parameters.Barcode.XDimension.Pixels = 4;
@@ -57,14 +53,12 @@ class Program
             }
         }
 
-        // ------------------------------------------------------------
-        // 2. Batch decode the Base64 strings and collect decoded information
-        // ------------------------------------------------------------
-        int totalDecoded = 0;
-        List<string> decodedTexts = new List<string>();
-
+        // Step 2: Batch decode the Base64 strings
+        List<MailmarkCodetext> decodedResults = new List<MailmarkCodetext>();
+        int index = 0;
         foreach (string base64 in base64Barcodes)
         {
+            index++;
             byte[] imageBytes = Convert.FromBase64String(base64);
             using (var imageStream = new MemoryStream(imageBytes))
             {
@@ -73,41 +67,55 @@ class Program
                 {
                     using (var reader = new BarCodeReader(imageStream, decodeType))
                     {
-                        // Required by API to associate the image stream with the reader
+                        // Ensure the image source is set (optional when using stream constructor)
                         reader.SetBarCodeImage(imageStream);
-
                         BarCodeResult[] results = reader.ReadBarCodes();
-                        if (results != null && results.Length > 0)
+
+                        if (results.Length == 0)
                         {
-                            foreach (var result in results)
+                            Console.WriteLine($"Image {index}: No barcode detected.");
+                            continue;
+                        }
+
+                        // Process each detected barcode
+                        foreach (var result in results)
+                        {
+                            // Attempt to parse Mailmark codetext
+                            MailmarkCodetext parsed = ComplexCodetextReader.TryDecodeMailmark(result.CodeText);
+                            if (parsed != null)
                             {
-                                // Decode Mailmark codetext using ComplexCodetextReader
-                                MailmarkCodetext decoded = ComplexCodetextReader.TryDecodeMailmark(result.CodeText);
-                                if (decoded != null)
-                                {
-                                    string info = $"VersionID:{decoded.VersionID}, Class:{decoded.Class}, ItemID:{decoded.ItemID}";
-                                    decodedTexts.Add(info);
-                                    totalDecoded++;
-                                }
+                                decodedResults.Add(parsed);
+                                Console.WriteLine($"Image {index}: Decoded Mailmark - ItemID={parsed.ItemID}, Destination={parsed.DestinationPostCodePlusDPS}");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"Image {index}: Barcode detected but parsing failed.");
                             }
                         }
                     }
                 }
-                catch (ArgumentException)
+                catch (ArgumentException ex)
                 {
-                    // Handle cases where the image cannot be processed
-                    Console.WriteLine("Skipped an invalid image.");
+                    Console.WriteLine($"Image {index}: Invalid image data. {ex.Message}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Image {index}: Unexpected error. {ex.Message}");
                 }
             }
         }
 
-        // ------------------------------------------------------------
-        // 3. Output aggregation results
-        // ------------------------------------------------------------
-        Console.WriteLine($"Total barcodes decoded: {totalDecoded}");
-        for (int i = 0; i < decodedTexts.Count; i++)
+        // Step 3: Aggregate results and display summary
+        Console.WriteLine();
+        Console.WriteLine($"Total images processed: {base64Barcodes.Count}");
+        Console.WriteLine($"Total Mailmark barcodes decoded: {decodedResults.Count}");
+        if (decodedResults.Count > 0)
         {
-            Console.WriteLine($"Barcode {i + 1}: {decodedTexts[i]}");
+            Console.WriteLine("Aggregated ItemIDs:");
+            foreach (var item in decodedResults)
+            {
+                Console.WriteLine($"- {item.ItemID}");
+            }
         }
     }
 }

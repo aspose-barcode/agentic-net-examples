@@ -1,47 +1,74 @@
-// Title: Generate Australian Post Barcode and Return as Byte Array
-// Description: Creates an Australian Post postal barcode from provided data and returns the PNG image as a byte array.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to use the BarcodeGenerator class to produce barcode images. Typical use cases include creating barcode graphics for REST API responses, embedding barcodes in documents, or storing them in databases. Developers often need to configure symbology‑specific parameters and retrieve the image as a byte array for further processing or transmission.
+// Title: Generate Australia Post Postal Barcode as Byte Array
+// Description: This example creates an Australia Post postal barcode image from raw data and returns the image as a byte array, suitable for embedding in web responses.
+// Category-Description: Demonstrates Aspose.BarCode generation for postal symbologies, focusing on EncodeTypes.AustraliaPost and BarcodeGenerator. Typical scenarios include creating barcode images for REST APIs, document processing, or e‑commerce platforms where the image must be transmitted as binary data. Developers often need to configure dimensions, save to streams, and handle validation of input data.
 // Prompt: Build a REST API endpoint that receives postal barcode data and returns the image as a byte array.
-// Tags: australianpost, barcode, generation, png, bytearray, aspnet, aspose.barcode
+// Tags: barcode, australia post, postal, image, png, byte array, aspnet, rest api, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating an Australian Post barcode and obtaining the image as a byte array.
+/// Provides a simple console demonstration of generating an Australia Post postal barcode
+/// and returning the resulting image as a byte array.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that simulates receiving postal barcode data, generates the barcode image,
-    /// and outputs the size of the resulting byte array.
+    /// Entry point of the demonstration. Generates a barcode from sample data and
+    /// writes information about the resulting byte array to the console.
     /// </summary>
     static void Main()
     {
-        // Simulated request payload: postal barcode data (Australian Post)
-        // FCC=11, DPID=00000000, no customer info
-        string postalCodeText = "1100000000";
+        // Sample valid Australia Post postal barcode data:
+        // FCC = 11, DPID = 00000000, no customer information (total 10 characters)
+        string postalData = "1100000000";
 
-        // Generate barcode image and obtain byte array
-        byte[] barcodeBytes;
-        using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, postalCodeText))
+        // Generate the barcode image and obtain it as a byte array.
+        byte[] imageBytes = GeneratePostalBarcode(postalData);
+
+        // Output the size of the generated image byte array.
+        Console.WriteLine($"Generated barcode image byte array length: {imageBytes.Length}");
+
+        // Optionally, display the first few bytes as a hex string for verification.
+        Console.WriteLine("First 16 bytes: " + BitConverter.ToString(imageBytes, 0, Math.Min(16, imageBytes.Length)));
+    }
+
+    /// <summary>
+    /// Generates an Australia Post postal barcode image from the supplied data
+    /// and returns the image as a PNG-formatted byte array.
+    /// </summary>
+    /// <param name="data">The raw postal barcode data (minimum 10 characters for Australia Post).</param>
+    /// <returns>Byte array containing the PNG image of the generated barcode.</returns>
+    /// <exception cref="ArgumentException">Thrown when the input data is null, empty, or too short.</exception>
+    static byte[] GeneratePostalBarcode(string data)
+    {
+        // Validate input.
+        if (string.IsNullOrEmpty(data))
+            throw new ArgumentException("Postal barcode data must not be null or empty.", nameof(data));
+
+        // Validate length for Australia Post (minimum 10 characters).
+        if (data.Length < 10)
+            throw new ArgumentException("Postal barcode data must be at least 10 characters for Australia Post.", nameof(data));
+
+        // Create a BarcodeGenerator for the Australia Post symbology.
+        using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, data))
         {
-            // Set encoding table (customer information interpreting type) - required for Australian Post
-            generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
+            // Optional: set module (X) size in pixels.
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Save the generated barcode to a memory stream in PNG format
+            // Optional: set short bar height in points (relevant for postal barcodes).
+            generator.Parameters.Barcode.Postal.ShortBarHeight.Point = 5f;
+
+            // Save the generated barcode to a memory stream in PNG format.
             using (var ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Png);
-                // Convert the memory stream to a byte array for transmission or storage
-                barcodeBytes = ms.ToArray();
+                // Return the stream contents as a byte array.
+                return ms.ToArray();
             }
         }
-
-        // Simulated response: output byte array length
-        Console.WriteLine($"Generated barcode byte array length: {barcodeBytes.Length}");
     }
 }

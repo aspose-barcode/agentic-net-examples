@@ -1,8 +1,8 @@
-// Title: Batch decode RM4SCC barcodes from ZIP and output JSON summary
-// Description: Demonstrates how to read multiple image files from a ZIP archive, decode RM4SCC barcodes using Aspose.BarCode, and produce a JSON report of the results.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating batch processing of images stored in compressed archives. It uses BarCodeReader, DecodeType, and related classes to decode RM4SCC symbology, collect metadata, and serialize the outcome to JSON. Developers needing high‑throughput barcode extraction from bulk files can adapt this pattern for various symbologies and output formats.
+// Title: Batch decode RM4SCC barcodes from a ZIP archive and generate JSON report
+// Description: Demonstrates generating RM4SCC barcode images, compressing them into a ZIP file, then decoding each image from the archive and summarizing the results in JSON.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, ZipArchive for handling compressed files, and BarCodeReader for batch decoding. Developers often need to process large sets of barcode images stored in archives, extract data programmatically, and produce structured reports such as JSON.
 // Prompt: Perform batch decoding of RM4SCC barcodes from a compressed ZIP archive and output JSON summary.
-// Tags: barcode, rm4scc, batch decoding, zip, json, aspose.barcode, barcoderecognition
+// Tags: rm4scc, barcode, batch decoding, zip, json, aspose.barcode, generation, recognition
 
 using System;
 using System.IO;
@@ -10,102 +10,170 @@ using System.IO.Compression;
 using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an entry point for batch decoding RM4SCC barcodes from a ZIP archive
-/// and generating a JSON summary of the results.
+/// Demonstrates batch generation, compression, and decoding of RM4SCC barcodes,
+/// outputting a JSON summary of the decoding results.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Reads image files from a ZIP archive, decodes RM4SCC barcodes using Aspose.BarCode,
-    /// and writes a formatted JSON report to the console.
+    /// Entry point of the example. Generates sample RM4SCC barcodes, archives them,
+    /// decodes each barcode from the archive, and prints a JSON report.
     /// </summary>
     static void Main()
     {
-        // Determine the full path to the ZIP archive containing barcode images
-        string zipPath = Path.Combine(Directory.GetCurrentDirectory(), "rm4scc_barcodes.zip");
-        if (!File.Exists(zipPath))
+        // Create a unique temporary folder for sample barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BatchRM4SCC_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+
+        // Sample RM4SCC code texts
+        List<string> codeTexts = new List<string>
         {
-            Console.WriteLine($"ZIP file not found: {zipPath}");
-            return;
+            "123456ASPOSE",
+            "ABCDEF1234",
+            "HELLOWORLD",
+            "RM4SCC2023",
+            "TEST12345"
+        };
+
+        // Generate barcode images and collect their file paths
+        List<string> imagePaths = new List<string>();
+        foreach (string text in codeTexts)
+        {
+            string imagePath = Path.Combine(tempFolder, text + ".png");
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.RM4SCC, text))
+            {
+                generator.Parameters.Barcode.XDimension.Pixels = 4;
+                generator.Parameters.Barcode.BarHeight.Pixels = 50;
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+            }
+            imagePaths.Add(imagePath);
         }
 
-        // Collection that will hold decoding results for each image
-        var summary = new List<BarcodeInfo>();
-
-        // Open the ZIP archive for reading
-        using (var zip = ZipFile.OpenRead(zipPath))
+        // Create ZIP archive containing the generated images
+        string zipPath = Path.Combine(Path.GetTempPath(), "RM4SCC_Barcodes_" + Guid.NewGuid().ToString("N") + ".zip");
+        using (FileStream zipToCreate = new FileStream(zipPath, FileMode.Create))
+        using (ZipArchive archive = new ZipArchive(zipToCreate, ZipArchiveMode.Update))
         {
-            // Iterate through each entry (file) in the archive
-            foreach (var entry in zip.Entries)
+            foreach (string imgPath in imagePaths)
             {
-                // Process only supported image file extensions
-                string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
-                if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".bmp" && ext != ".gif" && ext != ".tif" && ext != ".tiff")
-                    continue;
-
-                // Open the entry stream and copy its contents into a memory stream
-                using (var entryStream = entry.Open())
-                using (var memory = new MemoryStream())
+                if (File.Exists(imgPath))
                 {
-                    entryStream.CopyTo(memory);
-                    memory.Position = 0; // Reset position for reading
-
-                    // Specify the decode type for RM4SCC barcodes
-                    BaseDecodeType decodeType = DecodeType.RM4SCC;
-
-                    // Create a BarCodeReader for the image data
-                    using (var reader = new BarCodeReader(memory, decodeType))
-                    {
-                        // Optional: configure quality settings (commented out)
-                        // reader.QualitySettings = QualitySettings.HighPerformance;
-
-                        // Perform barcode detection
-                        var results = reader.ReadBarCodes();
-
-                        if (results.Length > 0)
-                        {
-                            // Use the first detected barcode in the image
-                            var result = results[0];
-                            summary.Add(new BarcodeInfo
-                            {
-                                FileName = entry.Name,
-                                CodeText = result.CodeText,
-                                CodeType = result.CodeTypeName,
-                                ReadingQuality = result.ReadingQuality
-                            });
-                        }
-                        else
-                        {
-                            // No barcode found – record null values
-                            summary.Add(new BarcodeInfo
-                            {
-                                FileName = entry.Name,
-                                CodeText = null,
-                                CodeType = null,
-                                ReadingQuality = 0
-                            });
-                        }
-                    }
+                    archive.CreateEntryFromFile(imgPath, Path.GetFileName(imgPath));
                 }
             }
         }
 
-        // Serialize the summary list to a formatted JSON string
+        // Prepare a list to hold decoding summary items
+        List<object> summary = new List<object>();
+
+        // Open the ZIP archive and decode each image entry
+        if (File.Exists(zipPath))
+        {
+            using (FileStream zipToOpen = new FileStream(zipPath, FileMode.Open))
+            using (ZipArchive archive = new ZipArchive(zipToOpen, ZipArchiveMode.Read))
+            {
+                foreach (ZipArchiveEntry entry in archive.Entries)
+                {
+                    // Default summary item (failure) – will be replaced on success
+                    var item = new
+                    {
+                        FileName = entry.FullName,
+                        Success = false,
+                        CodeText = (string)null,
+                        CodeTypeName = (string)null,
+                        ReadingQuality = (double?)null,
+                        ErrorMessage = (string)null
+                    };
+
+                    try
+                    {
+                        // Load entry data into a memory stream
+                        using (MemoryStream ms = new MemoryStream())
+                        {
+                            using (Stream entryStream = entry.Open())
+                            {
+                                entryStream.CopyTo(ms);
+                            }
+                            ms.Position = 0;
+
+                            // Decode RM4SCC barcode from the memory stream
+                            using (BarCodeReader reader = new BarCodeReader(ms, DecodeType.RM4SCC))
+                            {
+                                BarCodeResult[] results = reader.ReadBarCodes();
+                                if (results.Length > 0)
+                                {
+                                    BarCodeResult result = results[0];
+                                    var successItem = new
+                                    {
+                                        FileName = entry.FullName,
+                                        Success = true,
+                                        CodeText = result.CodeText,
+                                        CodeTypeName = result.CodeTypeName,
+                                        ReadingQuality = result.ReadingQuality,
+                                        ErrorMessage = (string)null
+                                    };
+                                    summary.Add(successItem);
+                                    continue;
+                                }
+                                else
+                                {
+                                    var failItem = new
+                                    {
+                                        FileName = entry.FullName,
+                                        Success = false,
+                                        CodeText = (string)null,
+                                        CodeTypeName = (string)null,
+                                        ReadingQuality = (double?)null,
+                                        ErrorMessage = "No barcode detected"
+                                    };
+                                    summary.Add(failItem);
+                                }
+                            }
+                        }
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        var errorItem = new
+                        {
+                            FileName = entry.FullName,
+                            Success = false,
+                            CodeText = (string)null,
+                            CodeTypeName = (string)null,
+                            ReadingQuality = (double?)null,
+                            ErrorMessage = $"Image loading failed: {ex.Message}"
+                        };
+                        summary.Add(errorItem);
+                    }
+                    catch (Exception ex)
+                    {
+                        var errorItem = new
+                        {
+                            FileName = entry.FullName,
+                            Success = false,
+                            CodeText = (string)null,
+                            CodeTypeName = (string)null,
+                            ReadingQuality = (double?)null,
+                            ErrorMessage = $"Unexpected error: {ex.Message}"
+                        };
+                        summary.Add(errorItem);
+                    }
+                }
+            }
+        }
+        else
+        {
+            Console.WriteLine("ZIP archive not found.");
+            return;
+        }
+
+        // Serialize the summary list to formatted JSON and output to console
         string json = JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true });
         Console.WriteLine(json);
-    }
-
-    /// <summary>
-    /// Simple DTO that holds barcode decoding information for a single file.
-    /// </summary>
-    class BarcodeInfo
-    {
-        public string FileName { get; set; }
-        public string CodeText { get; set; }
-        public string CodeType { get; set; }
-        public double ReadingQuality { get; set; }
     }
 }

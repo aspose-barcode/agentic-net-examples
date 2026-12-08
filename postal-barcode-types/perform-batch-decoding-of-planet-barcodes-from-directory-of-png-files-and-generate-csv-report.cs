@@ -1,120 +1,126 @@
 // Title: Batch decode Planet barcodes and generate CSV report
-// Description: Generates a set of Planet barcode PNG images, decodes them from a temporary directory, and creates a CSV file summarising each barcode's data.
-// Category-Description: This example demonstrates Aspose.BarCode's generation and recognition APIs for the Planet symbology. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader to batch‑decode images, and how to extract region information for reporting. Typical use cases include inventory processing, bulk scanning validation, and automated quality checks where developers need to generate test data and verify decoding results programmatically.
+// Description: Demonstrates generating several Planet barcode images, decoding them in a batch, and writing the results to a CSV file.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader to decode them, and standard .NET I/O classes to produce a CSV report. Developers working with bulk barcode processing, quality analysis, or inventory automation commonly need these patterns.
 // Prompt: Perform batch decoding of Planet barcodes from a directory of PNG files and generate a CSV report.
-// Tags: planet, barcode, batch, decoding, csv, generation, aspose.barcode, aspose.drawing
+// Tags: planet, barcode, batch, decoding, csv, generation, aspose.barcode
 
 using System;
 using System.IO;
-using System.Text;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates batch generation, decoding, and CSV reporting of Planet barcodes using Aspose.BarCode.
+/// Generates a set of Planet barcodes, decodes them, and writes a CSV report containing
+/// file name, decoded text, symbology name and reading quality.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample Planet barcodes, decodes them, and writes a CSV summary.
+    /// Entry point of the example. Creates temporary barcode images, reads them,
+    /// and produces a CSV file with the decoding results.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the sample files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BatchPlanet_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // --------------------------------------------------------------------
+        // 1. Create a unique temporary folder to store generated barcode images.
+        // --------------------------------------------------------------------
+        string imagesFolder = Path.Combine(Path.GetTempPath(), "BatchPlanet_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(imagesFolder);
 
-        // Sample numeric texts for Planet barcodes
-        List<string> codeTexts = new List<string>
+        // --------------------------------------------------------------------
+        // 2. Define sample texts that will be encoded as Planet barcodes.
+        // --------------------------------------------------------------------
+        List<string> sampleTexts = new List<string>
         {
             "123456",
             "9876543210",
             "5555555555",
-            "0000012345",
-            "9999999999"
+            "000111222333",
+            "999888777666"
         };
 
-        // Generate barcode images and collect their file paths
-        List<string> barcodeFiles = new List<string>();
-        foreach (string text in codeTexts)
+        // --------------------------------------------------------------------
+        // 3. Generate PNG images for each sample text and collect file paths.
+        // --------------------------------------------------------------------
+        List<string> imageFiles = new List<string>();
+        foreach (string text in sampleTexts)
         {
-            string filePath = Path.Combine(tempFolder, $"Planet_{text}.png");
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Planet, text))
+            string filePath = Path.Combine(imagesFolder, $"Planet_{text}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Planet, text))
             {
-                // Configure barcode appearance
+                // Adjust X-dimension for better visual quality.
                 generator.Parameters.Barcode.XDimension.Pixels = 4;
-                generator.Parameters.Barcode.FilledBars = true;
-
-                // Save as PNG
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            barcodeFiles.Add(filePath);
+            imageFiles.Add(filePath);
         }
 
-        // Prepare CSV report header
-        StringBuilder csvBuilder = new StringBuilder();
-        csvBuilder.AppendLine("FileName,CodeText,CodeTypeName,ReadingQuality,X,Y,Width,Height,Angle");
-
-        // Define decode type for Planet symbology
-        BaseDecodeType decodeType = DecodeType.Planet;
-
-        // Decode each barcode image and append results to CSV
-        foreach (string file in barcodeFiles)
+        // --------------------------------------------------------------------
+        // 4. Prepare the CSV report file (placed outside the images folder).
+        // --------------------------------------------------------------------
+        string reportPath = Path.Combine(Path.GetTempPath(), "PlanetBatchReport_" + Guid.NewGuid().ToString("N") + ".csv");
+        using (var writer = new StreamWriter(reportPath))
         {
-            if (!File.Exists(file))
-            {
-                Console.WriteLine($"File not found: {file}");
-                continue;
-            }
+            // Write CSV header.
+            writer.WriteLine("FileName,CodeText,CodeTypeName,ReadingQuality");
 
-            try
+            // ----------------------------------------------------------------
+            // 5. Iterate over each generated image, decode it, and write a row.
+            // ----------------------------------------------------------------
+            foreach (string file in imageFiles)
             {
-                using (BarCodeReader reader = new BarCodeReader(file, decodeType))
+                if (!File.Exists(file))
                 {
-                    // Optional: adjust quality settings here if needed
-                    // reader.QualitySettings.AllowIncorrectBarcodes = false;
+                    Console.WriteLine($"Warning: File not found - {file}");
+                    continue;
+                }
 
-                    BarCodeResult[] results = reader.ReadBarCodes();
-
-                    // No barcode detected – write empty entry with zero quality
-                    if (results.Length == 0)
+                try
+                {
+                    using (var reader = new BarCodeReader(file, DecodeType.Planet))
                     {
-                        csvBuilder.AppendLine($"{Path.GetFileName(file)},,,0,,,,,");
-                        continue;
-                    }
+                        BarCodeResult[] results = reader.ReadBarCodes();
 
-                    // Write each detected barcode's details
-                    foreach (BarCodeResult result in results)
-                    {
-                        var rect = result.Region.Rectangle;
-                        string line = string.Format(
-                            "{0},{1},{2},{3},{4},{5},{6},{7},{8}",
-                            Path.GetFileName(file),
-                            result.CodeText,
-                            result.CodeTypeName,
-                            result.ReadingQuality,
-                            rect.X,
-                            rect.Y,
-                            rect.Width,
-                            rect.Height,
-                            result.Region.Angle);
-                        csvBuilder.AppendLine(line);
+                        if (results.Length > 0)
+                        {
+                            // Use the first detected barcode (Planet symbology yields a single result).
+                            BarCodeResult result = results[0];
+                            string line = $"{Path.GetFileName(file)},{EscapeCsv(result.CodeText)},{EscapeCsv(result.CodeTypeName)},{result.ReadingQuality}";
+                            writer.WriteLine(line);
+                        }
+                        else
+                        {
+                            // No barcode detected – write empty fields for this file.
+                            string line = $"{Path.GetFileName(file)},,,";
+                            writer.WriteLine(line);
+                        }
                     }
                 }
-            }
-            catch (ArgumentException ex)
-            {
-                // Image loading failed or unsupported file format
-                Console.WriteLine($"Warning: Skipping file '{file}'. Reason: {ex.Message}");
-                csvBuilder.AppendLine($"{Path.GetFileName(file)},,,0,,,,,");
+                catch (ArgumentException ex)
+                {
+                    // Handle cases where the image cannot be loaded or is invalid.
+                    Console.WriteLine($"Warning: Unable to load image '{file}'. {ex.Message}");
+                }
             }
         }
 
-        // Write CSV report to the temporary folder
-        string csvPath = Path.Combine(tempFolder, "PlanetBarcodesReport.csv");
-        File.WriteAllText(csvPath, csvBuilder.ToString(), Encoding.UTF8);
-        Console.WriteLine($"CSV report generated at: {csvPath}");
+        Console.WriteLine($"CSV report generated at: {reportPath}");
+    }
+
+    // ------------------------------------------------------------------------
+    // Helper: Simple CSV escaping for fields that may contain commas, quotes, or newlines.
+    // ------------------------------------------------------------------------
+    private static string EscapeCsv(string field)
+    {
+        if (field == null)
+            return "";
+        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
+        {
+            string escaped = field.Replace("\"", "\"\"");
+            return $"\"{escaped}\"";
+        }
+        return field;
     }
 }

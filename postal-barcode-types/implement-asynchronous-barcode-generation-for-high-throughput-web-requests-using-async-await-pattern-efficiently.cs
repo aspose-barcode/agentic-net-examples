@@ -1,91 +1,98 @@
 // Title: Asynchronous Barcode Generation Example
-// Description: Demonstrates generating multiple barcodes concurrently using Aspose.BarCode with async/await, suitable for high‑throughput web scenarios.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to create various barcode symbologies (Code128, QR, DataMatrix, Aztec, Pdf417) using the BarcodeGenerator class. It illustrates typical use cases such as batch processing and web‑service endpoints where developers need to generate barcodes efficiently and asynchronously. The code leverages EncodeTypes reflection, BaseEncodeType, and BarCodeImageFormat to produce PNG images.
+// Description: Demonstrates generating barcodes asynchronously using Aspose.BarCode, suitable for high‑throughput scenarios.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with async/await to create image files for various symbologies. Typical use cases include web services that need to produce barcodes on demand without blocking threads. Developers often need to handle multiple requests concurrently, manage temporary storage, and ensure proper resource disposal.
 // Prompt: Implement asynchronous barcode generation for high‑throughput web requests using async/await pattern efficiently.
-// Tags: barcode, symbology, generation, async, png, aspose.barcode, encode-types
+// Tags: barcode generation, async, await, aspnet, aspose.barcode, png, symbology, high-throughput, web
 
 using System;
 using System.IO;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Provides an entry point that generates a set of barcodes asynchronously.
+/// Provides an example of generating multiple barcodes asynchronously using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Asynchronously creates barcode images for a predefined list of requests.
+    /// Generates a barcode image file asynchronously for the specified symbology and text.
+    /// </summary>
+    /// <param name="symbologyName">The name of the barcode symbology (e.g., "Code128").</param>
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <param name="outputPath">The full file path where the generated PNG will be saved.</param>
+    /// <returns>A task that resolves to the output file path, or null if the symbology is unknown.</returns>
+    static async Task<string> GenerateBarcodeAsync(string symbologyName, string codeText, string outputPath)
+    {
+        // Resolve the EncodeTypes field that matches the provided symbology name.
+        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
+        if (field == null)
+        {
+            Console.WriteLine($"Unknown symbology: {symbologyName}");
+            return null;
+        }
+
+        // Cast the field value to BaseEncodeType, which is required by BarcodeGenerator.
+        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+
+        // Run the CPU‑bound barcode generation on a background thread.
+        return await Task.Run(() =>
+        {
+            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            {
+                // Example of a custom parameter: do not fill the bars.
+                generator.Parameters.Barcode.FilledBars = false;
+
+                // Save the generated barcode as a PNG image.
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+            }
+
+            // Return the path of the created file.
+            return outputPath;
+        });
+    }
+
+    /// <summary>
+    /// Entry point of the program. Creates a temporary folder, defines a set of barcode requests,
+    /// and processes them concurrently using asynchronous tasks.
     /// </summary>
     /// <param name="args">Command‑line arguments (not used).</param>
     static async Task Main(string[] args)
     {
-        // Create a dedicated temporary folder for output files.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        Console.WriteLine($"Output folder: {outputFolder}");
+        // Create a unique temporary directory for the generated barcode images.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define sample request data: each tuple contains a symbology name and the text to encode.
-        var requests = new List<(string Symbology, string CodeText)>
+        // Define a collection of barcode generation requests (symbology, text, output file).
+        var requests = new List<(string Symbology, string Text, string Path)>
         {
-            ("Code128", "ABC123456"),
-            ("QR", "https://example.com"),
-            ("DataMatrix", "DM12345"),
-            ("Aztec", "AztecSample"),
-            ("Pdf417", "PDF417 Sample Text")
+            ("Code128", "ABC123", Path.Combine(tempFolder, "code128.png")),
+            ("QR", "https://example.com", Path.Combine(tempFolder, "qr.png")),
+            ("DataMatrix", "DM12345", Path.Combine(tempFolder, "datamatrix.png")),
+            ("Aztec", "AztecSample", Path.Combine(tempFolder, "aztec.png")),
+            ("Pdf417", "PDF417Sample", Path.Combine(tempFolder, "pdf417.png"))
         };
 
-        // Prepare a collection of tasks, one per barcode generation request.
-        var tasks = new List<Task>();
-        int index = 1;
+        // Launch asynchronous barcode generation tasks for each request.
+        var tasks = new List<Task<string>>();
         foreach (var req in requests)
         {
-            // Build a unique file path for each generated barcode image.
-            string filePath = Path.Combine(outputFolder, $"barcode_{index}.png");
-            // Queue the asynchronous generation operation.
-            tasks.Add(GenerateBarcodeAsync(req.Symbology, req.CodeText, filePath));
-            index++;
+            tasks.Add(GenerateBarcodeAsync(req.Symbology, req.Text, req.Path));
         }
 
-        // Await completion of all barcode generation tasks.
-        await Task.WhenAll(tasks);
-        Console.WriteLine("All barcodes generated.");
-    }
+        // Await completion of all tasks.
+        string[] results = await Task.WhenAll(tasks);
 
-    /// <summary>
-    /// Generates a single barcode image asynchronously based on the provided symbology and text.
-    /// </summary>
-    /// <param name="symbologyName">The name of the barcode symbology (e.g., "Code128").</param>
-    /// <param name="codeText">The text or data to encode in the barcode.</param>
-    /// <param name="outputPath">The file system path where the PNG image will be saved.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    static async Task GenerateBarcodeAsync(string symbologyName, string codeText, string outputPath)
-    {
-        // Resolve the symbology name to a BaseEncodeType value using reflection.
-        var field = typeof(EncodeTypes).GetField(symbologyName);
-        if (field == null)
+        // Output the results to the console.
+        Console.WriteLine("Barcode generation completed. Files created:");
+        foreach (string file in results)
         {
-            Console.WriteLine($"Unknown symbology: {symbologyName}");
-            return;
-        }
-
-        var encodeType = (BaseEncodeType)field.GetValue(null);
-
-        // Run the potentially CPU‑bound barcode generation on a background thread.
-        await Task.Run(() =>
-        {
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            if (!string.IsNullOrEmpty(file) && File.Exists(file))
             {
-                // Adjust a simple parameter (X‑dimension) for demonstration purposes.
-                generator.Parameters.Barcode.XDimension.Point = 2f;
-                // Save the generated barcode as a PNG file.
-                generator.Save(outputPath, BarCodeImageFormat.Png);
+                Console.WriteLine(file);
             }
-        });
-
-        Console.WriteLine($"Generated {symbologyName} barcode at {outputPath}");
+        }
     }
 }

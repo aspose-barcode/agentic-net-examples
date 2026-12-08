@@ -1,97 +1,83 @@
-// Title: Decode Swiss Post Parcel Domestic Barcode and Validate Identifier
-// Description: Generates a Swiss Post Parcel domestic barcode, saves it as a PNG, then reads and decodes it to confirm the identifier matches the original value.
-// Category-Description: Demonstrates Aspose.BarCode generation and recognition for Swiss Post Parcel barcodes. Uses BarcodeGenerator to create the image and BarCodeReader to decode it. Typical for logistics applications that need to produce and verify parcel identifiers. Developers often work with EncodeTypes, DecodeType, BarCodeImageFormat, and related parameter classes when handling barcode workflows.
+// Title: Decode Swiss Post Parcel domestic barcode from PNG
+// Description: Demonstrates how to read a Swiss Post Parcel domestic barcode from a PNG image and verify its identifier format.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarCodeReader with DecodeType.SwissPostParcel. It shows typical steps for loading an image, extracting barcode data, and performing basic validation of the 18‑digit identifier. Developers working with postal barcode standards often need to decode images and confirm identifier correctness, making this a common pattern in logistics and shipping applications.
 // Prompt: Decode a Swiss Post Parcel domestic barcode from a PNG file and confirm identifier validity.
-// Tags: swisspost, parcel, barcode, decode, validation, generation, png, aspose.barcode, csharp
+// Tags: barcode, swisspost, parcel, domestic, decode, validation, png, aspose.barcode, barcodereader
 
 using System;
 using System.IO;
-using Aspose.BarCode.Generation;
+using System.Text.RegularExpressions;
+using Aspose.BarCode;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a Swiss Post Parcel domestic barcode, saves it as a PNG,
-/// reads the barcode back, and validates that the decoded identifier matches the original.
+/// Example program that decodes a Swiss Post Parcel domestic barcode from an image file
+/// and validates the identifier format.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the generation, decoding, validation, and cleanup steps.
+    /// Entry point. Reads the barcode from the specified PNG file, outputs its type and data,
+    /// and checks whether the identifier conforms to the Swiss Post domestic format.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare a temporary folder and file path for the barcode image.
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "SwissPostDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodeFile = Path.Combine(tempFolder, "Domestic.png");
+        // Path to the PNG image containing the barcode
+        string imagePath = "SwissPostDomestic.png";
 
-        // Original Swiss Post Parcel Domestic identifier to encode.
-        string originalIdentifier = "98.34.123456.12345678";
-
-        // --------------------------------------------------------------------
-        // Generate the barcode image using BarcodeGenerator.
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, originalIdentifier))
+        // Verify that the file exists before attempting to read it
+        if (!File.Exists(imagePath))
         {
-            // Set visual parameters: X-dimension and bar height in pixels.
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
-            generator.Parameters.Barcode.BarHeight.Pixels = 40;
-
-            // Save the generated barcode as a PNG file.
-            generator.Save(barcodeFile, BarCodeImageFormat.Png);
-        }
-
-        // Verify that the barcode image file was successfully created.
-        if (!File.Exists(barcodeFile))
-        {
-            Console.WriteLine("Failed to create barcode image.");
+            Console.WriteLine($"File not found: {imagePath}");
             return;
         }
 
-        // --------------------------------------------------------------------
-        // Read and decode the barcode from the PNG file.
-        // --------------------------------------------------------------------
-        bool found = false;
-        using (var reader = new BarCodeReader(barcodeFile, DecodeType.SwissPostParcel))
+        // Initialize the barcode reader for Swiss Post Parcel barcodes
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.SwissPostParcel))
         {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
-            {
-                found = true;
-                Console.WriteLine($"Barcode type: {result.CodeTypeName}");
-                Console.WriteLine($"Barcode data: {result.CodeText}");
+            // Read all barcodes found in the image
+            BarCodeResult[] results = reader.ReadBarCodes();
 
-                // Compare the decoded text with the original identifier.
-                if (string.Equals(result.CodeText, originalIdentifier, StringComparison.Ordinal))
-                {
-                    Console.WriteLine("Identifier is valid.");
-                }
-                else
-                {
-                    Console.WriteLine("Identifier is invalid.");
-                }
+            // If no barcodes were detected, inform the user
+            if (results.Length == 0)
+            {
+                Console.WriteLine("No barcode detected.");
+                return;
+            }
+
+            // Process each detected barcode
+            foreach (BarCodeResult result in results)
+            {
+                // Output barcode type and raw data
+                Console.WriteLine($"Barcode type: {result.CodeTypeName}, Barcode Data: {result.CodeText}");
+
+                // Validate the identifier according to Swiss Post domestic rules
+                bool isValid = ValidateSwissPostDomesticIdentifier(result.CodeText);
+                Console.WriteLine($"Identifier valid: {isValid}");
             }
         }
+    }
 
-        // If no barcode was detected, inform the user.
-        if (!found)
-        {
-            Console.WriteLine("No Swiss Post Parcel barcode detected in the image.");
-        }
+    /// <summary>
+    /// Validates that the provided barcode text conforms to the Swiss Post domestic identifier format.
+    /// The identifier must be 18 digits, optionally containing dot separators, and start with 98 or 99.
+    /// </summary>
+    /// <param name="codeText">The raw barcode text to validate.</param>
+    /// <returns>True if the identifier is valid; otherwise, false.</returns>
+    static bool ValidateSwissPostDomesticIdentifier(string codeText)
+    {
+        // Remove dot separators if present
+        string digits = codeText.Replace(".", "");
 
-        // --------------------------------------------------------------------
-        // Clean up temporary files and directories.
-        // --------------------------------------------------------------------
-        try
-        {
-            File.Delete(barcodeFile);
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program outcome.
-        }
+        // Must be exactly 18 digits
+        if (!Regex.IsMatch(digits, @"^\d{18}$"))
+            return false;
+
+        // Must start with 98 or 99
+        if (!digits.StartsWith("98") && !digits.StartsWith("99"))
+            return false;
+
+        // Additional checksum validation can be performed here if needed.
+        return true;
     }
 }

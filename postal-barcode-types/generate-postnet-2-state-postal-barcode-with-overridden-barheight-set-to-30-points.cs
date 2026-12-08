@@ -1,8 +1,8 @@
 // Title: Generate Postnet 2‑state barcode with custom bar height
-// Description: Demonstrates creating a Postnet 2‑state postal barcode and setting its bar height to 30 points.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class to produce postal barcodes. It shows configuring barcode parameters such as bar height, and saving the result as an image. Developers working with postal symbologies often need to customize dimensions for printing requirements, and this snippet provides a quick reference.
+// Description: Demonstrates creating a Postnet 2‑state postal barcode and overriding the bar height to 30 points.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing how to configure barcode parameters such as bar height for postal symbologies. It uses the BarcodeGenerator class with EncodeTypes.Postnet to produce a PNG image. Developers often need to customize visual properties of barcodes for printing or integration into documents, and this snippet illustrates the typical workflow.
 // Prompt: Generate a Postnet 2‑state postal barcode with overridden BarHeight set to 30 points.
-// Tags: postnet, barcode, generation, barheight, png, aspnet, aspose.barcode
+// Tags: postnet, barcode, generation, barheight, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
@@ -10,35 +10,33 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a Postnet 2‑state barcode with a custom bar height using Aspose.BarCode.
+/// Example program that generates a Postnet 2‑state barcode with a custom bar height.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode and saves it as a PNG file.
+    /// Entry point. Creates the output directory, generates the barcode, saves it as PNG, and writes the file path to console.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory for the generated image.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarCodeDemo");
-
-        // Ensure the directory exists.
+        // Determine temporary output directory and ensure it exists
+        string outputDir = Path.Combine(Path.GetTempPath(), "PostnetBarcodeExample");
         Directory.CreateDirectory(outputDir);
 
-        // Build the full path for the output PNG file.
+        // Full path for the resulting PNG file
         string outputPath = Path.Combine(outputDir, "PostnetBarcode.png");
 
-        // Initialize the barcode generator with Postnet symbology and the data to encode.
+        // Initialize the barcode generator for Postnet symbology with sample data
         using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, "123456"))
         {
-            // Override the default bar height to 30 points.
+            // Override the default bar height to 30 points
             generator.Parameters.Barcode.BarHeight.Point = 30f;
 
-            // Save the generated barcode image in PNG format.
+            // Save the generated barcode image to the specified path in PNG format
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Output the location of the saved barcode image.
-        Console.WriteLine("Barcode saved to: " + outputPath);
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"Postnet barcode saved to: {outputPath}");
     }
 }

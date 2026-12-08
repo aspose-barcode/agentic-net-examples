@@ -1,84 +1,69 @@
-// Title: Validate and Encode Alphanumeric Input for RM4SCC Barcode
-// Description: Demonstrates how to validate an alphanumeric string, convert it to uppercase, and generate a 4‑state RM4SCC barcode image using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating common tasks such as input validation, text preprocessing, and barcode image creation with the BarcodeGenerator class. Developers working with 4‑state symbologies like RM4SCC often need to ensure data conforms to alphanumeric rules and proper case before encoding. The snippet shows typical usage of EncodeTypes, barcode parameters, and saving the result as PNG.
+// Title: Generate and validate a 4‑state RM4SCC barcode with uppercase conversion
+// Description: Demonstrates how to validate alphanumeric input, convert it to uppercase, and generate a RM4SCC (4‑state) barcode using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical scenarios include creating 4‑state barcodes for postal services or inventory tracking, where input must be alphanumeric and uppercase. Developers often need quick validation and image output for integration into applications.
 // Prompt: Validate alphanumeric input for a 4‑state barcode generator and ensure uppercase conversion before encoding.
-// Tags: barcode, rm4scc, validation, alphanumeric, uppercase, aspose.barcode, generation, png
+// Tags: barcode, rm4scc, generation, png, validation, aspose.barcode
 
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Program demonstrating validation and generation of an RM4SCC barcode.
+/// Demonstrates validation, uppercase conversion, and generation of a RM4SCC 4‑state barcode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Validates input, converts to uppercase, generates barcode, and reports status.
+    /// Entry point. Validates input, converts to uppercase, generates the barcode image, and writes the output path.
     /// </summary>
     static void Main()
     {
-        // Sample input that may contain mixed case letters and digits
-        string input = "Abc123XYZ";
+        // Sample input (could be replaced with command‑line args)
+        string input = "Abc1234";
 
-        try
+        // Validate: only alphanumeric characters allowed
+        if (!IsAlphanumeric(input))
         {
-            // Validate the input and convert it to uppercase
-            string validated = ValidateAndConvert(input);
-
-            // Generate the barcode image using the validated text
-            GenerateBarcode(validated);
-
-            Console.WriteLine("Barcode generated successfully.");
-        }
-        catch (Exception ex)
-        {
-            // Output any validation or generation errors
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// Ensures the provided text is non‑empty, alphanumeric, and returns it in uppercase.
-    /// </summary>
-    /// <param name="text">The raw input string to validate.</param>
-    /// <returns>Uppercase version of the validated input.</returns>
-    static string ValidateAndConvert(string text)
-    {
-        // Check for null or empty strings
-        if (string.IsNullOrEmpty(text))
-            throw new ArgumentException("Input cannot be null or empty.");
-
-        // Verify each character is a letter or digit
-        foreach (char c in text)
-        {
-            if (!char.IsLetterOrDigit(c))
-                throw new ArgumentException("Input must be alphanumeric (letters and digits only).");
+            Console.WriteLine("Error: Input contains non‑alphanumeric characters.");
+            return;
         }
 
-        // Convert to uppercase using invariant culture
-        return text.ToUpperInvariant();
-    }
+        // Convert to uppercase as required by 4‑state barcodes
+        string codeText = input.ToUpperInvariant();
 
-    /// <summary>
-    /// Generates an RM4SCC barcode image from the supplied text and saves it as PNG.
-    /// </summary>
-    /// <param name="codeText">Validated, uppercase text to encode.</param>
-    static void GenerateBarcode(string codeText)
-    {
-        // Determine output file path in the current working directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "rm4scc.png");
+        // Prepare a unique temporary output folder
+        string outFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outFolder);
+        string outPath = Path.Combine(outFolder, "RM4SCC.png");
 
-        // Create a barcode generator for the RM4SCC symbology
+        // Generate RM4SCC 4‑state barcode
         using (var generator = new BarcodeGenerator(EncodeTypes.RM4SCC, codeText))
         {
-            // Set barcode visual parameters
+            // Optional: set module size (pixel width of a single barcode element)
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
 
-            // Save the generated barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Save directly as PNG
+            generator.Save(outPath, BarCodeImageFormat.Png);
         }
+
+        Console.WriteLine($"Barcode generated at: {outPath}");
+    }
+
+    /// <summary>
+    /// Checks whether the provided text consists only of alphanumeric characters.
+    /// </summary>
+    /// <param name="text">The string to validate.</param>
+    /// <returns>True if the string is non‑empty and contains only letters and digits; otherwise, false.</returns>
+    static bool IsAlphanumeric(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return false;
+
+        // Regular expression matches only A‑Z, a‑z, and 0‑9 characters
+        return Regex.IsMatch(text, @"^[A-Za-z0-9]+$");
     }
 }

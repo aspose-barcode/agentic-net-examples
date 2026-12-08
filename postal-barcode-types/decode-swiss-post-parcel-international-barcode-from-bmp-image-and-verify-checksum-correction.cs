@@ -1,100 +1,83 @@
-// Title: Decode Swiss Post Parcel Barcode and Verify Checksum Correction
-// Description: Demonstrates decoding a Swiss Post Parcel international barcode from a BMP image and confirming that the library corrects an incorrect checksum during generation.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, showcasing how to generate a Swiss Post Parcel barcode with an intentionally wrong checksum, let the library auto-correct it, save as BMP, and then read it back using BarCodeReader. Developers working with postal symbologies can learn how to handle checksum validation, image formats, and barcode parameters using EncodeTypes, DecodeType, BarcodeGenerator, and BarCodeReader classes.
+// Title: Decode Swiss Post Parcel International Barcode and Verify Checksum Correction
+// Description: Generates a Swiss Post Parcel International barcode with an incorrect checksum, saves it as a BMP image, then decodes it to demonstrate automatic checksum correction using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating postal barcodes and BarCodeReader for decoding them. Developers working with postal systems often need to generate barcodes, validate them, and handle checksum errors; this snippet illustrates those common tasks and the key API classes involved.
 // Prompt: Decode a Swiss Post Parcel international barcode from a BMP image and verify checksum correction.
-// Tags: barcode, swisspost, parcel, checksum, generation, recognition, bmp, aspose.barcode
+// Tags: swisspost, parcel, international, barcode, decode, checksum, generation, recognition, bmp, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that generates a Swiss Post Parcel barcode with an incorrect checksum,
-/// lets the Aspose.BarCode library correct it, saves the image as BMP, and then decodes it
-/// to verify the checksum correction.
+/// Demonstrates generating a Swiss Post Parcel International barcode with an incorrect checksum,
+/// saving it as a BMP image, and then decoding it to verify automatic checksum correction.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs barcode generation, saving, reading, and verification.
+    /// Entry point of the example. Executes barcode generation, saves the image, and performs decoding.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
         // --------------------------------------------------------------------
-        // Prepare a unique temporary folder and file path for the barcode image
+        // Prepare a temporary folder for the barcode image
         // --------------------------------------------------------------------
         string tempFolder = Path.Combine(Path.GetTempPath(), "SwissPostDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "SwissPostInternational.bmp");
+        string imagePath = Path.Combine(tempFolder, "SwissPostInternationalWrongChecksum.bmp");
 
         // --------------------------------------------------------------------
-        // Define an intentionally wrong checksum value; the library will correct it
+        // Generate a Swiss Post International barcode with an erroneous checksum
         // --------------------------------------------------------------------
-        string wrongCode = "RM999605017CH";
-        // Expected value after the library corrects the checksum
-        string expectedCorrect = "RM999605013CH";
-
-        // --------------------------------------------------------------------
-        // Generate the barcode using the wrong checksum and save it as a BMP image
-        // --------------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, wrongCode))
+        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, "RM999605017CH"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;   // Set module width
-            generator.Parameters.Barcode.BarHeight.Pixels = 40f; // Set bar height
-            generator.Save(barcodePath, BarCodeImageFormat.Bmp);
+            // Set barcode dimensions
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+
+            // Save the barcode as a BMP image
+            generator.Save(imagePath, BarCodeImageFormat.Bmp);
         }
 
-        // --------------------------------------------------------------------
-        // Verify that the image file was successfully created
-        // --------------------------------------------------------------------
-        if (!File.Exists(barcodePath))
+        // Verify that the image was created successfully
+        if (!File.Exists(imagePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
         // --------------------------------------------------------------------
-        // Read and decode the barcode from the BMP image
+        // Decode the barcode and verify that the checksum is corrected automatically
         // --------------------------------------------------------------------
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.SwissPostParcel))
+        using (var reader = new BarCodeReader(imagePath, DecodeType.SwissPostParcel))
         {
-            bool found = false;
-            foreach (BarCodeResult result in reader.ReadBarCodes())
-            {
-                found = true;
-                Console.WriteLine($"Decoded Type: {result.CodeTypeName}");
-                Console.WriteLine($"Decoded Text: {result.CodeText}");
+            var results = reader.ReadBarCodes();
 
-                // Compare the decoded text with the expected corrected value
-                if (string.Equals(result.CodeText, expectedCorrect, StringComparison.OrdinalIgnoreCase))
-                {
-                    Console.WriteLine("Checksum correction verified: decoded text matches expected corrected value.");
-                }
-                else
-                {
-                    Console.WriteLine("Checksum correction verification failed: decoded text does not match expected value.");
-                }
+            // Ensure at least one barcode was detected
+            if (results.Length == 0)
+            {
+                Console.WriteLine("No barcode detected.");
+                return;
             }
 
-            if (!found)
-            {
-                Console.WriteLine("No barcode detected in the image.");
-            }
-        }
+            // Retrieve the decoded text
+            string decodedText = results[0].CodeText;
+            Console.WriteLine($"Decoded barcode: {decodedText}");
 
-        // --------------------------------------------------------------------
-        // Clean up temporary files and folder
-        // --------------------------------------------------------------------
-        try
-        {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Ignored – cleanup failures should not affect program outcome
+            // Expected corrected value (checksum fixed)
+            string expectedCorrect = "RM999605013CH";
+
+            // Compare decoded text with the expected corrected value
+            if (decodedText == expectedCorrect)
+            {
+                Console.WriteLine("Checksum corrected successfully.");
+            }
+            else
+            {
+                Console.WriteLine($"Checksum correction failed. Expected: {expectedCorrect}");
+            }
         }
     }
 }

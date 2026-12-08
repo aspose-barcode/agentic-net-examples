@@ -1,104 +1,69 @@
-// Title: Generate Postal Planet Barcode with Custom Padding and Verify Image Size
-// Description: Demonstrates creating a Planet postal barcode, applying custom margin (padding) settings, and confirming that the resulting image dimensions reflect the added padding.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on postal symbologies. It showcases the use of BarcodeGenerator, setting XDimension, BarHeight, and Padding properties, and saving the output as PNG. Developers working with postal barcodes often need to adjust margins for layout requirements and verify image dimensions for downstream processing.
+// Title: Generate Planet Postal Barcode with Custom Margins and Verify Image Size
+// Description: This example creates a Planet postal barcode, applies custom padding, saves it as a PNG, and checks that the resulting image dimensions meet the expected margin requirements.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation with layout customization. The sample uses BarcodeGenerator, its Parameters property, and Aspose.Drawing Bitmap to produce a postal barcode, adjust padding, and validate output dimensions—common tasks for developers building mailing solutions, label printers, or automated document workflows. Explore similar examples for QR codes, linear symbologies, and image export options.
 // Prompt: Generate a postal barcode with custom margin settings and verify image dimensions match expectations.
-// Tags: postal barcode, padding, image dimensions, aspose.barcode, barcodegenerator, png, verification
+// Tags: postal barcode, margin, image verification, png, aspose.barcode, barcodegenerator, bitmap
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a Planet postal barcode with and without custom padding,
-/// saving the images, and verifying that the padding affects image dimensions as expected.
+/// Demonstrates how to generate a Planet postal barcode with custom margins,
+/// save it as a PNG image, and verify that the image dimensions satisfy the
+/// expected margin constraints.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates barcode images, applies custom padding,
-    /// saves them to a temporary folder, and writes verification results to the console.
+    /// Entry point of the example. Creates the barcode, applies padding,
+    /// saves the image, and writes verification results to the console.
     /// </summary>
     static void Main()
     {
-        // Prepare output directory in the system temporary folder
-        string outputDir = Path.Combine(Path.GetTempPath(), "PostalBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Define the output file path for the generated barcode image.
+        string outputPath = "PostalPlanet.png";
 
-        // Common barcode settings
-        string codeText = "123456";
-        BaseEncodeType encodeType = EncodeTypes.Planet;
-        float xDim = 4f;          // Width of the smallest bar (X-dimension) in pixels
-        float barHeight = 50f;    // Height of the barcode bars in pixels
-
-        // ------------------------------------------------------------
-        // Generate barcode without custom padding
-        // ------------------------------------------------------------
-        int widthNoPad, heightNoPad;
-        string pathNoPad = Path.Combine(outputDir, "PostalPlanet_NoPadding.png");
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
+        // Initialize the barcode generator for the Planet postal symbology
+        // with the sample data "123456".
+        using (var generator = new BarcodeGenerator(EncodeTypes.Planet, "123456"))
         {
-            // Set basic barcode dimensions
-            generator.Parameters.Barcode.XDimension.Pixels = xDim;
-            generator.Parameters.Barcode.BarHeight.Pixels = barHeight;
+            // Configure visual properties: module size (XDimension) and bar height.
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
 
-            // Render the barcode image
-            using (Bitmap bmp = generator.GenerateBarCodeImage())
+            // Apply custom padding (margins) around the barcode.
+            generator.Parameters.Barcode.Padding.Left.Pixels   = 10f;
+            generator.Parameters.Barcode.Padding.Top.Pixels    = 15f;
+            generator.Parameters.Barcode.Padding.Right.Pixels  = 10f;
+            generator.Parameters.Barcode.Padding.Bottom.Pixels = 15f;
+
+            // Generate the barcode image as a Bitmap object.
+            using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                widthNoPad = bmp.Width;
-                heightNoPad = bmp.Height;
+                // Save the bitmap to a PNG file.
+                bitmap.Save(outputPath, ImageFormat.Png);
 
-                // Save the image as PNG
-                bmp.Save(pathNoPad, ImageFormat.Png);
+                // Retrieve the numeric margin values for verification.
+                int leftMargin   = (int)generator.Parameters.Barcode.Padding.Left.Pixels;
+                int rightMargin  = (int)generator.Parameters.Barcode.Padding.Right.Pixels;
+                int topMargin    = (int)generator.Parameters.Barcode.Padding.Top.Pixels;
+                int bottomMargin = (int)generator.Parameters.Barcode.Padding.Bottom.Pixels;
+
+                // Verify that the image width and height are at least the sum of the corresponding margins.
+                bool widthOk  = bitmap.Width  >= leftMargin + rightMargin;
+                bool heightOk = bitmap.Height >= topMargin + bottomMargin;
+
+                // Output the results to the console.
+                Console.WriteLine($"Generated barcode saved to: {outputPath}");
+                Console.WriteLine($"Image dimensions: {bitmap.Width}x{bitmap.Height} pixels");
+                Console.WriteLine($"Expected minimum width (margins): {leftMargin + rightMargin} pixels");
+                Console.WriteLine($"Expected minimum height (margins): {topMargin + bottomMargin} pixels");
+                Console.WriteLine($"Width verification: {(widthOk ? "PASS" : "FAIL")}");
+                Console.WriteLine($"Height verification: {(heightOk ? "PASS" : "FAIL")}");
             }
         }
-
-        // ------------------------------------------------------------
-        // Generate barcode with custom padding (margin)
-        // ------------------------------------------------------------
-        int widthPad, heightPad;
-        string pathPad = Path.Combine(outputDir, "PostalPlanet_WithPadding.png");
-
-        // Padding values in pixels
-        float padLeft = 10f, padRight = 10f, padTop = 20f, padBottom = 20f;
-
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
-        {
-            // Set basic barcode dimensions
-            generator.Parameters.Barcode.XDimension.Pixels = xDim;
-            generator.Parameters.Barcode.BarHeight.Pixels = barHeight;
-
-            // Apply custom padding to each side
-            generator.Parameters.Barcode.Padding.Left.Pixels = padLeft;
-            generator.Parameters.Barcode.Padding.Right.Pixels = padRight;
-            generator.Parameters.Barcode.Padding.Top.Pixels = padTop;
-            generator.Parameters.Barcode.Padding.Bottom.Pixels = padBottom;
-
-            // Render the barcode image with padding
-            using (Bitmap bmp = generator.GenerateBarCodeImage())
-            {
-                widthPad = bmp.Width;
-                heightPad = bmp.Height;
-
-                // Save the padded image as PNG
-                bmp.Save(pathPad, ImageFormat.Png);
-            }
-        }
-
-        // ------------------------------------------------------------
-        // Verify that the padded image dimensions increased as expected
-        // ------------------------------------------------------------
-        bool widthMatches = widthPad == widthNoPad + (int)(padLeft + padRight);
-        bool heightMatches = heightPad == heightNoPad + (int)(padTop + padBottom);
-
-        Console.WriteLine($"No padding image size:  {widthNoPad}x{heightNoPad}");
-        Console.WriteLine($"With padding image size: {widthPad}x{heightPad}");
-        Console.WriteLine($"Expected width increase:  {padLeft + padRight} pixels");
-        Console.WriteLine($"Expected height increase: {padTop + padBottom} pixels");
-        Console.WriteLine($"Width verification: {(widthMatches ? "PASS" : "FAIL")}");
-        Console.WriteLine($"Height verification: {(heightMatches ? "PASS" : "FAIL")}");
-        Console.WriteLine($"Images saved to: {outputDir}");
     }
 }

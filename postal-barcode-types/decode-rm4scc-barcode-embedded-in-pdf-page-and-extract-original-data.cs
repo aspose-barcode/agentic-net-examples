@@ -1,27 +1,31 @@
-// Title: Decode RM4SCC barcode from PDF using Aspose.BarCode
-// Description: Demonstrates how to render a PDF page to an image and decode an RM4SCC barcode embedded in it, extracting the original data.
-// Category-Description: This example belongs to the Aspose.BarCode and Aspose.Pdf integration category, showcasing how to combine PDF rendering (Aspose.Pdf) with barcode recognition (Aspose.BarCode). Typical use cases include extracting data from shipping labels, invoices, or any documents that embed RM4SCC barcodes. Developers often need to convert PDF pages to high‑resolution images before feeding them to the BarCodeReader for reliable detection.
+// Title: Decode RM4SCC barcode from PDF pages
+// Description: Demonstrates how to render each page of a PDF to an image and use Aspose.BarCode to decode RM4SCC barcodes embedded in the pages.
+// Category-Description: This example belongs to the Aspose.BarCode for .NET barcode recognition category, illustrating the use of Document (Aspose.Pdf) to convert PDF pages to images and BarCodeReader (Aspose.BarCode) to extract RM4SCC symbology data. Typical use cases include processing invoices, shipping documents, or any PDF containing RM4SCC barcodes to retrieve encoded information programmatically.
 // Prompt: Decode an RM4SCC barcode embedded in a PDF page and extract the original data.
-// Tags: rm4scc, barcode, decode, pdf, aspose.barcode, aspose.pdf, image, recognition
+// Tags: rm4scc, barcode, decoding, pdf, aspose.barcode, aspose.pdf, image rendering, barcode recognition
 
 using System;
 using System.IO;
+using Aspose.BarCode;
+using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Pdf;
 using Aspose.Pdf.Devices;
-using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that decodes RM4SCC barcodes embedded in PDF pages.
+/// Sample program that reads a PDF file, renders each page to a PNG image,
+/// and decodes any RM4SCC barcodes found on the pages using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Loads a PDF, renders each page to PNG, and reads RM4SCC barcodes.
+    /// Entry point of the application.
+    /// Accepts an optional command‑line argument specifying the PDF file path.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments.</param>
+    static void Main(string[] args)
     {
-        // Path to the PDF file containing the RM4SCC barcode
-        string pdfPath = Path.Combine(Directory.GetCurrentDirectory(), "SampleRM4SCC.pdf");
+        // Determine PDF file path: use first argument or fallback to "sample.pdf"
+        string pdfPath = args.Length > 0 ? args[0] : "sample.pdf";
 
         // Verify that the PDF file exists before proceeding
         if (!File.Exists(pdfPath))
@@ -30,39 +34,40 @@ class Program
             return;
         }
 
-        // Specify the decode type for RM4SCC barcodes
-        BaseDecodeType decodeType = DecodeType.RM4SCC;
-
-        // Open the PDF document for processing
+        // Open the PDF document using Aspose.Pdf
         using (Document pdfDoc = new Document(pdfPath))
         {
-            // Iterate through all pages (example processes each page)
-            for (int pageIndex = 1; pageIndex <= pdfDoc.Pages.Count; pageIndex++)
+            int pageCount = pdfDoc.Pages.Count;
+            Console.WriteLine($"Processing PDF with {pageCount} page(s).");
+
+            // Iterate through each page in the PDF
+            for (int i = 1; i <= pageCount; i++)
             {
-                // Render the current page to a PNG image held in memory
-                using (MemoryStream imageStream = new MemoryStream())
+                // Render the current page to a memory stream as a PNG image (300 DPI)
+                using (MemoryStream pageStream = new MemoryStream())
                 {
-                    // 300 DPI provides sufficient detail for reliable barcode recognition
                     PngDevice pngDevice = new PngDevice(new Resolution(300));
-                    pngDevice.Process(pdfDoc.Pages[pageIndex], imageStream);
-                    imageStream.Position = 0; // Reset stream position for reading
+                    pngDevice.Process(pdfDoc.Pages[i], pageStream);
+                    pageStream.Position = 0; // Reset stream position for reading
 
-                    // Initialize the barcode reader with the rendered image and the desired decode type
-                    using (BarCodeReader reader = new BarCodeReader(imageStream, decodeType))
+                    // Set up barcode reader to look for RM4SCC symbology
+                    BaseDecodeType decodeType = DecodeType.RM4SCC;
+                    using (BarCodeReader reader = new BarCodeReader(pageStream, decodeType))
                     {
-                        bool found = false;
+                        // Attempt to read barcodes from the rendered image
+                        BarCodeResult[] results = reader.ReadBarCodes();
 
-                        // Enumerate all detected barcodes on the page
-                        foreach (BarCodeResult result in reader.ReadBarCodes())
+                        if (results.Length == 0)
                         {
-                            Console.WriteLine($"Page {pageIndex}: Detected barcode type: {result.CodeTypeName}, Data: {result.CodeText}");
-                            found = true;
+                            Console.WriteLine($"Page {i}: No RM4SCC barcode detected.");
                         }
-
-                        // Inform the user if no RM4SCC barcode was found on the page
-                        if (!found)
+                        else
                         {
-                            Console.WriteLine($"Page {pageIndex}: No RM4SCC barcode detected.");
+                            // Output each detected barcode's type and decoded text
+                            foreach (BarCodeResult result in results)
+                            {
+                                Console.WriteLine($"Page {i}: Barcode type: {result.CodeTypeName}, Data: {result.CodeText}");
+                            }
                         }
                     }
                 }

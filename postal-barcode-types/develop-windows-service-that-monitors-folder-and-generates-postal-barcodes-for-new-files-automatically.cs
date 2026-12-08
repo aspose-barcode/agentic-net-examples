@@ -1,84 +1,104 @@
-// Title: Generate Postal Barcodes for Files in a Temporary Folder
-// Description: Demonstrates creating a temporary input folder, generating a Postnet barcode for each file, and saving the images to an output folder.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on postal symbologies such as Postnet. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce barcode images programmatically. Developers often need to automate barcode creation for mailing workflows, batch processing, or integration with document management systems.
+// Title: Generate Postnet Barcodes from Files in a Temporary Folder
+// Description: Demonstrates creating a temporary input folder, reading text files, and generating Postnet barcodes using Aspose.BarCode. The example shows how to validate numeric file names and save barcodes as PNG images.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on postal symbologies such as Postnet. It illustrates using the BarcodeGenerator class with EncodeTypes.Postnet, configuring X‑Dimension, and saving images. Developers working with postal barcode creation, batch processing, or file‑based workflows can use this pattern as a foundation for services that monitor directories and produce barcodes automatically.
 // Prompt: Develop a Windows service that monitors a folder and generates postal barcodes for new files automatically.
-// Tags: postal barcode, postnet, barcode generation, image output, aspose.barcode, csharp
+// Tags: postnet, barcode generation, png, aspose.barcode, file monitoring, temporary folders, encode types
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating Postnet barcodes for files placed in a temporary input folder and saving them as PNG images.
+/// Example program that creates temporary folders, writes sample text files,
+/// and generates Postnet barcodes from the file names using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary folders, processes a sample file, generates a barcode, and saves the result.
+    /// Entry point of the example. Sets up input/output folders, creates sample files,
+    /// validates file names, generates barcodes, and optionally cleans up temporary data.
     /// </summary>
     static void Main()
     {
         // --------------------------------------------------------------------
-        // 1. Set up a unique temporary input folder and write a sample file.
+        // 1. Create a unique temporary input folder and populate it with sample files
         // --------------------------------------------------------------------
         string inputFolder = Path.Combine(Path.GetTempPath(), "PostalInput_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(inputFolder);
-        string sampleFilePath = Path.Combine(inputFolder, "sample.txt");
-        File.WriteAllText(sampleFilePath, "Sample content for postal barcode generation.");
+
+        // Sample file base names (numeric strings required for Postnet)
+        string[] sampleNames = { "12345678", "87654321", "11223344" };
+        foreach (string name in sampleNames)
+        {
+            string filePath = Path.Combine(inputFolder, name + ".txt");
+            using (var writer = new StreamWriter(filePath))
+            {
+                writer.WriteLine("Sample content for " + name);
+            }
+        }
 
         // --------------------------------------------------------------------
-        // 2. Set up a unique temporary output folder for the generated barcodes.
+        // 2. Create a unique temporary output folder for generated barcode images
         // --------------------------------------------------------------------
         string outputFolder = Path.Combine(Path.GetTempPath(), "PostalBarcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
         // --------------------------------------------------------------------
-        // 3. Prepare the list of files to process.
-        //    (In a real service this list would be built by monitoring the folder.)
+        // 3. Process each .txt file: generate a Postnet barcode using the file name
         // --------------------------------------------------------------------
-        List<string> filesToProcess = new List<string> { sampleFilePath };
-
-        // --------------------------------------------------------------------
-        // 4. Iterate over each file and generate a Postnet barcode.
-        // --------------------------------------------------------------------
-        foreach (string filePath in filesToProcess)
+        foreach (string file in Directory.GetFiles(inputFolder, "*.txt"))
         {
-            // Verify that the file still exists before processing.
-            if (!File.Exists(filePath))
+            string fileName = Path.GetFileNameWithoutExtension(file);
+
+            // Validate that the code text contains only digits (Postnet requirement)
+            if (string.IsNullOrEmpty(fileName) || !IsAllDigits(fileName))
             {
-                Console.WriteLine($"File not found: {filePath}");
+                Console.WriteLine($"Skipping file '{file}': code text must be numeric for Postnet.");
                 continue;
             }
 
-            // Fixed numeric code suitable for a Postnet barcode (for demo purposes).
-            string codeText = "1234567890";
-
-            // Resolve the symbology type (Postnet) via EncodeTypes static field.
-            BaseEncodeType encodeType = EncodeTypes.Postnet;
-
-            // Create the barcode generator with the chosen symbology and data.
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            string barcodePath = Path.Combine(outputFolder, fileName + ".png");
+            try
             {
-                // Configure typical parameters for postal barcodes.
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;   // Width of the smallest bar element.
-                generator.Parameters.Barcode.BarHeight.Pixels = 100f; // Height of the barcode.
+                // Initialize the generator with Postnet symbology and the numeric code text
+                using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, fileName))
+                {
+                    // Set the X‑dimension (module width) to 3 pixels for better readability
+                    generator.Parameters.Barcode.XDimension.Pixels = 3f;
 
-                // Build the output file path (same name as input, but with .png extension).
-                string outputFile = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(filePath) + ".png");
+                    // Save the generated barcode as a PNG image
+                    generator.Save(barcodePath, BarCodeImageFormat.Png);
+                }
 
-                // Save the generated barcode image in PNG format.
-                generator.Save(outputFile, BarCodeImageFormat.Png);
-                Console.WriteLine($"Generated barcode for '{filePath}' at '{outputFile}'.");
+                Console.WriteLine($"Generated barcode for '{fileName}' at '{barcodePath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error generating barcode for '{fileName}': {ex.Message}");
             }
         }
 
         // --------------------------------------------------------------------
-        // 5. Optional cleanup – delete temporary folders after the demo.
+        // 4. Cleanup (optional): delete temporary folders.
+        //    Commented out to allow inspection of generated barcodes.
         // --------------------------------------------------------------------
         // Directory.Delete(inputFolder, true);
         // Directory.Delete(outputFolder, true);
+    }
+
+    /// <summary>
+    /// Determines whether the supplied string consists solely of decimal digits.
+    /// </summary>
+    /// <param name="s">String to evaluate.</param>
+    /// <returns>True if every character is a digit; otherwise, false.</returns>
+    static bool IsAllDigits(string s)
+    {
+        foreach (char c in s)
+        {
+            if (c < '0' || c > '9')
+                return false;
+        }
+        return true;
     }
 }

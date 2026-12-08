@@ -1,8 +1,8 @@
 // Title: Batch decode Dutch KIX barcodes and log failures
 // Description: Demonstrates generating a set of Dutch KIX barcode images, decoding them in batch, and recording any failures to a log file.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing how to use BarcodeGenerator for image creation, BarCodeReader for decoding, and file I/O for logging. Typical use cases include bulk verification of barcode data stored in cloud containers or local directories, where developers need to process many images efficiently and capture errors for later analysis.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader to decode them, and typical file handling for batch processing. Developers working with bulk barcode operations, such as inventory or shipping systems, often need to generate test data, decode multiple images, and capture errors for troubleshooting.
 // Prompt: Perform batch decoding of Dutch KIX barcodes from a cloud storage container and log failures.
-// Tags: dutch kix, barcode, batch decoding, error logging, aspose.barcode, generation, recognition
+// Tags: dutch kix, barcode generation, barcode recognition, batch processing, error logging, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,117 +11,99 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates batch generation and decoding of Dutch KIX barcodes,
-/// logging any decoding failures to a file.
+/// Example program that generates Dutch KIX barcode images, decodes them in batch,
+/// and logs any decoding failures to a file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates sample Dutch KIX barcodes,
-    /// decodes them, and writes failure details to a log.
+    /// Entry point of the application. Performs the batch generation, decoding, and logging.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the batch operation
+        // Create a unique temporary folder for the batch processing
         string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(batchFolder);
 
-        // Sample data to encode as Dutch KIX barcodes
-        List<string> codeTexts = new List<string>
+        // Sample data that will be encoded into Dutch KIX barcodes
+        List<string> sampleTexts = new List<string>
         {
             "123456ASPOSE",
-            "ABCDEF1234",
+            "ABCDEF",
             "9876543210",
-            "KIXTEST01",
-            "POSTCODE9"
+            "KIXTEST",
+            "POST123"
         };
 
-        // Generate barcode images and collect their file paths
+        // Generate barcode images from the sample data
         List<string> barcodeFiles = new List<string>();
-        foreach (string text in codeTexts)
+        foreach (string text in sampleTexts)
         {
-            string filePath = Path.Combine(batchFolder, $"DutchKIX_{text}.png");
+            string filePath = Path.Combine(batchFolder, $"{text}.png");
             using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DutchKIX, text))
             {
                 // Configure barcode appearance
                 generator.Parameters.Barcode.XDimension.Pixels = 4;
                 generator.Parameters.Barcode.BarHeight.Pixels = 50;
-                // Save as PNG image
+                // Save the generated barcode as a PNG file
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
             barcodeFiles.Add(filePath);
         }
 
-        // Prepare the log file that will store any decoding failures
+        // Prepare a log file to capture any decoding failures
         string logPath = Path.Combine(batchFolder, "failures.log");
         if (File.Exists(logPath))
             File.Delete(logPath);
 
         // Set the decode type to Dutch KIX
         BaseDecodeType decodeType = DecodeType.DutchKIX;
-        int successCount = 0;
-        int failureCount = 0;
 
-        // Process each generated barcode image
+        // Decode each generated barcode image
         foreach (string file in barcodeFiles)
         {
-            if (!File.Exists(file))
-            {
-                LogFailure(logPath, $"File not found: {file}");
-                failureCount++;
-                continue;
-            }
-
             try
             {
                 using (BarCodeReader reader = new BarCodeReader(file, decodeType))
                 {
                     BarCodeResult[] results = reader.ReadBarCodes();
-                    if (results.Length == 0)
+                    if (results.Length > 0)
                     {
-                        // No barcode detected in the image
-                        LogFailure(logPath, $"No barcode detected in file: {file}");
-                        failureCount++;
+                        // Output successful decoding results to the console
+                        foreach (BarCodeResult result in results)
+                        {
+                            Console.WriteLine($"File: {Path.GetFileName(file)} | Type: {result.CodeTypeName} | Text: {result.CodeText}");
+                        }
                     }
                     else
                     {
-                        // Output each detected barcode
-                        foreach (BarCodeResult result in results)
-                        {
-                            Console.WriteLine($"File: {Path.GetFileName(file)} | Detected: {result.CodeTypeName} | Text: {result.CodeText}");
-                        }
-                        successCount++;
+                        // No barcode detected – log the failure
+                        string msg = $"No barcode detected in file: {file}";
+                        Console.WriteLine(msg);
+                        File.AppendAllText(logPath, msg + Environment.NewLine);
                     }
                 }
             }
             catch (ArgumentException ex)
             {
-                // Handle image loading failures or unsupported formats
-                LogFailure(logPath, $"ArgumentException for file {file}: {ex.Message}");
-                failureCount++;
+                // Handle image loading errors and log them
+                string msg = $"Failed to load image '{file}': {ex.Message}";
+                Console.WriteLine(msg);
+                File.AppendAllText(logPath, msg + Environment.NewLine);
             }
             catch (Exception ex)
             {
-                // Log any other unexpected errors
-                LogFailure(logPath, $"Exception for file {file}: {ex.Message}");
-                failureCount++;
+                // Handle any other processing errors and log them
+                string msg = $"Error processing file '{file}': {ex.Message}";
+                Console.WriteLine(msg);
+                File.AppendAllText(logPath, msg + Environment.NewLine);
             }
         }
 
-        // Summarize batch processing results
-        Console.WriteLine($"Batch decoding completed. Success: {successCount}, Failures: {failureCount}");
-        Console.WriteLine($"Failure log saved to: {logPath}");
-    }
-
-    /// <summary>
-    /// Appends a failure message with a UTC timestamp to the specified log file.
-    /// </summary>
-    /// <param name="logPath">Path to the log file.</param>
-    /// <param name="message">Failure description.</param>
-    static void LogFailure(string logPath, string message)
-    {
-        File.AppendAllText(logPath, $"{DateTime.UtcNow:u} - {message}{Environment.NewLine}");
+        // Indicate completion and location of the failure log
+        Console.WriteLine($"Batch processing completed. Failures logged to: {logPath}");
     }
 }

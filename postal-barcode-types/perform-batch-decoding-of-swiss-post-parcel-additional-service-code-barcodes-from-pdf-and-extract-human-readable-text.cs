@@ -1,8 +1,8 @@
-// Title: Batch decode Swiss Post Parcel additional service barcodes from PDF
-// Description: Generates Swiss Post Parcel barcodes, embeds them into a PDF, then batch decodes them to extract the human‑readable service codes.
-// Category-Description: This example demonstrates how to use Aspose.BarCode for barcode generation (BarcodeGenerator) and recognition (BarCodeReader) together with Aspose.Pdf to create a PDF document containing barcode images and then perform batch decoding. Typical scenarios include automated processing of shipping labels, bulk verification of parcel service codes, and integration of barcode data extraction into document workflows. Developers working with barcode symbologies, PDF generation, and bulk scanning will find these APIs essential.
+// Title: Batch decode Swiss Post Parcel additional service code barcodes from PDF
+// Description: Demonstrates generating Swiss Post Parcel barcodes, embedding them into a PDF, and batch decoding them to retrieve the human‑readable service codes.
+// Category-Description: This example belongs to the Aspose.BarCode PDF integration category, showcasing how to use BarcodeGenerator, BarCodeReader, and Aspose.Pdf classes to create, embed, and recognize barcodes in PDF documents. Typical use cases include automated processing of shipping labels, parcel tracking, and bulk barcode extraction from existing PDFs. Developers often need to generate barcodes, add them to PDFs, and later decode them in batch for data extraction or validation.
 // Prompt: Perform batch decoding of Swiss Post Parcel additional service code barcodes from a PDF and extract human‑readable text.
-// Tags: swisspost, barcode, batch decoding, pdf, aspose.barcode, aspose.pdf, generation, recognition
+// Tags: swisspostparcel, barcode, batch decoding, pdf, aspose.barcode, aspose.pdf, generation, recognition
 
 using System;
 using System.IO;
@@ -11,152 +11,113 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Pdf;
+using Aspose.Pdf.Facades;
+using Aspose.Pdf.Text;
 
 /// <summary>
-/// Demonstrates generating Swiss Post Parcel barcodes, embedding them into a PDF,
-/// and batch decoding the barcodes to retrieve their textual content.
+/// Demonstrates batch generation and decoding of Swiss Post Parcel additional service code barcodes within a PDF.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates barcode images, builds a PDF, reads the barcodes,
-    /// and cleans up temporary resources.
+    /// Entry point. Generates barcode images, embeds them into a PDF, then reads them back and prints the decoded values.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Create a temporary folder for the PDF and define the output path.
-        // --------------------------------------------------------------------
+        // Create a unique temporary folder for intermediate files
         string tempFolder = Path.Combine(Path.GetTempPath(), "SwissPostBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string pdfPath = Path.Combine(tempFolder, "SwissPostBarcodes.pdf");
 
-        // --------------------------------------------------------------------
-        // Sample additional service codes (max 4 for evaluation mode).
-        // --------------------------------------------------------------------
-        string[] serviceCodes = new string[] { "0327", "0341", "0203", "0610" };
+        // Sample Swiss Post Parcel additional service codes (evaluation limit of 3 items)
+        List<string> serviceCodes = new List<string> { "0327", "0341", "0470" };
+        int maxItems = Math.Min(serviceCodes.Count, 3);
 
-        // --------------------------------------------------------------------
-        // List to hold image streams for PDF pages.
-        // --------------------------------------------------------------------
-        List<MemoryStream> imageStreams = new List<MemoryStream>();
-
-        // --------------------------------------------------------------------
-        // Generate barcode images and store them in memory streams.
-        // --------------------------------------------------------------------
-        foreach (string code in serviceCodes)
+        // Generate barcode images and store them in memory streams
+        List<MemoryStream> barcodeStreams = new List<MemoryStream>();
+        for (int i = 0; i < maxItems; i++)
         {
-            try
+            string code = serviceCodes[i];
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, code))
             {
-                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, code))
-                {
-                    // Configure barcode appearance.
-                    generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                    generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+                // Configure barcode appearance
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                generator.Parameters.Barcode.BarHeight.Pixels = 40f;
 
-                    using (Aspose.Drawing.Bitmap bitmap = generator.GenerateBarCodeImage())
+                // Save barcode to a memory stream
+                var ms = new MemoryStream();
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0;
+                barcodeStreams.Add(ms);
+            }
+        }
+
+        // Create a PDF document and embed each barcode image on a separate page
+        string pdfPath = Path.Combine(tempFolder, "Barcodes.pdf");
+        using (Document pdfDoc = new Document())
+        {
+            foreach (var stream in barcodeStreams)
+            {
+                Page page = pdfDoc.Pages.Add();
+                var pdfImage = new Aspose.Pdf.Image
+                {
+                    ImageStream = stream,
+                    FixWidth = 200.0,
+                    FixHeight = 100.0,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                page.Paragraphs.Add(pdfImage);
+            }
+            pdfDoc.Save(pdfPath);
+        }
+
+        // Decode barcodes from each page of the PDF
+        using (Document pdfDoc = new Document(pdfPath))
+        {
+            using (PdfConverter converter = new PdfConverter(pdfDoc))
+            {
+                int pageCount = pdfDoc.Pages.Count;
+                for (int pageNum = 1; pageNum <= pageCount; pageNum++)
+                {
+                    // Convert the current page to an image stream
+                    converter.StartPage = pageNum;
+                    converter.EndPage = pageNum;
+                    converter.DoConvert();
+
+                    using (MemoryStream imageStream = new MemoryStream())
                     {
-                        MemoryStream ms = new MemoryStream();
-                        bitmap.Save(ms, Aspose.Drawing.Imaging.ImageFormat.Png);
-                        ms.Position = 0; // Reset stream position for later reading.
-                        imageStreams.Add(ms);
+                        converter.GetNextImage(imageStream);
+                        imageStream.Position = 0;
+
+                        // Read and output barcode information from the image
+                        using (BarCodeReader reader = new BarCodeReader(imageStream, DecodeType.SwissPostParcel))
+                        {
+                            BarCodeResult[] results = reader.ReadBarCodes();
+                            foreach (BarCodeResult result in results)
+                            {
+                                Console.WriteLine($"Page {pageNum}: Type={result.CodeTypeName}, Text={result.CodeText}");
+                            }
+                        }
                     }
                 }
-            }
-            catch (ArgumentException ex)
-            {
-                Console.WriteLine($"Failed to generate barcode for code '{code}': {ex.Message}");
+                converter.Close();
             }
         }
 
-        // --------------------------------------------------------------------
-        // Build a PDF document with the generated barcode images.
-        // --------------------------------------------------------------------
+        // Cleanup temporary files and streams
         try
         {
-            using (Document pdfDoc = new Document())
+            foreach (var ms in barcodeStreams)
             {
-                foreach (MemoryStream imgStream in imageStreams)
-                {
-                    Page page = pdfDoc.Pages.Add();
-                    Aspose.Pdf.Image pdfImage = new Aspose.Pdf.Image { ImageStream = imgStream };
-                    page.Paragraphs.Add(pdfImage);
-                }
-
-                pdfDoc.Save(pdfPath);
+                ms.Dispose();
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error creating PDF: {ex.Message}");
-            Cleanup(tempFolder, imageStreams);
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // Verify that the PDF was created before attempting to decode.
-        // --------------------------------------------------------------------
-        if (!File.Exists(pdfPath))
-        {
-            Console.WriteLine("PDF file not found.");
-            Cleanup(tempFolder, imageStreams);
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // Batch decode barcodes from the PDF using the Swiss Post Parcel symbology.
-        // --------------------------------------------------------------------
-        try
-        {
-            using (BarCodeReader reader = new BarCodeReader(pdfPath, DecodeType.SwissPostParcel))
-            {
-                BarCodeResult[] results = reader.ReadBarCodes();
-                if (results.Length == 0)
-                {
-                    Console.WriteLine("No barcodes detected.");
-                }
-                else
-                {
-                    foreach (BarCodeResult result in results)
-                    {
-                        Console.WriteLine($"Detected Type: {result.CodeTypeName}, Text: {result.CodeText}");
-                    }
-                }
-            }
-        }
-        catch (ArgumentException ex)
-        {
-            Console.WriteLine($"Error reading barcodes: {ex.Message}");
-        }
-
-        // --------------------------------------------------------------------
-        // Clean up temporary files and streams.
-        // --------------------------------------------------------------------
-        Cleanup(tempFolder, imageStreams);
-    }
-
-    /// <summary>
-    /// Disposes all memory streams and deletes the temporary folder used for the PDF.
-    /// </summary>
-    /// <param name="folderPath">Path to the temporary folder.</param>
-    /// <param name="streams">List of memory streams to dispose.</param>
-    static void Cleanup(string folderPath, List<MemoryStream> streams)
-    {
-        foreach (MemoryStream ms in streams)
-        {
-            ms.Dispose();
-        }
-
-        try
-        {
-            if (Directory.Exists(folderPath))
-            {
-                Directory.Delete(folderPath, true);
-            }
+            if (File.Exists(pdfPath))
+                File.Delete(pdfPath);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore cleanup errors.
+            // Ignored - cleanup best effort
         }
     }
 }

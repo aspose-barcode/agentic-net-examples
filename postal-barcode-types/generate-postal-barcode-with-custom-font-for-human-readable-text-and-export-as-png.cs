@@ -1,54 +1,58 @@
-// Title: Generate a Planet Postal Barcode with Custom Font and Save as PNG
-// Description: This example creates a Planet postal barcode, applies a custom Helvetica font to the human‑readable text, and saves the result as a PNG image.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation for postal symbologies, focusing on customizing code‑text appearance and exporting to raster formats. Uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical use cases include creating mail‑sorting barcodes with branded text styling for printing or digital distribution.
+// Title: Generate a Postal Planet Barcode with Custom Font and Save as PNG
+// Description: This example creates a Planet postal barcode, applies a custom Helvetica bold font to the human‑readable text, and saves the result as a PNG image.
+// Category-Description: Demonstrates Aspose.BarCode generation of postal symbologies, focusing on visual customization such as font styling and image export. Uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to configure barcode parameters and render the image. Ideal for developers needing to produce printable postal barcodes with branded text appearance.
 // Prompt: Generate a postal barcode with a custom font for the human‑readable text and export as PNG.
-// Tags: postal barcode, planet symbology, custom font, png output, aspose.barcode, barcode generation
+// Tags: postal barcode, custom font, png, aspose.barcode, aspose.drawing, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Planet postal barcode with a custom font for the human‑readable text
-/// and saves it as a PNG image using Aspose.BarCode.
+/// Example program that generates a Planet postal barcode with a custom font and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the example. Creates the output folder, configures barcode settings, and writes the image file.
     /// </summary>
     static void Main()
     {
-        // Define the output file path for the generated PNG image
-        string outputPath = Path.Combine(Environment.CurrentDirectory, "PostalBarcode.png");
-
-        // Ensure the target directory exists; create it if necessary
-        string directory = Path.GetDirectoryName(outputPath);
-        if (!Directory.Exists(directory))
+        // Prepare output directory
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        if (!Directory.Exists(outputDir))
         {
-            Directory.CreateDirectory(directory);
+            Directory.CreateDirectory(outputDir);
         }
 
-        // Initialize the barcode generator for the Planet postal symbology with sample data
-        using (var generator = new BarcodeGenerator(EncodeTypes.Planet, "123456"))
+        // Define barcode content and output file path
+        string codeText = "123456";
+        string outputPath = Path.Combine(outputDir, "PostalPlanetCustomFont.png");
+
+        // Generate postal barcode (Planet) with custom font for human‑readable text
+        using (var generator = new BarcodeGenerator(EncodeTypes.Planet, codeText))
         {
-            // Configure barcode dimensions
+            // Set basic size parameters
             generator.Parameters.Barcode.XDimension.Pixels = 4;               // Width of a single module
-            generator.Parameters.Barcode.BarHeight.Pixels = 50;              // Height of the main bars
-            generator.Parameters.Barcode.Postal.ShortBarHeight.Pixels = 20; // Height of the short bars used in postal codes
+            generator.Parameters.Barcode.BarHeight.Pixels = 50;              // Height of the main barcode bars
+            generator.Parameters.Barcode.Postal.ShortBarHeight.Pixels = 20; // Height of the short bars used in postal symbology
 
-            // Customize the human‑readable text appearance
-            generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Helvetica"; // Font family
-            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 12f;        // Font size in points
-            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below; // Position below the barcode
+            // Configure custom font for the human‑readable text
+            generator.Parameters.Barcode.CodeTextParameters.FontMode = FontMode.Manual;
+            generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Helvetica";
+            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 12f;
+            generator.Parameters.Barcode.CodeTextParameters.Font.Style = FontStyle.Bold;
 
-            // Save the generated barcode as a PNG file
+            // Position the human‑readable text below the barcode
+            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
+
+            // Save the generated barcode as a PNG image
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image has been saved
-        Console.WriteLine($"Postal barcode saved to: {outputPath}");
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

@@ -1,144 +1,130 @@
-// Title: Dependency Injection Demo for Aspose.BarCode in a Console App
-// Description: Demonstrates how to inject barcode generator and reader services using interfaces, mimicking ASP.NET Core DI, and performs generation and reading of a Code128 barcode.
-// Category-Description: This example belongs to the Aspose.BarCode .NET library collection showing service‑oriented patterns. It highlights key API classes such as BarcodeGenerator, BarCodeReader, and related parameter objects. Typical use cases include generating barcodes for labels and scanning them in back‑office systems, where developers often register these services in an ASP.NET Core DI container for clean architecture.
+// Title: Dependency Injection Demo for Aspose.BarCode Generator and Reader in ASP.NET Core
+// Description: Demonstrates how to encapsulate Aspose.BarCode generation and recognition logic behind DI-friendly services and use them in a simple console‑style application.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing the use of BarcodeGenerator and BarCodeReader classes. Developers often need to create and read barcodes (e.g., Code128) in web or service layers, and DI patterns help keep the code testable and maintainable. The snippet illustrates typical service interfaces, implementation, and usage within an ASP.NET Core‑style workflow.
 // Prompt: Use dependency injection to provide barcode generator and reader services within an ASP.NET Core application.
-// Tags: barcode, code128, generation, reading, dependency injection, aspnet core, aspose.barcode, png
+// Tags: barcode symbology, generation, recognition, dependency injection, aspnet core, aspose.barcode, code128, png
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
-namespace BarcodeDiConsole
+namespace BarcodeDiDemo
 {
-    /// <summary>
-    /// Service contract for generating barcodes.
-    /// </summary>
-    public interface IBarcodeGeneratorService
+    // Service contract for barcode generation
+    interface IBarcodeGeneratorService : IDisposable
     {
         void Generate(string codeText, string outputPath);
     }
 
-    /// <summary>
-    /// Service contract for reading barcodes from images.
-    /// </summary>
-    public interface IBarcodeReaderService
+    // Service contract for barcode reading
+    interface IBarcodeReaderService : IDisposable
     {
         string Read(string imagePath);
     }
 
-    /// <summary>
-    /// Implements <see cref="IBarcodeGeneratorService"/> using Aspose.BarCode's <see cref="BarcodeGenerator"/>.
-    /// </summary>
-    public class BarcodeGeneratorService : IBarcodeGeneratorService
+    // Concrete implementation of the generator service using Aspose.BarCode
+    class BarcodeGeneratorService : IBarcodeGeneratorService
     {
         public void Generate(string codeText, string outputPath)
         {
-            // Create a generator for Code128 symbology with the supplied text.
+            // Create a generator for Code128 symbology
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                // Simple appearance settings.
+                // Set visual parameters
                 generator.Parameters.Barcode.BarColor = Color.Black;
                 generator.Parameters.BackColor = Color.White;
-                generator.Parameters.RotationAngle = 0f;
-                generator.Parameters.Resolution = 300f;
 
-                // Save the generated barcode as a PNG file.
+                // Save the barcode image as PNG
                 generator.Save(outputPath, BarCodeImageFormat.Png);
             }
         }
+
+        public void Dispose()
+        {
+            // No unmanaged resources to release
+        }
     }
 
-    /// <summary>
-    /// Implements <see cref="IBarcodeReaderService"/> using Aspose.BarCode's <see cref="BarCodeReader"/>.
-    /// </summary>
-    public class BarcodeReaderService : IBarcodeReaderService
+    // Concrete implementation of the reader service using Aspose.BarCode
+    class BarcodeReaderService : IBarcodeReaderService
     {
         public string Read(string imagePath)
         {
-            // Verify that the image file exists before attempting to read.
-            if (!File.Exists(imagePath))
-            {
-                Console.WriteLine($"File not found: {imagePath}");
-                return string.Empty;
-            }
-
-            // Restrict decoding to Code128 for this demo.
+            // Specify the expected symbology for decoding
             BaseDecodeType decodeType = DecodeType.Code128;
+
+            // Create a reader for the supplied image
             using (var reader = new BarCodeReader(imagePath, decodeType))
             {
-                // Iterate through all detected barcodes.
-                foreach (var result in reader.ReadBarCodes())
-                {
-                    // In evaluation mode non‑Code39 results have masked text,
-                    // so we consider any non‑empty result as a successful read.
-                    if (!string.IsNullOrEmpty(result.CodeText))
-                    {
-                        return result.CodeText;
-                    }
-                }
-            }
+                var results = reader.ReadBarCodes();
 
-            // Return empty string if no readable barcode was found.
-            return string.Empty;
+                // Return the first decoded value if available
+                if (results != null && results.Length > 0)
+                {
+                    return results[0].CodeText;
+                }
+
+                return "No barcode detected.";
+            }
+        }
+
+        public void Dispose()
+        {
+            // No unmanaged resources to release
         }
     }
 
     /// <summary>
-    /// Console demo of DI‑based barcode services.
+    /// Demonstrates DI‑style usage of barcode generator and reader services.
     /// </summary>
     class Program
     {
         /// <summary>
-        /// Entry point that composes services, generates a barcode, reads it back, and cleans up temporary files.
+        /// Entry point of the demo application.
         /// </summary>
         static void Main()
         {
-            // In a real ASP.NET Core app these services would be registered in the DI container.
-            // Here we manually compose them for a console demonstration.
+            // Create a temporary directory for the demo files
+            string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDiDemo_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
 
-            IBarcodeGeneratorService generatorService = new BarcodeGeneratorService();
-            IBarcodeReaderService readerService = new BarcodeReaderService();
+            // Define paths and sample data
+            string barcodePath = Path.Combine(tempDir, "sample.png");
+            string sampleText = "Demo12345";
 
-            // Prepare a temporary folder and file path for the barcode image.
-            string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(tempFolder);
-            string barcodePath = Path.Combine(tempFolder, "sample.png");
-
-            string sampleText = "ABC123456";
-
-            // Generate the barcode image.
-            generatorService.Generate(sampleText, barcodePath);
-            Console.WriteLine($"Barcode generated at: {barcodePath}");
-
-            // Read the barcode back from the image.
-            string decodedText = readerService.Read(barcodePath);
-            if (!string.IsNullOrEmpty(decodedText))
+            // Use the generator service (simulating DI) to create a barcode image
+            using (IBarcodeGeneratorService generatorService = new BarcodeGeneratorService())
             {
-                Console.WriteLine($"Decoded text: {decodedText}");
-            }
-            else
-            {
-                Console.WriteLine("No barcode detected or decoding failed.");
+                generatorService.Generate(sampleText, barcodePath);
+                Console.WriteLine($"Barcode generated at: {barcodePath}");
             }
 
-            // Clean up temporary files and directory.
+            // Use the reader service (simulating DI) to decode the generated image
+            using (IBarcodeReaderService readerService = new BarcodeReaderService())
+            {
+                string decoded = readerService.Read(barcodePath);
+                Console.WriteLine($"Decoded barcode text: {decoded}");
+            }
+
+            // Clean up temporary files and directory
             try
             {
                 if (File.Exists(barcodePath))
                 {
                     File.Delete(barcodePath);
                 }
-                if (Directory.Exists(tempFolder))
+
+                if (Directory.Exists(tempDir))
                 {
-                    Directory.Delete(tempFolder, true);
+                    Directory.Delete(tempDir);
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Cleanup error: {ex.Message}");
+                Console.WriteLine($"Cleanup warning: {ex.Message}");
             }
         }
     }

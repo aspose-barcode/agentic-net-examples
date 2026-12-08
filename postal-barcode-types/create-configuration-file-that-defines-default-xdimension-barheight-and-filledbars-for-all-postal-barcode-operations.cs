@@ -1,8 +1,8 @@
-// Title: Export and Import Postal Barcode Configuration via XML
-// Description: Demonstrates how to create an XML configuration file that defines default XDimension, BarHeight, and FilledBars for postal barcodes, then reuse it to generate a barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode generation and configuration category. It shows how to use BarcodeGenerator to set default barcode parameters, export them to an XML configuration file, and import the configuration for later barcode creation. Developers working with postal symbologies often need to standardize visual settings across multiple barcodes; this pattern provides a reusable, file‑based approach using the Parameters, ExportToXml, and ImportFromXml APIs.
+// Title: Create default configuration for postal barcode generation
+// Description: Demonstrates how to generate an XML configuration file that sets default XDimension, BarHeight, and FilledBars for postal barcodes using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode configuration and generation category. It shows how to use the BarcodeGenerator class together with its Parameters property to define default visual settings for postal symbologies such as Planet. Developers often need to create reusable configuration files to ensure consistent barcode appearance across applications, especially when dealing with postal standards that require specific dimensions and bar fill settings.
 // Prompt: Create a configuration file that defines default XDimension, BarHeight, and FilledBars for all postal barcode operations.
-// Tags: postal, barcode, configuration, xml, xdimension, barheight, filledbars, generation, aspose.barcode
+// Tags: barcode, postal, configuration, xml, generation, aspose.barcode, xdimension, barheight, filledbars
 
 using System;
 using System.IO;
@@ -10,46 +10,39 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that exports default postal barcode settings to an XML file
-/// and then imports them to generate a barcode image.
+/// Generates an XML configuration file that defines default barcode parameters
+/// (XDimension, BarHeight, FilledBars) for postal barcode operations.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates a configuration file with default XDimension, BarHeight,
-    /// and FilledBars for postal barcodes, then generates a barcode using that configuration.
+    /// Entry point of the example. Creates the configuration file and reports its location.
     /// </summary>
     static void Main()
     {
-        // Define file paths for the configuration XML and the output image
-        string configPath = Path.Combine(Directory.GetCurrentDirectory(), "postalConfig.xml");
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "PostalFromConfig.png");
+        // Define a temporary output directory for the configuration file.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeConfig");
+        Directory.CreateDirectory(outputDir);
 
-        // Create a sample generator to define default settings and export them to XML
+        // Build the full path for the XML configuration file.
+        string configPath = Path.Combine(outputDir, "PostalDefaults.xml");
+
+        // Initialize a BarcodeGenerator for a postal symbology (Planet) with sample code text.
         using (var generator = new BarcodeGenerator(EncodeTypes.Planet, "123456"))
         {
-            // Set default parameters for postal barcodes
-            generator.Parameters.Barcode.XDimension.Pixels = 3f;   // Width of the smallest bar element
-            generator.Parameters.Barcode.BarHeight.Pixels = 50f; // Height of the barcode bars
-            generator.Parameters.Barcode.FilledBars = false;    // Use unfilled (hollow) bars
+            // Disable exception throwing for incorrect code text (not needed for defaults).
+            generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
 
-            // Export the configuration to an XML file for later reuse
+            // Set default visual parameters.
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;   // Width of the smallest bar unit.
+            generator.Parameters.Barcode.BarHeight.Pixels = 50f; // Height of the barcode bars.
+            generator.Parameters.Barcode.FilledBars = true;      // Use filled bars instead of outlines.
+
+            // Export the configured defaults to an XML file.
             generator.ExportToXml(configPath);
         }
 
-        // Import the configuration from XML and generate a barcode using the defaults
-        using (var importedGenerator = BarcodeGenerator.ImportFromXml(configPath))
-        {
-            // Apply the desired symbology and code text
-            importedGenerator.BarcodeType = EncodeTypes.Planet;
-            importedGenerator.CodeText = "123456";
-
-            // Save the generated barcode image as PNG
-            importedGenerator.Save(outputPath, BarCodeImageFormat.Png);
-        }
-
-        // Inform the user where the files were created
-        Console.WriteLine("Configuration exported to: " + configPath);
-        Console.WriteLine("Barcode generated using configuration: " + outputPath);
+        // Inform the user where the configuration file was created.
+        Console.WriteLine($"Configuration file created at: {configPath}");
     }
 }

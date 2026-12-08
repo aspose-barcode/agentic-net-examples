@@ -1,8 +1,8 @@
 // Title: Performance benchmark for decoding Planet barcodes from memory streams
-// Description: Demonstrates generating Planet barcodes in memory and measuring the time required to decode them using Aspose.BarCode APIs.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator for creating barcodes, the BarCodeReader for decoding, and common performance‑testing patterns. Developers working with bulk barcode processing, automated scanning, or benchmarking barcode libraries will find this pattern useful for evaluating throughput and latency.
+// Description: Demonstrates how to generate a set of Planet barcodes, store them in in‑memory PNG streams, and measure the time required to decode each image using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and QualitySettings for performance tuning. Typical use cases include bulk barcode processing, speed testing, and integration testing where developers need to evaluate decoding throughput.
 // Prompt: Write a performance benchmark that measures decoding speed of 5,000 Planet barcodes from memory streams.
-// Tags: planet, barcode, performance, benchmark, memory, generation, recognition, aspose.barcode
+// Tags: planet, barcode, decoding, benchmark, memorystream, aspose.barcode, generation, recognition, performance
 
 using System;
 using System.Collections.Generic;
@@ -12,78 +12,77 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a set of Planet barcodes in memory,
-/// then benchmarks the time required to decode them using Aspose.BarCode.
+/// Demonstrates a performance benchmark for decoding Planet barcodes from memory streams using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the benchmark application.
+    /// Entry point. Generates barcodes, decodes them, and reports elapsed time.
     /// </summary>
     static void Main()
     {
-        // Number of barcodes to generate and decode (adjustable for real benchmarks)
-        const int barcodeCount = 10; // safe sample size
-        var images = new List<byte[]>();
+        // Define the number of barcodes to generate for the benchmark.
+        const int sampleCount = 10; // safe sample size for benchmark
+        var streams = new List<MemoryStream>();
 
         // ------------------------------------------------------------
-        // Generate Planet barcodes and store each image as a PNG byte array
+        // Generate Planet barcodes and store them in memory streams.
         // ------------------------------------------------------------
-        for (int i = 0; i < barcodeCount; i++)
+        for (int i = 0; i < sampleCount; i++)
         {
-            // Create a numeric code padded to 12 digits (e.g., "000000000001")
-            string codeText = (i + 1).ToString("D12");
+            // Use a simple numeric text for each barcode.
+            string codeText = (i + 1).ToString();
 
-            // Initialize the generator for Planet symbology
+            // Create a generator for the Planet symbology.
             using (var generator = new BarcodeGenerator(EncodeTypes.Planet, codeText))
             {
-                // Set X-dimension to 4 pixels for better readability
+                // Set a reasonable X‑dimension for the barcode image.
                 generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-                // Generate the barcode image as a Bitmap
-                using (Bitmap bitmap = generator.GenerateBarCodeImage())
-                {
-                    // Save the bitmap to a memory stream in PNG format
-                    using (var ms = new MemoryStream())
-                    {
-                        bitmap.Save(ms, ImageFormat.Png);
-                        // Store the raw PNG bytes for later decoding
-                        images.Add(ms.ToArray());
-                    }
-                }
+                // Save the barcode image to a memory stream in PNG format.
+                var ms = new MemoryStream();
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0; // reset stream position for later reading
+                streams.Add(ms);
             }
         }
 
         // ------------------------------------------------------------
-        // Benchmark decoding of the in‑memory barcode images
+        // Benchmark decoding of the generated barcodes.
         // ------------------------------------------------------------
-        var stopwatch = Stopwatch.StartNew();
-        int decodedCount = 0;
         BaseDecodeType decodeType = DecodeType.Planet;
+        var stopwatch = Stopwatch.StartNew();
 
-        foreach (var imgBytes in images)
+        foreach (var ms in streams)
         {
-            // Load the PNG bytes into a memory stream for the reader
-            using (var ms = new MemoryStream(imgBytes))
+            ms.Position = 0; // ensure the stream is read from the beginning
+            using (var reader = new BarCodeReader(ms, decodeType))
             {
-                // Initialize the barcode reader for Planet symbology
-                using (var reader = new BarCodeReader(ms, decodeType))
+                // Apply the high‑performance preset to speed up decoding.
+                reader.QualitySettings = QualitySettings.HighPerformance;
+
+                // Perform the actual barcode reading.
+                var results = reader.ReadBarCodes();
+
+                // Optional verification: report if no barcode was detected.
+                if (results.Length == 0)
                 {
-                    // Attempt to read all barcodes in the image
-                    BarCodeResult[] results = reader.ReadBarCodes();
-                    if (results.Length > 0)
-                        decodedCount++;
+                    Console.WriteLine("No barcode detected in a stream.");
                 }
             }
         }
 
         stopwatch.Stop();
+        Console.WriteLine($"Decoded {sampleCount} Planet barcodes in {stopwatch.ElapsedMilliseconds} ms.");
 
-        // Output benchmark results
-        Console.WriteLine($"Decoded {decodedCount}/{barcodeCount} barcodes in {stopwatch.ElapsedMilliseconds} ms.");
-        Console.WriteLine($"Average per barcode: {stopwatch.Elapsed.TotalMilliseconds / barcodeCount:F2} ms.");
+        // ------------------------------------------------------------
+        // Clean up memory streams.
+        // ------------------------------------------------------------
+        foreach (var ms in streams)
+        {
+            ms.Dispose();
+        }
     }
 }

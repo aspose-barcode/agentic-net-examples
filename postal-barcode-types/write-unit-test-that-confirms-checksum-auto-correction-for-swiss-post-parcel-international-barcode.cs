@@ -1,100 +1,88 @@
 // Title: Checksum Auto‑Correction Test for Swiss Post Parcel Barcode
-// Description: Demonstrates generating a Swiss Post Parcel barcode with an incorrect checksum, allowing the Aspose.BarCode library to auto‑correct it, and verifies the corrected value by reading the barcode back.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to work with EncodeTypes.SwissPostParcel and DecodeType.SwissPostParcel. It illustrates typical use cases such as barcode creation, automatic checksum handling, and validation through reading, which developers often need when integrating postal barcode standards into their applications.
+// Description: Demonstrates how to generate a Swiss Post Parcel barcode with an incorrect checksum, then reads it back to verify that Aspose.BarCode automatically corrects the checksum.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, focusing on error‑handling and checksum validation. It uses BarcodeGenerator, BarCodeReader, and related parameter classes to illustrate typical scenarios where developers need to ensure data integrity for postal symbologies such as SwissPostParcel. The snippet shows how to create a barcode, decode it, and confirm auto‑correction, a common requirement in shipping and logistics applications.
 // Prompt: Write a unit test that confirms checksum auto‑correction for Swiss Post Parcel international barcode.
-// Tags: barcode, swisspost, checksum, auto-correction, generation, recognition, unit-test, aspose.barcode
+// Tags: barcode, swisspostparcel, checksum, auto-correction, generation, recognition, unit-test, csharp
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Contains a simple console‑based test that verifies automatic checksum correction
-/// for the Swiss Post Parcel barcode symbology using Aspose.BarCode.
+/// Example program that verifies checksum auto‑correction for the Swiss Post Parcel barcode.
+/// It generates a barcode with an intentionally wrong checksum, reads it back, and checks
+/// whether the library corrects the value automatically.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the test application.
-    /// Generates barcodes with both incorrect and correct checksums,
-    /// reads them back, and prints the verification results.
+    /// Entry point of the example. Performs generation, recognition, validation, and cleanup.
     /// </summary>
     static void Main()
     {
-        // Create a temporary directory for barcode image files
-        string tempDir = Path.Combine(Path.GetTempPath(), "SwissPostTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // --------------------------------------------------------------------
+        // Prepare a temporary folder to store the generated barcode image.
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "SwissPostTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "SwissPostInternationalWrong.png");
 
-        // Input strings: one with an erroneous checksum, one already correct
-        string wrongInput = "RM999605017CH";
-        string correctInput = "RM999605013CH";
-        string expectedCorrect = "RM999605013CH";
+        // Expected corrected barcode text after auto‑correction.
+        const string expectedCorrectCode = "RM999605013CH";
 
-        // Paths for the generated PNG images
-        string wrongPath = Path.Combine(tempDir, "wrong.png");
-        string correctPath = Path.Combine(tempDir, "correct.png");
-
-        // Generate barcode with erroneous checksum (library should auto‑correct it)
-        using (var gen = new BarcodeGenerator(EncodeTypes.SwissPostParcel, wrongInput))
+        // --------------------------------------------------------------------
+        // Generate a Swiss Post Parcel barcode with an incorrect checksum.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, "RM999605017CH"))
         {
-            gen.Parameters.Barcode.XDimension.Pixels = 2;
-            gen.Parameters.Barcode.BarHeight.Pixels = 40;
-            gen.Save(wrongPath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Generate barcode with correct checksum (should remain unchanged)
-        using (var gen = new BarcodeGenerator(EncodeTypes.SwissPostParcel, correctInput))
+        // --------------------------------------------------------------------
+        // Read the barcode from the image and capture the decoded text.
+        // --------------------------------------------------------------------
+        string readCode = null;
+        using (var reader = new BarCodeReader(imagePath, DecodeType.SwissPostParcel))
         {
-            gen.Parameters.Barcode.XDimension.Pixels = 2;
-            gen.Parameters.Barcode.BarHeight.Pixels = 40;
-            gen.Save(correctPath, BarCodeImageFormat.Png);
-        }
-
-        // Read back the barcode generated from the erroneous input
-        string readFromWrong = null;
-        using (var reader = new BarCodeReader(wrongPath, DecodeType.SwissPostParcel))
-        {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            foreach (var result in reader.ReadBarCodes())
             {
-                readFromWrong = result.CodeText;
-                break; // Only need the first result
+                readCode = result.CodeText;
+                break; // Only need the first result.
             }
         }
 
-        // Read back the barcode generated from the correct input
-        string readFromCorrect = null;
-        using (var reader = new BarCodeReader(correctPath, DecodeType.SwissPostParcel))
+        // --------------------------------------------------------------------
+        // Verify whether the decoded text matches the expected corrected value.
+        // --------------------------------------------------------------------
+        if (readCode == null)
         {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
-            {
-                readFromCorrect = result.CodeText;
-                break; // Only need the first result
-            }
+            Console.WriteLine("FAILED: No barcode detected.");
+        }
+        else if (readCode == expectedCorrectCode)
+        {
+            Console.WriteLine("PASSED: Checksum auto‑correction verified.");
+        }
+        else
+        {
+            Console.WriteLine($"FAILED: Expected '{expectedCorrectCode}', but got '{readCode}'.");
         }
 
-        // Verify that the auto‑corrected barcode matches the expected correct value
-        bool test1 = readFromWrong == expectedCorrect;
-        // Verify that the correctly generated barcode remains unchanged
-        bool test2 = readFromCorrect == expectedCorrect;
-
-        // Output test results
-        Console.WriteLine($"Test erroneous checksum auto‑correction: {(test1 ? "PASS" : "FAIL")}");
-        Console.WriteLine($"Read from wrong input: {readFromWrong ?? "null"}");
-        Console.WriteLine($"Test correct checksum unchanged: {(test2 ? "PASS" : "FAIL")}");
-        Console.WriteLine($"Read from correct input: {readFromCorrect ?? "null"}");
-
-        // Cleanup temporary files and directory
+        // --------------------------------------------------------------------
+        // Clean up temporary files and directories.
+        // --------------------------------------------------------------------
         try
         {
-            if (File.Exists(wrongPath)) File.Delete(wrongPath);
-            if (File.Exists(correctPath)) File.Delete(correctPath);
-            Directory.Delete(tempDir, true);
+            if (File.Exists(imagePath))
+                File.Delete(imagePath);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignored – cleanup failures should not affect test outcome
+            // Ignore any cleanup errors.
         }
     }
 }

@@ -1,8 +1,8 @@
-// Title: Generate Swiss Post Parcel domestic barcode and save as TIFF
-// Description: Demonstrates creating an 18‑digit Swiss Post Parcel domestic barcode (starting with 98) using Aspose.BarCode and saving it as a TIFF image.
-// Category-Description: This example belongs to the barcode generation category of Aspose.BarCode. It shows how to use the BarcodeGenerator class with EncodeTypes.SwissPostParcel to produce a Swiss Post Parcel barcode, configure visual parameters such as X‑dimension and bar height, and export the result in TIFF format. Developers working on shipping, logistics, or document automation often need to generate printable barcodes for parcel labeling and tracking.
+// Title: Generate Swiss Post Parcel Domestic Barcode and Save as TIFF
+// Description: Creates an 18‑digit Swiss Post Parcel domestic barcode (starting with 98) and saves it as a TIFF image file.
+// Category-Description: This example demonstrates how to use Aspose.BarCode for .NET to generate a Swiss Post Parcel domestic barcode. It showcases the BarcodeGenerator class with EncodeTypes.SwissPostParcel, configuring barcode dimensions, and exporting the result to a TIFF image. Developers working with postal barcode standards often need to produce printable barcodes for shipping labels, and this snippet provides a quick reference for that common scenario.
 // Prompt: Generate a Swiss Post Parcel domestic barcode using an 18‑digit code starting with 98 and output TIFF.
-// Tags: swisspostparcel, barcode generation, tiff, aspose.barcode, encode types, image export
+// Tags: barcode, swisspost, parcel, domestic, tiff, generation, aspose.barcode, encode types
 
 using System;
 using System.IO;
@@ -10,35 +10,43 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a Swiss Post Parcel domestic barcode and saving it as a TIFF image.
+/// Demonstrates generation of a Swiss Post Parcel domestic barcode and saving it as a TIFF file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates the barcode, configures dimensions, saves to file, and writes the output path.
+    /// Entry point of the example. Generates the barcode and writes it to disk.
     /// </summary>
     static void Main()
     {
-        // Define the 18‑digit barcode value (must start with 98 for Swiss Post Parcel)
-        string code = "983412345612345678";
+        // Build the full path for the output TIFF file in the current directory.
+        string outputPath = Path.Combine(Environment.CurrentDirectory, "SwissPostDomestic.tif");
 
-        // Determine output file path in the current directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "SwissPostDomestic.tif");
+        // 18‑digit barcode data; must start with "98" for Swiss Post Parcel domestic codes.
+        string code18Digit = "983412345612345678";
 
-        // Initialize the generator with the Swiss Post Parcel symbology and the barcode value
-        using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, code))
+        try
         {
-            // Set the X‑dimension (module width) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            // Initialize the barcode generator with the Swiss Post Parcel symbology and the data string.
+            using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, code18Digit))
+            {
+                // Set the X-dimension (module width) to 2 pixels.
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Set the bar height in pixels
-            generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+                // Set the barcode height to 40 pixels.
+                generator.Parameters.Barcode.BarHeight.Pixels = 40f;
 
-            // Save the barcode image as a TIFF file using CMYK color space
-            generator.Save(outputPath, BarCodeImageFormat.TiffInCmyk);
+                // Save the generated barcode as a TIFF image to the specified path.
+                generator.Save(outputPath, BarCodeImageFormat.Tiff);
+            }
+
+            // Inform the user that the barcode was saved successfully.
+            Console.WriteLine($"Barcode saved to: {outputPath}");
         }
-
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to {outputPath}");
+        catch (Exception ex)
+        {
+            // Output any errors that occur during generation or saving.
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

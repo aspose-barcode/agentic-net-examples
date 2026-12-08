@@ -1,35 +1,32 @@
-// Title: Decode Mailmark barcode from a JPEG image
-// Description: Generates a Mailmark 4‑state barcode, saves it as a JPEG, then decodes the barcode and prints the parsed fields to the console.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation and recognition category. It demonstrates how to use ComplexBarcodeGenerator to create a Mailmark barcode, BarCodeReader to read the barcode from an image, and ComplexCodetextReader to parse the Mailmark codetext. Typical use cases include creating Mailmark labels for postal services and extracting their data in automated workflows. Developers working with Mailmark, QR, or other complex symbologies often need these APIs to handle both encoding and decoding tasks.
+// Title: Decode Mailmark barcode from JPEG image
+// Description: Demonstrates generating a Mailmark barcode, saving it as a JPEG, then decoding it and printing the parsed fields to the console.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, focusing on complex barcodes such as Mailmark. It shows how to use ComplexBarcodeGenerator to create a Mailmark barcode, BarCodeReader with DecodeType.Mailmark to read it, and ComplexCodetextReader to parse the codetext into its components. Developers working with postal or logistics solutions often need to generate and validate Mailmark symbols, making this pattern a common use case.
 // Prompt: Decode a Mailmark barcode from a JPEG image and output the result to the console.
-// Tags: mailmark, barcode, decode, jpeg, console, aspose.barcode, complexbarcode
+// Tags: mailmark, barcode, decoding, jpeg, console, aspose.barcode, complexbarcode, generation, recognition
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates generation of a Mailmark barcode, saving it as a JPEG,
-/// and then decoding the barcode to display its components.
+/// Demonstrates generating and decoding a Mailmark barcode using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Mailmark barcode image,
-    /// reads it back, decodes the codetext, and writes the extracted values to the console.
+    /// Entry point. Generates a Mailmark barcode image, reads it back, and prints decoded fields.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MailmarkDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a temporary directory to store the generated image
+        string tempDir = Path.Combine(Path.GetTempPath(), "MailmarkDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        string imagePath = Path.Combine(tempDir, "mailmark.jpg");
 
-        // Define the full path for the generated JPEG image
-        string imagePath = Path.Combine(tempFolder, "mailmark.jpg");
-
-        // Configure the Mailmark codetext (4‑state format)
+        // Configure Mailmark codetext with required fields
         var mailmark = new MailmarkCodetext
         {
             Format = 4,
@@ -40,52 +37,52 @@ class Program
             DestinationPostCodePlusDPS = "EF61AH8T "
         };
 
-        // Generate the barcode image using ComplexBarcodeGenerator
+        // Generate the Mailmark barcode and save it as a JPEG image
         using (var generator = new ComplexBarcodeGenerator(mailmark))
         {
-            // Set the X‑dimension (module size) in pixels
             generator.Parameters.Barcode.XDimension.Pixels = 4;
-            // Save the barcode as a JPEG file
             generator.Save(imagePath, BarCodeImageFormat.Jpeg);
         }
 
         // Verify that the image file was created successfully
         if (!File.Exists(imagePath))
         {
-            Console.WriteLine("Failed to create the barcode image.");
+            Console.WriteLine("Image file not found.");
             return;
         }
 
-        // Open the image and attempt to read Mailmark barcodes
+        // Read the barcode from the JPEG image using Mailmark decode type
         using (var reader = new BarCodeReader(imagePath, DecodeType.Mailmark))
         {
             var results = reader.ReadBarCodes();
 
-            // If no barcodes were detected, inform the user
+            // Check if any barcode was detected
             if (results.Length == 0)
             {
-                Console.WriteLine("No Mailmark barcode detected in the image.");
-                return;
+                Console.WriteLine("No barcode detected.");
             }
-
-            // Process each detected barcode
-            foreach (var result in results)
+            else
             {
-                // Try to parse the Mailmark codetext into its components
-                var decoded = ComplexCodetextReader.TryDecodeMailmark(result.CodeText);
-                if (decoded == null)
+                // Iterate through detected barcodes (normally only one)
+                foreach (var result in results)
                 {
-                    Console.WriteLine("Failed to decode Mailmark codetext.");
-                    continue;
+                    // Attempt to parse the Mailmark codetext into its components
+                    var decoded = ComplexCodetextReader.TryDecodeMailmark(result.CodeText);
+                    if (decoded != null)
+                    {
+                        // Output each component of the decoded Mailmark data
+                        Console.WriteLine($"Format: {decoded.Format}");
+                        Console.WriteLine($"VersionID: {decoded.VersionID}");
+                        Console.WriteLine($"Class: {decoded.Class}");
+                        Console.WriteLine($"SupplychainID: {decoded.SupplychainID}");
+                        Console.WriteLine($"ItemID: {decoded.ItemID}");
+                        Console.WriteLine($"DestinationPostCodePlusDPS: {decoded.DestinationPostCodePlusDPS}");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Failed to parse Mailmark codetext.");
+                    }
                 }
-
-                // Output the decoded fields to the console
-                Console.WriteLine($"Format: {decoded.Format}");
-                Console.WriteLine($"VersionID: {decoded.VersionID}");
-                Console.WriteLine($"Class: {decoded.Class}");
-                Console.WriteLine($"SupplychainID: {decoded.SupplychainID}");
-                Console.WriteLine($"ItemID: {decoded.ItemID}");
-                Console.WriteLine($"DestinationPostCodePlusDPS: {decoded.DestinationPostCodePlusDPS}");
             }
         }
     }

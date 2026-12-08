@@ -1,133 +1,114 @@
-// Title: Batch decode of Postnet barcodes and store results in JSON (as DB placeholder)
-// Description: Demonstrates generating multiple Postnet barcode images, decoding them in a batch, and persisting the decoded data. Useful for processing large sets of postal barcodes in automated workflows.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating Postnet symbols, BarCodeReader for batch decoding, and common result handling patterns. Developers working with postal automation, logistics, or bulk barcode processing often need to generate test data, decode many images efficiently, and store outcomes in databases or files.
+// Title: Batch decode Postnet barcodes from memory streams and export to JSON
+// Description: Demonstrates generating Postnet barcodes, decoding them in a batch, and persisting the results to a JSON file (as a placeholder for a database).
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create barcodes, BarCodeReader with a specific DecodeType to read them, and how to handle multiple streams efficiently. Developers working with bulk barcode processing, data import pipelines, or inventory systems often need to generate, decode, and store barcode data programmatically; this snippet illustrates the core API classes (BarcodeGenerator, BarCodeReader, BarCodeResult) and typical workflow.
 // Prompt: Perform batch decoding of Postnet barcodes from a list of image streams and store results in a database.
-// Tags: postnet, barcode, batch decoding, json, aspose.barcode, generation, recognition, database placeholder
+// Tags: postnet, barcode, batch decoding, json, aspnet, aspose.barcode, generation, recognition, data export
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
-namespace BatchPostnetDecode
+/// <summary>
+/// Demonstrates batch generation and decoding of Postnet barcodes,
+/// then writes the decoded information to a JSON file (simulating database storage).
+/// </summary>
+class Program
 {
     /// <summary>
-    /// Demonstrates batch generation and decoding of Postnet barcodes, storing results in a JSON file.
+    /// Entry point of the example. Generates sample Postnet barcodes,
+    /// decodes them, and persists the results.
     /// </summary>
-    class Program
+    static void Main()
     {
-        /// <summary>
-        /// Entry point. Generates sample barcodes, decodes them, and writes results to a JSON file.
-        /// </summary>
-        static void Main()
+        // Define a set of sample Postnet code texts to encode.
+        List<string> codeTexts = new List<string>
         {
-            // Create a dedicated temporary folder for the sample
-            string tempFolder = Path.Combine(Path.GetTempPath(), "BatchPostnet_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(tempFolder);
+            "12345",
+            "67890",
+            "24680",
+            "13579",
+            "00000"
+        };
 
-            // Generate sample Postnet barcode images and collect their file paths
-            List<string> barcodeFiles = new List<string>();
-            GenerateSampleBarcodes(tempFolder, barcodeFiles);
-
-            // Decode the generated barcodes in a batch operation
-            List<DecodeResult> results = DecodeBarcodes(barcodeFiles);
-
-            // Store results in a JSON file (as a stand‑in for a database)
-            string jsonPath = Path.Combine(tempFolder, "decode_results.json");
-            string json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(jsonPath, json);
-
-            Console.WriteLine($"Decoded {results.Count} barcodes. Results saved to: {jsonPath}");
-        }
-
-        /// <summary>
-        /// Generates Postnet barcode images for a set of sample codes and records their file paths.
-        /// </summary>
-        /// <param name="folder">Folder where images will be saved.</param>
-        /// <param name="fileList">List that will receive the generated file paths.</param>
-        static void GenerateSampleBarcodes(string folder, List<string> fileList)
+        // Generate barcode images and store each in a memory stream.
+        List<MemoryStream> barcodeStreams = new List<MemoryStream>();
+        int index = 0;
+        foreach (string text in codeTexts)
         {
-            // Sample Postnet code texts (5, 9, or 11 digits are typical)
-            string[] sampleCodes = new[] { "12345", "123456789", "12345678901", "98765", "54321" };
-
-            foreach (string code in sampleCodes)
+            var stream = new MemoryStream();
+            using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, text))
             {
-                string filePath = Path.Combine(folder, $"Postnet_{code}.png");
-                using (var generator = new BarcodeGenerator(EncodeTypes.Postnet, code))
-                {
-                    // Optional visual settings
-                    generator.Parameters.Barcode.XDimension.Pixels = 3f;
-                    generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+                // Optional visual settings for better readability.
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                generator.Parameters.Barcode.BarHeight.Pixels = 30f;
 
-                    // Save the barcode image to PNG format
-                    generator.Save(filePath, BarCodeImageFormat.Png);
-                }
-                fileList.Add(filePath);
+                // Save the generated barcode as PNG into the stream.
+                generator.Save(stream, BarCodeImageFormat.Png);
             }
+            // Reset stream position for subsequent reading.
+            stream.Position = 0;
+            barcodeStreams.Add(stream);
+            index++;
         }
 
-        /// <summary>
-        /// Decodes a collection of barcode image files using Postnet settings.
-        /// </summary>
-        /// <param name="files">List of image file paths to decode.</param>
-        /// <returns>List of decoding results.</returns>
-        static List<DecodeResult> DecodeBarcodes(List<string> files)
+        // Decode each barcode stream and collect results.
+        List<DecodedResult> results = new List<DecodedResult>();
+        for (int i = 0; i < barcodeStreams.Count; i++)
         {
-            List<DecodeResult> results = new List<DecodeResult>();
-            BaseDecodeType decodeType = DecodeType.Postnet;
-
-            foreach (string file in files)
+            MemoryStream ms = barcodeStreams[i];
+            try
             {
-                if (!File.Exists(file))
+                using (var reader = new BarCodeReader(ms, DecodeType.Postnet))
                 {
-                    Console.WriteLine($"File not found: {file}");
-                    continue;
-                }
+                    // Use high‑performance quality settings for faster batch processing.
+                    reader.QualitySettings = QualitySettings.HighPerformance;
 
-                try
-                {
-                    // Initialize the reader for Postnet decoding
-                    using (var reader = new BarCodeReader(file, decodeType))
+                    BarCodeResult[] readResults = reader.ReadBarCodes();
+                    foreach (BarCodeResult result in readResults)
                     {
-                        // Optional: improve performance by limiting to Postnet only
-                        // reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
-
-                        // Read all barcodes found in the image
-                        BarCodeResult[] barResults = reader.ReadBarCodes();
-                        foreach (BarCodeResult result in barResults)
+                        results.Add(new DecodedResult
                         {
-                            // Capture relevant information for each decoded barcode
-                            results.Add(new DecodeResult
-                            {
-                                FileName = Path.GetFileName(file),
-                                CodeText = result.CodeText,
-                                CodeTypeName = result.CodeTypeName,
-                                ReadingQuality = result.ReadingQuality
-                            });
-                        }
+                            Index = i,
+                            CodeText = result.CodeText,
+                            CodeTypeName = result.CodeTypeName,
+                            ReadingQuality = result.ReadingQuality
+                        });
                     }
                 }
-                catch (ArgumentException ex)
-                {
-                    // Image loading failed or unsupported format – skip this file
-                    Console.WriteLine($"Skipping file due to error: {file}. Message: {ex.Message}");
-                }
             }
-
-            return results;
+            catch (ArgumentException ex)
+            {
+                // Log and skip streams that cannot be processed.
+                Console.WriteLine($"Skipping stream {i}: {ex.Message}");
+            }
         }
 
-        // Simple class to hold decoding information for each barcode
-        class DecodeResult
+        // Serialize the decoded results to JSON (acting as a stand‑in for a database).
+        string outputPath = Path.Combine(Path.GetTempPath(), "PostnetResults.json");
+        string json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(outputPath, json);
+        Console.WriteLine($"Decoded results written to: {outputPath}");
+
+        // Release all memory streams.
+        foreach (var ms in barcodeStreams)
         {
-            public string FileName { get; set; }
-            public string CodeText { get; set; }
-            public string CodeTypeName { get; set; }
-            public double ReadingQuality { get; set; }
+            ms.Dispose();
         }
+
+        // Note: In a real application, results would be inserted into a database
+        // using appropriate data access libraries (e.g., SQLite, SQL Server, etc.).
+    }
+
+    // Simple DTO to hold decoded barcode information.
+    class DecodedResult
+    {
+        public int Index { get; set; }
+        public string CodeText { get; set; }
+        public string CodeTypeName { get; set; }
+        public double ReadingQuality { get; set; }
     }
 }

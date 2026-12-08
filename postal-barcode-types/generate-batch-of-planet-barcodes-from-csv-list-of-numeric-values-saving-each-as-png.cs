@@ -1,87 +1,89 @@
 // Title: Generate Planet Barcodes from CSV and Save as PNG
-// Description: Demonstrates reading numeric values from a CSV file and creating Planet symbology barcodes, saving each barcode as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode batch generation category. It showcases the use of BarcodeGenerator with EncodeTypes.Planet, configuring barcode parameters, and saving images via BarCodeImageFormat. Typical scenarios include bulk barcode creation from data sources such as CSV, databases, or APIs, where developers need to automate image output for inventory, tracking, or labeling purposes.
+// Description: Demonstrates reading numeric values from a CSV file, creating Planet symbology barcodes for each value, and saving them as PNG images.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of BarcodeGenerator with EncodeTypes.Planet, configuring barcode parameters, and exporting images via BarCodeImageFormat. Typical use cases include batch barcode creation for inventory, shipping, or tracking systems where input data is stored in CSV files. Developers often need to automate barcode production, customize dimensions, and handle numeric validation, which this sample illustrates.
 // Prompt: Generate a batch of Planet barcodes from a CSV list of numeric values, saving each as PNG.
-// Tags: planet, barcode, generation, csv, png, aspose.barcode, batch
+// Tags: planet, barcode, generation, csv, png, aspose.barcode, encode-types, image-output
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that reads numeric values from a temporary CSV file,
-/// generates a Planet barcode for each value, and saves the barcodes as PNG files.
+/// Example program that reads numeric values from a CSV file,
+/// generates Planet barcodes for each value, and saves them as PNG images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Performs the CSV read, barcode generation,
-    /// and cleanup of temporary resources.
+    /// Entry point of the application. Performs file preparation, CSV parsing,
+    /// barcode generation, and output handling.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for output barcodes
-        string outputFolder = Path.Combine(Path.GetTempPath(), "PlanetBarcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Create a unique temporary folder for the demo
+        string baseFolder = Path.Combine(Path.GetTempPath(), "PlanetBarcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(baseFolder);
 
-        // Create a temporary CSV file with sample numeric values
-        string csvPath = Path.Combine(Path.GetTempPath(), "PlanetValues_" + Guid.NewGuid().ToString("N") + ".csv");
-        string[] sampleValues = { "123456", "987654321", "5555555", "000001", "123" };
+        // Prepare a sample CSV file with numeric values
+        string csvPath = Path.Combine(baseFolder, "values.csv");
+        var sampleValues = new List<string> { "123456", "987654321", "555555", "00112233", "9999999999" };
         File.WriteAllLines(csvPath, sampleValues);
 
-        // Read numeric values from CSV
-        List<string> values = new List<string>();
-        if (File.Exists(csvPath))
-        {
-            foreach (string line in File.ReadAllLines(csvPath))
-            {
-                string trimmed = line.Trim();
-                if (!string.IsNullOrEmpty(trimmed))
-                {
-                    values.Add(trimmed);
-                }
-            }
-        }
-        else
+        // Output folder for generated PNG files
+        string outputFolder = Path.Combine(baseFolder, "Output");
+        Directory.CreateDirectory(outputFolder);
+
+        // Verify that the CSV file exists before processing
+        if (!File.Exists(csvPath))
         {
             Console.WriteLine($"CSV file not found: {csvPath}");
             return;
         }
 
-        // Generate Planet barcode for each value
-        foreach (string codeText in values)
+        // Read all lines from the CSV file
+        string[] lines = File.ReadAllLines(csvPath);
+        int index = 1;
+
+        // Process each line, generate a barcode, and save it as PNG
+        foreach (string rawLine in lines)
         {
-            try
+            string codeText = rawLine.Trim();
+
+            // Skip empty lines
+            if (string.IsNullOrEmpty(codeText))
+                continue;
+
+            // Ensure the code text contains only digits; skip otherwise
+            foreach (char c in codeText)
             {
-                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Planet, codeText))
+                if (!char.IsDigit(c))
                 {
-                    // Optional: set module size (pixel width of a single barcode element)
-                    generator.Parameters.Barcode.XDimension.Pixels = 4;
-
-                    // Build output file path and save as PNG
-                    string fileName = $"Planet_{codeText}.png";
-                    string filePath = Path.Combine(outputFolder, fileName);
-                    generator.Save(filePath, BarCodeImageFormat.Png);
-
-                    Console.WriteLine($"Saved barcode for '{codeText}' to '{filePath}'");
+                    Console.WriteLine($"Skipping non-numeric value: {codeText}");
+                    goto ContinueLoop;
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to generate barcode for '{codeText}': {ex.Message}");
-            }
-        }
 
-        // Cleanup temporary CSV (optional)
-        try
-        {
-            File.Delete(csvPath);
-        }
-        catch
-        {
-            // Ignore cleanup errors
+            // Build the output file path with a zero‑padded index
+            string outputPath = Path.Combine(outputFolder, $"Planet_{index:D3}.png");
+
+            // Generate the Planet barcode using Aspose.BarCode
+            using (var generator = new BarcodeGenerator(EncodeTypes.Planet, codeText))
+            {
+                // Optional: set module size (X‑dimension) in pixels
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+                // Save the barcode image as PNG
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+            }
+
+            Console.WriteLine($"Generated: {outputPath}");
+
+        ContinueLoop:
+            index++;
         }
 
         Console.WriteLine("Barcode generation completed.");

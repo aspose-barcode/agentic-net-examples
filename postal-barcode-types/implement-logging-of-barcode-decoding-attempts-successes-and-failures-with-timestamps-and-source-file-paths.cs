@@ -1,8 +1,8 @@
-// Title: Barcode Generation, Decoding, and Logging Example
-// Description: Demonstrates creating barcode images, decoding them, and logging each attempt with timestamps and file paths.
-// Category-Description: This example belongs to the Aspose.BarCode operations collection that covers barcode generation, recognition, and diagnostic logging. It showcases key API classes such as BarcodeGenerator, BarCodeReader, and BarCodeImageFormat, illustrating typical use cases like creating sample barcodes, reading them back, and recording results for troubleshooting or audit trails. Developers working with barcode workflows often need to generate test images, validate decoding, and maintain logs for compliance or debugging.
+// Title: Barcode generation, decoding and logging demo
+// Description: This example creates several barcode images, saves them, then reads each image to decode the barcode while logging attempts, successes, and failures with timestamps and file paths.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition APIs, using BarcodeGenerator to create barcodes and BarCodeReader to decode them. Typical scenarios include producing barcodes for inventory, shipping, or tickets and verifying them programmatically. Developers often need to log processing details such as timestamps, file locations, and decoding results, which this example illustrates.
 // Prompt: Implement logging of barcode decoding attempts, successes, and failures with timestamps and source file paths.
-// Tags: barcode, generation, decoding, logging, aspose.barcode, qrcode, code128, datamatrix
+// Tags: barcode generation, barcode recognition, logging, code128, qr, datamatrix, pdf417, aspose.barcode, c#
 
 using System;
 using System.IO;
@@ -12,51 +12,51 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates barcode generation, decoding, and logging using Aspose.BarCode.
+/// Demonstrates generating barcodes, saving them, decoding them, and logging the process.
 /// </summary>
 class Program
 {
-    // Path to the log file stored in the system temporary folder
-    static readonly string LogFilePath = Path.Combine(Path.GetTempPath(), "BarcodeDecodeLog.txt");
-
     /// <summary>
-    /// Entry point that creates sample barcodes, attempts to decode them, and logs each step.
+    /// Entry point. Generates sample barcodes, decodes them, and logs each step.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare log file: delete any previous run's log to start fresh
-        // --------------------------------------------------------------------
-        if (File.Exists(LogFilePath))
-            File.Delete(LogFilePath);
-
-        // --------------------------------------------------------------------
-        // Create a dedicated temporary folder for generated barcode images
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for generated images and log file
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeLogDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // --------------------------------------------------------------------
-        // Define sample barcodes to generate (symbology, text, output file name)
-        // --------------------------------------------------------------------
+        // Define the log file path within the temporary folder
+        string logFile = Path.Combine(tempFolder, "barcode_log.txt");
+
+        // Local helper method to write timestamped log entries to console and file
+        void Log(string message)
+        {
+            string line = $"{DateTime.Now:O} {message}";
+            Console.WriteLine(line);
+            File.AppendAllText(logFile, line + Environment.NewLine);
+        }
+
+        // Define sample barcodes to generate: symbology, text, and output file name
         var samples = new List<(BaseEncodeType encodeType, string text, string fileName)>
         {
-            (EncodeTypes.Code128, "Sample123", "code128.png"),
-            (EncodeTypes.QR, "https://example.com", "qr.png"),
-            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
+            (EncodeTypes.Code128, "CODE128_SAMPLE", "code128.png"),
+            (EncodeTypes.QR, "QR_SAMPLE_TEXT", "qr.png"),
+            (EncodeTypes.DataMatrix, "DM_SAMPLE", "datamatrix.png"),
+            (EncodeTypes.Pdf417, "PDF417_SAMPLE", "pdf417.png")
         };
 
+        // Keep track of generated file paths for later decoding
         var generatedFiles = new List<string>();
 
-        // --------------------------------------------------------------------
+        // -----------------------------------------------------------------
         // Generate barcode images and log each creation
-        // --------------------------------------------------------------------
+        // -----------------------------------------------------------------
         foreach (var (encodeType, text, fileName) in samples)
         {
             string filePath = Path.Combine(tempFolder, fileName);
-            using (var generator = new BarcodeGenerator(encodeType, text))
+            using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, text))
             {
-                // Set X-dimension for better visual quality
+                // Set minimal visual parameters (optional)
                 generator.Parameters.Barcode.XDimension.Pixels = 2f;
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
@@ -64,76 +64,52 @@ class Program
             Log($"Generated barcode: {filePath}");
         }
 
-        // --------------------------------------------------------------------
-        // Decode each generated barcode and log the outcome
-        // --------------------------------------------------------------------
-        BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-        for (int i = 0; i < generatedFiles.Count; i++)
+        // -----------------------------------------------------------------
+        // Decode each generated barcode image and log attempts/results
+        // -----------------------------------------------------------------
+        foreach (string filePath in generatedFiles)
         {
-            string filePath = generatedFiles[i];
-            Log($"Decoding attempt [{DateTime.Now:O}] - File: {filePath}");
+            Log($"Decoding attempt for file: {filePath}");
 
             if (!File.Exists(filePath))
             {
-                Log("Failure: File does not exist.");
+                Log($"File not found: {filePath}");
                 continue;
             }
 
             try
             {
-                using (var reader = new BarCodeReader(filePath, decodeType))
+                using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
                 {
-                    // Use default checksum validation
-                    reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
+                    BarCodeResult[] results = reader.ReadBarCodes();
 
-                    var results = reader.ReadBarCodes();
+                    // Check for successful detection and non‑empty text
                     if (results != null && results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText))
                     {
-                        Log($"Success: Detected Type={results[0].CodeTypeName}, Data={results[0].CodeText}");
+                        foreach (BarCodeResult result in results)
+                        {
+                            Log($"SUCCESS - Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                        }
                     }
                     else
                     {
-                        Log("Failure: No barcode detected or empty data.");
+                        Log("FAILURE - No barcode detected or empty CodeText.");
                     }
                 }
             }
             catch (ArgumentException ex)
             {
-                Log($"Failure: ArgumentException - {ex.Message}");
+                // Handles cases where the image cannot be loaded or is invalid
+                Log($"FAILURE - Image loading failed: {ex.Message}");
             }
             catch (Exception ex)
             {
-                Log($"Failure: Exception - {ex.GetType().Name} - {ex.Message}");
+                // Catch‑all for any unexpected errors during decoding
+                Log($"FAILURE - Unexpected error: {ex.Message}");
             }
         }
 
-        // --------------------------------------------------------------------
-        // Clean up generated files and temporary folder (optional)
-        // --------------------------------------------------------------------
-        foreach (var file in generatedFiles)
-        {
-            try { File.Delete(file); } catch { }
-        }
-        try { Directory.Delete(tempFolder, true); } catch { }
-
+        // Final log entry indicating completion of the process
         Log("Processing completed.");
-    }
-
-    /// <summary>
-    /// Writes a timestamped message to both the console and the log file.
-    /// </summary>
-    /// <param name="message">The message to log.</param>
-    static void Log(string message)
-    {
-        string timestamped = $"[{DateTime.Now:O}] {message}";
-        Console.WriteLine(timestamped);
-        try
-        {
-            File.AppendAllText(LogFilePath, timestamped + Environment.NewLine);
-        }
-        catch
-        {
-            // Suppress any logging errors to avoid crashing the program
-        }
     }
 }

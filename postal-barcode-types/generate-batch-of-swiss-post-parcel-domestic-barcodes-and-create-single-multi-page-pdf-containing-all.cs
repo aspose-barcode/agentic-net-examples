@@ -1,95 +1,100 @@
-// Title: Generate Swiss Post Parcel Barcodes and Combine into Multi‑Page PDF
-// Description: Demonstrates how to generate Swiss Post Parcel domestic barcodes using Aspose.BarCode and embed them into a multi‑page PDF with Aspose.Pdf.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and Aspose.Pdf document creation category. It shows the use of BarcodeGenerator (EncodeTypes.SwissPostParcel) to create PNG images in memory, then adds each image as a separate page in a PDF document. Typical use cases include batch creation of shipping labels, parcel tracking documents, or any scenario where multiple barcodes must be compiled into a single printable file. Developers often need to combine barcode images into PDFs for distribution or archival, making this pattern a common building block in logistics and e‑commerce solutions.
+// Title: Generate Swiss Post Parcel Domestic Barcodes and Combine into Multi‑Page PDF
+// Description: Demonstrates creating Swiss Post Parcel domestic barcodes with Aspose.BarCode and embedding them into a single multi‑page PDF using Aspose.Pdf.
+// Category-Description: This example belongs to the barcode generation and PDF composition category of Aspose.BarCode. It showcases the use of BarcodeGenerator (EncodeTypes.SwissPostParcel), configuring barcode appearance, exporting to PNG, and then inserting each image into a PDF document (Document, Image). Typical scenarios include batch barcode creation for shipping labels, reports, or archival PDFs where each barcode occupies its own page.
 // Prompt: Generate a batch of Swiss Post Parcel domestic barcodes and create a single multi‑page PDF containing all.
-// Tags: swisspostparcel, barcode generation, pdf creation, aspose.barcode, aspose.pdf, barcode image, multi-page pdf
+// Tags: swisspost, parcel, barcode, generation, pdf, multipage, aspose.barcode, aspose.pdf
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Pdf;
 
 /// <summary>
-/// Generates a set of Swiss Post Parcel domestic barcodes and compiles them into a multi‑page PDF document.
+/// Example program that generates Swiss Post Parcel domestic barcodes and compiles them into a multi‑page PDF.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates barcode images in memory, adds each to a PDF page, and saves the result.
+    /// Entry point. Generates up to four barcode images, adds each to a PDF page, saves the PDF, and writes the output path to the console.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Sample Swiss Post Parcel domestic barcode values
-        string[] codes = new string[]
+        try
         {
-            "98.34.123456.12345678",
-            "99.12.654321.87654321",
-            "983412345612345678"
-        };
-
-        // Limit the number of barcodes to a maximum of 4 (evaluation mode restriction)
-        int count = Math.Min(codes.Length, 4);
-        var barcodeStreams = new List<MemoryStream>();
-
-        // Generate barcode images and store them in memory streams
-        for (int i = 0; i < count; i++)
-        {
-            using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, codes[i]))
+            // Define sample domestic Swiss Post Parcel identifiers (original format with dots).
+            var codes = new List<string>
             {
-                // Configure visual appearance
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+                "98.34.123456.12345678",
+                "99.12.654321.87654321",
+                "98.56.111111.22222222"
+            };
 
-                // Save barcode as PNG into a memory stream
-                var ms = new MemoryStream();
-                generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for later reading
-                barcodeStreams.Add(ms);
-            }
-        }
+            // Limit the number of barcodes/pages to 4 (evaluation mode restriction).
+            int count = Math.Min(codes.Count, 4);
+            var streams = new List<MemoryStream>();
 
-        // Ensure the output directory exists
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        string pdfPath = Path.Combine(outputDir, "SwissPostParcelBarcodes.pdf");
-
-        // Create a new PDF document and add each barcode image as a separate page
-        using (var pdfDoc = new Document())
-        {
-            for (int i = 0; i < barcodeStreams.Count; i++)
+            // Generate a PNG image for each barcode and store it in a memory stream.
+            for (int i = 0; i < count; i++)
             {
-                var page = pdfDoc.Pages.Add(); // Add a new blank page
-                double pageWidth = page.PageInfo.Width;
-                double pageHeight = page.PageInfo.Height;
+                using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, codes[i]))
+                {
+                    // Adjust visual parameters: module size and bar height.
+                    generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                    generator.Parameters.Barcode.BarHeight.Pixels = 40f;
 
-                // Define the rectangle that covers the whole page
-                var rect = new Aspose.Pdf.Rectangle(0, 0, pageWidth, pageHeight);
-                int imgWidth = (int)pageWidth;
-                int imgHeight = (int)pageHeight;
-
-                // Insert the barcode image, scaling it to fill the page
-                page.AddImage(barcodeStreams[i], rect, imgWidth, imgHeight, true);
+                    var ms = new MemoryStream();
+                    generator.Save(ms, BarCodeImageFormat.Png);
+                    ms.Position = 0; // Reset stream position for later reading.
+                    streams.Add(ms);
+                }
             }
 
-            // Save the assembled PDF to disk
-            pdfDoc.Save(pdfPath);
-        }
+            // Determine output PDF file path in the temporary folder.
+            string outputPath = Path.Combine(Path.GetTempPath(), "SwissPostDomesticBarcodes.pdf");
 
-        // Release all memory streams now that the PDF has been saved
-        foreach (var ms in barcodeStreams)
+            // Create a PDF document and add one page per barcode image.
+            using (var pdfDoc = new Document())
+            {
+                for (int i = 0; i < streams.Count; i++)
+                {
+                    // Add a new page to the PDF.
+                    var page = pdfDoc.Pages.Add();
+
+                    // Create an Image object that references the barcode stream.
+                    var img = new Image
+                    {
+                        ImageStream = streams[i],
+                        FixWidth = 200.0,
+                        FixHeight = 100.0,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        Margin = new MarginInfo { Top = 20 }
+                    };
+
+                    // Insert the image into the page's paragraph collection.
+                    page.Paragraphs.Add(img);
+                }
+
+                // Save the assembled PDF to the specified location.
+                pdfDoc.Save(outputPath);
+            }
+
+            // Release all memory streams now that the PDF has been saved.
+            foreach (var ms in streams)
+            {
+                ms.Dispose();
+            }
+
+            // Inform the user where the PDF was created.
+            Console.WriteLine($"PDF with {count} Swiss Post Parcel domestic barcodes created at:");
+            Console.WriteLine(outputPath);
+        }
+        catch (Exception ex)
         {
-            ms.Dispose();
+            // Output any errors that occur during processing.
+            Console.WriteLine("Error: " + ex.Message);
         }
-
-        // Inform the user where the PDF was created
-        Console.WriteLine($"PDF with {count} Swiss Post Parcel barcodes created at:");
-        Console.WriteLine(pdfPath);
     }
 }

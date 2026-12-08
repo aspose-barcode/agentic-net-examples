@@ -1,8 +1,8 @@
-// Title: Validate numeric input for a 2‑state barcode generator
-// Description: Demonstrates how to generate a Planet 2‑state barcode and enforce numeric-only code text, throwing an exception for invalid characters.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and generator parameters such as ThrowExceptionWhenCodeTextIncorrect. Typical use cases include validating input before creating barcodes for inventory, shipping, or tracking systems where only numeric data is allowed. Developers often need to ensure code text correctness to avoid runtime errors and maintain data integrity.
+// Title: 2‑State Planet Barcode Generation with Numeric Validation
+// Description: Demonstrates generating Planet (2‑state) barcodes from a set of strings while enforcing numeric-only input. Non‑numeric inputs trigger an exception.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.Planet to create 2‑state barcodes. It shows configuring generator parameters such as ThrowExceptionWhenCodeTextIncorrect and XDimension, handling invalid code text, and saving images in PNG format. Developers working with barcode symbologies that require strict numeric data can use this pattern to validate input and manage errors.
 // Prompt: Validate numeric input for a 2‑state barcode generator and raise an exception for non‑numeric characters.
-// Tags: barcode, planet, numeric validation, exception handling, generation, aspose.barcode, csharp
+// Tags: barcode, planet, numeric validation, exception handling, png, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -11,51 +11,54 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that validates numeric input for a 2‑state (Planet) barcode
-/// and generates the barcode image when the input is valid.
+/// Demonstrates numeric validation for 2‑state Planet barcode generation using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Iterates over sample inputs,
-    /// attempts to generate a Planet barcode, and reports success or failure.
+    /// Entry point. Generates barcodes for a predefined list of inputs, saving valid barcodes as PNG files.
+    /// Invalid (non‑numeric) inputs cause an exception due to ThrowExceptionWhenCodeTextIncorrect.
     /// </summary>
     static void Main()
     {
-        // Sample inputs: one valid numeric string and one containing a non‑numeric character.
-        string[] inputs = { "123456", "12A34" };
+        // Input strings to process
+        string[] inputs = { "123456", "12A34", "9876543210", "ABC", "" };
 
-        // Process each input sequentially.
+        // Create a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+
+        // Iterate over each input string
         for (int i = 0; i < inputs.Length; i++)
         {
-            string codeText = inputs[i];
+            string code = inputs[i];
+            Console.WriteLine($"Processing input: \"{code}\"");
             try
             {
-                // Initialize the barcode generator with Planet symbology and the current code text.
-                using (var generator = new BarcodeGenerator(EncodeTypes.Planet, codeText))
+                // Initialize generator for Planet (2‑state) barcode with current code text
+                using (var generator = new BarcodeGenerator(EncodeTypes.Planet, code))
                 {
-                    // Enable strict validation: an exception is thrown if the code text is not numeric.
+                    // Enable strict numeric validation; will throw if code contains non‑numeric characters
                     generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
 
-                    // Generate the barcode image.
-                    using (Bitmap bitmap = generator.GenerateBarCodeImage())
-                    {
-                        // Build a temporary file path for the output PNG.
-                        string outPath = Path.Combine(Path.GetTempPath(), $"Planet_{i}.png");
+                    // Set module (X‑dimension) size in pixels
+                    generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-                        // Save the image to disk.
-                        bitmap.Save(outPath, Aspose.Drawing.Imaging.ImageFormat.Png);
+                    // Build output file path
+                    string filePath = Path.Combine(outputDir, $"Planet_{i}.png");
 
-                        // Inform the user of successful generation.
-                        Console.WriteLine($"Valid input \"{codeText}\" - barcode saved to {outPath}");
-                    }
+                    // Save barcode image as PNG
+                    generator.Save(filePath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"Barcode saved to {filePath}");
                 }
             }
             catch (Exception ex)
             {
-                // Report invalid input and the associated exception message.
-                Console.WriteLine($"Invalid input \"{codeText}\" - exception: {ex.Message}");
+                // Output exception message for invalid inputs
+                Console.WriteLine($"Exception: {ex.Message}");
             }
         }
+
+        Console.WriteLine("Done.");
     }
 }
