@@ -1,8 +1,8 @@
-// Title: Generate High‑Resolution PNG Barcode with Fixed Size Using AutoSizeMode.Interpolation
-// Description: Demonstrates how to configure Aspose.BarCode to produce a high‑resolution PNG barcode image with a fixed width and height using the Interpolation auto‑size mode.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, its Parameters, and AutoSizeMode to control image dimensions and resolution. Typical use cases include creating printable barcodes for packaging, labels, or documents where precise size and quality are required. Developers often need to set resolution, image size, and rendering mode to meet printing standards.
+// Title: Generate High‑Resolution PNG DataMatrix Barcode with Fixed Dimensions
+// Description: Demonstrates how to configure Aspose.BarCode to produce a high‑resolution PNG barcode using AutoSizeMode.Interpolation and explicit image width/height.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to create raster images. Typical scenarios include printing, labeling, and embedding barcodes in documents where precise size and resolution are required. Developers often need to control image dimensions, DPI, and scaling behavior for high‑quality output.
 // Prompt: Configure AutoSizeMode to Interpolation, set ImageWidth and ImageHeight, and generate a high‑resolution PNG barcode.
-// Tags: code128, barcode generation, png, autosizemode, high resolution
+// Tags: datamatrix, barcode generation, high resolution, png, autosizemode, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,49 +10,51 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a high‑resolution PNG barcode image
-/// with a fixed size using <c>AutoSizeMode.Interpolation</c>.
+/// Example program that creates a high‑resolution PNG DataMatrix barcode
+/// with fixed pixel dimensions using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Configures the barcode generator, sets resolution and image dimensions,
-    /// and saves the result as a PNG file.
+    /// Entry point of the example. Generates the barcode and saves it to a temporary folder.
     /// </summary>
     static void Main()
     {
-        // Define the full output path for the generated PNG file
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "HighResBarcode.png");
-
-        // Ensure the target directory exists before attempting to save the file
-        string outputDir = Path.GetDirectoryName(outputPath);
+        // --------------------------------------------------------------------
+        // Prepare output directory
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
         if (!Directory.Exists(outputDir))
         {
             Directory.CreateDirectory(outputDir);
         }
 
-        // Initialize the barcode generator with Code128 symbology and sample data
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // Define full path for the resulting PNG file
+        string outputPath = Path.Combine(outputDir, "HighResBarcode.png");
+
+        // --------------------------------------------------------------------
+        // Create and configure the barcode generator
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "ASPOSE"))
         {
-            // Set the rendering resolution to 300 DPI for high‑quality output
+            // Set the rendering resolution to 300 DPI for high quality
             generator.Parameters.Resolution = 300f;
 
-            // Use Interpolation mode to scale the barcode while preserving quality
+            // Use interpolation when automatically sizing the barcode image
             generator.Parameters.AutoSizeMode = AutoSizeMode.Interpolation;
 
-            // Specify the exact image dimensions in pixels
+            // Specify exact image dimensions in pixels
             generator.Parameters.ImageWidth.Pixels = 1200f;
             generator.Parameters.ImageHeight.Pixels = 600f;
 
-            // Optional: adjust the module (X) dimension for finer control over barcode size
+            // Optional: adjust the module (dot) size of the DataMatrix
             generator.Parameters.Barcode.XDimension.Pixels = 3f;
 
-            // Save the generated barcode as a PNG image at the specified path
+            // Save the generated barcode as a PNG file
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image has been saved
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Inform the user where the image was saved
+        Console.WriteLine($"Barcode image saved to: {outputPath}");
     }
 }

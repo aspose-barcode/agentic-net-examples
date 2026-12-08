@@ -1,100 +1,86 @@
-// Title: Validate barcode readability with interpolation scaling at 300 dpi
-// Description: Demonstrates generating a DataMatrix barcode using Aspose.BarCode with interpolation auto‑size mode at 300 dpi, saving it as PNG, and confirming that the saved image can be successfully decoded.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to configure image resolution, scaling mode, and dimensions via the BarcodeGenerator.Parameters API, then validate the result using BarCodeReader. Typical use cases include preparing high‑resolution barcodes for printing or imaging systems and ensuring they remain readable after processing. Developers often need to adjust DPI, interpolation, and size settings to meet print quality requirements while verifying readability programmatically.
+// Title: Validate barcode readability with interpolation at 300 dpi
+// Description: Demonstrates generating a DataMatrix barcode using Aspose.BarCode with interpolation mode at 300 dpi, saving it as PNG, and then scanning the image to confirm readability.
+// Category-Description: This example belongs to the Aspose.BarCode image generation and recognition category. It showcases the use of BarcodeGenerator for creating high‑resolution barcodes with AutoSizeMode.Interpolation, and BarCodeReader for decoding. Developers often need to verify that barcodes remain scannable after applying image processing settings such as DPI and interpolation, making this pattern useful for quality‑control pipelines.
 // Prompt: Validate barcode readability after applying Interpolation mode at 300 dpi by scanning the saved image.
-// Tags: datamatrix, generation, recognition, interpolation, dpi, png, aspose.barcode
+// Tags: datamatrix, interpolation, 300dpi, barcode generation, barcode recognition, aspose.barcode, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation with interpolation scaling and subsequent readability validation.
+/// Example program that creates a DataMatrix barcode with interpolation at 300 dpi,
+/// saves it to a temporary PNG file, and then verifies its readability using a barcode reader.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a DataMatrix barcode at 300 dpi using interpolation mode, saves it, reads it back, and outputs the decoding results.
+    /// Entry point of the example. Generates the barcode, validates it, and cleans up the temporary file.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // 1. Prepare a temporary file path for the barcode image.
-        // --------------------------------------------------------------------
-        string tempPath = Path.GetTempPath();
-        string barcodeFile = Path.Combine(tempPath, "barcode_interpolation.png");
+        // Define a temporary file path for the generated barcode image.
+        string tempPath = Path.Combine(Path.GetTempPath(), "barcode_interpolation.png");
 
-        // --------------------------------------------------------------------
-        // 2. Generate a DataMatrix barcode with interpolation auto‑size mode
-        //    and a resolution of 300 dpi, then save it as a PNG file.
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "ASPOSE"))
+        // Generate a DataMatrix barcode using interpolation mode and a resolution of 300 dpi.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "ASPOSE"))
         {
-            // Use interpolation scaling to fit the requested pixel dimensions.
+            // Set the auto‑size mode to interpolation for smoother scaling.
             generator.Parameters.AutoSizeMode = AutoSizeMode.Interpolation;
 
-            // Set the target image size in pixels.
+            // Define image dimensions in pixels.
             generator.Parameters.ImageWidth.Pixels = 300f;
             generator.Parameters.ImageHeight.Pixels = 300f;
 
-            // Define the X‑dimension (module size) of the barcode.
+            // Set the X‑dimension (module size) of the barcode.
             generator.Parameters.Barcode.XDimension.Pixels = 3f;
 
-            // Set the image resolution (dots per inch).
-            generator.Parameters.Resolution = 300f; // dpi
+            // Apply a resolution of 300 dpi.
+            generator.Parameters.Resolution = 300f;
 
-            // Save the generated barcode to the temporary PNG file.
-            generator.Save(barcodeFile, BarCodeImageFormat.Png);
+            // Save the generated barcode as a PNG file.
+            generator.Save(tempPath, BarCodeImageFormat.Png);
         }
 
-        // --------------------------------------------------------------------
-        // 3. Verify that the barcode image file was created successfully.
-        // --------------------------------------------------------------------
-        if (!File.Exists(barcodeFile))
+        // Verify that the barcode image file was successfully created.
+        if (!File.Exists(tempPath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // --------------------------------------------------------------------
-        // 4. Read and decode the saved barcode image to confirm readability.
-        // --------------------------------------------------------------------
-        BaseDecodeType decodeType = DecodeType.DataMatrix;
-        using (var reader = new BarCodeReader(barcodeFile, decodeType))
+        // Read the saved image and attempt to decode any barcodes it contains.
+        using (BarCodeReader reader = new BarCodeReader(tempPath, DecodeType.AllSupportedTypes))
         {
             BarCodeResult[] results = reader.ReadBarCodes();
 
+            // If any barcodes were detected, output their details.
             if (results.Length > 0)
             {
-                // Output details for each detected barcode.
                 foreach (BarCodeResult result in results)
                 {
                     Console.WriteLine($"CodeType: {result.CodeTypeName}");
                     Console.WriteLine($"CodeText: {result.CodeText}");
                     Console.WriteLine($"ReadingQuality: {result.ReadingQuality}");
                 }
-
                 Console.WriteLine("Barcode is readable.");
             }
             else
             {
-                Console.WriteLine("No barcode detected.");
+                Console.WriteLine("No barcode detected. Barcode is not readable.");
             }
         }
 
-        // --------------------------------------------------------------------
-        // 5. Clean up the temporary file (optional).
-        // --------------------------------------------------------------------
+        // Attempt to delete the temporary file; ignore any errors that occur during cleanup.
         try
         {
-            File.Delete(barcodeFile);
+            File.Delete(tempPath);
         }
         catch
         {
-            // Ignore any cleanup errors.
+            // Cleanup errors are non‑critical; they are intentionally ignored.
         }
     }
 }

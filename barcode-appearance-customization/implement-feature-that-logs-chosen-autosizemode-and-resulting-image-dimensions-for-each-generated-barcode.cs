@@ -1,8 +1,8 @@
-// Title: Barcode AutoSizeMode Demonstration with Dimension Logging
-// Description: Shows how different AutoSizeMode settings affect the size of a generated Code128 barcode and logs the chosen mode along with the resulting image dimensions.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, AutoSizeMode, and image size parameters. Developers often need to control barcode scaling for various output formats, and this snippet demonstrates typical configuration patterns and logging practices for barcode image creation.
+// Title: Barcode AutoSizeMode Demonstration
+// Description: This example generates Code128 barcodes using different AutoSizeMode settings and logs the resulting image dimensions, illustrating how auto‑sizing influences output size.
+// Category-Description: Demonstrates Aspose.BarCode generation features, focusing on the AutoSizeMode property of BarcodeGenerator.Parameters. Typical use cases include adjusting barcode image dimensions for various display or printing requirements. Developers working with barcode creation, image export, and size optimization will find this pattern useful.
 // Prompt: Implement a feature that logs the chosen AutoSizeMode and resulting image dimensions for each generated barcode.
-// Tags: barcode, code128, autosizemode, image generation, png, aspose.barcode, aspose.drawing, logging
+// Tags: barcode, autosizemode, generation, image, png, aspose.barcode, code128, dimensions
 
 using System;
 using System.IO;
@@ -12,67 +12,59 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how different <see cref="AutoSizeMode"/> settings affect generated barcode images,
-/// logs the selected mode and resulting dimensions, and saves the images as PNG files.
+/// Demonstrates how different <see cref="AutoSizeMode"/> settings affect the size of generated barcode images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates Code128 barcodes using various <see cref="AutoSizeMode"/> values,
-    /// logs image dimensions, and writes PNG files to a temporary directory.
+    /// Entry point of the demo. Generates barcodes with various AutoSizeMode values,
+    /// logs the selected mode and resulting image dimensions, and saves the images to a temporary folder.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for output files.
+        // Create a unique temporary directory for the output images
         string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeAutoSizeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Define barcode content and symbology.
-        string codeText = "Sample123";
-        BaseEncodeType encodeType = EncodeTypes.Code128;
+        // Barcode content and base XDimension (module width)
+        const string codeText = "1234567890";
 
-        // List of AutoSizeMode options to demonstrate.
-        AutoSizeMode[] modes = new[] { AutoSizeMode.None, AutoSizeMode.Interpolation, AutoSizeMode.Nearest };
+        // AutoSizeMode options to be tested
+        AutoSizeMode[] modes = new AutoSizeMode[]
+        {
+            AutoSizeMode.None,
+            AutoSizeMode.Interpolation,
+            AutoSizeMode.Nearest
+        };
 
-        // Iterate over each AutoSizeMode, generate the barcode, log details, and save the image.
+        // Iterate over each AutoSizeMode, generate a barcode, log dimensions, and save the image
         foreach (AutoSizeMode mode in modes)
         {
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                // Apply the current AutoSizeMode to the generator.
-                generator.Parameters.AutoSizeMode = mode;
+                // Apply common generation parameters
+                generator.Parameters.AutoSizeMode = mode;               // Set the current AutoSizeMode
+                generator.Parameters.ImageWidth.Pixels = 300f;          // Desired image width before auto‑sizing
+                generator.Parameters.ImageHeight.Pixels = 150f;         // Desired image height before auto‑sizing
+                generator.Parameters.Barcode.XDimension.Pixels = 3f;    // Width of a single barcode module
 
-                // Configure image dimensions based on the selected mode.
-                if (mode == AutoSizeMode.Interpolation || mode == AutoSizeMode.Nearest)
+                // Generate the barcode image
+                using (Bitmap bitmap = generator.GenerateBarCodeImage())
                 {
-                    // For scaling modes, set explicit image width and height.
-                    generator.Parameters.ImageWidth.Pixels = 300f;
-                    generator.Parameters.ImageHeight.Pixels = 150f;
-                }
-                else // AutoSizeMode.None
-                {
-                    // When no auto-sizing, define the barcode's X-dimension.
-                    generator.Parameters.Barcode.XDimension.Pixels = 3f;
-                }
+                    int width = bitmap.Width;   // Actual width after auto‑sizing
+                    int height = bitmap.Height; // Actual height after auto‑sizing
 
-                // Generate the barcode image.
-                using (var bitmap = generator.GenerateBarCodeImage())
-                {
-                    // Log the mode and resulting image size.
-                    Console.WriteLine($"AutoSizeMode: {mode}");
-                    Console.WriteLine($"Resulting image dimensions: {bitmap.Width}x{bitmap.Height} pixels");
+                    // Log the mode and resulting dimensions
+                    Console.WriteLine($"AutoSizeMode: {mode}, Image Width: {width}px, Image Height: {height}px");
 
-                    // Build the file path and save the image as PNG.
+                    // Save the image as PNG
                     string filePath = Path.Combine(outputDir, $"barcode_{mode}.png");
-                    using (var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
-                    {
-                        bitmap.Save(fileStream, ImageFormat.Png);
-                    }
+                    bitmap.Save(filePath, ImageFormat.Png);
                 }
             }
         }
 
-        // Inform the user where the barcode images have been saved.
+        // Inform the user where the images were saved
         Console.WriteLine($"Barcodes saved to: {outputDir}");
     }
 }

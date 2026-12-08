@@ -1,124 +1,119 @@
-// Title: Generate Barcode Using JSON Configuration Settings
-// Description: This example reads barcode appearance settings from a JSON file (or creates a default one) and generates a Code128 barcode image.
-// Category-Description: Demonstrates how to use Aspose.BarCode Generation API together with JSON configuration files. The example covers loading or creating a configuration, mapping JSON values to AutoSizeMode, XDimension, and padding properties, and saving the barcode as a PNG. Developers working with barcode rendering often need to externalize appearance settings for flexibility and reuse.
+// Title: Generate barcode from JSON configuration file
+// Description: Demonstrates reading barcode appearance settings from a JSON file and generating a PNG image using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode parameters such as AutoSizeMode, XDimension, and padding via a configuration file. It uses BarcodeGenerator, EncodeTypes, and related parameter classes, a common task for developers needing dynamic barcode creation based on external settings.
 // Prompt: Design a configuration file format to store barcode appearance settings such as AutoSizeMode, XDimension, and padding values.
-// Tags: barcode, generation, json, configuration, autosizemode, xdimension, padding, aspose.barcode, png
+// Tags: barcode, configuration, json, autosizemode, xdimension, padding, aspose.barcode, generation, png
 
 using System;
 using System.IO;
 using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Represents the JSON-serializable configuration for barcode appearance.
+/// Represents barcode generation settings that can be persisted in a JSON configuration file.
 /// </summary>
 class BarcodeConfig
 {
-    public string AutoSizeMode { get; set; }
-    public float XDimension { get; set; }
-    public float PaddingLeft { get; set; }
-    public float PaddingTop { get; set; }
-    public float PaddingRight { get; set; }
-    public float PaddingBottom { get; set; }
+    public string AutoSizeMode { get; set; } = "None";
+    public float XDimension { get; set; } = 2f;
+    public float PaddingLeft { get; set; } = 5f;
+    public float PaddingTop { get; set; } = 5f;
+    public float PaddingRight { get; set; } = 5f;
+    public float PaddingBottom { get; set; } = 5f;
+    public string CodeText { get; set; } = "ASPOSE";
+    public string Symbology { get; set; } = "Code128";
+    public string OutputPath { get; set; } = "barcode.png";
 }
 
 /// <summary>
-/// Entry point of the example that loads configuration, generates a barcode, and saves the image.
+/// Entry point of the example. Reads configuration, creates a barcode, and saves it as an image.
 /// </summary>
 class Program
 {
-    /// <summary>
-    /// Main method – orchestrates configuration handling and barcode generation.
-    /// </summary>
     static void Main()
     {
-        // Determine temporary paths for config and output files.
-        string configPath = Path.Combine(Path.GetTempPath(), "barcodeConfig.json");
-        BarcodeConfig config = LoadOrCreateConfig(configPath);
+        const string configFile = "barcodeConfig.json";
 
-        string outputPath = Path.Combine(Path.GetTempPath(), "barcodeOutput.png");
-        GenerateBarcode(config, outputPath);
+        BarcodeConfig config;
 
-        Console.WriteLine($"Barcode generated at: {outputPath}");
-    }
-
-    /// <summary>
-    /// Loads an existing JSON configuration file or creates a default one if missing or invalid.
-    /// </summary>
-    /// <param name="path">Full path to the configuration file.</param>
-    /// <returns>Populated <see cref="BarcodeConfig"/> instance.</returns>
-    static BarcodeConfig LoadOrCreateConfig(string path)
-    {
-        if (File.Exists(path))
+        // Load existing configuration or create a default one
+        if (File.Exists(configFile))
         {
             try
             {
-                // Read and deserialize the JSON configuration.
-                string json = File.ReadAllText(path);
-                BarcodeConfig cfg = JsonSerializer.Deserialize<BarcodeConfig>(json);
-                if (cfg != null)
-                    return cfg;
+                string json = File.ReadAllText(configFile);
+                config = JsonSerializer.Deserialize<BarcodeConfig>(json);
+                if (config == null)
+                {
+                    Console.WriteLine("Failed to deserialize config. Using defaults.");
+                    config = new BarcodeConfig();
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to read config: {ex.Message}");
+                Console.WriteLine($"Error reading config: {ex.Message}");
+                config = new BarcodeConfig();
+            }
+        }
+        else
+        {
+            config = new BarcodeConfig();
+            try
+            {
+                string json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(configFile, json);
+                Console.WriteLine($"Default config created at '{configFile}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error writing default config: {ex.Message}");
             }
         }
 
-        // Create a default configuration when none exists or deserialization fails.
-        BarcodeConfig defaultConfig = new BarcodeConfig
+        // Resolve symbology name to BaseEncodeType via reflection
+        var field = typeof(EncodeTypes).GetField(config.Symbology);
+        if (field == null)
         {
-            AutoSizeMode = "None",
-            XDimension = 2f,
-            PaddingLeft = 5f,
-            PaddingTop = 5f,
-            PaddingRight = 5f,
-            PaddingBottom = 5f
-        };
-
-        try
-        {
-            // Serialize the default configuration to a formatted JSON file.
-            string json = JsonSerializer.Serialize(defaultConfig, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(path, json);
-            Console.WriteLine($"Default config created at: {path}");
+            Console.WriteLine($"Unknown symbology '{config.Symbology}'. Using Code128.");
+            field = typeof(EncodeTypes).GetField("Code128");
         }
-        catch (Exception ex)
+        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+
+        // Initialize the barcode generator with the resolved symbology and code text
+        using (var generator = new BarcodeGenerator(encodeType, config.CodeText))
         {
-            Console.WriteLine($"Failed to write default config: {ex.Message}");
-        }
+            // Apply AutoSizeMode if valid; otherwise fallback to None
+            if (Enum.TryParse<AutoSizeMode>(config.AutoSizeMode, true, out var autoMode))
+            {
+                generator.Parameters.AutoSizeMode = autoMode;
+            }
+            else
+            {
+                Console.WriteLine($"Invalid AutoSizeMode '{config.AutoSizeMode}'. Using None.");
+                generator.Parameters.AutoSizeMode = AutoSizeMode.None;
+            }
 
-        return defaultConfig;
-    }
+            // Set XDimension (module width) in points
+            generator.Parameters.Barcode.XDimension.Point = config.XDimension;
 
-    /// <summary>
-    /// Generates a barcode image using the supplied configuration and saves it to the specified file.
-    /// </summary>
-    /// <param name="cfg">Configuration containing appearance settings.</param>
-    /// <param name="outputFile">Path where the barcode image will be saved.</param>
-    static void GenerateBarcode(BarcodeConfig cfg, string outputFile)
-    {
-        // Convert the AutoSizeMode string to the corresponding enum value.
-        if (!Enum.TryParse<AutoSizeMode>(cfg.AutoSizeMode, out AutoSizeMode mode))
-        {
-            Console.WriteLine($"Invalid AutoSizeMode '{cfg.AutoSizeMode}'. Using None.");
-            mode = AutoSizeMode.None;
-        }
+            // Configure padding values in points
+            generator.Parameters.Barcode.Padding.Left.Point = config.PaddingLeft;
+            generator.Parameters.Barcode.Padding.Top.Point = config.PaddingTop;
+            generator.Parameters.Barcode.Padding.Right.Point = config.PaddingRight;
+            generator.Parameters.Barcode.Padding.Bottom.Point = config.PaddingBottom;
 
-        // Initialize the barcode generator with Code128 symbology and sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
-        {
-            // Apply configuration settings to the generator parameters.
-            generator.Parameters.AutoSizeMode = mode;
-            generator.Parameters.Barcode.XDimension.Point = cfg.XDimension;
-            generator.Parameters.Barcode.Padding.Left.Point = cfg.PaddingLeft;
-            generator.Parameters.Barcode.Padding.Top.Point = cfg.PaddingTop;
-            generator.Parameters.Barcode.Padding.Right.Point = cfg.PaddingRight;
-            generator.Parameters.Barcode.Padding.Bottom.Point = cfg.PaddingBottom;
-
-            // Save the generated barcode as a PNG image.
-            generator.Save(outputFile, BarCodeImageFormat.Png);
+            // Generate and save the barcode image
+            try
+            {
+                generator.Save(config.OutputPath, BarCodeImageFormat.Png);
+                Console.WriteLine($"Barcode saved to '{config.OutputPath}'.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error generating barcode: {ex.Message}");
+            }
         }
     }
 }

@@ -1,103 +1,83 @@
-// Title: Generate Customizable Barcode Image with Rotation, Padding, and Size
-// Description: Demonstrates how to create a barcode image with configurable rotation angle, padding, and dimensions using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce customized barcode graphics. Developers often need to adjust rotation, padding, and size to fit barcodes into UI layouts, reports, or printed labels, making this pattern a common building block for barcode‑related applications.
-// Prompt: Create a reusable library function that accepts rotation angle, padding, and size parameters to produce customized barcode images.
-// Tags: barcode, code128, rotation, padding, size, image generation, aspose.barcode, png
+// Title: Generate Custom Barcode Image with Rotation, Padding, and Size
+// Description: Demonstrates how to create a barcode image with specific rotation, padding, and dimensions using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, showcasing the BarcodeGenerator class, EncodeTypes, and image formatting options. Developers often need to customize barcode appearance for branding, label design, or UI integration, adjusting rotation, margins, and size to fit layout requirements.
+/// Prompt: Create a reusable library function that accepts rotation angle, padding, and size parameters to produce customized barcode images.
+// Tags: barcode, code128, rotation, padding, size, png, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an example of generating a barcode image with custom rotation, padding, and size.
+/// Demonstrates generating a customized barcode image using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates a sample barcode and writes the output path.
+    /// Entry point. Generates a sample barcode with custom rotation, padding, and size, then saves it as PNG.
     /// </summary>
     static void Main()
     {
-        // Define sample parameters for the barcode generation
-        string outputPath = Path.Combine(Path.GetTempPath(), "custom_barcode.png");
-        string codeText = "Sample123";
-        float rotationAngle = 45f;
-        float paddingLeft = 10f;
-        float paddingTop = 10f;
-        float paddingRight = 10f;
-        float paddingBottom = 10f;
-        float imageWidth = 300f;
-        float imageHeight = 150f;
+        // Sample parameters for the barcode
+        string codeText = "ASPOSE123";
+        float rotationAngle = 45f;          // degrees
+        float padding = 10f;                // points for all sides
+        int width = 300;                    // pixels
+        int height = 150;                   // pixels
+        string outputPath = Path.Combine(Path.GetTempPath(), "CustomBarcode.png");
 
         try
         {
-            // Generate the barcode with the specified customizations
-            CreateCustomBarcode(
-                outputPath,
-                codeText,
-                rotationAngle,
-                paddingLeft,
-                paddingTop,
-                paddingRight,
-                paddingBottom,
-                imageWidth,
-                imageHeight);
-
+            // Generate and save the barcode image
+            GenerateBarcode(codeText, rotationAngle, padding, width, height, outputPath);
             Console.WriteLine($"Barcode saved to: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during barcode generation
-            Console.WriteLine($"Error generating barcode: {ex.Message}");
+            // Output any errors that occur during generation
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Creates a barcode image using the provided parameters and saves it to the given path.
+    /// Generates a barcode image with specified rotation, padding, and dimensions, then saves it to the given path.
     /// </summary>
-    /// <param name="outputPath">File system path where the barcode image will be saved.</param>
-    /// <param name="codeText">Text to encode in the barcode.</param>
-    /// <param name="rotationAngle">Rotation angle (in degrees) applied to the barcode.</param>
-    /// <param name="paddingLeft">Left padding (in points) around the barcode.</param>
-    /// <param name="paddingTop">Top padding (in points) around the barcode.</param>
-    /// <param name="paddingRight">Right padding (in points) around the barcode.</param>
-    /// <param name="paddingBottom">Bottom padding (in points) around the barcode.</param>
-    /// <param name="imageWidth">Desired image width (in points).</param>
-    /// <param name="imageHeight">Desired image height (in points).</param>
-    static void CreateCustomBarcode(
-        string outputPath,
-        string codeText,
-        float rotationAngle,
-        float paddingLeft,
-        float paddingTop,
-        float paddingRight,
-        float paddingBottom,
-        float imageWidth,
-        float imageHeight)
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <param name="rotationAngle">Rotation angle in degrees.</param>
+    /// <param name="padding">Padding (margin) in points applied uniformly to all sides.</param>
+    /// <param name="width">Image width in pixels.</param>
+    /// <param name="height">Image height in pixels.</param>
+    /// <param name="outputPath">Full file path where the PNG image will be saved.</param>
+    static void GenerateBarcode(string codeText, float rotationAngle, float padding, int width, int height, string outputPath)
     {
-        // Initialize the barcode generator with Code128 symbology and the supplied text
+        // Ensure the output directory exists
+        string directory = Path.GetDirectoryName(outputPath);
+        if (!Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        // Create a barcode generator for Code128 (example symbology)
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Apply rotation to the barcode
+            // Apply rotation
             generator.Parameters.RotationAngle = rotationAngle;
 
-            // Set individual padding values
-            generator.Parameters.Barcode.Padding.Left.Point = paddingLeft;
-            generator.Parameters.Barcode.Padding.Top.Point = paddingTop;
-            generator.Parameters.Barcode.Padding.Right.Point = paddingRight;
-            generator.Parameters.Barcode.Padding.Bottom.Point = paddingBottom;
+            // Apply uniform padding to all sides
+            generator.Parameters.Barcode.Padding.Left.Point = padding;
+            generator.Parameters.Barcode.Padding.Top.Point = padding;
+            generator.Parameters.Barcode.Padding.Right.Point = padding;
+            generator.Parameters.Barcode.Padding.Bottom.Point = padding;
 
-            // Configure image size and auto‑size mode
+            // Set image size
+            generator.Parameters.ImageWidth.Pixels = width;
+            generator.Parameters.ImageHeight.Pixels = height;
             generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
-            generator.Parameters.ImageWidth.Point = imageWidth;
-            generator.Parameters.ImageHeight.Point = imageHeight;
 
-            // Optional: reduce X dimension to help fit within the canvas
-            generator.Parameters.Barcode.XDimension.Point = 1f;
-
-            // Save the generated barcode as a PNG file
+            // Save the barcode as a PNG file
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
     }

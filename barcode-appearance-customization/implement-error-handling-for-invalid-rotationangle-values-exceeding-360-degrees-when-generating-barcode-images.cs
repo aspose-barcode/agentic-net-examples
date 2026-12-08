@@ -1,82 +1,76 @@
 // Title: Barcode Generation with Rotation Angle Validation
-// Description: Demonstrates generating Code128 barcodes with various rotation angles, including handling of invalid angles exceeding 360 degrees.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, showcasing how to use BarcodeGenerator, set rotation angles, and save barcodes as PNG files. Developers often need to rotate barcodes for layout purposes while ensuring angle values stay within supported limits. The snippet illustrates validation, error handling, and typical API usage for barcode image creation.
+// Description: Demonstrates generating a barcode image with a specified rotation angle and handling invalid angle values.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class to create Code128 barcodes, apply rotation, and save them as PNG images. It illustrates typical use cases such as customizing barcode orientation for printing or UI display, and includes error handling for out‑of‑range rotation angles—common requirements for developers working with barcode imaging APIs.
 // Prompt: Implement error handling for invalid RotationAngle values exceeding 360 degrees when generating barcode images.
-// Tags: barcode symbology, rotation, image generation, error handling, aspose.barcode, code128, png
+// Tags: barcode symbology, rotation, error handling, png, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
-/// <summary>
-/// Demonstrates barcode generation with rotation angle validation and error handling.
-/// </summary>
-class Program
+namespace BarcodeRotationDemo
 {
     /// <summary>
-    /// Entry point of the example. Generates barcodes at multiple rotation angles,
-    /// including an invalid angle to showcase validation logic.
+    /// Provides a demo that generates Code128 barcodes with a configurable rotation angle.
+    /// Includes validation to ensure the rotation angle stays within the supported range.
     /// </summary>
-    static void Main()
+    internal class Program
     {
-        // Sample barcode text to encode.
-        const string codeText = "ASPOSE";
-
-        // Rotation angles to test; includes an invalid value (400°).
-        int[] angles = { 0, 90, 180, 270, 400 };
-
-        // Create an output directory in the temporary folder.
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeRotationDemo");
-        Directory.CreateDirectory(outputDir);
-
-        // Generate a barcode for each specified angle.
-        foreach (int angle in angles)
+        /// <summary>
+        /// Entry point of the demo. Creates an output folder, generates a valid barcode,
+        /// attempts to generate an invalid one, and reports any errors.
+        /// </summary>
+        /// <param name="args">Command‑line arguments (not used).</param>
+        static void Main(string[] args)
         {
-            GenerateBarcodeWithRotation(codeText, angle, outputDir);
-        }
+            // Create a unique temporary directory for the generated barcode images.
+            string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeRotationDemo_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(outputDir);
 
-        Console.WriteLine("Barcode generation completed.");
-    }
+            // Generate a barcode with a valid rotation angle (90 degrees).
+            GenerateBarcode(outputDir, "ValidAngle", 90f);
 
-    /// <summary>
-    /// Generates a Code128 barcode with the specified rotation angle and saves it as a PNG file.
-    /// If the angle exceeds the allowed range, it defaults to 0° and logs a warning.
-    /// </summary>
-    /// <param name="text">The text to encode in the barcode.</param>
-    /// <param name="angleDegrees">Desired rotation angle in degrees.</param>
-    /// <param name="outputDirectory">Directory where the barcode image will be saved.</param>
-    static void GenerateBarcodeWithRotation(string text, int angleDegrees, string outputDirectory)
-    {
-        // Validate rotation angle: allowed range is -360 to 360 degrees.
-        if (Math.Abs(angleDegrees) > 360)
-        {
-            Console.WriteLine($"Invalid rotation angle {angleDegrees}°. It must be within -360 to 360 degrees. Using 0° instead.");
-            angleDegrees = 0;
-        }
-
-        // Construct the output file name and path.
-        string fileName = $"Barcode_Rotation_{angleDegrees}.png";
-        string filePath = Path.Combine(outputDirectory, fileName);
-
-        // Initialize the barcode generator with Code128 symbology.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, text))
-        {
-            // Apply the validated rotation angle (property expects a float).
-            generator.Parameters.RotationAngle = (float)angleDegrees;
-
+            // Attempt to generate a barcode with an invalid rotation angle (400 degrees) and handle the exception.
             try
             {
-                // Save the generated barcode as a PNG image.
-                generator.Save(filePath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Saved barcode with rotation {angleDegrees}° to: {filePath}");
+                GenerateBarcode(outputDir, "InvalidAngle", 400f);
             }
-            catch (Exception ex)
+            catch (ArgumentOutOfRangeException ex)
             {
-                // Log any errors that occur during barcode generation or saving.
-                Console.WriteLine($"Failed to generate barcode with rotation {angleDegrees}°: {ex.Message}");
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+
+            // Inform the user where the barcode images have been saved.
+            Console.WriteLine($"Barcodes saved to: {outputDir}");
+        }
+
+        /// <summary>
+        /// Generates a Code128 barcode image with the specified rotation angle and saves it as a PNG file.
+        /// </summary>
+        /// <param name="folder">The directory where the image will be saved.</param>
+        /// <param name="fileName">Base name for the output file (without extension).</param>
+        /// <param name="rotationAngle">Rotation angle in degrees; must be between -360 and 360.</param>
+        private static void GenerateBarcode(string folder, string fileName, float rotationAngle)
+        {
+            // Validate the rotation angle to prevent out‑of‑range values.
+            if (rotationAngle < -360f || rotationAngle > 360f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(rotationAngle),
+                    rotationAngle,
+                    "RotationAngle must be between -360 and 360 degrees.");
+            }
+
+            // Initialize the barcode generator with Code128 symbology and the desired text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE"))
+            {
+                // Apply the validated rotation angle.
+                generator.Parameters.RotationAngle = rotationAngle;
+
+                // Build the full file path and save the barcode as a PNG image.
+                string path = Path.Combine(folder, $"{fileName}.png");
+                generator.Save(path, BarCodeImageFormat.Png);
             }
         }
     }

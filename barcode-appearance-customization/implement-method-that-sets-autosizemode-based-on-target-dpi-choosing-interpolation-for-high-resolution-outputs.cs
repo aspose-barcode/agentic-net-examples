@@ -1,61 +1,59 @@
-// Title: Barcode generation with DPI‑dependent AutoSizeMode selection
-// Description: Demonstrates how to generate Code128 barcodes at different resolutions and automatically select the appropriate AutoSizeMode (None or Interpolation) based on target DPI.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and AutoSizeMode to produce barcodes optimized for low‑ and high‑resolution outputs. Developers often need to adjust barcode size and rendering mode when targeting printers or screens with varying DPI; this snippet shows typical configuration steps, including setting resolution, choosing AutoSizeMode, and optionally defining canvas dimensions for interpolation mode.
+// Title: Demonstrate AutoSizeMode selection based on DPI for barcode generation
+// Description: Shows how to configure Aspose.BarCode's AutoSizeMode to None for low‑resolution (96 DPI) and Interpolation for high‑resolution (300 DPI) outputs.
+// Category-Description: This example belongs to the Aspose.BarCode image rendering category, illustrating the use of BarcodeGenerator, EncodeTypes, and AutoSizeMode to control barcode scaling. Developers often need to adjust barcode size for different DPI targets, choosing interpolation for crisp high‑resolution images while disabling scaling for standard resolutions. The snippet serves as a reference for generating PNG barcodes with custom canvas dimensions.
 // Prompt: Implement a method that sets AutoSizeMode based on target DPI, choosing Interpolation for high‑resolution outputs.
-// Tags: barcode, code128, autosizemode, dpi, interpolation, lowresolution, highresolution, aspnet, aspose.barcode, image generation
+// Tags: barcode, autosizemode, dpi, interpolation, lowresolution, highresolution, aspose.barcode, png, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation with DPI‑dependent AutoSizeMode selection using Aspose.BarCode.
+/// Demonstrates setting AutoSizeMode based on target DPI when generating barcodes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Creates an output folder, generates low‑ and high‑resolution barcodes, and writes the output path.
+    /// Entry point. Generates low‑ and high‑resolution barcodes and saves them to a temporary folder.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the generated images
-        string outputFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Create a temporary directory for the output images
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeAutoSizeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Example 1: Low resolution (96 DPI) – AutoSizeMode.None
-        GenerateBarcode("LowRes", "HelloWorld", 96f, outputFolder);
+        // Low resolution example (96 DPI) - use AutoSizeMode.None
+        GenerateBarcode("LowRes", 96f, outputDir);
 
-        // Example 2: High resolution (300 DPI) – AutoSizeMode.Interpolation
-        GenerateBarcode("HighRes", "HelloWorld", 300f, outputFolder);
+        // High resolution example (300 DPI) - use AutoSizeMode.Interpolation
+        GenerateBarcode("HighRes", 300f, outputDir);
 
-        Console.WriteLine("Barcodes generated in: " + outputFolder);
+        // Inform the user where the files were saved
+        Console.WriteLine($"Barcodes generated in: {outputDir}");
     }
 
     /// <summary>
-    /// Generates a barcode image with the specified name, text, DPI, and output folder.
+    /// Generates a barcode image with the specified label and DPI, saving it to the given directory.
     /// </summary>
-    /// <param name="name">Base file name without extension.</param>
-    /// <param name="codeText">Text to encode in the barcode.</param>
-    /// <param name="targetDpi">Desired image resolution in dots per inch.</param>
-    /// <param name="folder">Folder where the image will be saved.</param>
-    static void GenerateBarcode(string name, string codeText, float targetDpi, string folder)
+    /// <param name="label">Base name for the output file.</param>
+    /// <param name="targetDpi">Desired resolution in dots per inch.</param>
+    /// <param name="outputDir">Directory where the image will be saved.</param>
+    static void GenerateBarcode(string label, float targetDpi, string outputDir)
     {
         // Build the full file path for the PNG image
-        string filePath = Path.Combine(folder, $"{name}.png");
+        string filePath = Path.Combine(outputDir, $"{label}.png");
 
-        // Initialize the barcode generator with Code128 symbology
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Initialize the barcode generator with DataMatrix symbology and sample data
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "ASPOSE"))
         {
-            // Configure resolution and AutoSizeMode based on the target DPI
+            // Configure AutoSizeMode based on the target DPI
             ConfigureAutoSizeMode(generator, targetDpi);
 
-            // If interpolation mode is selected, define a larger canvas to preserve quality
-            if (generator.Parameters.AutoSizeMode == AutoSizeMode.Interpolation)
-            {
-                generator.Parameters.ImageWidth.Pixels = 600f;
-                generator.Parameters.ImageHeight.Pixels = 200f;
-            }
+            // Set a fixed canvas size for interpolation mode; ignored for None mode
+            generator.Parameters.ImageWidth.Pixels = 300f;
+            generator.Parameters.ImageHeight.Pixels = 300f;
 
             // Save the generated barcode as a PNG file
             generator.Save(filePath, BarCodeImageFormat.Png);
@@ -63,16 +61,16 @@ class Program
     }
 
     /// <summary>
-    /// Sets the generator's resolution and chooses an appropriate AutoSizeMode.
+    /// Sets the generator's resolution and selects the appropriate AutoSizeMode.
     /// </summary>
     /// <param name="generator">The BarcodeGenerator instance to configure.</param>
-    /// <param name="targetDpi">Desired image resolution in dots per inch.</param>
+    /// <param name="targetDpi">Desired resolution in dots per inch.</param>
     static void ConfigureAutoSizeMode(BarcodeGenerator generator, float targetDpi)
     {
         // Apply the requested DPI to the generator
         generator.Parameters.Resolution = targetDpi;
 
-        // Select AutoSizeMode: use Interpolation for high‑resolution outputs, otherwise None
+        // Choose Interpolation for high‑resolution outputs, otherwise disable auto‑sizing
         if (targetDpi >= 300f)
         {
             generator.Parameters.AutoSizeMode = AutoSizeMode.Interpolation;

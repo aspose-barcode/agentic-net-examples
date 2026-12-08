@@ -1,136 +1,169 @@
-// Title: Generate Barcode PNG from JSON Payload via Aspose.BarCode
-// Description: Demonstrates how to deserialize a JSON request that defines barcode appearance options, generate a barcode using Aspose.BarCode, and return the image as a PNG stream.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and image format classes to create barcodes programmatically. Typical use cases include API endpoints that accept client‑specified barcode parameters and need to produce image streams for web or mobile consumption. Developers often need to map JSON payloads to generator settings, handle color parsing, and output PNG data without writing to disk.
+// Title: Barcode Generation from JSON Payload to PNG Base64 Output
+// Description: Demonstrates parsing a JSON request that defines barcode appearance, generating the barcode with Aspose.BarCode, and returning the image as a Base64‑encoded PNG.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator, EncodeTypes, and related parameter classes to create customized barcodes. Typical scenarios include web APIs that accept client‑specified barcode settings (colors, dimensions, padding, rotation) and need to deliver the resulting image in a common format such as PNG. Developers often need to map JSON payloads to Aspose.BarCode parameters, resolve symbology types dynamically, and stream the output without writing to disk.
 // Prompt: Integrate barcode generation into an API that accepts JSON payload specifying appearance options and returns a PNG stream.
-// Tags: barcode, symbology, generation, json, png, aspose.barcode, apigeneration, color, encoding
+// Tags: barcode, symbology, generation, json, png, aspose.barcode, csharp, api, appearance
 
 using System;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
-namespace BarcodeApiConsole
+/// <summary>
+/// Demonstrates barcode generation from a JSON payload and outputs a Base64‑encoded PNG.
+/// </summary>
+class Program
 {
     /// <summary>
-    /// Console application that demonstrates barcode generation from a JSON payload.
+    /// Entry point of the example. Parses a sample JSON request, configures the barcode generator,
+    /// and writes the PNG image as a Base64 string to the console.
     /// </summary>
-    class Program
+    static void Main()
     {
-        /// <summary>
-        /// Entry point. Deserializes a sample JSON request, generates a barcode PNG, and saves it to a temporary file.
-        /// </summary>
-        static void Main()
+        // Sample JSON payload representing a client request
+        string jsonPayload = @"{
+            ""symbology"": ""QR"",
+            ""codeText"": ""https://example.com"",
+            ""appearance"": {
+                ""barColor"": ""#0000FF"",
+                ""backColor"": ""#FFFFFF"",
+                ""xDimension"": 2.5,
+                ""rotationAngle"": 0,
+                ""padding"": { ""left"": 5, ""top"": 5, ""right"": 5, ""bottom"": 5 }
+            }
+        }";
+
+        // Deserialize JSON into a strongly‑typed request model
+        var request = JsonSerializer.Deserialize<BarcodeRequest>(jsonPayload);
+        if (request == null)
         {
-            // Sample JSON payload with appearance options
-            string jsonPayload = @"
-            {
-                ""Symbology"": ""Code128"",
-                ""CodeText"": ""Sample123"",
-                ""ForeColor"": ""#0000FF"",
-                ""BackColor"": ""#FFFFFF"",
-                ""XDimension"": 2.0,
-                ""BarHeight"": 50.0,
-                ""RotationAngle"": 0.0,
-                ""Padding"": 5.0
-            }";
+            Console.WriteLine("Invalid request payload.");
+            return;
+        }
 
-            try
+        // Resolve the requested symbology string to a BaseEncodeType instance
+        BaseEncodeType encodeType = ResolveEncodeType(request.Symbology);
+        if (encodeType == null)
+        {
+            Console.WriteLine($"Unknown symbology: {request.Symbology}");
+            return;
+        }
+
+        // Create the barcode generator with the resolved type and provided code text
+        using (var generator = new BarcodeGenerator(encodeType, request.CodeText))
+        {
+            // Apply optional appearance settings from the request
+            if (request.Appearance != null)
             {
-                // Generate barcode PNG stream from JSON
-                using (MemoryStream pngStream = GenerateBarcodeFromJson(jsonPayload))
+                if (!string.IsNullOrEmpty(request.Appearance.BarColor))
                 {
-                    // Write the PNG stream to a file for verification
-                    string outputPath = Path.Combine(Path.GetTempPath(), "generated_barcode.png");
-                    using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                    {
-                        pngStream.CopyTo(file);
-                    }
-
-                    Console.WriteLine($"Barcode PNG generated. File saved to: {outputPath}");
-                    Console.WriteLine($"Stream length: {pngStream.Length} bytes");
+                    generator.Parameters.Barcode.BarColor = ParseColor(request.Appearance.BarColor);
+                }
+                if (!string.IsNullOrEmpty(request.Appearance.BackColor))
+                {
+                    generator.Parameters.BackColor = ParseColor(request.Appearance.BackColor);
+                }
+                if (request.Appearance.XDimension.HasValue)
+                {
+                    generator.Parameters.Barcode.XDimension.Point = request.Appearance.XDimension.Value;
+                }
+                if (request.Appearance.RotationAngle.HasValue)
+                {
+                    generator.Parameters.RotationAngle = request.Appearance.RotationAngle.Value;
+                }
+                if (request.Appearance.Padding != null)
+                {
+                    var p = request.Appearance.Padding;
+                    if (p.Left.HasValue)   generator.Parameters.Barcode.Padding.Left.Point   = p.Left.Value;
+                    if (p.Top.HasValue)    generator.Parameters.Barcode.Padding.Top.Point    = p.Top.Value;
+                    if (p.Right.HasValue)  generator.Parameters.Barcode.Padding.Right.Point  = p.Right.Value;
+                    if (p.Bottom.HasValue) generator.Parameters.Barcode.Padding.Bottom.Point = p.Bottom.Value;
                 }
             }
-            catch (Exception ex)
+
+            // Render the barcode to a memory stream in PNG format
+            using (var ms = new MemoryStream())
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                generator.Save(ms, BarCodeImageFormat.Png);
+                byte[] pngBytes = ms.ToArray();
+
+                // Convert PNG bytes to Base64 for easy transport (e.g., JSON response)
+                string base64 = Convert.ToBase64String(pngBytes);
+                Console.WriteLine("PNG Base64 Output:");
+                Console.WriteLine(base64);
             }
         }
+    }
 
-        static MemoryStream GenerateBarcodeFromJson(string json)
-        {
-            // Deserialize JSON payload into a strongly‑typed request object
-            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            BarcodeRequest request = JsonSerializer.Deserialize<BarcodeRequest>(json, options);
-            if (request == null)
-                throw new ArgumentException("Invalid JSON payload.");
+    /// <summary>
+    /// Resolves a symbology name (e.g., "QR") to the corresponding <see cref="BaseEncodeType"/> field in <see cref="EncodeTypes"/>.
+    /// Returns null if the name cannot be resolved.
+    /// </summary>
+    static BaseEncodeType ResolveEncodeType(string symbologyName)
+    {
+        if (string.IsNullOrEmpty(symbologyName))
+            return null;
 
-            // Resolve symbology name to BaseEncodeType using reflection
-            FieldInfo field = typeof(EncodeTypes).GetField(request.Symbology);
-            if (field == null)
-                throw new ArgumentException($"Unknown symbology: {request.Symbology}");
-            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName, BindingFlags.Public | BindingFlags.Static);
+        if (field == null)
+            return null;
 
-            // Create barcode generator with specified symbology and code text
-            using (var generator = new BarcodeGenerator(encodeType, request.CodeText))
-            {
-                // Apply foreground and background colors
-                generator.Parameters.Barcode.BarColor = ParseColor(request.ForeColor);
-                generator.Parameters.BackColor = ParseColor(request.BackColor);
+        return field.GetValue(null) as BaseEncodeType;
+    }
 
-                // Set X dimension and bar height
-                generator.Parameters.Barcode.XDimension.Point = (float)request.XDimension;
-                generator.Parameters.Barcode.BarHeight.Point = (float)request.BarHeight;
+    /// <summary>
+    /// Parses a hexadecimal color string (e.g., "#FF00FF") into an <see cref="Aspose.Drawing.Color"/>.
+    /// Defaults to black if the input is null or empty.
+    /// </summary>
+    static Color ParseColor(string hex)
+    {
+        if (string.IsNullOrEmpty(hex))
+            return Color.Black;
 
-                // Set rotation angle
-                generator.Parameters.RotationAngle = (float)request.RotationAngle;
+        string clean = hex.TrimStart('#');
+        if (clean.Length == 6)
+            clean = "FF" + clean; // prepend full opacity if alpha is missing
 
-                // Apply uniform padding on all sides
-                generator.Parameters.Barcode.Padding.Left.Point = (float)request.Padding;
-                generator.Parameters.Barcode.Padding.Top.Point = (float)request.Padding;
-                generator.Parameters.Barcode.Padding.Right.Point = (float)request.Padding;
-                generator.Parameters.Barcode.Padding.Bottom.Point = (float)request.Padding;
+        int argb = Convert.ToInt32(clean, 16);
+        return Color.FromArgb(argb);
+    }
 
-                // Generate PNG into a memory stream
-                var pngStream = new MemoryStream();
-                generator.Save(pngStream, BarCodeImageFormat.Png);
-                pngStream.Position = 0; // Reset stream position for reading
-                return pngStream;
-            }
-        }
+    // Request model classes ----------------------------------------------------
 
-        static Color ParseColor(string hex)
-        {
-            // Validate input
-            if (string.IsNullOrWhiteSpace(hex))
-                throw new ArgumentException("Color string is null or empty.");
+    /// <summary>
+    /// Represents the incoming JSON request for barcode generation.
+    /// </summary>
+    class BarcodeRequest
+    {
+        public string Symbology { get; set; }
+        public string CodeText { get; set; }
+        public AppearanceOptions Appearance { get; set; }
+    }
 
-            // Remove leading '#' and ensure ARGB format
-            string clean = hex.TrimStart('#');
-            if (clean.Length == 6)
-                clean = "FF" + clean; // add alpha if missing
+    /// <summary>
+    /// Holds optional appearance settings for the generated barcode.
+    /// </summary>
+    class AppearanceOptions
+    {
+        public string BarColor { get; set; }
+        public string BackColor { get; set; }
+        public float? XDimension { get; set; }
+        public float? RotationAngle { get; set; }
+        public PaddingOptions Padding { get; set; }
+    }
 
-            // Parse hexadecimal string to integer
-            if (!int.TryParse(clean, System.Globalization.NumberStyles.HexNumber, null, out int argb))
-                throw new ArgumentException($"Invalid color hex: {hex}");
-
-            // Convert ARGB integer to Color
-            return Color.FromArgb(argb);
-        }
-
-        // DTO representing the expected JSON structure for barcode generation
-        class BarcodeRequest
-        {
-            public string Symbology { get; set; }
-            public string CodeText { get; set; }
-            public string ForeColor { get; set; }
-            public string BackColor { get; set; }
-            public double XDimension { get; set; }
-            public double BarHeight { get; set; }
-            public double RotationAngle { get; set; }
-            public double Padding { get; set; }
-        }
+    /// <summary>
+    /// Defines padding values (in points) for each side of the barcode.
+    /// </summary>
+    class PaddingOptions
+    {
+        public float? Left { get; set; }
+        public float? Top { get; set; }
+        public float? Right { get; set; }
+        public float? Bottom { get; set; }
     }
 }

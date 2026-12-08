@@ -1,67 +1,129 @@
 // Title: Barcode Generation with Per‑Side Padding for Multiple Symbologies
-// Description: Demonstrates how to generate barcodes of different symbologies while applying distinct padding values to each side of the image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and the Padding properties to customize barcode appearance. Typical use cases include creating printable labels, receipts, or UI assets where precise margin control is required. Developers often need to adjust per‑side padding to fit layout constraints or visual design guidelines.
+// Description: Demonstrates how to generate barcodes of different symbologies while applying distinct padding values to each side. The example creates PNG files showing the effect of custom padding.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and padding parameters. Developers often need to customize barcode appearance for reports, labels, or UI elements, requiring fine‑grained control over margins per side. The snippet shows how to set per‑side padding, enable a border, and save images for various symbologies in a single workflow.
 // Prompt: Create a utility that applies different padding values per side for various barcode symbologies in a single workflow.
-// Tags: barcode symbology, padding, generation, aspose.barcode, png, c#
+// Tags: barcode symbology, padding, generation, png, aspose.barcode, encode types, border
+
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating barcodes with per‑side padding for various symbologies.
+/// Generates barcode images for several symbologies, applying individual padding values per side.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates an output folder, configures barcode settings, generates images, and writes paths to the console.
+    /// Entry point that creates an output folder, defines barcode specifications,
+    /// generates each barcode with custom padding, and saves the images as PNG files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the generated barcode images
+        // Create a unique temporary output folder for the generated images
         string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
+        Console.WriteLine($"Output folder: {outputFolder}");
 
-        // Define a list of barcode configurations, each with its own per‑side padding values
-        var barcodeConfigs = new List<(BaseEncodeType type, string text, float left, float top, float right, float bottom)>
+        // Define a list of barcode specifications, each with its own padding values
+        var specs = new List<BarcodeSpec>
         {
-            (EncodeTypes.Code128, "CODE128", 5f, 10f, 15f, 20f),
-            (EncodeTypes.QR, "QRCODE", 2f, 4f, 6f, 8f),
-            (EncodeTypes.DataMatrix, "DMATRIX", 3f, 3f, 3f, 3f),
-            (EncodeTypes.Pdf417, "PDF417DATA", 0f, 5f, 10f, 15f),
-            (EncodeTypes.Interleaved2of5, "1234567890", 1f, 2f, 3f, 4f)
+            new BarcodeSpec
+            {
+                SymbologyName = "Code128",
+                CodeText = "CODE128_SAMPLE",
+                PaddingLeft = 5f,
+                PaddingTop = 10f,
+                PaddingRight = 15f,
+                PaddingBottom = 20f
+            },
+            new BarcodeSpec
+            {
+                SymbologyName = "QR",
+                CodeText = "QR_SAMPLE_TEXT",
+                PaddingLeft = 2f,
+                PaddingTop = 2f,
+                PaddingRight = 2f,
+                PaddingBottom = 2f
+            },
+            new BarcodeSpec
+            {
+                SymbologyName = "DataMatrix",
+                CodeText = "DMX",
+                PaddingLeft = 8f,
+                PaddingTop = 4f,
+                PaddingRight = 8f,
+                PaddingBottom = 4f
+            },
+            new BarcodeSpec
+            {
+                SymbologyName = "Pdf417",
+                CodeText = "PDF417_SAMPLE",
+                PaddingLeft = 12f,
+                PaddingTop = 6f,
+                PaddingRight = 12f,
+                PaddingBottom = 6f
+            },
+            new BarcodeSpec
+            {
+                SymbologyName = "Aztec",
+                CodeText = "AZTEC",
+                PaddingLeft = 3f,
+                PaddingTop = 7f,
+                PaddingRight = 3f,
+                PaddingBottom = 7f
+            }
         };
 
-        // Iterate over each configuration, generate the barcode, and save it as a PNG file
-        foreach (var config in barcodeConfigs)
+        // Iterate over each specification, generate the barcode, and save it
+        foreach (var spec in specs)
         {
-            // Build a descriptive file name using the symbology type and encoded text
-            string fileName = $"{config.type.GetType().Name}_{config.text}.png";
+            // Resolve the symbology name to the corresponding EncodeTypes enum value using reflection
+            var field = typeof(EncodeTypes).GetField(spec.SymbologyName);
+            if (field == null)
+            {
+                Console.WriteLine($"Unknown symbology: {spec.SymbologyName}");
+                continue;
+            }
+
+            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+            string fileName = $"{spec.SymbologyName}_{Guid.NewGuid().ToString("N")}.png";
             string filePath = Path.Combine(outputFolder, fileName);
 
-            // Initialize the barcode generator with the specified type and text
-            using (var generator = new BarcodeGenerator(config.type, config.text))
+            // Create a BarcodeGenerator for the current symbology and set its parameters
+            using (var generator = new BarcodeGenerator(encodeType, spec.CodeText))
             {
-                // Set a modest XDimension (module width) for better visual density
-                generator.Parameters.Barcode.XDimension.Point = 2f;
+                // Apply individual padding values (in points) to each side
+                generator.Parameters.Barcode.Padding.Left.Point = spec.PaddingLeft;
+                generator.Parameters.Barcode.Padding.Top.Point = spec.PaddingTop;
+                generator.Parameters.Barcode.Padding.Right.Point = spec.PaddingRight;
+                generator.Parameters.Barcode.Padding.Bottom.Point = spec.PaddingBottom;
 
-                // Apply the per‑side padding values defined in the configuration
-                generator.Parameters.Barcode.Padding.Left.Point = config.left;
-                generator.Parameters.Barcode.Padding.Top.Point = config.top;
-                generator.Parameters.Barcode.Padding.Right.Point = config.right;
-                generator.Parameters.Barcode.Padding.Bottom.Point = config.bottom;
+                // Enable a thin visible border to illustrate the padding effect
+                generator.Parameters.Border.Visible = true;
+                generator.Parameters.Border.Width.Point = 0.5f;
 
-                // Save the generated barcode image to the output folder in PNG format
+                // Save the generated barcode as a PNG image
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
 
-            // Output the location of the generated file for verification
-            Console.WriteLine($"Generated {filePath}");
+            Console.WriteLine($"Generated {spec.SymbologyName} barcode at: {filePath}");
         }
 
-        // Indicate that the batch processing has completed
-        Console.WriteLine("All barcodes have been generated.");
+        Console.WriteLine("Barcode generation completed.");
+    }
+
+    /// <summary>
+    /// Simple data holder for barcode generation parameters, including per‑side padding.
+    /// </summary>
+    class BarcodeSpec
+    {
+        public string SymbologyName { get; set; }
+        public string CodeText { get; set; }
+        public float PaddingLeft { get; set; }
+        public float PaddingTop { get; set; }
+        public float PaddingRight { get; set; }
+        public float PaddingBottom { get; set; }
     }
 }
