@@ -1,111 +1,101 @@
-// Title: Generate Barcodes from XML Configuration
-// Description: Demonstrates reading an XML file that defines an array of barcode configurations and generating corresponding barcode images using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator, EncodeTypes, and related parameter classes to create barcodes programmatically. Typical use cases include batch barcode creation from external data sources such as XML, JSON, or databases. Developers often need to load configuration data, resolve symbology types, and output images in formats like PNG or JPEG.
+// Title: Generate Multiple Barcodes from XML Configuration
+// Description: Demonstrates how to serialize a list of barcode settings to an XML file, read them back, and generate corresponding barcode images using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to work with EncodeTypes, BarcodeGenerator, and image export. Typical use cases include batch barcode creation from external configuration sources such as XML, JSON, or databases. Developers often need to serialize settings, resolve symbology via reflection, and produce image files for downstream processing or reporting.
 // Prompt: Use a single XML file to store an array of barcode configurations and load them sequentially.
-// Tags: barcode generation xml aspose.barcode symbology png batch processing
+// Tags: barcode, symbology, generation, xml, serialization, aspose.barcode, png
 
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Xml.Linq;
+using System.Xml.Serialization;
 using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Program that reads barcode configurations from an XML file and generates barcode images.
+/// Represents a single barcode configuration that can be serialized to or deserialized from XML.
 /// </summary>
-class Program
+public class BarcodeConfig
 {
     /// <summary>
-    /// Entry point. Creates a sample XML if missing, loads each configuration, and saves generated barcodes.
+    /// The name of the symbology (e.g., "Code128", "QR", "DataMatrix").
     /// </summary>
-    static void Main()
-    {
-        // Define paths for the XML configuration file and the output directory.
-        string xmlPath = Path.Combine(Path.GetTempPath(), "barcodeConfigs.xml");
-        string outputDir = Path.Combine(Path.GetTempPath(), "GeneratedBarcodes");
-        Directory.CreateDirectory(outputDir);
+    public string SymbologyName { get; set; }
 
-        // Create a sample XML configuration file if it does not already exist.
-        if (!File.Exists(xmlPath))
+    /// <summary>
+    /// The text or data to encode in the barcode.
+    /// </summary>
+    public string CodeText { get; set; }
+}
+
+/// <summary>
+/// Entry point of the example that demonstrates batch barcode generation from an XML configuration file.
+/// </summary>
+public class Program
+{
+    /// <summary>
+    /// Serializes sample barcode configurations to XML, deserializes them, and generates barcode images sequentially.
+    /// </summary>
+    public static void Main()
+    {
+        // Determine a temporary file path for the XML configuration.
+        string xmlPath = Path.Combine(Path.GetTempPath(), "barcodeConfigs.xml");
+
+        // --------------------------------------------------------------------
+        // Create sample barcode configurations to be saved.
+        // --------------------------------------------------------------------
+        var configsToSave = new List<BarcodeConfig>
         {
-            var sampleDoc = new XDocument(
-                new XElement("BarcodeConfigs",
-                    new XElement("BarcodeConfig",
-                        new XElement("Symbology", "Code128"),
-                        new XElement("CodeText", "Sample123"),
-                        new XElement("XDimension", "2")
-                    ),
-                    new XElement("BarcodeConfig",
-                        new XElement("Symbology", "QR"),
-                        new XElement("CodeText", "https://example.com"),
-                        new XElement("XDimension", "4")
-                    ),
-                    new XElement("BarcodeConfig",
-                        new XElement("Symbology", "DataMatrix"),
-                        new XElement("CodeText", "DM12345"),
-                        new XElement("XDimension", "3")
-                    )
-                )
-            );
-            sampleDoc.Save(xmlPath);
-            Console.WriteLine($"Created sample configuration file at: {xmlPath}");
+            new BarcodeConfig { SymbologyName = "Code128", CodeText = "Sample123" },
+            new BarcodeConfig { SymbologyName = "QR", CodeText = "https://example.com" },
+            new BarcodeConfig { SymbologyName = "DataMatrix", CodeText = "DM12345" }
+        };
+
+        // --------------------------------------------------------------------
+        // Serialize the list of configurations to an XML file.
+        // --------------------------------------------------------------------
+        var serializer = new XmlSerializer(typeof(List<BarcodeConfig>));
+        using (var writeStream = new FileStream(xmlPath, FileMode.Create, FileAccess.Write))
+        {
+            serializer.Serialize(writeStream, configsToSave);
         }
 
-        // Load the XML document containing barcode configurations.
-        XDocument doc = XDocument.Load(xmlPath);
-        IEnumerable<XElement> configElements = doc.Root.Elements("BarcodeConfig");
-        int index = 0;
-
-        // Process each configuration element sequentially.
-        foreach (XElement elem in configElements)
+        // --------------------------------------------------------------------
+        // Deserialize the configurations back from the XML file.
+        // --------------------------------------------------------------------
+        List<BarcodeConfig> loadedConfigs;
+        using (var readStream = new FileStream(xmlPath, FileMode.Open, FileAccess.Read))
         {
-            index++;
-            string symbologyName = elem.Element("Symbology")?.Value;
-            string codeText = elem.Element("CodeText")?.Value;
-            string xDimStr = elem.Element("XDimension")?.Value;
+            loadedConfigs = (List<BarcodeConfig>)serializer.Deserialize(readStream);
+        }
 
-            // Validate required fields.
-            if (string.IsNullOrWhiteSpace(symbologyName) || string.IsNullOrWhiteSpace(codeText))
-            {
-                Console.WriteLine($"Skipping config #{index}: missing Symbology or CodeText.");
-                continue;
-            }
-
-            // Resolve the symbology name to a BaseEncodeType using reflection.
-            FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
+        // --------------------------------------------------------------------
+        // Process each configuration sequentially and generate the barcode image.
+        // --------------------------------------------------------------------
+        int index = 1;
+        foreach (var cfg in loadedConfigs)
+        {
+            // Resolve the symbology name to the corresponding BaseEncodeType enum value using reflection.
+            var field = typeof(EncodeTypes).GetField(cfg.SymbologyName);
             if (field == null)
             {
-                Console.WriteLine($"Skipping config #{index}: unknown symbology '{symbologyName}'.");
+                Console.WriteLine($"Unknown symbology: {cfg.SymbologyName}");
                 continue;
             }
+
             BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
 
-            // Create a BarcodeGenerator instance and apply optional parameters.
-            using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
+            // Build an output file path for the generated barcode image.
+            string outputPath = Path.Combine(Path.GetTempPath(), $"barcode_{index}_{cfg.SymbologyName}.png");
+
+            // Generate and save the barcode image.
+            using (var generator = new BarcodeGenerator(encodeType, cfg.CodeText))
             {
-                if (!string.IsNullOrWhiteSpace(xDimStr) && float.TryParse(xDimStr, out float xDimValue))
-                {
-                    generator.Parameters.Barcode.XDimension.Point = xDimValue;
-                }
-
-                // Define the output file path.
-                string outFile = Path.Combine(outputDir, $"{symbologyName}_{index}.png");
-                try
-                {
-                    // Save the generated barcode as a PNG image.
-                    generator.Save(outFile, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Generated barcode #{index}: {outFile}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error generating barcode #{index}: {ex.Message}");
-                }
+                generator.Save(outputPath, BarCodeImageFormat.Png);
             }
-        }
 
-        Console.WriteLine("Processing completed.");
+            Console.WriteLine($"Generated {cfg.SymbologyName} barcode at: {outputPath}");
+            index++;
+        }
     }
 }

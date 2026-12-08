@@ -1,149 +1,160 @@
-// Title: Logging wrapper for BarcodeGenerator and BarCodeReader XML export/import
-// Description: Demonstrates how to wrap Aspose.BarCode ExportToXml and ImportFromXml calls with logging that records timestamps and file paths.
-// Category-Description: This example belongs to the Aspose.BarCode XML serialization category, showcasing the use of BarcodeGenerator, BarCodeReader, and their ExportToXml/ImportFromXml methods. Developers often need to persist barcode configurations to XML for later reuse, and logging these operations aids debugging and audit trails. The snippet illustrates typical export, import, and image generation workflows.
+// Title: Logging Wrapper for Barcode XML Export/Import Operations
+// Description: Demonstrates how to wrap Aspose.BarCode ExportToXml and ImportFromXml methods with logging that records timestamps and file paths.
+// Category-Description: This example belongs to the Aspose.BarCode XML serialization category, showcasing how to persist and restore barcode generator and reader configurations using ExportToXml/ImportFromXml. It highlights the use of BarcodeGenerator, BarCodeReader, and related settings, a common requirement for developers who need to store barcode setup for later reuse or debugging.
 // Prompt: Create a logging wrapper around ExportToXml and ImportFromXml to record timestamps and file paths.
-// Tags: barcode, xml, export, import, logging, aspose.barcode, generator, reader, serialization
+// Tags: barcode, symbology, export, import, xml, logging, aspose.barcode, qr, reader, generator
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates logging of XML export/import operations for Aspose.BarCode generators and readers.
+/// Simple logger that appends timestamped messages to a temporary log file.
 /// </summary>
-class Program
+class Logger
 {
-    // Path to the log file; set at runtime.
-    static string LogFilePath;
+    private static readonly string LogFilePath = Path.Combine(Path.GetTempPath(), "BarcodeLog.txt");
 
     /// <summary>
-    /// Appends a timestamped message to the log file.
+    /// Appends a message with an ISO‑8601 timestamp to the log file.
     /// </summary>
     /// <param name="message">The message to log.</param>
-    static void Log(string message)
+    public static void Log(string message)
     {
-        File.AppendAllText(LogFilePath, $"{DateTime.Now:O} {message}{Environment.NewLine}");
+        string entry = $"[{DateTime.Now:O}] {message}{Environment.NewLine}";
+        File.AppendAllText(LogFilePath, entry);
     }
 
     /// <summary>
-    /// Exports a BarcodeGenerator configuration to XML while logging the operation.
+    /// Returns the full path of the log file.
     /// </summary>
-    /// <param name="generator">The generator to export.</param>
+    public static string GetLogPath() => LogFilePath;
+}
+
+/// <summary>
+/// Helper methods that wrap Aspose.BarCode XML export/import calls with logging.
+/// </summary>
+static class BarcodeXmlHelper
+{
+    /// <summary>
+    /// Exports a <see cref="BarcodeGenerator"/> configuration to XML and logs the operation.
+    /// </summary>
+    /// <param name="generator">The generator whose settings are exported.</param>
     /// <param name="xmlPath">Destination XML file path.</param>
-    static void ExportGeneratorToXml(BarcodeGenerator generator, string xmlPath)
+    public static void ExportGeneratorToXml(BarcodeGenerator generator, string xmlPath)
     {
-        Log($"ExportGenerator start: {xmlPath}");
+        Logger.Log($"ExportGeneratorToXml start - Path: {xmlPath}");
         generator.ExportToXml(xmlPath);
-        Log($"ExportGenerator completed: {xmlPath}");
+        Logger.Log($"ExportGeneratorToXml completed - Path: {xmlPath}");
     }
 
     /// <summary>
-    /// Imports a BarcodeGenerator configuration from XML while logging the operation.
+    /// Imports a <see cref="BarcodeGenerator"/> configuration from XML and logs the operation.
     /// </summary>
     /// <param name="xmlPath">Source XML file path.</param>
-    /// <returns>The imported BarcodeGenerator instance.</returns>
-    static BarcodeGenerator ImportGeneratorFromXml(string xmlPath)
+    /// <returns>A new <see cref="BarcodeGenerator"/> instance populated from the XML.</returns>
+    public static BarcodeGenerator ImportGeneratorFromXml(string xmlPath)
     {
-        Log($"ImportGenerator start: {xmlPath}");
-        var gen = BarcodeGenerator.ImportFromXml(xmlPath);
-        Log($"ImportGenerator completed: {xmlPath}");
+        Logger.Log($"ImportGeneratorFromXml start - Path: {xmlPath}");
+        BarcodeGenerator gen = BarcodeGenerator.ImportFromXml(xmlPath);
+        Logger.Log($"ImportGeneratorFromXml completed - Path: {xmlPath}");
         return gen;
     }
 
     /// <summary>
-    /// Exports a BarCodeReader configuration to XML while logging the operation.
+    /// Exports a <see cref="BarCodeReader"/> configuration to XML and logs the operation.
     /// </summary>
-    /// <param name="reader">The reader to export.</param>
+    /// <param name="reader">The reader whose settings are exported.</param>
     /// <param name="xmlPath">Destination XML file path.</param>
-    static void ExportReaderToXml(BarCodeReader reader, string xmlPath)
+    public static void ExportReaderToXml(BarCodeReader reader, string xmlPath)
     {
-        Log($"ExportReader start: {xmlPath}");
+        Logger.Log($"ExportReaderToXml start - Path: {xmlPath}");
         reader.ExportToXml(xmlPath);
-        Log($"ExportReader completed: {xmlPath}");
+        Logger.Log($"ExportReaderToXml completed - Path: {xmlPath}");
     }
 
     /// <summary>
-    /// Imports a BarCodeReader configuration from XML while logging the operation.
+    /// Imports a <see cref="BarCodeReader"/> configuration from XML and logs the operation.
     /// </summary>
     /// <param name="xmlPath">Source XML file path.</param>
-    /// <returns>The imported BarCodeReader instance.</returns>
-    static BarCodeReader ImportReaderFromXml(string xmlPath)
+    /// <returns>A new <see cref="BarCodeReader"/> instance populated from the XML.</returns>
+    public static BarCodeReader ImportReaderFromXml(string xmlPath)
     {
-        Log($"ImportReader start: {xmlPath}");
-        var reader = BarCodeReader.ImportFromXml(xmlPath);
-        Log($"ImportReader completed: {xmlPath}");
-        return reader;
+        Logger.Log($"ImportReaderFromXml start - Path: {xmlPath}");
+        BarCodeReader rdr = BarCodeReader.ImportFromXml(xmlPath);
+        Logger.Log($"ImportReaderFromXml completed - Path: {xmlPath}");
+        return rdr;
     }
+}
 
+/// <summary>
+/// Demonstrates creating, exporting, importing, and using barcode generator and reader objects with logging.
+/// </summary>
+class Program
+{
     /// <summary>
-    /// Executes the demonstration: creates temporary files, performs export/import with logging, and writes results.
+    /// Entry point of the demo application.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for all demo artifacts.
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeLogDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        LogFilePath = Path.Combine(tempDir, "log.txt");
+        // Prepare a unique working directory for temporary files.
+        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workDir);
 
-        // ---------- BarcodeGenerator Export/Import ----------
-        string generatorXml = Path.Combine(tempDir, "generator.xml");
-        string generatorImageOriginal = Path.Combine(tempDir, "barcode_original.png");
-        string generatorImageImported = Path.Combine(tempDir, "barcode_imported.png");
+        // Define file paths for XML configurations and the generated barcode image.
+        string generatorXml = Path.Combine(workDir, "generator.xml");
+        string barcodeImage = Path.Combine(workDir, "barcode.png");
+        string readerXml = Path.Combine(workDir, "reader.xml");
 
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
+        // 1. Create a BarcodeGenerator, configure it, export its settings to XML, then import and generate an image.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample123"))
         {
-            // Configure barcode appearance.
+            // Adjust QR code dimensions and encoding.
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            generator.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
 
-            // Export configuration to XML with logging.
-            ExportGeneratorToXml(generator, generatorXml);
-
-            // Save the generated barcode image.
-            generator.Save(generatorImageOriginal, BarCodeImageFormat.Png);
+            // Export the generator configuration to XML with logging.
+            BarcodeXmlHelper.ExportGeneratorToXml(generator, generatorXml);
         }
 
-        using (var importedGenerator = ImportGeneratorFromXml(generatorXml))
+        // Import the previously saved configuration and generate a PNG image.
+        using (var importedGen = BarcodeXmlHelper.ImportGeneratorFromXml(generatorXml))
         {
-            // Save image generated from imported configuration.
-            importedGenerator.Save(generatorImageImported, BarCodeImageFormat.Png);
+            importedGen.Save(barcodeImage, BarCodeImageFormat.Png);
+            Logger.Log($"Barcode image saved to {barcodeImage}");
         }
 
-        // ---------- BarCodeReader Export/Import ----------
-        string readerXml = Path.Combine(tempDir, "reader.xml");
-        string readerImagePath = generatorImageOriginal; // Reuse the previously generated image.
-        string readerResultLog = Path.Combine(tempDir, "reader_results.txt");
-
-        using (var reader = new BarCodeReader(readerImagePath, DecodeType.QR))
+        // 2. Create a BarCodeReader for the generated image, configure it, export its state to XML, then import and read the barcode.
+        using (var reader = new BarCodeReader(barcodeImage, DecodeType.QR))
         {
-            // Adjust reader settings.
+            // Configure reader settings.
             reader.BarcodeSettings.StripFNC = true;
+            reader.QualitySettings = QualitySettings.HighPerformance;
 
-            // Export reader configuration to XML with logging.
-            ExportReaderToXml(reader, readerXml);
-
-            // Perform initial read and log result count.
-            var results = reader.ReadBarCodes();
-            File.AppendAllText(readerResultLog, $"Initial read count: {results.Length}{Environment.NewLine}");
+            // Export the reader configuration to XML with logging.
+            BarcodeXmlHelper.ExportReaderToXml(reader, readerXml);
         }
 
-        using (var importedReader = ImportReaderFromXml(readerXml))
+        // Import the reader configuration, associate the image, and perform decoding.
+        using (var importedReader = BarcodeXmlHelper.ImportReaderFromXml(readerXml))
         {
-            // Apply the same image and decode type to the imported reader.
-            importedReader.SetBarCodeImage(readerImagePath);
+            importedReader.SetBarCodeImage(barcodeImage);
             importedReader.SetBarCodeReadType(DecodeType.QR);
 
-            // Perform read with imported configuration and log result count.
-            var results = importedReader.ReadBarCodes();
-            File.AppendAllText(readerResultLog, $"Imported read count: {results.Length}{Environment.NewLine}");
+            BarCodeResult[] results = importedReader.ReadBarCodes();
+            Logger.Log($"Barcodes read count: {results.Length}");
+            foreach (var result in results)
+            {
+                Logger.Log($"Detected: Type={result.CodeTypeName}, Text={result.CodeText}");
+            }
         }
 
-        // Output locations for user reference.
-        Console.WriteLine($"Temporary folder: {tempDir}");
-        Console.WriteLine($"Log file: {LogFilePath}");
-        Console.WriteLine($"Generator XML: {generatorXml}");
-        Console.WriteLine($"Reader XML: {readerXml}");
-        Console.WriteLine($"Reader results logged to: {readerResultLog}");
+        // Output the locations of the log file and working directory for user reference.
+        Console.WriteLine("Demo completed.");
+        Console.WriteLine($"Log file: {Logger.GetLogPath()}");
+        Console.WriteLine($"Working directory: {workDir}");
     }
 }

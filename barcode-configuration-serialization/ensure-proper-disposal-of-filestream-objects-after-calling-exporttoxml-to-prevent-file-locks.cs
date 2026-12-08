@@ -1,50 +1,65 @@
-// Title: Export barcode to XML and PNG with proper resource disposal
-// Description: Demonstrates generating a Code128 barcode, exporting its definition to an XML file, and saving the barcode image as PNG while ensuring FileStream objects are correctly disposed.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator, set barcode parameters, and export to XML and image formats. Developers often need to create barcodes programmatically, customize dimensions, and persist definitions without locking files, which this sample illustrates. Ideal for CI pipelines and automated reporting scenarios.
+// Title: Export and Import Barcode Generator State via XML with Proper FileStream Disposal
+// Description: Demonstrates exporting a BarcodeGenerator's configuration to an XML file and importing it back, ensuring the FileStream is correctly disposed to avoid file locks.
+// Category-Description: This example belongs to the Aspose.BarCode generation and persistence category. It showcases the use of BarcodeGenerator, its Parameters, ExportToXml, and ImportFromXml methods to serialize and deserialize barcode settings. Typical use cases include saving barcode configurations for later reuse, batch processing, or sharing settings across applications. Developers often need to manage file streams safely to prevent file locks, especially in automated or CI environments.
 // Prompt: Ensure proper disposal of FileStream objects after calling ExportToXml to prevent file locks.
-// Tags: barcode, code128, export, xml, png, filestream, disposal, aspose.barcode, generation
+// Tags: barcode symbology, export, import, xml, file handling, aspose.barcode, code128, png
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates barcode generation, XML export, and image saving with proper disposal of resources.
+/// Provides a simple demonstration of exporting a barcode generator's state to XML,
+/// importing it back, and generating a barcode image while correctly handling file streams.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Code128 barcode, exports its XML definition, and saves a PNG image.
+    /// Entry point of the example. Executes the export, import, and image generation workflow.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the output files
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // Prepare temporary directory and file paths for XML and PNG output.
+        // --------------------------------------------------------------------
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo");
         Directory.CreateDirectory(tempDir);
-
-        // Define file paths for the XML definition and the barcode image
         string xmlPath = Path.Combine(tempDir, "generator.xml");
-        string imagePath = Path.Combine(tempDir, "barcode.png");
+        string outputPath = Path.Combine(tempDir, "generated.png");
 
-        // Initialize the barcode generator with Code128 symbology and the data to encode
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
+        // --------------------------------------------------------------------
+        // Create a barcode generator with Code128 symbology and sample data.
+        // Adjust the X-dimension to control barcode module size.
+        // --------------------------------------------------------------------
+        BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678");
+        generator.Parameters.Barcode.XDimension.Pixels = 2f;
+
+        // --------------------------------------------------------------------
+        // Export the generator's configuration to an XML file.
+        // The FileStream is wrapped in a using block to guarantee disposal,
+        // which releases the file lock immediately after writing.
+        // --------------------------------------------------------------------
+        using (FileStream fs = new FileStream(xmlPath, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            // Adjust the X-dimension (module width) of the barcode in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.ExportToXml(fs);
+        } // FileStream disposed here.
 
-            // Export the barcode definition to an XML file.
-            // The FileStream is wrapped in a using block to guarantee disposal and release the file lock.
-            using (FileStream fs = new FileStream(xmlPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                generator.ExportToXml(fs);
-            }
+        // --------------------------------------------------------------------
+        // Import the previously saved configuration from the XML file.
+        // This creates a new BarcodeGenerator instance with identical settings.
+        // --------------------------------------------------------------------
+        BarcodeGenerator importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath);
 
-            // Save the rendered barcode image as a PNG file.
-            generator.Save(imagePath, BarCodeImageFormat.Png);
-        }
+        // --------------------------------------------------------------------
+        // Generate and save the barcode image to verify that the import succeeded.
+        // --------------------------------------------------------------------
+        importedGenerator.Save(outputPath, BarCodeImageFormat.Png);
 
-        // Inform the user where the files have been written
-        Console.WriteLine("Exported XML to: " + xmlPath);
-        Console.WriteLine("Saved barcode image to: " + imagePath);
+        // --------------------------------------------------------------------
+        // Output the locations of the generated files for reference.
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Exported XML: {xmlPath}");
+        Console.WriteLine($"Generated barcode image: {outputPath}");
     }
 }
