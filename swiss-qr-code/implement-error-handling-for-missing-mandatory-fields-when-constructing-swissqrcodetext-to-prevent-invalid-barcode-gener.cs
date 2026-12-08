@@ -1,47 +1,53 @@
-// Title: Swiss QR Code Generation with Validation of Mandatory Fields
-// Description: Demonstrates creating a Swiss QR Code barcode, validating required fields, and handling errors before generating the image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as Swiss QR Codes. It showcases the use of SwissQRCodetext, ComplexBarcodeGenerator, and validation logic to ensure required bill information is present. Developers working with payment QR codes often need to verify mandatory fields like creditor name, IBAN, and amount before rendering the barcode.
+// Title: Swiss QR Bill Barcode Generation with Validation of Mandatory Fields
+// Description: Demonstrates creating a Swiss QR Bill barcode, validating required fields, and handling validation errors before generating the image.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of SwissQRCodetext and ComplexBarcodeGenerator classes to produce Swiss QR Bill barcodes. Developers commonly need to validate mandatory bill fields (e.g., creditor name, account) to avoid generating invalid barcodes. The pattern shown here is typical for financial document automation where data integrity is critical.
 // Prompt: Implement error handling for missing mandatory fields when constructing SwissQRCodetext to prevent invalid barcode generation.
-// Tags: barcode, swissqr, validation, error-handling, aspnet, aspose.barcode, complexbarcode, qr, payment
+// Tags: swissqr, barcode, validation, generation, aspose.barcode, complexbarcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
-using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
-using Aspose.Drawing;
+using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that creates a Swiss QR Code, validates mandatory bill fields,
-/// and generates a PNG image using Aspose.BarCode.
+/// Example program that creates a Swiss QR Bill barcode, validates mandatory fields,
+/// and demonstrates error handling for missing data.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Builds a SwissQRCodetext, validates it,
-    /// fills missing data, and generates the barcode image.
+    /// Entry point of the example. Builds a Swiss QR Bill, validates it,
+    /// and generates a barcode image, handling validation errors gracefully.
     /// </summary>
     static void Main()
     {
         // Define the output file path for the generated barcode image.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "SwissQR.png");
+        string outputPath = Path.Combine(Path.GetTempPath(), "SwissQRBill.png");
 
-        // Initialize SwissQRCodetext with an intentionally missing mandatory field (Creditor Name).
-        SwissQRCodetext swissQr = new SwissQRCodetext();
-        swissQr.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
-        swissQr.Bill.Account = "CH9300762011623852957";
-        swissQr.Bill.Amount = 199.95m;
-        swissQr.Bill.Currency = "CHF";
-        swissQr.Bill.Creditor = new Address
+        // --------------------------------------------------------------------
+        // Construct Swiss QR Code text with an intentionally missing mandatory Creditor.Name.
+        // --------------------------------------------------------------------
+        SwissQRCodetext swissQRCode = new SwissQRCodetext();
+        swissQRCode.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
+        swissQRCode.Bill.Account = "CH4431999123000889012";
+        swissQRCode.Bill.Amount = 1000.25m;
+        swissQRCode.Bill.Currency = "CHF";
+        swissQRCode.Bill.Reference = "210000000003139471430009017";
+
+        // Set Creditor address without the mandatory Name field to trigger validation.
+        swissQRCode.Bill.Creditor = new Address
         {
-            // Name is omitted to trigger validation error.
-            CountryCode = "CH",
+            // Name is intentionally omitted.
             Street = "Musterstrasse",
             HouseNo = "12b",
             PostalCode = "8200",
-            Town = "Zürich"
+            Town = "Zürich",
+            CountryCode = "CH"
         };
-        swissQr.Bill.Debtor = new Address
+
+        // Optional Debtor address (included for completeness).
+        swissQRCode.Bill.Debtor = new Address
         {
             Name = "Muster AG",
             Street = "Musterstrasse",
@@ -51,67 +57,82 @@ class Program
             CountryCode = "CH"
         };
 
-        // First validation attempt – expected to fail due to missing Creditor Name.
+        // --------------------------------------------------------------------
+        // First attempt: validation should fail due to missing Creditor.Name.
+        // --------------------------------------------------------------------
         try
         {
-            ValidateSwissQR(swissQr);
+            ValidateSwissQR(swissQRCode);
+            GenerateBarcode(swissQRCode, outputPath);
+            Console.WriteLine("Barcode generated successfully (unexpected).");
         }
         catch (ArgumentException ex)
         {
             Console.WriteLine($"Validation error: {ex.Message}");
         }
 
-        // Populate the missing mandatory field.
-        swissQr.Bill.Creditor.Name = "John Doe";
+        // --------------------------------------------------------------------
+        // Fix the missing mandatory field and retry.
+        // --------------------------------------------------------------------
+        swissQRCode.Bill.Creditor.Name = "John Doe";
 
-        // Re-validate and generate the barcode if validation succeeds.
+        // Second attempt: validation should succeed and barcode will be generated.
         try
         {
-            ValidateSwissQR(swissQr);
-            using (var generator = new ComplexBarcodeGenerator(swissQr))
-            {
-                // Set barcode module size (X dimension) to 4 points.
-                generator.Parameters.Barcode.XDimension.Point = 4f;
-                // Save the generated barcode as a PNG file.
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-            }
-            Console.WriteLine($"Swiss QR Code generated successfully at: {outputPath}");
+            ValidateSwissQR(swissQRCode);
+            GenerateBarcode(swissQRCode, outputPath);
+            Console.WriteLine($"Barcode generated successfully at: {outputPath}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to generate barcode: {ex.Message}");
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Validates the provided SwissQRCodetext instance, ensuring all mandatory fields are present.
-    /// Throws <see cref="ArgumentException"/> when a validation rule is violated.
+    /// Validates the Swiss QR Bill data, ensuring all mandatory fields are present and correct.
+    /// Throws <see cref="ArgumentException"/> for any validation failure.
     /// </summary>
-    /// <param name="qr">The SwissQRCodetext to validate.</param>
-    static void ValidateSwissQR(SwissQRCodetext qr)
+    /// <param name="codetext">The SwissQRCodetext instance to validate.</param>
+    static void ValidateSwissQR(SwissQRCodetext codetext)
     {
-        if (qr == null)
-            throw new ArgumentException("SwissQRCodetext instance is null.");
+        if (codetext == null) throw new ArgumentNullException(nameof(codetext));
 
-        if (qr.Bill == null)
-            throw new ArgumentException("Bill information is missing.");
+        var bill = codetext.Bill;
+        if (bill == null) throw new ArgumentException("Bill is required.");
 
-        if (qr.Bill.Creditor == null)
-            throw new ArgumentException("Creditor address is missing.");
+        if (bill.Creditor == null) throw new ArgumentException("Creditor address is required.");
 
-        if (string.IsNullOrWhiteSpace(qr.Bill.Creditor.Name))
+        if (string.IsNullOrWhiteSpace(bill.Creditor.Name))
             throw new ArgumentException("Creditor Name is mandatory.");
 
-        if (string.IsNullOrWhiteSpace(qr.Bill.Creditor.CountryCode))
+        if (string.IsNullOrWhiteSpace(bill.Creditor.CountryCode))
             throw new ArgumentException("Creditor CountryCode is mandatory.");
 
-        if (string.IsNullOrWhiteSpace(qr.Bill.Account))
-            throw new ArgumentException("Account (IBAN) is mandatory.");
+        if (string.IsNullOrWhiteSpace(bill.Account))
+            throw new ArgumentException("Account is mandatory.");
 
-        if (qr.Bill.Amount <= 0)
-            throw new ArgumentException("Amount must be a positive value.");
+        if (bill.Amount <= 0)
+            throw new ArgumentException("Amount must be greater than zero.");
 
-        if (!Enum.IsDefined(typeof(SwissQRBill.QrBillStandardVersion), qr.Bill.Version))
-            throw new ArgumentException("Bill Version is mandatory and must be a valid enum value.");
+        if (!Enum.IsDefined(typeof(SwissQRBill.QrBillStandardVersion), bill.Version))
+            throw new ArgumentException("Bill Version is mandatory.");
+    }
+
+    /// <summary>
+    /// Generates a barcode image from the provided Swiss QR Code text and saves it to the specified path.
+    /// </summary>
+    /// <param name="codetext">The SwissQRCodetext containing barcode data.</param>
+    /// <param name="outputPath">File system path where the barcode image will be saved.</param>
+    static void GenerateBarcode(SwissQRCodetext codetext, string outputPath)
+    {
+        // Use ComplexBarcodeGenerator to create the barcode based on the Swiss QR Code text.
+        using (var generator = new ComplexBarcodeGenerator(codetext))
+        {
+            // Set the X-dimension (module size) to 4 pixels for better readability.
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            // Save the generated barcode image to the specified file.
+            generator.Save(outputPath);
+        }
     }
 }

@@ -1,125 +1,120 @@
-// Title: Barcode generation with audit logging using Aspose.BarCode
-// Description: Demonstrates creating a Code128 barcode, saving it as PNG, and logging generation parameters and read results for audit purposes.
-// Category-Description: This example belongs to the Aspose.BarCode barcode creation and recognition category. It showcases the use of BarcodeGenerator, BarCodeReader, and related parameter classes to produce and decode barcodes, while recording operational details. Developers often need such patterns for compliance, troubleshooting, and audit trails when integrating barcode functionality into .NET applications.
+// Title: Generate Code128 barcode with audit logging using Aspose.BarCode
+// Description: This example creates a Code128 barcode image, saves it to disk, and records the generation parameters and verification results in an audit log file.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition workflows. It utilizes BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and shows typical configuration of visual parameters, image format, and error handling. Developers working with barcode automation, inventory systems, or document processing often need to generate barcodes, validate them, and maintain audit trails of operations.
 // Prompt: Implement logging of barcode generation parameters and outcomes using .NET built‑in logging framework for audit trails.
-// Tags: barcode, code128, generation, recognition, logging, audit, aspose.barcode, png
+// Tags: barcode, code128, generation, recognition, png, aspose.barcode, logging, audit
 
 using System;
 using System.IO;
-using System.Text;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation, saving, reading, and audit logging using Aspose.BarCode.
+/// Demonstrates barcode generation, saving, and audit logging using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, logs parameters, saves the image, reads it back, and records outcomes.
+    /// Entry point that generates a barcode, logs parameters, saves the image, and verifies it.
     /// </summary>
     static void Main()
     {
-        // ------------------------------------------------------------
-        // Prepare a unique working directory for temporary files
-        // ------------------------------------------------------------
-        string workDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // Define output directory and file paths
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        string imagePath = Path.Combine(outputDir, "barcode.png");
+        string logPath = Path.Combine(outputDir, "audit_log.txt");
 
-        // Define paths for the barcode image and the audit log file
-        string barcodePath = Path.Combine(workDir, "sample_barcode.png");
-        string logPath = Path.Combine(workDir, "audit_log.txt");
+        // Ensure the output directory exists
+        if (!Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
 
-        // ------------------------------------------------------------
-        // Initialize the audit log with a start timestamp
-        // ------------------------------------------------------------
-        File.WriteAllText(logPath, $"Audit Log Started at {DateTime.UtcNow:u}{Environment.NewLine}");
+        // Initialize the audit log with a header line
+        File.WriteAllText(logPath, $"Audit Log - {DateTime.UtcNow:u}{Environment.NewLine}");
 
-        // ------------------------------------------------------------
-        // Set barcode generation parameters
-        // ------------------------------------------------------------
-        string codeText = "1234567890";
+        // Barcode generation parameters
+        string codeText = "Sample123";
         BaseEncodeType encodeType = EncodeTypes.Code128;
+
+        // Log the input parameters for audit purposes
+        AppendLog(logPath, "Generating barcode:");
+        AppendLog(logPath, $"  Encode Type : {encodeType.TypeName}");
+        AppendLog(logPath, $"  Code Text   : {codeText}");
+        AppendLog(logPath, $"  Output File : {imagePath}");
 
         try
         {
-            // Create a generator for the specified symbology and data
-            using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
+            // Create and configure the barcode generator
+            using (var generator = new BarcodeGenerator(encodeType, codeText))
             {
-                // Log the basic generation parameters
-                Log(logPath, $"Generating barcode:");
-                Log(logPath, $"  Symbology: {encodeType.TypeName}");
-                Log(logPath, $"  CodeText: {codeText}");
-
-                // Configure visual and technical settings, logging each change
-                generator.Parameters.Barcode.XDimension.Point = 2f;
-                Log(logPath, $"  XDimension (points): {generator.Parameters.Barcode.XDimension.Point}");
-
-                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                Log(logPath, $"  BarColor: Black");
-
-                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-                Log(logPath, $"  BackColor: White");
-
-                generator.Parameters.Resolution = 300f;
-                Log(logPath, $"  Resolution (dpi): {generator.Parameters.Resolution}");
-
+                // Visual appearance settings
                 generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
-                Log(logPath, $"  AutoSizeMode: Nearest");
-
+                generator.Parameters.Resolution = 300f;
                 generator.Parameters.ImageWidth.Pixels = 300f;
                 generator.Parameters.ImageHeight.Pixels = 150f;
-                Log(logPath, $"  ImageWidth (pixels): {generator.Parameters.ImageWidth.Pixels}");
-                Log(logPath, $"  ImageHeight (pixels): {generator.Parameters.ImageHeight.Pixels}");
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.Parameters.Barcode.BarHeight.Point = 50f;
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+                generator.Parameters.RotationAngle = 0f;
 
-                // Save the generated barcode image to disk
-                generator.Save(barcodePath, BarCodeImageFormat.Png);
-                Log(logPath, $"Barcode saved to: {barcodePath}");
+                // Save the generated barcode image to file
+                generator.Save(imagePath, BarCodeImageFormat.Png);
             }
+
+            AppendLog(logPath, "Barcode image saved successfully.");
         }
         catch (Exception ex)
         {
-            // Log any generation errors and abort further processing
-            Log(logPath, $"Error during barcode generation: {ex.Message}");
+            // Log any errors that occur during generation
+            AppendLog(logPath, $"Error during barcode generation: {ex.Message}");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Read the saved barcode and log the decoding results
-        // ------------------------------------------------------------
+        // Verify the generated barcode by reading it back
         try
         {
-            using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+            if (!File.Exists(imagePath))
             {
-                Log(logPath, $"Reading barcode from: {barcodePath}");
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                AppendLog(logPath, "Generated image file not found for reading.");
+                return;
+            }
+
+            using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+            {
+                var results = reader.ReadBarCodes();
+                if (results != null && results.Length > 0)
                 {
-                    Log(logPath, $"  Decoded CodeText: {result.CodeText}");
-                    Log(logPath, $"  Decoded Symbology: {result.CodeType}");
+                    var decodedText = results[0].CodeText;
+                    AppendLog(logPath, $"Decoded CodeText: {decodedText}");
+                    AppendLog(logPath, $"Decoding successful: {decodedText == codeText}");
+                }
+                else
+                {
+                    AppendLog(logPath, "No barcode detected in the generated image.");
                 }
             }
         }
         catch (Exception ex)
         {
-            // Log any reading errors
-            Log(logPath, $"Error during barcode reading: {ex.Message}");
+            // Log any errors that occur during reading/validation
+            AppendLog(logPath, $"Error during barcode reading: {ex.Message}");
         }
 
-        // ------------------------------------------------------------
-        // Finalize the audit log
-        // ------------------------------------------------------------
-        Log(logPath, $"Audit Log Completed at {DateTime.UtcNow:u}");
+        // Final entry indicating completion of the audit process
+        AppendLog(logPath, $"Audit completed at {DateTime.UtcNow:u}");
     }
 
     /// <summary>
-    /// Appends a timestamped message to the specified log file using UTF‑8 encoding.
+    /// Appends a timestamped message to the specified log file.
     /// </summary>
-    /// <param name="logFilePath">Full path to the audit log file.</param>
-    /// <param name="message">Message to record.</param>
-    static void Log(string logFilePath, string message)
+    /// <param name="logFile">Path to the log file.</param>
+    /// <param name="message">Message to log.</param>
+    static void AppendLog(string logFile, string message)
     {
-        string entry = $"{DateTime.UtcNow:u} {message}{Environment.NewLine}";
-        File.AppendAllText(logFilePath, entry, Encoding.UTF8);
+        File.AppendAllText(logFile, $"{DateTime.UtcNow:u} - {message}{Environment.NewLine}");
     }
 }

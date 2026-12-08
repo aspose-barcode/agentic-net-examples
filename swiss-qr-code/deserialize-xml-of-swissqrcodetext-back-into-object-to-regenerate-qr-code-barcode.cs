@@ -1,103 +1,97 @@
-// Title: Deserialize Swiss QR Code XML configuration and regenerate QR barcode
-// Description: Demonstrates how to export a Swiss QR Code barcode configuration to XML, import it back, decode the codetext, and regenerate the QR image.
-// Category-Description: This example belongs to the Aspose.BarCode XML serialization/deserialization category. It showcases the use of BarcodeGenerator, ComplexCodetextReader, and ComplexBarcodeGenerator to persist barcode settings, reconstruct Swiss QR Code objects, and produce QR code images. Developers working with QR codes, especially Swiss QR bills, often need to store and restore barcode configurations for later processing or auditing.
+// Title: Swiss QR Code Generation, XML Export, and Regeneration
+// Description: Demonstrates creating a Swiss QR code, exporting its configuration to XML, deserializing the XML back into a SwissQRCodetext object, and regenerating the QR code image.
+// Category-Description: This example belongs to the Aspose.BarCode suite focusing on complex barcode generation and configuration persistence. It showcases the use of BarcodeGenerator, ComplexBarcodeGenerator, and SwissQRCodetext classes to create payment QR codes, export settings to XML, and later import them for regeneration. Developers working with QR‑based payment standards often need to serialize barcode configurations for storage, transmission, or later reuse, making this pattern a common requirement.
 // Prompt: Deserialize XML of SwissQRCodetext back into an object to regenerate the QR code barcode.
-// Tags: swissqr, xml, deserialization, barcode, qrcode, generation, aspose.barcode
+// Tags: qr code, xml, serialization, barcode generation, aspose.barcode, complexbarcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a Swiss QR Code, exports its configuration to XML,
-/// imports the configuration, decodes the Swiss QR codetext, and regenerates the QR image.
+/// Example program that creates a Swiss QR code, exports its configuration to XML,
+/// deserializes the XML back into a <see cref="SwissQRCodetext"/> object, and regenerates the QR code.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the full workflow from generation to regeneration of a Swiss QR Code.
+    /// Entry point of the example. Executes the full workflow from QR code creation to regeneration.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working folder to store intermediate files
-        string workDir = Path.Combine(Path.GetTempPath(), "SwissQRDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // Prepare a unique temporary folder for all generated files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "SwissQRDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for the original QR image, XML configuration, and regenerated image
-        string qrImagePath = Path.Combine(workDir, "SwissQR.png");
-        string xmlPath = Path.Combine(workDir, "SwissQRConfig.xml");
-        string finalImagePath = Path.Combine(workDir, "SwissQR_FromXml.png");
+        // Define file paths for XML configuration and PNG images
+        string xmlPath = Path.Combine(tempFolder, "SwissQR.xml");
+        string originalImagePath = Path.Combine(tempFolder, "SwissQR_original.png");
+        string regeneratedImagePath = Path.Combine(tempFolder, "SwissQR_regenerated.png");
 
-        // Build Swiss QR Code data using the SwissQRCodetext model
-        var swissQRCode = new SwissQRCodetext();
-        swissQRCode.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
-        swissQRCode.Bill.Account = "CH4431999123000889012";
-        swissQRCode.Bill.Amount = 1000.25m;
-        swissQRCode.Bill.Currency = "CHF";
-        swissQRCode.Bill.Reference = "210000000003139471430009017";
-        swissQRCode.Bill.Creditor = new Address
+        // 1. Create SwissQRCodetext and populate required fields
+        var swissCodetext = new SwissQRCodetext();
+        swissCodetext.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
+        swissCodetext.Bill.Account = "CH9300762011623852957";
+        swissCodetext.Bill.Amount = 199.95m;
+        swissCodetext.Bill.Currency = "CHF";
+        swissCodetext.Bill.Reference = "210000000003139471430009017";
+        swissCodetext.Bill.Creditor = new Address
         {
-            Name = "Muster & Söhne",
-            Street = "Musterstrasse",
-            HouseNo = "12b",
-            PostalCode = "8200",
-            Town = "Zürich",
+            Name = "John Doe",
+            Street = "Main Street",
+            HouseNo = "1",
+            PostalCode = "8000",
+            Town = "Zurich",
             CountryCode = "CH"
         };
-        swissQRCode.Bill.Debtor = new Address
+        swissCodetext.Bill.Debtor = new Address
         {
-            Name = "Muster AG",
-            Street = "Musterstrasse",
-            HouseNo = "1",
-            PostalCode = "3030",
+            Name = "Acme Corp",
+            Street = "Business Ave",
+            HouseNo = "10",
+            PostalCode = "3000",
             Town = "Bern",
             CountryCode = "CH"
         };
 
-        // Get the plain codetext string that represents the Swiss QR data
-        string plainText = swissQRCode.GetConstructedCodetext();
-
-        // Generate the initial QR image and export the generator configuration to XML
+        // 2. Generate the QR code image and export its configuration to XML
+        string plainText = swissCodetext.GetConstructedCodetext();
         using (var generator = new BarcodeGenerator(EncodeTypes.QR, plainText))
         {
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
             generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
             generator.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
-            generator.Save(qrImagePath, BarCodeImageFormat.Png);
+            generator.Save(originalImagePath, BarCodeImageFormat.Png);
             generator.ExportToXml(xmlPath);
         }
 
-        // Import the generator configuration from the previously saved XML file
-        BarcodeGenerator importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath);
-        if (importedGenerator == null)
+        // 3. Import the generator configuration from the previously saved XML
+        using (var importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
         {
-            Console.WriteLine("Failed to import generator configuration from XML.");
-            return;
-        }
+            // 4. Decode the plain code text back into a SwissQRCodetext object
+            SwissQRCodetext decodedCodetext = ComplexCodetextReader.TryDecodeSwissQR(importedGenerator.CodeText);
+            if (decodedCodetext == null)
+            {
+                Console.WriteLine("Failed to decode Swiss QR code text from imported generator.");
+                return;
+            }
 
-        // Decode the Swiss QR codetext from the imported generator's CodeText property
-        SwissQRCodetext decodedSwiss = ComplexCodetextReader.TryDecodeSwissQR(importedGenerator.CodeText);
-        if (decodedSwiss == null)
-        {
-            Console.WriteLine("Failed to decode Swiss QR codetext from imported configuration.");
-            return;
-        }
-
-        // Regenerate the QR barcode using the ComplexBarcodeGenerator with the decoded Swiss QR object
-        using (var complexGen = new ComplexBarcodeGenerator(decodedSwiss))
-        {
-            complexGen.Parameters.Barcode.XDimension.Pixels = 4f;
-            complexGen.Save(finalImagePath, BarCodeImageFormat.Png);
+            // 5. Regenerate the QR code image using the decoded object
+            using (var complexGenerator = new ComplexBarcodeGenerator(decodedCodetext))
+            {
+                complexGenerator.Parameters.Barcode.XDimension.Pixels = 4f;
+                complexGenerator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
+                complexGenerator.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
+                complexGenerator.Save(regeneratedImagePath, BarCodeImageFormat.Png);
+            }
         }
 
         // Output the locations of the generated files
-        Console.WriteLine("Initial QR image saved to: " + qrImagePath);
+        Console.WriteLine("Original QR code saved to: " + originalImagePath);
+        Console.WriteLine("Regenerated QR code saved to: " + regeneratedImagePath);
         Console.WriteLine("XML configuration saved to: " + xmlPath);
-        Console.WriteLine("Regenerated QR image saved to: " + finalImagePath);
     }
 }

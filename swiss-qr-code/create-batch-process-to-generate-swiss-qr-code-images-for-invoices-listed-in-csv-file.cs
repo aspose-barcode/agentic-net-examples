@@ -1,137 +1,128 @@
-// Title: Batch Generation of Swiss QR Code Images from CSV Invoices
-// Description: Demonstrates how to read invoice data from a CSV file and generate Swiss QR Code barcodes as PNG images using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as Swiss QR Code. It illustrates the use of ComplexBarcodeGenerator, SwissQRCodetext, and related address classes to create QR codes for payment slips. Developers handling financial documents, invoices, or batch barcode creation can adopt this pattern to automate image generation.
+// Title: Batch generation of Swiss QR Code barcodes for invoice CSV data
+// Description: Demonstrates how to read invoice information from a CSV file and create Swiss QR Code images for each invoice using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as Swiss QR Codes. It showcases the use of ComplexBarcodeGenerator, SwissQRCodetext, and related address structures to produce QR bill images, a common requirement for financial document automation. Developers often need to batch‑process invoices, generate QR codes, and save them in image formats for integration with accounting systems.
 // Prompt: Create a batch process to generate Swiss QR Code images for invoices listed in a CSV file.
-// Tags: swiss qr code, batch processing, png, complexbarcodegenerator, swissqrcodetext, address
+// Tags: barcode, swissqr, batch, csv, invoice, image, png, aspose.barcode, complexbarcodegenerator
 
 using System;
 using System.IO;
-using System.Globalization;
-using Aspose.BarCode.ComplexBarcode;
+using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
 
 /// <summary>
-/// Generates Swiss QR Code barcode images for a set of invoices read from a CSV file.
+/// Program that reads invoice data from a CSV file and generates Swiss QR Code images for each invoice.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Reads invoice data, builds Swiss QR Code text, and saves PNG images.
+    /// Entry point. Accepts an optional CSV file path argument, creates a sample CSV if missing,
+    /// and generates PNG images of Swiss QR Codes in a temporary output folder.
     /// </summary>
-    /// <param name="args">Optional command‑line argument specifying the CSV file path.</param>
+    /// <param name="args">Command‑line arguments; first argument can be the path to the CSV file.</param>
     static void Main(string[] args)
     {
-        // Determine CSV path (use argument if supplied, otherwise create a temporary sample file)
-        string csvPath = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "invoices.csv");
+        // Determine CSV path: use argument if supplied, otherwise a default temporary file.
+        string csvPath = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "SwissQRInvoices.csv");
+        Console.WriteLine($"Reading invoices from: {csvPath}");
 
-        // If the CSV does not exist, create a small sample with up to 5 records
+        // If the CSV does not exist, create a sample file with header and two example rows.
         if (!File.Exists(csvPath))
         {
-            string[] sampleLines = new[]
+            var sampleLines = new List<string>
             {
-                "CreditorName,CreditorStreet,CreditorHouseNo,CreditorPostalCode,CreditorTown,CreditorCountryCode,Account,Amount,Currency,Reference,DebtorName,DebtorStreet,DebtorHouseNo,DebtorPostalCode,DebtorTown,DebtorCountryCode",
-                "John Doe,Main Street,12,8000,Zurich,CH,CH9300762011623852957,199.95,CHF,210000000003139471430009017,Acme Corp,Second Street,5,3000,Bern,CH",
-                "Alice Smith,First Ave,8,8200,Zurich,CH,CH9300762011623852957,250.00,CHF,210000000003139471430009018,Globex Ltd,Third Blvd,3,4000,Geneva,CH",
-                "Bob Lee,Fourth Rd,20,8300,Zurich,CH,CH9300762011623852957,75.50,CHF,210000000003139471430009019,Initech,Five St,7,5000,Basel,CH"
+                "InvoiceNumber,Account,Amount,Currency,Reference,CreditorName,CreditorStreet,CreditorHouseNo,CreditorPostalCode,CreditorTown,CreditorCountryCode,DebtorName,DebtorStreet,DebtorHouseNo,DebtorPostalCode,DebtorTown,DebtorCountryCode",
+                "1,CH4431999123000889012,199.95,CHF,210000000003139471430009017,Muster & Söhne,Musterstrasse,12b,8200,Zürich,CH,Muster AG,Musterstrasse,1,3030,Bern,CH",
+                "2,CH4431999123000889012,250.00,CHF,210000000003139471430009018,Example Corp,Example Street,5,1000,Zurich,CH,Client Ltd,Client Street,10,2000,Bern,CH"
             };
             File.WriteAllLines(csvPath, sampleLines);
         }
 
-        // Read all lines from the CSV file
-        string[] allLines = File.ReadAllLines(csvPath);
-        if (allLines.Length <= 1)
+        // Create a unique temporary folder for the generated QR code images.
+        string outputFolder = Path.Combine(Path.GetTempPath(), "SwissQRBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
+        Console.WriteLine($"Generating QR images into: {outputFolder}");
+
+        // Load all lines from the CSV file.
+        string[] lines = File.ReadAllLines(csvPath);
+        if (lines.Length <= 1)
         {
-            Console.WriteLine("CSV file contains no data rows.");
+            Console.WriteLine("No invoice data found.");
             return;
         }
 
-        // Create a unique output directory for the generated PNG files
-        string outputDir = Path.Combine(Path.GetTempPath(), "SwissQRBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-
-        int processedCount = 0;
-
-        // Process each data row (skip header) – limit to 5 records for safety
-        for (int i = 1; i < allLines.Length && processedCount < 5; i++)
+        // Process each data line (skip header at index 0).
+        for (int i = 1; i < lines.Length; i++)
         {
-            string line = allLines[i];
+            string line = lines[i];
             if (string.IsNullOrWhiteSpace(line))
-                continue; // skip empty lines
+                continue; // Skip empty lines.
 
-            // Split CSV line into fields
-            string[] fields = line.Split(',');
-            if (fields.Length < 16)
-                continue; // insufficient data, skip this row
+            string[] parts = line.Split(',');
 
-            // Trim whitespace from each field
-            for (int j = 0; j < fields.Length; j++)
-                fields[j] = fields[j].Trim();
-
-            // Map CSV columns to meaningful variables
-            string creditorName = fields[0];
-            string creditorStreet = fields[1];
-            string creditorHouseNo = fields[2];
-            string creditorPostalCode = fields[3];
-            string creditorTown = fields[4];
-            string creditorCountry = fields[5];
-            string account = fields[6];
-            decimal amount = decimal.Parse(fields[7], CultureInfo.InvariantCulture);
-            string currency = fields[8];
-            string reference = fields[9];
-            string debtorName = fields[10];
-            string debtorStreet = fields[11];
-            string debtorHouseNo = fields[12];
-            string debtorPostalCode = fields[13];
-            string debtorTown = fields[14];
-            string debtorCountry = fields[15];
-
-            // Build the Swiss QR Code codetext using the Aspose.BarCode model
-            var swissQr = new SwissQRCodetext();
-            swissQr.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
-            swissQr.Bill.Account = account;
-            swissQr.Bill.Amount = amount;
-            swissQr.Bill.Currency = currency;
-            swissQr.Bill.Reference = reference;
-
-            // Populate creditor address
-            swissQr.Bill.Creditor = new Address
+            // Ensure the line contains the expected number of columns.
+            if (parts.Length < 17)
             {
-                Name = creditorName,
-                Street = creditorStreet,
-                HouseNo = creditorHouseNo,
-                PostalCode = creditorPostalCode,
-                Town = creditorTown,
-                CountryCode = creditorCountry
-            };
-
-            // Populate debtor address
-            swissQr.Bill.Debtor = new Address
-            {
-                Name = debtorName,
-                Street = debtorStreet,
-                HouseNo = debtorHouseNo,
-                PostalCode = debtorPostalCode,
-                Town = debtorTown,
-                CountryCode = debtorCountry
-            };
-
-            // Define output file path for the current invoice
-            string outputPath = Path.Combine(outputDir, $"Invoice_{processedCount + 1}.png");
-
-            // Generate the barcode image and save as PNG
-            using (var generator = new ComplexBarcodeGenerator(swissQr))
-            {
-                generator.Parameters.Barcode.XDimension.Pixels = 4;
-                generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
-                generator.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
-                generator.Save(outputPath, BarCodeImageFormat.Png);
+                Console.WriteLine($"Skipping malformed line {i + 1}");
+                continue;
             }
 
-            processedCount++;
-        }
+            try
+            {
+                // Extract and trim individual fields.
+                string invoiceNumber = parts[0].Trim();
+                string account = parts[1].Trim();
+                string amountStr = parts[2].Trim();
+                string currency = parts[3].Trim();
+                string reference = parts[4].Trim();
 
-        // Report the number of generated images and the output location
-        Console.WriteLine($"Generated {processedCount} Swiss QR Code image(s) in: {outputDir}");
+                // Build creditor address object.
+                var creditor = new Address
+                {
+                    Name = parts[5].Trim(),
+                    Street = parts[6].Trim(),
+                    HouseNo = parts[7].Trim(),
+                    PostalCode = parts[8].Trim(),
+                    Town = parts[9].Trim(),
+                    CountryCode = parts[10].Trim()
+                };
+
+                // Build debtor address object.
+                var debtor = new Address
+                {
+                    Name = parts[11].Trim(),
+                    Street = parts[12].Trim(),
+                    HouseNo = parts[13].Trim(),
+                    PostalCode = parts[14].Trim(),
+                    Town = parts[15].Trim(),
+                    CountryCode = parts[16].Trim()
+                };
+
+                // Configure Swiss QR Code data.
+                var swissQRCode = new SwissQRCodetext();
+                swissQRCode.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
+                swissQRCode.Bill.Account = account;
+                swissQRCode.Bill.Amount = decimal.Parse(amountStr, System.Globalization.CultureInfo.InvariantCulture);
+                swissQRCode.Bill.Currency = currency;
+                swissQRCode.Bill.Reference = reference;
+                swissQRCode.Bill.Creditor = creditor;
+                swissQRCode.Bill.Debtor = debtor;
+
+                // Generate the barcode image.
+                using (var generator = new ComplexBarcodeGenerator(swissQRCode))
+                {
+                    generator.Parameters.Barcode.XDimension.Pixels = 4; // Set pixel density.
+                    string outputPath = Path.Combine(outputFolder, $"Invoice_{invoiceNumber}.png");
+                    generator.Save(outputPath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"Generated: {outputPath}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing line {i + 1}: {ex.Message}");
+            }
+        }
     }
 }

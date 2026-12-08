@@ -1,55 +1,89 @@
+// Title: Generate and Decode Swiss QR Code Barcode with Aspose.BarCode
+// Description: Demonstrates creating a Swiss QR‑Bill barcode, saving it as an image, then decoding it to retrieve creditor name, IBAN, amount, and currency.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on complex barcode types such as Swiss QR‑Bill. It showcases the use of ComplexBarcodeGenerator, BarCodeReader, and SwissQRCodetext classes to produce a QR code, persist it, and extract structured payment data. Developers working with financial QR codes, bill payments, or QR‑based data exchange will find this pattern useful for creating and validating Swiss QR‑Bill barcodes.
+// Prompt: Access creditor name, IBAN, amount, and currency properties from the decoded SwissQRCodetext instance.
+// Tags: swissqr, barcode, generation, recognition, aspose.barcode, qr, complexbarcode, csharp
+
 using System;
 using System.IO;
 using System.Text;
-using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.BarCode.ComplexBarcode;
 
+/// <summary>
+/// Example program that creates a Swiss QR‑Bill barcode, saves it as an image,
+/// reads the image back, decodes the QR code and prints creditor information.
+/// </summary>
 class Program
 {
+    /// <summary>
+    /// Entry point of the example. Performs generation, decoding and cleanup.
+    /// </summary>
     static void Main()
     {
+        // Ensure Unicode characters (e.g., umlauts) are displayed correctly in the console.
         Console.OutputEncoding = Encoding.Unicode;
 
-        var swiss = new SwissQRCodetext();
-        swiss.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
-        swiss.Bill.Account = "CH9300762011623852957";
-        swiss.Bill.Amount = 199.95m;
-        swiss.Bill.Currency = "CHF";
-        swiss.Bill.Creditor = new Address
+        // Create a temporary folder for the sample barcode image.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "SwissQR_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "SwissQRBill.png");
+
+        // Prepare Swiss QR Code data.
+        SwissQRCodetext swissData = new SwissQRCodetext();
+        swissData.Bill.Version = SwissQRBill.QrBillStandardVersion.V2_0;
+        swissData.Bill.Account = "CH4431999123000889012";
+        swissData.Bill.Amount = 199.95m;
+        swissData.Bill.Currency = "CHF";
+        swissData.Bill.Creditor = new Address
         {
-            Name = "John Doe",
+            Name = "Muster & Söhne",
             CountryCode = "CH"
         };
 
-        string imagePath = Path.Combine(Path.GetTempPath(), "SwissQR_" + Guid.NewGuid().ToString("N") + ".png");
-        using (var generator = new ComplexBarcodeGenerator(swiss))
+        // Generate the Swiss QR Code barcode image.
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(swissData))
         {
             generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(imagePath);
         }
 
-        using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
+        // Verify the image was created.
+        if (!File.Exists(imagePath))
         {
-            foreach (var result in reader.ReadBarCodes())
-            {
-                var decoded = ComplexCodetextReader.TryDecodeSwissQR(result.CodeText);
-                if (decoded == null) continue;
+            Console.WriteLine("Failed to create the barcode image.");
+            return;
+        }
 
-                Console.WriteLine("Creditor Name: " + decoded.Bill.Creditor.Name);
-                Console.WriteLine("IBAN: " + decoded.Bill.Account);
-                Console.WriteLine("Amount: " + decoded.Bill.Amount);
-                Console.WriteLine("Currency: " + decoded.Bill.Currency);
+        // Read and decode the Swiss QR Code from the saved image.
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.QR))
+        {
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                SwissQRCodetext decoded = ComplexCodetextReader.TryDecodeSwissQR(result.CodeText);
+                if (decoded == null)
+                {
+                    continue;
+                }
+
+                // Output the decoded payment details.
+                Console.WriteLine($"Creditor Name: {decoded.Bill.Creditor.Name}");
+                Console.WriteLine($"IBAN (Account): {decoded.Bill.Account}");
+                Console.WriteLine($"Amount: {decoded.Bill.Amount}");
+                Console.WriteLine($"Currency: {decoded.Bill.Currency}");
             }
         }
 
+        // Clean up temporary files.
         try
         {
-            if (File.Exists(imagePath))
-                File.Delete(imagePath);
+            File.Delete(imagePath);
+            Directory.Delete(tempFolder);
         }
         catch
         {
+            // Ignored - cleanup failure should not affect program outcome.
         }
     }
 }
