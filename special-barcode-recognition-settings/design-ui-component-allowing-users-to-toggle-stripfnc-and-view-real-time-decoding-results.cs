@@ -1,8 +1,8 @@
-// Title: Toggle StripFNC on Code128 Barcode Decoding
-// Description: Demonstrates generating a Code128 barcode, then decoding it twice with the StripFNC setting enabled and disabled to show its effect on the decoded text.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them, focusing on the StripFNC property. Developers often need to control FNC character handling when reading Code128 barcodes to obtain clean data, especially in inventory and logistics applications.
+// Title: Code128 Barcode Generation with FNC Characters and StripFNC Decoding
+// Description: Generates a Code128 barcode containing FNC1‑FNC3 characters, saves it as PNG, then reads it twice—once with StripFNC disabled and once enabled—to show how the setting affects decoded text.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates using BarcodeGenerator to create barcodes and BarCodeReader to decode them, focusing on handling Function (FNC) characters in Code128. Developers often need to toggle StripFNC to control whether these special characters are retained or removed during decoding, a common requirement in inventory and logistics applications.
 // Prompt: Design a UI component allowing users to toggle StripFNC and view real‑time decoding results.
-// Tags: code128, stripfnc, png, barcodereader, barcodegenerator
+// Tags: barcode, code128, fnc, stripfnc, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,77 +12,56 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates how to generate a Code128 barcode and decode it with different StripFNC settings.
+/// Demonstrates generating a Code128 barcode with FNC characters and reading it with different StripFNC settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode image, decodes it with StripFNC false and true,
-    /// outputs the results, and cleans up the temporary file.
+    /// Entry point that creates a barcode, saves it, and reads it with StripFNC toggled to illustrate decoding differences.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary file path for the generated barcode image.
-        string tempPath = Path.Combine(Path.GetTempPath(), "StripFNC_Demo.png");
-
-        // Generate a Code128 barcode and save it as a PNG file.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "Aspose"))
+        // Prepare a temporary folder for the barcode image.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        if (!Directory.Exists(tempFolder))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
-            generator.Save(tempPath, BarCodeImageFormat.Png);
+            Directory.CreateDirectory(tempFolder);
         }
 
-        // Verify that the barcode image was created successfully.
-        if (!File.Exists(tempPath))
+        // Define the full path for the generated barcode image.
+        string barcodePath = Path.Combine(tempFolder, "Code128FNC.png");
+
+        // Compose barcode text containing FNC1, FNC2, and FNC3 characters (Unicode U+00F1, U+00F2, U+00F3).
+        string codeText = "Aspose" + "\u00F1" + "\u00F2" + "\u00F3";
+
+        // Generate the Code128 barcode and save it as a PNG file.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
+            generator.Parameters.Barcode.XDimension.Pixels = 2; // Set module size.
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Define the two StripFNC options to test: false and true.
-        bool[] stripOptions = new bool[] { false, true };
-
-        // Iterate over each StripFNC setting and decode the barcode.
-        foreach (bool stripFnc in stripOptions)
+        // Simulate a UI toggle for the StripFNC setting: first false, then true.
+        bool[] stripFncOptions = new bool[] { false, true };
+        for (int i = 0; i < stripFncOptions.Length; i++)
         {
-            Console.WriteLine($"Decode with StripFNC = {stripFnc}");
+            bool stripFnc = stripFncOptions[i];
+            Console.WriteLine($"Read with StripFNC: {stripFnc}");
 
-            // Initialize the barcode reader for Code128 decoding.
-            using (BarCodeReader reader = new BarCodeReader(tempPath, DecodeType.Code128))
+            // Read the barcode using the current StripFNC option.
+            using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Code128))
             {
-                // Apply the current StripFNC setting.
                 reader.BarcodeSettings.StripFNC = stripFnc;
 
-                // Perform the decoding operation.
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                // Output decoding results.
-                if (results.Length == 0)
+                // Iterate through all detected barcodes (only one expected here).
+                foreach (BarCodeResult result in reader.ReadBarCodes())
                 {
-                    Console.WriteLine("No barcode detected.");
-                }
-                else
-                {
-                    foreach (BarCodeResult result in results)
-                    {
-                        Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                        Console.WriteLine($"CodeText: {result.CodeText}");
-                        Console.WriteLine($"ReadingQuality: {result.ReadingQuality}");
-                    }
+                    Console.WriteLine($"CodeType: {result.CodeTypeName}");
+                    Console.WriteLine($"CodeText: {result.CodeText}");
                 }
             }
 
             Console.WriteLine();
-        }
-
-        // Clean up the temporary barcode image file.
-        try
-        {
-            File.Delete(tempPath);
-        }
-        catch
-        {
-            // Ignore any cleanup errors.
         }
     }
 }

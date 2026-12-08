@@ -1,46 +1,39 @@
-// Title: Read barcodes from video frames using a background worker
-// Description: Demonstrates how to generate sample barcode images, configure processor settings for multi‑core usage, and read them asynchronously with BackgroundWorker.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, showcasing the use of BarCodeReader with ProcessorSettings for optimal core utilization. It illustrates typical scenarios such as processing video streams or large image batches, where developers need high‑performance, multi‑threaded barcode decoding using classes like BarCodeReader, BarcodeGenerator, and BackgroundWorker.
+// Title: Read barcodes from a video stream using a background worker
+// Description: Demonstrates how to generate sample barcode images, treat them as video frames, and decode them concurrently with a BackgroundWorker and ProcessorSettings.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, showcasing multi‑core processing with BarCodeReader. It highlights the use of ProcessorSettings for optimal core utilization, BackgroundWorker for asynchronous execution, and typical scenarios such as scanning barcodes from video streams or camera feeds. Developers often need to decode many images quickly, and this pattern provides a scalable solution.
 // Prompt: Create a background worker that reads barcodes from a video stream using ProcessorSettings for optimal core usage.
-// Tags: barcode, code128, backgroundworker, multithreading, processorsettings, videostream, aspose.barcode, recognition
+// Tags: barcode, code128, backgroundworker, videostream, multithreading, processorsettings, aspnet, aspose.barcode
 
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
-using System.IO;
 using System.Threading;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that generates barcode images, configures multi‑core processing,
-/// and reads the barcodes asynchronously using a BackgroundWorker.
+/// Demonstrates reading barcodes from a simulated video stream using a BackgroundWorker and ProcessorSettings for multi‑core optimization.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates temporary barcode frames, sets processor settings,
-    /// runs a background worker to decode each frame, and cleans up afterwards.
+    /// Entry point. Generates sample barcode frames, configures multi‑core processing, and decodes each frame asynchronously.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // 1. Create a temporary folder to hold simulated video frame images.
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeVideoFrames_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary folder for sample barcode images (simulated video frames)
+        string tempFolder = Path.Combine(Path.GetTempPath(), "VideoBarcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // --------------------------------------------------------------------
-        // 2. Generate sample barcode images (each image represents a video frame).
-        // --------------------------------------------------------------------
+        // Generate sample barcode images
         List<string> frameFiles = new List<string>();
-        int frameCount = 5;
-        for (int i = 0; i < frameCount; i++)
+        for (int i = 1; i <= 5; i++)
         {
-            string codeText = $"FRAME{i + 1}";
-            string filePath = Path.Combine(tempFolder, $"frame_{i + 1}.png");
+            string filePath = Path.Combine(tempFolder, $"frame_{i}.png");
+            string codeText = $"Frame{i}";
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
@@ -48,80 +41,62 @@ class Program
             frameFiles.Add(filePath);
         }
 
-        // --------------------------------------------------------------------
-        // 3. Configure ProcessorSettings for optimal core usage.
-        //    - UseAllCores enables utilization of all logical processors.
-        //    - MaxAdditionalAllowedThreads defines extra threads beyond the default pool.
-        // --------------------------------------------------------------------
+        // Configure ProcessorSettings for optimal core usage
         BarCodeReader.ProcessorSettings.UseAllCores = true;
         BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
-        // Optional: limit to a specific number of cores
-        // BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
 
-        // --------------------------------------------------------------------
-        // 4. Set up a BackgroundWorker to read barcodes from the simulated video stream.
-        // --------------------------------------------------------------------
-        using (BackgroundWorker worker = new BackgroundWorker())
+        // Set up a BackgroundWorker to read barcodes from the simulated video stream
+        using (var worker = new BackgroundWorker())
         {
-            ManualResetEvent doneEvent = new ManualResetEvent(false);
+            var completedEvent = new ManualResetEventSlim(false);
 
-            // DoWork: iterate over each frame file and decode barcodes.
+            // DoWork handler processes each frame sequentially on a background thread
             worker.DoWork += (sender, e) =>
             {
-                foreach (string file in frameFiles)
+                var files = (List<string>)e.Argument;
+                for (int index = 0; index < files.Count; index++)
                 {
-                    if (!File.Exists(file))
-                    {
-                        Console.WriteLine($"File not found: {file}");
-                        continue;
-                    }
-
-                    using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+                    string path = files[index];
+                    BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
+                    using (var reader = new BarCodeReader(path, decodeType))
                     {
                         BarCodeResult[] results = reader.ReadBarCodes();
-                        foreach (BarCodeResult result in results)
+                        foreach (var result in results)
                         {
-                            Console.WriteLine($"{Path.GetFileName(file)}: {result.CodeTypeName} - {result.CodeText}");
+                            Console.WriteLine($"Frame {index + 1}: {result.CodeTypeName} - {result.CodeText}");
                         }
                     }
                 }
             };
 
-            // RunWorkerCompleted: signal that processing is finished.
-            worker.RunWorkerCompleted += (sender, e) =>
-            {
-                Console.WriteLine("Barcode processing completed.");
-                doneEvent.Set();
-            };
+            // Signal completion when background work finishes
+            worker.RunWorkerCompleted += (sender, e) => { completedEvent.Set(); };
 
-            // Start the background operation.
-            worker.RunWorkerAsync();
+            // Start asynchronous processing
+            worker.RunWorkerAsync(frameFiles);
 
-            // Wait for the background worker to finish before proceeding.
-            doneEvent.WaitOne();
+            // Wait for the background work to finish (with a reasonable timeout)
+            completedEvent.Wait(TimeSpan.FromSeconds(30));
         }
 
-        // --------------------------------------------------------------------
-        // 5. Clean up temporary files and folder.
-        // --------------------------------------------------------------------
+        // Clean up temporary files and folder
         try
         {
-            foreach (string file in frameFiles)
+            foreach (var file in frameFiles)
             {
                 if (File.Exists(file))
                 {
                     File.Delete(file);
                 }
             }
-
             if (Directory.Exists(tempFolder))
             {
                 Directory.Delete(tempFolder, true);
             }
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
+            // Ignored - cleanup failures should not crash the program
         }
     }
 }

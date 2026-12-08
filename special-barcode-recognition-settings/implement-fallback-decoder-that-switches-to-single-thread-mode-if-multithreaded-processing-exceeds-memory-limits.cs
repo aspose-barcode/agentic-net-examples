@@ -1,91 +1,135 @@
-// Title: Fallback Decoder with Memory-Aware Thread Switching
-// Description: Demonstrates generating a QR code, reading it using multithreaded processing, and falling back to single‑thread mode when memory usage exceeds a defined limit.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to use BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. It illustrates typical use cases such as multithreaded decoding for performance and handling memory constraints by switching to single‑thread processing. Developers working with high‑throughput barcode scanning often need to balance speed and resource usage, making this pattern valuable for robust applications.
+// Title: Barcode decoding with multithreaded fallback to single‑thread mode
+// Description: Demonstrates generating a Code128 barcode, attempting to decode it using multithreaded processing, and falling back to single‑thread decoding when memory constraints prevent multithreaded execution.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with ProcessorSettings to control threading behavior. Developers often need to balance performance and resource usage when decoding large batches of images; this snippet illustrates how to configure multithreading and implement a graceful fallback to single‑thread mode.
 // Prompt: Implement a fallback decoder that switches to single‑thread mode if multithreaded processing exceeds memory limits.
-// Tags: barcode, qr, generation, recognition, multithreading, memory, fallback, aspose.barcode
+// Tags: barcode, code128, multithreading, fallback, decoding, aspose.barcode, generation, recognition
 
 using System;
 using System.IO;
-using System.Diagnostics;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation, multithreaded decoding, and a memory‑aware fallback to single‑thread decoding.
+/// Demonstrates barcode generation, multithreaded decoding, and a fallback to single‑thread decoding using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR code, attempts multithreaded decoding,
-    /// and switches to single‑thread mode if memory consumption exceeds the defined limit.
+    /// Entry point of the example. Generates a barcode, attempts multithreaded decoding, and falls back to single‑thread decoding if needed.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the barcode image
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "sample.png");
+        // --------------------------------------------------------------------
+        // Create a temporary folder for sample files
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeFallback_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Generate a QR barcode image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
+        // Path for the generated barcode image
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
+
+        // --------------------------------------------------------------------
+        // Generate a simple Code128 barcode and save it as PNG
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 5;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        const long memoryLimitBytes = 50L * 1024 * 1024; // 50 MB memory threshold
-
-        // Enable multithreaded processing (default: use all CPU cores)
-        BarCodeReader.ProcessorSettings.UseAllCores = true;
-
-        Console.WriteLine("Multithreaded read attempt:");
-        long before = GC.GetTotalMemory(true);
-
-        // Perform barcode reading using multithreaded mode
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
+        // Verify that the image was created successfully
+        if (!File.Exists(barcodePath))
         {
-            reader.ReadBarCodes();
-            foreach (var result in reader.FoundBarCodes)
-            {
-                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-            }
+            Console.WriteLine("Failed to create barcode image.");
+            return;
         }
 
-        long after = GC.GetTotalMemory(true);
-        long used = after - before;
-        Console.WriteLine($"Memory used: {used / 1024} KB");
+        string decodedText = null;
+        bool readSuccess = false;
 
-        // If memory usage exceeds the limit, fall back to single‑thread decoding
-        if (used > memoryLimitBytes)
+        // --------------------------------------------------------------------
+        // Configure processor settings for multithreaded decoding
+        // --------------------------------------------------------------------
+        BarCodeReader.ProcessorSettings.UseAllCores = true;
+        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
+        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
+
+        // --------------------------------------------------------------------
+        // Attempt to read the barcode using multithreaded processing
+        // --------------------------------------------------------------------
+        try
         {
-            Console.WriteLine("Memory limit exceeded, switching to single‑thread mode.");
+            using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+            {
+                var results = reader.ReadBarCodes();
+                foreach (var result in results)
+                {
+                    decodedText = result.CodeText;
+                    break; // Take the first result
+                }
+                readSuccess = true;
+                Console.WriteLine("Multithreaded read succeeded.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Multithreaded read failed: {ex.Message}");
+        }
 
+        // --------------------------------------------------------------------
+        // If multithreaded decoding failed, fall back to single‑thread mode
+        // --------------------------------------------------------------------
+        if (!readSuccess)
+        {
             BarCodeReader.ProcessorSettings.UseAllCores = false;
             BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 1;
             BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0;
 
-            // Perform barcode reading using single‑thread mode
-            using (var reader = new BarCodeReader(barcodePath, DecodeType.QR))
+            try
             {
-                reader.ReadBarCodes();
-                foreach (var result in reader.FoundBarCodes)
+                using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
                 {
-                    Console.WriteLine($"[SingleThread] {result.CodeTypeName}: {result.CodeText}");
+                    var results = reader.ReadBarCodes();
+                    foreach (var result in results)
+                    {
+                        decodedText = result.CodeText;
+                        break; // Take the first result
+                    }
+                    readSuccess = true;
+                    Console.WriteLine("Single‑thread read succeeded.");
                 }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Single‑thread read failed: {ex.Message}");
             }
         }
 
-        // Clean up temporary files and directory
+        // --------------------------------------------------------------------
+        // Output the decoding result
+        // --------------------------------------------------------------------
+        if (readSuccess && decodedText != null)
+        {
+            Console.WriteLine($"Decoded text: {decodedText}");
+        }
+        else
+        {
+            Console.WriteLine("Failed to decode the barcode.");
+        }
+
+        // --------------------------------------------------------------------
+        // Clean up temporary files and directories
+        // --------------------------------------------------------------------
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempDir, true);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignored: cleanup failures are non‑critical for this demo
+            // Ignored - cleanup failure should not affect program outcome
         }
     }
 }

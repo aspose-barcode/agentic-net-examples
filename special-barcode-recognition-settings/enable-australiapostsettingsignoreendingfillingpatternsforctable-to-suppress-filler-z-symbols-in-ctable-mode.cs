@@ -1,76 +1,81 @@
-// Title: Suppress filler 'z' symbols in Australia Post CTable barcode decoding
-// Description: Demonstrates how to generate an Australia Post barcode using CTable encoding and decode it while ignoring trailing filler 'z' characters.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Typical use cases include postal automation and data validation where developers need to handle specific encoding tables and customize decoding behavior, such as suppressing filler patterns in CTable mode.
+// Title: Suppress filler 'z' symbols in Australia Post CTable barcode reading
+// Description: Demonstrates generating an Australia Post barcode in CTable mode and configuring the reader to ignore ending filling patterns, eliminating extra 'z' characters from the decoded result.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on Australia Post symbology. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and specific AustraliaPost settings such as EncodingTable and IgnoreEndingFillingPatternsForCTable. Developers working with postal barcode standards often need to customize encoding tables and handle filler symbols; this snippet provides a concise reference for those common tasks.
 // Prompt: Enable AustraliaPostSettings.IgnoreEndingFillingPatternsForCTable to suppress filler "z" symbols in CTable mode.
-// Tags: australia post, ctable, barcode generation, barcode recognition, ignore filler, png, aspose.barcode
+// Tags: australia post, barcode, ctable, ignoreendingfillingpatterns, generation, recognition, png, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generation of an Australia Post barcode with CTable encoding and decoding it while suppressing trailing filler symbols.
+/// Generates an Australia Post barcode in CTable mode, reads it while ignoring filler patterns,
+/// and cleans up temporary files.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, decodes it with filler suppression, and cleans up temporary files.
+    /// Entry point of the example. Creates a temporary directory, generates a barcode,
+    /// reads it with specific settings, outputs the decoded text, and removes temporary artifacts.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Prepare a unique temporary directory for the barcode image
+        // Create a unique temporary folder for the demo files
         string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarCodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
         string barcodePath = Path.Combine(tempDir, "AustraliaPostCTable.png");
 
+        // ------------------------------------------------------------
         // Generate an Australia Post barcode using CTable encoding
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, "6201234567END"))
+        // ------------------------------------------------------------
+        using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.AustraliaPost, "6201234567END"))
         {
             // Set visual parameters
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Parameters.Barcode.BarHeight.Pixels = 50;
+            gen.Parameters.Barcode.XDimension.Pixels = 4f;
+            gen.Parameters.Barcode.BarHeight.Pixels = 50f;
 
-            // Specify CTable as the customer information interpreting type
-            generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
+            // Configure the barcode to use CTable encoding
+            gen.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
 
             // Save the barcode image as PNG
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            gen.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully
-        if (!File.Exists(barcodePath))
-        {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // Decode the barcode with filler suppression enabled
+        // ------------------------------------------------------------
+        // Read the generated barcode while ignoring ending filler patterns
+        // ------------------------------------------------------------
         using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.AustraliaPost))
         {
-            // Configure the reader to interpret customer information using CTable
+            // Ensure the reader interprets the barcode using CTable
             reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.CTable;
 
-            // Suppress trailing filler "z" symbols in the decoded result
+            // Suppress filler "z" symbols at the end of the decoded text
             reader.BarcodeSettings.AustraliaPost.IgnoreEndingFillingPatternsForCTable = true;
 
-            // Iterate through all decoded results and output the code text
+            // Iterate through all detected barcodes and output their text
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine("Decoded CodeText: " + result.CodeText);
+                Console.WriteLine($"Decoded CodeText: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files and directory
+        // ------------------------------------------------------------
+        // Clean up temporary files and directories
+        // ------------------------------------------------------------
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempDir);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignored – cleanup failures should not affect program outcome
+            // Ignored: cleanup failures are non‑critical for the demo
         }
     }
 }

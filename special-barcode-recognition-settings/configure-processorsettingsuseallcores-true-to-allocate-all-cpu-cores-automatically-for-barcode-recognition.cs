@@ -1,69 +1,60 @@
 // Title: Barcode Generation and Multi-Core Recognition Example
-// Description: Demonstrates generating a Code128 barcode image and recognizing it using all available CPU cores for faster processing.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with ProcessorSettings to leverage multi‑core CPUs during recognition. Developers commonly need to generate barcodes for labeling and then read them efficiently in high‑throughput scenarios, making use of the ProcessorSettings API to optimize performance.
+// Description: Demonstrates generating a Code128 barcode image and configuring Aspose.BarCode to use all CPU cores for faster recognition.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with ProcessorSettings to enable multi‑core processing. Developers commonly need to generate barcodes, then read them efficiently in high‑throughput scenarios, making use of the ProcessorSettings API to maximize performance.
 // Prompt: Configure ProcessorSettings.UseAllCores true to allocate all CPU cores automatically for barcode recognition.
-// Tags: barcode generation, barcode recognition, multithreading, useallcores, code128, aspose.barcode, c#
+// Tags: barcode generation, barcode recognition, multithreading, useallcores, code128, aspnet, aspose.barcode
 
 using System;
 using System.IO;
-using System.Diagnostics;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates creating a barcode image and reading it using all CPU cores for recognition.
+/// Demonstrates barcode generation and recognition using all CPU cores.
 /// </summary>
 class Program
 {
     /// <summary>
     /// Entry point of the example. Generates a Code128 barcode, configures multi‑core processing,
-    /// reads the barcode, outputs results, and cleans up temporary files.
+    /// reads the barcode, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
+        // Create a unique temporary directory for the demo files
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Generate a simple Code128 barcode and save it as PNG
+        // Define the full path for the barcode image
+        string imagePath = Path.Combine(tempDir, "barcode.png");
+
+        // Generate a sample Code128 barcode image and save it as PNG
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            generator.Parameters.Barcode.BarColor = Color.Black;   // Set barcode color
-            generator.Parameters.BackColor = Color.White;          // Set background color
-            generator.Save(barcodePath, BarCodeImageFormat.Png);   // Save image to file
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Configure processor settings to use all CPU cores for recognition
+        // Enable the use of all CPU cores for barcode recognition
         BarCodeReader.ProcessorSettings.UseAllCores = true;
-        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
 
-        // Read the generated barcode
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // Read the barcode from the generated image using the configured settings
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
         {
-            Stopwatch watch = Stopwatch.StartNew();               // Start timing
-            var results = reader.ReadBarCodes();                  // Perform recognition
-            watch.Stop();                                         // Stop timing
-
-            Console.WriteLine($"Barcodes read: {results.Length}, Recognition time: {watch.ElapsedMilliseconds} ms");
+            var results = reader.ReadBarCodes();
             foreach (var result in results)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files
+        // Attempt to delete the temporary files and directory; ignore any errors
         try
         {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
+            File.Delete(imagePath);
+            Directory.Delete(tempDir);
         }
         catch
         {
-            // Ignore any cleanup errors
+            // Cleanup errors are intentionally ignored
         }
     }
 }

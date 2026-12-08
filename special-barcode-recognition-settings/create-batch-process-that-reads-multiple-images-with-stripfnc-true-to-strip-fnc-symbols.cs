@@ -1,8 +1,8 @@
-// Title: Batch barcode processing with StripFNC to remove FNC symbols
-// Description: Demonstrates generating multiple Code128 barcodes containing FNC1/FNC2 symbols, then reading them with StripFNC enabled to strip those symbols from the decoded text.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to create barcodes, configure decoding settings, and perform batch processing. It highlights key API classes such as BarcodeGenerator, BarCodeReader, and BarCodeResult, which developers commonly use for automated barcode workflows, bulk image handling, and data sanitization in inventory or logistics systems.
+// Title: Batch barcode reading with StripFNC enabled
+// Description: Demonstrates how to generate several Code128 barcode images, read them in a batch, and strip FNC symbols during recognition.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them, highlighting the StripFNC setting to remove function characters. Developers working with bulk barcode processing, quality checks, or data sanitization often need to generate test images and read them while ignoring FNC symbols, making this pattern a common building block in automated workflows.
 // Prompt: Create a batch process that reads multiple images with StripFNC true to strip FNC symbols.
-// Tags: barcode, code128, stripfnc, batch, generation, recognition, aspose.barcode, image, fnc
+// Tags: barcode, batch, stripfnc, code128, generation, recognition, image, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,46 +12,46 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates batch generation and reading of Code128 barcodes with FNC symbols,
-/// using Aspose.BarCode to strip FNC characters during recognition.
+/// Provides a sample that generates a set of barcode images and reads them back
+/// with the StripFNC option enabled to remove function characters from the decoded text.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, reads them with StripFNC enabled,
-    /// outputs results, and cleans up temporary files.
+    /// Entry point of the example. Generates sample barcodes, reads them in a batch
+    /// while stripping FNC symbols, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the batch process
-        string batchFolder = Path.Combine(Path.GetTempPath(), "BatchFNC_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // 1. Create a unique temporary folder to hold the batch of images.
+        // --------------------------------------------------------------------
+        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(batchFolder);
 
-        // Prepare sample barcode data with FNC symbols
-        char FNC1 = (char)241; // FNC1 control character
-        char FNC2 = (char)242; // FNC2 control character
-        string baseText = "Sample";
-        string codeText = baseText + FNC1 + FNC2;
-
-        // List to hold generated file paths
-        List<string> barcodeFiles = new List<string>();
-
-        // Generate a few barcode images
-        for (int i = 1; i <= 3; i++)
+        // --------------------------------------------------------------------
+        // 2. Generate sample barcode images (Code128) and collect their paths.
+        // --------------------------------------------------------------------
+        List<string> imageFiles = new List<string>();
+        for (int i = 1; i <= 5; i++)
         {
-            string filePath = Path.Combine(batchFolder, $"Code128FNC_{i}.png");
-            using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+            string codeText = $"Sample{i}";
+            string imagePath = Path.Combine(batchFolder, $"barcode{i}.png");
+
+            // Use BarcodeGenerator to create a PNG image for each sample text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                gen.Parameters.Barcode.XDimension.Pixels = 2f;
-                gen.Save(filePath, BarCodeImageFormat.Png);
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                generator.Save(imagePath, BarCodeImageFormat.Png);
             }
-            barcodeFiles.Add(filePath);
+
+            imageFiles.Add(imagePath);
         }
 
-        Console.WriteLine("Batch processing of barcodes with StripFNC = true");
-
-        // Read each barcode image with StripFNC set to true
-        foreach (string file in barcodeFiles)
+        // --------------------------------------------------------------------
+        // 3. Batch read the generated images with StripFNC set to true.
+        // --------------------------------------------------------------------
+        foreach (string file in imageFiles)
         {
             if (!File.Exists(file))
             {
@@ -61,39 +61,42 @@ class Program
 
             try
             {
-                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.Code128))
+                // Initialize the reader for Code128 barcodes.
+                using (var reader = new BarCodeReader(file, DecodeType.Code128))
                 {
-                    // Enable stripping of FNC characters during decoding
+                    // Enable stripping of FNC symbols from the decoded text.
                     reader.BarcodeSettings.StripFNC = true;
 
-                    foreach (BarCodeResult result in reader.ReadBarCodes())
+                    // Iterate over all detected barcodes in the image.
+                    foreach (var result in reader.ReadBarCodes())
                     {
-                        Console.WriteLine($"File: {Path.GetFileName(file)}");
-                        Console.WriteLine($"CodeType: {result.CodeTypeName}");
-                        Console.WriteLine($"CodeText: {result.CodeText}");
+                        Console.WriteLine($"File: {Path.GetFileName(file)} | Type: {result.CodeTypeName} | Text: {result.CodeText}");
                     }
                 }
             }
             catch (ArgumentException ex)
             {
-                Console.WriteLine($"Failed to read '{file}': {ex.Message}");
+                Console.WriteLine($"Error reading '{file}': {ex.Message}");
             }
         }
 
-        // Cleanup: delete temporary files and folder
+        // --------------------------------------------------------------------
+        // 4. Optional cleanup of temporary files and folder.
+        // --------------------------------------------------------------------
         try
         {
-            foreach (string file in barcodeFiles)
+            foreach (var file in imageFiles)
             {
                 if (File.Exists(file))
                     File.Delete(file);
             }
+
             if (Directory.Exists(batchFolder))
                 Directory.Delete(batchFolder);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
+            // Suppress any cleanup exceptions to avoid breaking the example flow.
         }
     }
 }

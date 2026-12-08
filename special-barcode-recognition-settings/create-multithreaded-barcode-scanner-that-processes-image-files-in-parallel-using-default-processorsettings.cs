@@ -1,48 +1,65 @@
-// Title: Multithreaded barcode scanning of image files using Aspose.BarCode
-// Description: Demonstrates generating sample barcode images and scanning them concurrently with default ProcessorSettings.
-// Category-Description: This example belongs to the Aspose.BarCode processing category, showcasing parallel barcode recognition using BarCodeReader and BarcodeGenerator. It illustrates typical use cases such as batch processing of scanned documents, where developers need to read multiple images efficiently. The example highlights key API classes like BarcodeGenerator, BarCodeReader, DecodeType, and ProcessorSettings for high‑throughput scenarios.
+// Title: Multithreaded barcode scanning of generated images
+// Description: Demonstrates generating several barcode types, storing them in a temporary folder, and scanning them concurrently using Aspose.BarCode's default ProcessorSettings.
+// Category-Description: This example belongs to the Aspose.BarCode image processing collection, illustrating how to use BarcodeGenerator for encoding and BarCodeReader for decoding in a parallel workflow. Typical use cases include batch processing of scanned documents, high‑throughput inventory systems, and automated quality checks where developers need to read multiple barcodes efficiently.
 // Prompt: Create a multithreaded barcode scanner that processes image files in parallel using default ProcessorSettings.
-// Tags: barcode, multithreading, parallel, processing, generation, recognition, code128, png, aspose.barcode
+// Tags: barcode, scanning, parallel, multithreading, aspose.barcode, generation, recognition, image
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Diagnostics;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates parallel generation and scanning of barcode images using Aspose.BarCode.
+/// Example program demonstrating parallel barcode scanning using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, scans them concurrently, and cleans up temporary files.
+    /// Generates sample barcode images, then reads them concurrently with default ProcessorSettings.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for sample barcodes
+        // Create a dedicated temporary folder for generated barcode images
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images and collect their file paths
-        List<string> barcodeFiles = new List<string>();
-        for (int i = 0; i < 5; i++)
+        // Define a list of barcode types, their data, and target file names
+        var samples = new List<(BaseEncodeType type, string text, string fileName)>
         {
-            string codeText = $"Sample{i + 1}";
-            string filePath = Path.Combine(tempFolder, $"barcode{i + 1}.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+            (EncodeTypes.Code128, "CODE128-12345", "code128.png"),
+            (EncodeTypes.QR, "https://example.com", "qr.png"),
+            (EncodeTypes.Pdf417, "PDF417 Sample Text", "pdf417.png"),
+            (EncodeTypes.DataMatrix, "DM1234567890", "datamatrix.png"),
+            (EncodeTypes.Aztec, "AztecSample", "aztec.png")
+        };
+
+        var generatedFiles = new List<string>();
+
+        // Generate barcode images and collect their file paths
+        foreach (var (type, text, fileName) in samples)
+        {
+            string filePath = Path.Combine(tempFolder, fileName);
+            using (var generator = new BarcodeGenerator(type, text))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            barcodeFiles.Add(filePath);
+            generatedFiles.Add(filePath);
         }
 
-        // Process the images in parallel using default ProcessorSettings
-        Parallel.ForEach(barcodeFiles, filePath =>
+        Console.WriteLine($"Generated {generatedFiles.Count} barcode images in '{tempFolder}'.");
+
+        // Start timing the parallel barcode reading operation
+        var stopwatch = Stopwatch.StartNew();
+
+        // Process each image file in parallel using the default ProcessorSettings
+        Parallel.ForEach(generatedFiles, filePath =>
         {
-            // Verify the file exists before attempting to read
             if (!File.Exists(filePath))
             {
                 Console.WriteLine($"File not found: {filePath}");
@@ -56,39 +73,44 @@ class Program
                 {
                     BarCodeResult[] results = reader.ReadBarCodes();
 
-                    // Output detection results
-                    if (results.Length > 0)
+                    // Output results or indicate that no barcode was detected
+                    if (results.Length == 0)
+                    {
+                        Console.WriteLine($"{Path.GetFileName(filePath)}: No barcode detected.");
+                    }
+                    else
                     {
                         foreach (var result in results)
                         {
                             Console.WriteLine($"{Path.GetFileName(filePath)}: {result.CodeTypeName} - {result.CodeText}");
                         }
                     }
-                    else
-                    {
-                        Console.WriteLine($"{Path.GetFileName(filePath)}: No barcode detected.");
-                    }
                 }
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
             {
-                // Handle cases where the file cannot be processed as a barcode image
-                Console.WriteLine($"Error reading {Path.GetFileName(filePath)}: {ex.Message}");
+                // Handle cases where the image cannot be loaded (e.g., corrupted file)
+                Console.WriteLine($"{Path.GetFileName(filePath)}: Skipped (unloadable image).");
+            }
+            catch (Exception ex)
+            {
+                // Log any unexpected errors during processing
+                Console.WriteLine($"{Path.GetFileName(filePath)}: Error - {ex.Message}");
             }
         });
 
-        // Clean up temporary files and directory
+        // Stop timing and report elapsed time
+        stopwatch.Stop();
+        Console.WriteLine($"Parallel processing completed in {stopwatch.ElapsedMilliseconds} ms.");
+
+        // Attempt to clean up the temporary folder; ignore any errors
         try
         {
-            foreach (var file in barcodeFiles)
-            {
-                File.Delete(file);
-            }
-            Directory.Delete(tempFolder);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore cleanup errors (e.g., file in use)
+            // Cleanup errors are intentionally ignored
         }
     }
 }

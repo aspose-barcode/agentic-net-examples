@@ -1,91 +1,81 @@
-// Title: Multithreaded barcode generation, recognition, and processor settings reset
-// Description: Demonstrates generating barcode images, reading them using multithreaded processing, and resetting ProcessorSettings to defaults.
-// Category-Description: This example belongs to the Aspose.BarCode multithreading and processor configuration category. It showcases the use of BarCodeGenerator for creating barcodes, BarCodeReader with ProcessorSettings for parallel recognition, and typical cleanup steps. Developers working with high‑throughput barcode scanning often need to adjust core usage and thread limits, then restore defaults after a job.
+// Title: Reset ProcessorSettings after multithreaded barcode recognition
+// Description: Demonstrates generating barcode images, performing multithreaded barcode recognition, and resetting ProcessorSettings to their default values.
+// Category-Description: This example belongs to the Aspose.BarCode multithreading and settings management category. It showcases key API classes such as BarcodeGenerator for barcode creation, BarCodeReader for barcode recognition, and the static ProcessorSettings for controlling threading behavior. Typical use cases include high‑performance barcode processing in batch jobs where developers need to fine‑tune CPU utilization and later restore default settings for subsequent operations.
 // Prompt: Write a script that resets ProcessorSettings to default values after completing a multithreaded barcode job.
-// Tags: barcode generation, barcode recognition, multithreading, processorsettings, code128, png
+// Tags: barcode symbology, multithreading, processor settings, generation, recognition, aspose.barcode, csharp
 
 using System;
 using System.IO;
-using System.Diagnostics;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation, multithreaded recognition, and resetting processor settings.
+/// Sample program that generates barcode images, reads them using multithreaded settings,
+/// and then restores the ProcessorSettings to their default values.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates sample barcodes, reads them using all CPU cores, and then restores default ProcessorSettings.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the job
+        // Create a unique temporary folder for the sample files.
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeJob_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images
-        for (int i = 0; i < 5; i++)
+        // Generate sample barcode images and collect their file paths.
+        List<string> barcodeFiles = new List<string>();
+        for (int i = 1; i <= 5; i++)
         {
-            string codeText = $"Sample{i}";
-            string filePath = Path.Combine(tempFolder, $"barcode{i}.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+            string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"Sample{i}"))
             {
-                // Optional appearance settings
-                generator.Parameters.Barcode.Padding.Left.Point = 5f;
-                generator.Parameters.Barcode.Padding.Top.Point = 5f;
-                generator.Parameters.Barcode.Padding.Right.Point = 5f;
-                generator.Parameters.Barcode.Padding.Bottom.Point = 5f;
-                generator.Parameters.Border.Visible = true;
-                generator.Parameters.Border.Width.Point = 1f;
-                generator.Parameters.Border.Color = Aspose.Drawing.Color.Black;
-
-                // Save the barcode image as PNG
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
+            barcodeFiles.Add(filePath);
         }
 
-        // Configure multithreaded recognition settings
+        // Configure multithreaded recognition settings.
         BarCodeReader.ProcessorSettings.UseAllCores = true;
         BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
         BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
 
-        Console.WriteLine("Starting multithreaded barcode reading...");
-
-        // Read each generated barcode
-        foreach (string file in Directory.GetFiles(tempFolder, "*.png"))
+        // Perform barcode reading for each generated file.
+        foreach (string file in barcodeFiles)
         {
             using (var reader = new BarCodeReader(file, DecodeType.Code128))
             {
-                Stopwatch watch = Stopwatch.StartNew();
                 var results = reader.ReadBarCodes();
-                watch.Stop();
-
-                Console.WriteLine($"File: {Path.GetFileName(file)} - Found {results.Length} barcode(s) in {watch.ElapsedMilliseconds} ms");
                 foreach (var result in results)
                 {
-                    Console.WriteLine($"  Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
                 }
             }
         }
 
-        // Reset ProcessorSettings to default values
+        // Reset ProcessorSettings to their default values.
         BarCodeReader.ProcessorSettings.UseAllCores = true; // default is true
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 0; // default is 0 (no forced count)
-        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0; // default is 0
+        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 0; // default
+        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0; // default
 
-        Console.WriteLine("ProcessorSettings have been reset to default values.");
+        // Clean up temporary barcode image files.
+        foreach (string file in barcodeFiles)
+        {
+            if (File.Exists(file))
+            {
+                File.Delete(file);
+            }
+        }
 
-        // Clean up temporary files
-        try
+        // Remove the temporary folder.
+        if (Directory.Exists(tempFolder))
         {
             Directory.Delete(tempFolder, true);
         }
-        catch
-        {
-            // If cleanup fails, ignore – not critical for the example
-        }
+
+        Console.WriteLine("Processing completed.");
     }
 }

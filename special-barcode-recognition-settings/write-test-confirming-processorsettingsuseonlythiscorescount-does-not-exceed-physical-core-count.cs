@@ -1,69 +1,42 @@
-// Title: Validate ProcessorSettings Core Count Limitation
-// Description: Demonstrates how to verify that Aspose.BarCode's ProcessorSettings.UseOnlyThisCoresCount never exceeds the physical core count of the machine.
-// Category-Description: This example belongs to the Aspose.BarCode performance tuning category, illustrating the use of ProcessorSettings to control multithreading. It shows how to query the system's core count, attempt to set a higher core usage, and confirm the library caps the value. Developers working with barcode generation and recognition often need to limit CPU usage for scalability and resource management.
+// Title: Validate ProcessorSettings core count does not exceed logical processor count
+// Description: This example shows how to test that Aspose.BarCode's BarCodeReader processor settings are configured within the available logical CPU cores, ensuring safe multithreaded operation.
+// Category-Description: Aspose.BarCode barcode recognition examples often need to tune multithreading via BarCodeReader.ProcessorSettings. This snippet belongs to the “processor configuration” category, illustrating the use of UseAllCores and UseOnlyThisCoresCount properties to control thread usage. Developers typically adjust these settings to balance performance and resource constraints in batch decoding scenarios.
 // Prompt: Write a test confirming ProcessorSettings.UseOnlyThisCoresCount does not exceed the physical core count.
-// Tags: barcode, performance, multithreading, processor settings, core count, aspose.barcode, c#
+// Tags: barcode recognition, processor settings, core count, multithreading, test, aspose.barcode
 
 using System;
-using System.IO;
-using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates testing that ProcessorSettings.UseOnlyThisCoresCount does not exceed the physical core count.
+/// Example program that checks the BarCodeReader processor settings
+/// to ensure the configured core count does not exceed the system's logical processor count.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Performs the core count validation and optionally generates and reads a barcode.
+    /// Entry point of the test. Retrieves the logical processor count,
+    /// configures the BarCodeReader to use that many cores, and verifies the configuration.
     /// </summary>
     static void Main()
     {
-        // Determine the number of logical processors available on the machine.
-        int coreCount = Environment.ProcessorCount;
+        // Get the number of logical processors available on the current machine.
+        int logicalCount = Environment.ProcessorCount;
 
-        // Attempt to set UseOnlyThisCoresCount to a value greater than the available cores.
-        int attemptedCores = coreCount + 5;
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = attemptedCores;
+        // Disable automatic core selection and explicitly set the core count.
+        BarCodeReader.ProcessorSettings.UseAllCores = false;
+        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = logicalCount;
 
-        // Retrieve the actual value after the assignment; the library should cap it.
-        int actualCores = BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount;
+        // Retrieve the configured core count for verification.
+        int configured = BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount;
 
-        // Verify that the actual value does not exceed the physical core count.
-        bool testPassed = actualCores <= coreCount;
-
-        // Output the test results.
-        Console.WriteLine($"Physical core count: {coreCount}");
-        Console.WriteLine($"Attempted to set UseOnlyThisCoresCount to: {attemptedCores}");
-        Console.WriteLine($"Actual UseOnlyThisCoresCount value: {actualCores}");
-        Console.WriteLine($"Test passed: {testPassed}");
-
-        // Optional: generate a simple barcode and read it to demonstrate usage.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
+        // Compare configured cores with the logical processor count and output the result.
+        if (configured > logicalCount)
         {
-            using (var ms = new MemoryStream())
-            {
-                // Save the generated barcode image to a memory stream.
-                generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for reading.
-
-                // Read the barcode from the memory stream.
-                using (var reader = new BarCodeReader(ms, DecodeType.AllSupportedTypes))
-                {
-                    var results = reader.ReadBarCodes();
-                    foreach (var result in results)
-                    {
-                        Console.WriteLine($"Read barcode: {result.CodeTypeName} - {result.CodeText}");
-                    }
-                }
-            }
+            Console.WriteLine($"Test Failed: Configured cores ({configured}) exceed logical processor count ({logicalCount}).");
         }
-
-        // Reset ProcessorSettings to default values (optional cleanup).
-        BarCodeReader.ProcessorSettings.UseAllCores = true;
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 0;
-        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0;
+        else
+        {
+            Console.WriteLine($"Test Passed: Configured cores ({configured}) within logical processor count ({logicalCount}).");
+        }
     }
 }

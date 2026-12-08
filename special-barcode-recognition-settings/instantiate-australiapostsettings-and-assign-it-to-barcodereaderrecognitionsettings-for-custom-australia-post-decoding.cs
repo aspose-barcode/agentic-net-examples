@@ -1,91 +1,107 @@
-// Title: Custom Australia Post Barcode Decoding with Reverse Customer Information
-// Description: Demonstrates how to generate an Australia Post barcode, configure custom decoding settings, and apply a user‑defined customer information decoder to reverse the data.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for reading them, and AustraliaPostSettings for customizing decoding behavior. Developers often need to tailor Australia Post barcode interpretation, such as handling custom encoding tables or providing a custom CustomerInformationDecoder, to meet specific business requirements.
+// Title: Custom Australia Post barcode decoding using N-Table decoder
+// Description: Demonstrates how to generate an Australia Post barcode with N-Table encoding and decode it using a custom customer information decoder.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, focusing on Australia Post symbology. It showcases the use of BarcodeGenerator, BarCodeReader, and AustraliaPostSettings to customize encoding tables and provide a user-defined decoder. Developers working with postal barcode standards often need to interpret custom customer information fields, making this pattern useful for integrating bespoke decoding logic.
 // Prompt: Instantiate AustraliaPostSettings and assign it to BarCodeReader.RecognitionSettings for custom Australia Post decoding.
-// Tags: australia post, barcode, decoding, custom decoder, generation, recognition, aspose.barcode
+// Tags: australia post, barcode, custom decoder, n-table, generation, recognition, aspnet, aspnetcore, csharp
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Custom decoder that reverses the customer information field string.
+/// Decodes the customer information field using the N-Table mapping defined by Australia Post.
 /// </summary>
-class ReverseDecoder : AustraliaPostCustomerInformationDecoder
+class NTableDecoder : AustraliaPostCustomerInformationDecoder
 {
-    /// <summary>
-    /// Reverses the supplied customer information field.
-    /// </summary>
-    /// <param name="customerInformationField">The original customer information string.</param>
-    /// <returns>The reversed string, or the original if null/empty.</returns>
     public string Decode(string customerInformationField)
     {
-        if (string.IsNullOrEmpty(customerInformationField))
-            return customerInformationField;
+        // Mapping table for N-Table decoding
+        string[] N_Table = { "00", "01", "02", "10", "11", "12", "20", "21", "22", "30" };
+        var sb = new StringBuilder();
 
-        char[] chars = customerInformationField.ToCharArray();
-        Array.Reverse(chars);
-        return new string(chars);
+        // Process the field two characters at a time
+        for (int i = 0; i < customerInformationField.Length; i += 2)
+        {
+            if (i + 2 <= customerInformationField.Length)
+            {
+                string segment = customerInformationField.Substring(i, 2);
+                // Find the segment in the N-Table and append its index
+                for (int j = 0; j < N_Table.Length; j++)
+                {
+                    if (N_Table[j] == segment)
+                    {
+                        sb.Append(j);
+                        break;
+                    }
+                }
+            }
+        }
+
+        return sb.ToString();
     }
 }
 
 /// <summary>
-/// Demonstrates custom decoding of Australia Post barcodes using a user‑defined decoder.
+/// Generates an Australia Post barcode with N-Table encoding, reads it back using a custom decoder, and cleans up temporary files.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example.
+    /// Entry point of the example. Creates a temporary barcode image, decodes it with a custom N-Table decoder, and removes temporary resources.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary directory for the barcode image.
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeAustraliaPostDemo");
+        // Create a unique temporary directory for the demo files
+        string tempDir = Path.Combine(Path.GetTempPath(), "AustraliaPostDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
         string barcodePath = Path.Combine(tempDir, "AustraliaPost.png");
 
-        // Generate a sample Australia Post barcode with specific parameters.
-        using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, "6201234567ASPOSE"))
+        // Generate Australia Post barcode with N-Table encoding
+        using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, "620123456701234"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
-            generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            generator.Parameters.Barcode.BarHeight.Pixels = 50;
+            generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.NTable;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully.
+        // Verify that the barcode image was created successfully
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Read the barcode using custom Australia Post settings.
+        // Read the barcode using a custom decoder for the customer information field
         using (var reader = new BarCodeReader(barcodePath, DecodeType.AustraliaPost))
         {
-            // Configure Australia Post specific decoding options.
-            reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.CTable;
-            reader.BarcodeSettings.AustraliaPost.IgnoreEndingFillingPatternsForCTable = true;
-            // Assign the custom decoder that reverses the customer information field.
-            reader.BarcodeSettings.AustraliaPost.CustomerInformationDecoder = new ReverseDecoder();
+            // Apply custom Australia Post settings
+            reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.NTable;
+            reader.BarcodeSettings.AustraliaPost.CustomerInformationDecoder = new NTableDecoder();
 
-            // Perform the barcode reading operation.
-            BarCodeResult[] results = reader.ReadBarCodes();
-            if (results.Length == 0)
+            // Iterate through detected barcodes and output basic information
+            foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine("No barcode detected.");
-                return;
+                Console.WriteLine($"CodeType: {result.CodeTypeName}");
+                Console.WriteLine($"CodeText: {result.CodeText}");
+                // The custom decoder processes the customer information field internally;
+                // the decoded value is not directly exposed in BarCodeResult.
             }
+        }
 
-            // Output the decoded barcode information.
-            foreach (var result in results)
-            {
-                Console.WriteLine($"Code Type: {result.CodeTypeName}");
-                Console.WriteLine($"Code Text: {result.CodeText}");
-            }
+        // Clean up temporary files and directory
+        try
+        {
+            File.Delete(barcodePath);
+            Directory.Delete(tempDir);
+        }
+        catch
+        {
+            // Ignore cleanup errors
         }
     }
 }

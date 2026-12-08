@@ -1,6 +1,6 @@
-// Title: Read a batch of PNG barcodes using AustraliaPost CTable interpreting type
-// Description: This example generates PNG images containing Australia Post barcodes encoded with the CTable customer information interpreting type, then reads them back applying the same interpreting type.
-// Category-Description: Demonstrates Aspose.BarCode generation and recognition for Australia Post symbology. Uses BarcodeGenerator to create barcodes, BarCodeReader to decode them, and configures CustomerInformationInterpretingType.CTable. Ideal for developers needing batch processing of barcodes, custom encoding tables, and automated verification of generated images.
+// Title: Batch read Australia Post barcodes with CTable interpretation
+// Description: Demonstrates generating a set of Australia Post barcodes, saving them as PNG files, and reading them back using the CTable customer information interpreting type.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator, BarCodeReader, and AustraliaPostSettings to encode and decode Australia Post barcodes, a common requirement for postal automation, logistics, and mailing applications. Developers often need to batch‑process images, configure encoding tables, and extract customer data from barcodes.
 // Prompt: Create a sample that reads a batch of PNG files applying AustraliaPostSettings.CustomerInformationInterpretingType.CTable.
 // Tags: barcode, australia post, ctable, batch processing, png, generation, recognition, aspose.barcode
 
@@ -12,12 +12,12 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates generating and reading a batch of Australia Post barcodes using the CTable interpreting type.
+/// Demonstrates batch generation and reading of Australia Post barcodes using the CTable interpreting type.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the sample. Generates PNG files with Australia Post barcodes, then reads them applying CTable interpreting type.
+    /// Entry point of the sample. Generates PNG barcode images, reads them with CTable interpretation, and outputs results.
     /// </summary>
     static void Main()
     {
@@ -25,38 +25,39 @@ class Program
         string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(batchFolder);
 
-        // Prepare sample barcode texts (valid for CTable)
-        List<string> codeTexts = new List<string>
+        // Sample Australia Post code texts (FCC + DPID + customer info) valid for CTable
+        var codeTexts = new List<string>
         {
             "6201234567ASPOSE",   // FCC 62 + customer info "ASPOSE"
-            "6201234567CODE123",  // FCC 62 + customer info "CODE123"
-            "6201234567TEST"      // FCC 62 + customer info "TEST"
+            "6201234567HELLO",    // another example
+            "6201234567WORLD"     // another example
         };
 
-        // Generate PNG files with AustraliaPost CTable encoding
-        List<string> generatedFiles = new List<string>();
-        foreach (string text in codeTexts)
-        {
-            string filePath = Path.Combine(batchFolder, text + ".png");
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, text))
-            {
-                // Set visual parameters
-                generator.Parameters.Barcode.XDimension.Pixels = 4;
-                generator.Parameters.Barcode.BarHeight.Pixels = 50;
+        var generatedFiles = new List<string>();
 
-                // Apply CTable encoding for customer information
+        // Generate barcode images and store their file paths
+        foreach (var text in codeTexts)
+        {
+            string filePath = Path.Combine(batchFolder, $"{text}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, text))
+            {
+                // Configure visual appearance
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                generator.Parameters.Barcode.BarHeight.Pixels = 50f;
+
+                // Set the encoding table to CTable for customer information interpretation
                 generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
 
-                // Save the barcode image as PNG
+                // Save the barcode as a PNG image
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
             generatedFiles.Add(filePath);
         }
 
-        Console.WriteLine("Batch generation completed. Reading barcodes with CTable interpreting type:");
+        Console.WriteLine("Batch reading of Australia Post barcodes with CTable interpretation:");
 
-        // Read each generated PNG applying CTable interpreting type
-        foreach (string file in generatedFiles)
+        // Read each generated barcode applying CTable interpreting type
+        foreach (var file in generatedFiles)
         {
             if (!File.Exists(file))
             {
@@ -66,13 +67,13 @@ class Program
 
             try
             {
-                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.AustraliaPost))
+                using (var reader = new BarCodeReader(file, DecodeType.AustraliaPost))
                 {
-                    // Configure the reader to interpret customer information using CTable
+                    // Apply CTable interpretation for customer information
                     reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.CTable;
 
                     // Iterate through all detected barcodes in the image
-                    foreach (BarCodeResult result in reader.ReadBarCodes())
+                    foreach (var result in reader.ReadBarCodes())
                     {
                         Console.WriteLine($"File: {Path.GetFileName(file)}");
                         Console.WriteLine($"  CodeType: {result.CodeTypeName}");
@@ -82,11 +83,22 @@ class Program
             }
             catch (ArgumentException ex)
             {
-                Console.WriteLine($"Failed to read '{file}': {ex.Message}");
+                Console.WriteLine($"Skipping file due to load error: {Path.GetFileName(file)} - {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing file {Path.GetFileName(file)}: {ex.Message}");
             }
         }
 
         // Cleanup: optionally delete the temporary folder and its contents
-        // Directory.Delete(batchFolder, true);
+        try
+        {
+            Directory.Delete(batchFolder, true);
+        }
+        catch
+        {
+            // Ignore any cleanup errors
+        }
     }
 }

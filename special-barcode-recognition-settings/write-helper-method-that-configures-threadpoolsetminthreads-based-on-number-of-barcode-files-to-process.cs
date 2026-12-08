@@ -1,89 +1,91 @@
-// Title: Configure ThreadPool Minimum Threads for Barcode Processing
-// Description: Demonstrates generating multiple barcode images, configuring ThreadPool minimum threads based on file count, and reading the barcodes.
-// Category-Description: This example belongs to the Aspose.BarCode operations category covering barcode generation and recognition. It showcases key API classes such as BarcodeGenerator, BarCodeReader, and ThreadPool configuration, typical for batch processing scenarios where developers need to optimize parallel execution of barcode tasks.
+// Title: ThreadPool Configuration for Barcode Processing Example
+// Description: Demonstrates generating barcode images, configuring the thread pool based on the number of files, and reading the barcodes back.
+// Category-Description: Shows a typical Aspose.BarCode workflow: creating barcodes with BarcodeGenerator, reading them with BarCodeReader, and adjusting ThreadPool settings for parallel processing. This example belongs to the barcode generation and recognition category, illustrating how developers can tune thread pool minima to match workload size for improved performance.
 // Prompt: Write a helper method that configures ThreadPool.SetMinThreads based on the number of barcode files to process.
-// Tags: barcode symbology, generation, recognition, threadpool, csharp
+// Tags: barcode generation, barcode recognition, threadpool, code128, png, aspose.barcode
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Threading;
+using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates barcode generation, ThreadPool configuration, and barcode reading using Aspose.BarCode.
+/// Example program that creates barcode images, configures the thread pool,
+/// reads the barcodes back, and cleans up temporary files.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcode files, configures ThreadPool, and reads the barcodes.
+    /// Entry point of the example. Generates sample barcodes, sets up the thread pool,
+    /// reads the barcodes, and performs cleanup.
     /// </summary>
     static void Main()
     {
-        // Sample number of barcode files to process
-        int numberOfFiles = 5;
-
-        // Create a dedicated temporary folder for generated barcodes
+        // Create a dedicated temporary folder for barcode images
         string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images and collect their file paths
+        // Generate a few sample barcode images and collect their file paths
         List<string> barcodeFiles = new List<string>();
-        for (int i = 0; i < numberOfFiles; i++)
+        for (int i = 1; i <= 5; i++)
         {
             string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"Sample{i}"))
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"CODE{i}"))
             {
-                // Save each barcode as a PNG image
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
             barcodeFiles.Add(filePath);
         }
 
-        Console.WriteLine($"Generated {barcodeFiles.Count} barcode files in: {tempFolder}");
+        // Adjust the ThreadPool minimum worker threads based on the number of barcode files
+        ConfigureThreadPoolForBarcodes(barcodeFiles.Count);
 
-        // Configure ThreadPool minimum threads based on the number of generated files
-        ConfigureThreadPoolMinThreads(barcodeFiles.Count);
-
-        // Read each generated barcode using BarCodeReader (optional demonstration)
-        Stopwatch sw = Stopwatch.StartNew();
+        // Read back the generated barcodes (demonstration of recognition)
         foreach (string file in barcodeFiles)
         {
-            using (var reader = new BarCodeReader(file, DecodeType.Code128))
+            if (File.Exists(file))
             {
-                reader.ReadBarCodes();
-                foreach (var result in reader.FoundBarCodes)
+                using (var reader = new BarCodeReader(file, DecodeType.Code128))
                 {
-                    Console.WriteLine($"{Path.GetFileName(file)}: {result.CodeText}");
+                    reader.ReadBarCodes();
+                    foreach (BarCodeResult result in reader.FoundBarCodes)
+                    {
+                        Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+                    }
                 }
             }
         }
-        sw.Stop();
-        Console.WriteLine($"Reading completed in {sw.ElapsedMilliseconds} ms");
+
+        // Clean up temporary files
+        foreach (string file in barcodeFiles)
+        {
+            try { File.Delete(file); } catch { }
+        }
+
+        // Remove the temporary folder
+        try { Directory.Delete(tempFolder, true); } catch { }
     }
 
     /// <summary>
-    /// Configures the ThreadPool's minimum worker threads based on the number of barcode files to process.
+    /// Configures the ThreadPool's minimum number of worker threads based on the supplied file count.
     /// </summary>
-    /// <param name="fileCount">The number of barcode files that will be processed.</param>
-    static void ConfigureThreadPoolMinThreads(int fileCount)
+    /// <param name="fileCount">The number of barcode files to be processed.</param>
+    static void ConfigureThreadPoolForBarcodes(int fileCount)
     {
         if (fileCount < 0)
             throw new ArgumentOutOfRangeException(nameof(fileCount), "File count cannot be negative.");
 
-        // Retrieve current maximum thread settings
-        ThreadPool.GetMaxThreads(out int maxWorkerThreads, out int maxCompletionPortThreads);
+        // Retrieve current minimum thread settings
+        ThreadPool.GetMinThreads(out int workerThreads, out int completionPortThreads);
 
-        // Desired minimum threads: one per file, but not exceeding the max worker threads
-        int desiredMin = Math.Max(1, Math.Min(fileCount, maxWorkerThreads));
+        // Ensure at least one worker thread and set the new minimum based on file count
+        int newMin = Math.Max(fileCount, 1);
+        bool success = ThreadPool.SetMinThreads(newMin, completionPortThreads);
 
-        // Apply the new minimum thread settings
-        bool success = ThreadPool.SetMinThreads(desiredMin, maxCompletionPortThreads);
-        if (!success)
-            Console.WriteLine("Failed to set ThreadPool minimum threads.");
-        else
-            Console.WriteLine($"ThreadPool minimum worker threads set to {desiredMin}.");
+        // Log the result of the ThreadPool configuration
+        Console.WriteLine($"ThreadPool.SetMinThreads called with workerThreads={newMin}, success={success}");
     }
 }

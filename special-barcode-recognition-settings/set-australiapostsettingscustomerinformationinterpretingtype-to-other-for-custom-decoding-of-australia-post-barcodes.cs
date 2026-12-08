@@ -1,8 +1,8 @@
-// Title: Custom decoding of Australia Post barcodes using CustomerInformationInterpretingType.Other
-// Description: Demonstrates how to generate an Australia Post barcode and decode it with the CustomerInformationInterpretingType set to Other, enabling custom interpretation of customer information.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Typical use cases include handling Australia Post barcodes where the customer information segment requires custom parsing. Developers often work with EncodeTypes, DecodeType, and settings such as AustraliaPost.CustomerInformationInterpretingType to control encoding/decoding behavior.
+// Title: Custom Decoding of Australia Post Barcodes with CustomerInformationInterpretingType set to Other
+// Description: Demonstrates how to generate an Australia Post barcode and decode it using a custom CustomerInformationInterpretingType setting for flexible data interpretation.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for extracting information, focusing on the Australia Post symbology. Developers often need to customize decoding behavior—such as interpreting customer information differently—by adjusting settings like CustomerInformationInterpretingType. The key API classes involved are BarcodeGenerator, BarCodeReader, and related parameter objects.
 // Prompt: Set AustraliaPostSettings.CustomerInformationInterpretingType to Other for custom decoding of Australia Post barcodes.
-// Tags: barcode symbology, australia post, custom decoding, customerinformationinterpretingtype, generation, recognition, aspose.barcode
+// Tags: australia post, custom decoding, png, barcodegenerator, barcodereader
 
 using System;
 using System.IO;
@@ -12,67 +12,54 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Generates an Australia Post barcode with a custom CustomerInformationInterpretingType
-/// and then reads it back using the same custom setting.
+/// Example program that generates an Australia Post barcode, saves it as PNG,
+/// and then reads it back using a custom CustomerInformationInterpretingType setting.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary barcode image, decodes it,
-    /// prints the results, and cleans up temporary files.
+    /// Entry point of the example. Performs barcode generation, saves the image,
+    /// and reads the barcode with custom decoding options.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary directory to store the generated barcode image.
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeAustraliaPostDemo");
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "AustraliaPostOther.png");
+        // --------------------------------------------------------------------
+        // Prepare output directory and file path
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "AustraliaPostDemo");
+        Directory.CreateDirectory(outputDir);
+        string imagePath = Path.Combine(outputDir, "AustraliaPost.png");
 
-        // ------------------------------------------------------------
-        // Generate an Australia Post barcode with CustomerInformationInterpretingType set to Other.
-        // ------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, "6201234567"))
+        // --------------------------------------------------------------------
+        // Generate an Australia Post barcode with custom encoding table
+        // --------------------------------------------------------------------
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, "6201234567"))
         {
-            // Set visual parameters.
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Parameters.Barcode.BarHeight.Pixels = 50f;
+            // Set visual appearance
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            generator.Parameters.Barcode.BarHeight.Pixels = 50;
 
-            // Apply the custom decoding interpretation type.
+            // Optional: use the 'Other' encoding table for generation
             generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.Other;
 
-            // Save the barcode image to the temporary path.
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            // Save the barcode image as PNG
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // Read the barcode and configure the reader to use the same custom interpretation.
-        // ------------------------------------------------------------
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.AustraliaPost))
+        // --------------------------------------------------------------------
+        // Read the barcode using custom decoding settings
+        // --------------------------------------------------------------------
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.AustraliaPost))
         {
-            // Set the decoding format to match the generation setting.
+            // Apply custom customer information interpreting type
             reader.BarcodeSettings.AustraliaPost.CustomerInformationInterpretingType = CustomerInformationInterpretingType.Other;
 
-            // Iterate through all detected barcodes (only one in this case).
+            // Iterate through detected barcodes and output their details
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
                 Console.WriteLine($"CodeType: {result.CodeTypeName}");
                 Console.WriteLine($"CodeText: {result.CodeText}");
             }
-        }
-
-        // ------------------------------------------------------------
-        // Clean up temporary files and directories.
-        // ------------------------------------------------------------
-        try
-        {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            if (Directory.Exists(tempDir))
-                Directory.Delete(tempDir, true);
-        }
-        catch
-        {
-            // Suppress any exceptions during cleanup to avoid breaking the example flow.
         }
     }
 }
