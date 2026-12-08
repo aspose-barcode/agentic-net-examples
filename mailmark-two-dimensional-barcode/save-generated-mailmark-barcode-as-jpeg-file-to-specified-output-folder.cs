@@ -1,8 +1,8 @@
-// Title: Generate and Save Mailmark Barcode as JPEG
-// Description: Creates a Mailmark C-type barcode and saves it as a JPEG image file in a specified output folder.
-// Category-Description: This example demonstrates the Aspose.BarCode generation workflow for Mailmark symbology. It uses the BarcodeGenerator class with EncodeTypes.Mailmark to produce a barcode, configures visual parameters, and saves the result in JPEG format. Developers working with postal barcodes or needing to embed Mailmark codes in documents can follow this pattern to generate images programmatically.
+// Title: Generate and Save a Mailmark Barcode as JPEG
+// Description: Demonstrates creating a Mailmark (C type) barcode using Aspose.BarCode and saving it as a JPEG image to a designated folder.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.Mailmark to produce high‑resolution barcodes. Typical use cases include encoding postal Mailmark data for printing or digital distribution. Developers often need to customize dimensions and export formats such as JPEG, PNG, or PDF.
 // Prompt: Save the generated Mailmark barcode as a JPEG file to a specified output folder.
-// Tags: mailmark, barcode, generation, jpeg, save, aspose.barcode, encode-types
+// Tags: mailmark, barcode, generation, jpeg, output, aspose.barcode, encode types
 
 using System;
 using System.IO;
@@ -10,46 +10,40 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates how to generate a Mailmark barcode and save it as a JPEG file.
+/// Provides an entry point that generates a Mailmark barcode and saves it as a JPEG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Mailmark C-type barcode and writes it to a JPEG file.
+    /// Generates a Mailmark barcode with sample data, configures its appearance, and writes the image to the Output folder.
     /// </summary>
-    /// <param name="args">Optional command‑line argument specifying the output folder.</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine the output folder:
-        // Use the first command‑line argument if provided; otherwise, fall back to a temporary folder.
-        string outputFolder = args.Length > 0
-            ? args[0]
-            : Path.Combine(Path.GetTempPath(), "MailmarkOutput");
-
-        // Ensure the output directory exists.
+        // Define the output folder path relative to the current working directory and ensure it exists.
+        string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "Output");
         if (!Directory.Exists(outputFolder))
         {
             Directory.CreateDirectory(outputFolder);
         }
 
-        // Build the full path for the output JPEG file.
-        string outputFile = Path.Combine(outputFolder, "MailmarkC.jpeg");
+        // Combine the folder path with the desired file name to create the full output file path.
+        string outputPath = Path.Combine(outputFolder, "MailmarkBarcode.jpg");
 
-        // Sample Mailmark C‑type code text to encode.
-        string mailmarkCode = "21B2254800659JW5O9QA6Y";
+        // Sample Mailmark code text (Mailmark C type example).
+        string codeText = "21B2254800659JW5O9QA6Y";
 
-        // Create a BarcodeGenerator for Mailmark symbology and configure visual parameters.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Mailmark, mailmarkCode))
+        // Create a BarcodeGenerator for the Mailmark symbology using the sample text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Mailmark, codeText))
         {
-            // Set the X‑dimension (module width) in pixels.
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            // Set the barcode height in pixels.
-            generator.Parameters.Barcode.BarHeight.Pixels = 50;
-            // Save the generated barcode as a JPEG image.
-            generator.Save(outputFile, BarCodeImageFormat.Jpeg);
+            // Optional: adjust the barcode's visual dimensions.
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;   // Width of a single module.
+            generator.Parameters.Barcode.BarHeight.Pixels = 50f; // Height of the barcode bars.
+
+            // Save the generated barcode as a JPEG image to the specified path.
+            generator.Save(outputPath, BarCodeImageFormat.Jpeg);
         }
 
-        // Inform the user where the file was saved.
-        Console.WriteLine($"Mailmark barcode saved to: {outputFile}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"Mailmark barcode saved to: {outputPath}");
     }
 }

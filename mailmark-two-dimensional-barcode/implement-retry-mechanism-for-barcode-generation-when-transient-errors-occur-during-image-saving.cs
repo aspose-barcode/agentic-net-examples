@@ -1,8 +1,8 @@
-// Title: Barcode Generation with Retry on Transient Errors
-// Description: Demonstrates how to generate a QR barcode and implement a retry mechanism for transient errors that may occur while saving the image file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, setting barcode parameters, and handling I/O exceptions during image saving. Developers often need to ensure reliable barcode creation in environments with intermittent file system issues, and this pattern provides a simple retry strategy using common .NET exception handling.
+// Title: Barcode generation with retry on transient save errors
+// Description: Demonstrates how to generate a Code128 barcode image and retry saving when transient errors occur.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. It illustrates typical scenarios where developers need to handle intermittent I/O failures during barcode image saving, such as network shares or temporary file system issues, and implement a simple retry mechanism.
 // Prompt: Implement a retry mechanism for barcode generation when transient errors occur during image saving.
-// Tags: barcode, qr, retry, image saving, aspose.barcode, png, generation
+// Tags: barcode, code128, retry, image-saving, aspnet, aspose.barcode, generation, png
 
 using System;
 using System.IO;
@@ -10,78 +10,67 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates barcode generation with a retry mechanism for transient file‑system errors.
+/// Demonstrates barcode generation with a retry mechanism for transient save errors.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that prepares the output folder, invokes the retry logic, and reports the result.
+    /// Entry point. Sets up barcode data, ensures output directory, and invokes the retry logic.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the output image
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeRetry_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Define the barcode text and the temporary output file path
+        string codeText = "12345678";
+        string outputPath = Path.Combine(Path.GetTempPath(), "RetryBarcode.png");
 
-        // Define the full path for the PNG file to be saved
-        string filePath = Path.Combine(outputFolder, "qr_retry.png");
-        // Text to encode in the QR code
-        string codeText = "Retry Example";
-        // Choose QR symbology
-        BaseEncodeType encodeType = EncodeTypes.QR;
-        // Maximum number of retry attempts
-        int maxAttempts = 3;
+        // Ensure the target directory exists before attempting to save
+        string directory = Path.GetDirectoryName(outputPath);
+        if (!Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
 
-        // Attempt to generate and save the barcode with retry logic
-        bool success = GenerateBarcodeWithRetry(filePath, codeText, encodeType, maxAttempts);
-        Console.WriteLine(success
-            ? $"Barcode saved successfully to: {filePath}"
-            : $"Failed to save barcode after {maxAttempts} attempts.");
+        // Generate the barcode image with up to 3 retry attempts on failure
+        GenerateBarcodeWithRetry(codeText, outputPath, maxAttempts: 3);
     }
 
     /// <summary>
-    /// Generates a barcode and saves it to the specified file path, retrying on transient errors.
+    /// Generates a barcode image, retrying the save operation if an exception occurs.
     /// </summary>
-    /// <param name="filePath">Full path where the barcode image will be saved.</param>
-    /// <param name="codeText">The data to encode in the barcode.</param>
-    /// <param name="encodeType">The barcode symbology to use.</param>
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <param name="outputPath">The file path where the barcode image will be saved.</param>
     /// <param name="maxAttempts">Maximum number of retry attempts.</param>
-    /// <returns>True if the barcode was saved successfully; otherwise, false.</returns>
-    static bool GenerateBarcodeWithRetry(string filePath, string codeText, BaseEncodeType encodeType, int maxAttempts)
+    static void GenerateBarcodeWithRetry(string codeText, string outputPath, int maxAttempts)
     {
-        // Loop through attempts up to the maximum specified
+        // Loop through attempts until success or maxAttempts is reached
         for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
             try
             {
-                // Create and configure the barcode generator
-                using (var generator = new BarcodeGenerator(encodeType, codeText))
+                // Create a BarcodeGenerator for Code128 with the provided text
+                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
                 {
-                    // Example of setting a property (optional): adjust module size
-                    generator.Parameters.Barcode.XDimension.Point = 2f;
-                    // Save the generated barcode image as PNG
-                    generator.Save(filePath, BarCodeImageFormat.Png);
+                    // Optional: configure additional generator settings here
+
+                    // Save the barcode image in PNG format
+                    generator.Save(outputPath, BarCodeImageFormat.Png);
                 }
-                return true; // Success – exit the method
+
+                // Log success and exit the retry loop
+                Console.WriteLine($"Barcode saved successfully on attempt {attempt}: {outputPath}");
+                break;
             }
-            catch (Exception ex) when (IsTransient(ex))
+            catch (Exception ex)
             {
-                // Log the transient error and continue to the next attempt
-                Console.WriteLine($"Attempt {attempt} failed with transient error: {ex.Message}");
-                // Optionally, a short delay could be added here before retrying
+                // Log the failure of the current attempt
+                Console.WriteLine($"Attempt {attempt} failed: {ex.Message}");
+
+                // If this was the final attempt, inform the user that generation failed
+                if (attempt == maxAttempts)
+                {
+                    Console.WriteLine("All retry attempts exhausted. Barcode generation failed.");
+                }
             }
         }
-        return false; // All attempts failed
-    }
-
-    /// <summary>
-    /// Determines whether an exception is considered transient for the purpose of retrying.
-    /// </summary>
-    /// <param name="ex">The exception to evaluate.</param>
-    /// <returns>True if the exception is transient; otherwise, false.</returns>
-    static bool IsTransient(Exception ex)
-    {
-        // Simple heuristic: treat I/O and unauthorized access errors as transient for this example
-        return ex is IOException || ex is UnauthorizedAccessException;
     }
 }

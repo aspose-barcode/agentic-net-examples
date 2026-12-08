@@ -1,85 +1,69 @@
 // Title: Parallel Barcode Generation Using TPL
-// Description: Demonstrates generating multiple barcodes concurrently with the Task Parallel Library to improve throughput for large data sets.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator, EncodeTypes, and related parameters to create various symbologies. Typical use cases include batch processing of inventory codes, QR links, or any high‑volume barcode creation where performance matters. Developers often need to parallelize such workloads to reduce overall processing time.
+// Description: Demonstrates generating multiple Code128 barcodes in parallel with the Aspose.BarCode library to speed up processing of large data sets.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator, EncodeTypes, and BarCodeImageFormat for batch barcode creation. Typical use cases include producing thousands of barcodes for inventory, shipping, or ticketing systems where performance matters. Developers often need to parallelize I/O‑bound generation to fully utilize CPU cores.
 // Prompt: Parallelize barcode generation for large datasets using Task Parallel Library to improve performance.
-// Tags: barcode, symbology, generation, parallel, task parallel library, aspose.barcode, png, encodetypes
+// Tags: barcode symbology, generation, parallel, tpls, png, aspose.barcode, code128
 
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates parallel generation of different barcode types using Aspose.BarCode and TPL.
+/// Sample program that generates a set of Code128 barcodes in parallel using the Task Parallel Library (TPL).
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates an output folder, defines barcode data, and runs generation tasks in parallel.
+    /// Entry point of the application. Creates a temporary output folder, builds a sample data set,
+    /// and generates barcode images concurrently.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Create a unique temporary directory for the generated barcode images.
-        string outputDir = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Create a unique temporary folder for barcode images
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
+        Console.WriteLine($"Output folder: {outputFolder}");
 
-        // Define a collection of barcode symbologies and the text to encode.
-        var items = new List<(string Symbology, string Text)>
+        // Build a sample dataset (replace with real data as needed)
+        List<string> data = new List<string>();
+        for (int i = 1; i <= 8; i++)
         {
-            ("Code128", "ABC123"),
-            ("QR", "https://example.com"),
-            ("DataMatrix", "DM12345"),
-            ("Aztec", "AztecTest"),
-            ("PDF417", "PDF417Data")
-        };
-
-        // Launch a separate task for each barcode generation request.
-        var tasks = new List<Task>();
-        foreach (var item in items)
-        {
-            tasks.Add(Task.Run(() => GenerateBarcode(item.Symbology, item.Text, outputDir)));
+            data.Add($"Item{i:D3}");
         }
 
-        // Wait for all barcode generation tasks to complete.
-        Task.WaitAll(tasks.ToArray());
+        // Configure parallel execution options (use all available processors)
+        ParallelOptions options = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
 
-        Console.WriteLine($"Generated {items.Count} barcodes in: {outputDir}");
-    }
-
-    /// <summary>
-    /// Generates a single barcode image based on the provided symbology and text, then saves it as PNG.
-    /// </summary>
-    /// <param name="symbologyName">Name of the barcode symbology (e.g., "QR", "Code128").</param>
-    /// <param name="codeText">The text or data to encode in the barcode.</param>
-    /// <param name="outputDir">Directory where the generated image will be saved.</param>
-    static void GenerateBarcode(string symbologyName, string codeText, string outputDir)
-    {
-        // Resolve the EncodeTypes field that matches the symbology name.
-        var field = typeof(EncodeTypes).GetField(symbologyName);
-        if (field == null)
+        // Generate barcodes in parallel
+        Parallel.ForEach(data, options, item =>
         {
-            Console.WriteLine($"Unknown symbology: {symbologyName}");
-            return;
-        }
+            try
+            {
+                // Determine the file path for the current barcode image
+                string filePath = Path.Combine(outputFolder, $"{item}.png");
 
-        // Cast the field value to BaseEncodeType for the generator.
-        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+                // Create a barcode generator for Code128 with the current item as the value
+                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, item))
+                {
+                    // Optional: set a simple parameter (e.g., X-dimension) to control barcode size
+                    generator.Parameters.Barcode.XDimension.Point = 2f;
 
-        // Build a safe file name using the symbology and a hash of the text.
-        string safeFileName = $"{symbologyName}_{Math.Abs(codeText.GetHashCode()):X}.png";
-        string filePath = Path.Combine(outputDir, safeFileName);
+                    // Save the generated barcode as a PNG file
+                    generator.Save(filePath, BarCodeImageFormat.Png);
+                }
 
-        // Create and configure the barcode generator, then save the image.
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
-        {
-            generator.Parameters.Resolution = 300f;               // High‑resolution output.
-            generator.Parameters.Barcode.XDimension.Point = 2f; // Set module width.
-            generator.Save(filePath, BarCodeImageFormat.Png);
-        }
+                Console.WriteLine($"Generated: {filePath}");
+            }
+            catch (Exception ex)
+            {
+                // Log any errors that occur during barcode generation for the current item
+                Console.WriteLine($"Error generating barcode for '{item}': {ex.Message}");
+            }
+        });
 
-        Console.WriteLine($"Saved {symbologyName} barcode to {filePath}");
+        Console.WriteLine("Barcode generation completed.");
     }
 }

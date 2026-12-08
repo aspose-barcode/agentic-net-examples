@@ -1,73 +1,79 @@
-// Title: Australia Post Barcode Generation with Validation and Skipping Invalid Codes
-// Description: Demonstrates generating Australia Post barcodes, validating customer information, and skipping codes containing unsupported characters.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing how to use BarcodeGenerator, EncodeTypes, and generation parameters to create barcodes. Typical use cases include producing shipping labels, tracking numbers, and postal codes where strict data validation is required. Developers often need to handle invalid input gracefully, log warnings, and continue processing remaining items.
+// Title: Generate Barcodes with Validation and Logging for Unsupported Characters
+// Description: Demonstrates generating barcodes for various symbologies while handling unsupported characters by logging warnings and skipping invalid entries.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes, configure exception handling for invalid code text, and manage output files. Developers often need to validate input data, map symbology names to EncodeTypes via reflection, and gracefully handle errors during batch barcode creation.
 // Prompt: Handle cases where customer information uses unsupported characters by logging a warning and skipping generation.
-// Tags: australiapost, barcode generation, png, barcodegenerator, encodetypes, parameters
+// Tags: barcode, symbology, generation, validation, logging, exception handling, aspose.barcode
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates Australia Post barcodes for a set of sample code texts,
-/// validates the content, and skips any codes containing unsupported characters.
+/// Sample program that generates barcodes for a set of inputs, validates code text,
+/// logs warnings for unsupported characters, and skips invalid entries.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Prepares the output folder, iterates over sample code texts,
-    /// attempts barcode generation with strict validation, and logs warnings for invalid inputs.
+    /// Entry point of the application. Processes a list of barcode samples,
+    /// attempts generation, and reports results.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary output directory for generated barcode images
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-
-        // Sample Australia Post code texts (some contain unsupported characters)
-        var codeTexts = new[]
+        // Define sample data: each tuple contains a symbology name and the code text to encode.
+        var samples = new List<(string Symbology, string CodeText)>
         {
-            "1100000000",            // valid, no customer info
-            "5980123456AB",          // valid CTable (letters allowed)
-            "5980123456A$",          // invalid for CTable (symbol $)
-            "628012345612345",       // valid NTable (digits only)
-            "6280123456123A",        // invalid for NTable (letter A)
-            "9280123456ABCD",        // valid CTable (up to 5 letters)
-            "9280123456ABCD$",       // invalid for CTable (symbol $)
+            ("Code128", "ABC123"),               // valid
+            ("Code128", "ABC@123"),              // '@' may be unsupported for Code128 depending on settings
+            ("QR", "Hello World"),               // valid
+            ("QR", "こんにちは"),                 // Unicode characters, may require ECI handling
+            ("Postnet", "12345AB"),              // invalid characters for Postnet (letters)
+            ("Planet", "1234567WRONG")           // invalid characters for Planet
         };
 
-        // Process each code text individually
-        foreach (var codeText in codeTexts)
+        // Create a unique temporary directory to store generated barcode images.
+        string outputDir = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+
+        // Iterate over each sample, resolve the symbology, and attempt barcode generation.
+        foreach (var (symbologyName, codeText) in samples)
         {
+            // Resolve symbology name to BaseEncodeType via reflection.
+            FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
+            if (field == null)
+            {
+                Console.WriteLine($"[Warning] Unknown symbology: {symbologyName}. Skipping.");
+                continue;
+            }
+
+            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+            string fileName = $"{symbologyName}_{Guid.NewGuid().ToString("N")}.png";
+            string filePath = Path.Combine(outputDir, fileName);
+
             try
             {
-                // Initialize the barcode generator with Australia Post symbology
-                using (var generator = new BarcodeGenerator(EncodeTypes.AustraliaPost, codeText))
+                // Initialize the generator with the resolved encode type and code text.
+                using (var generator = new BarcodeGenerator(encodeType, codeText))
                 {
-                    // Set the encoding table to CTable; invalid characters will trigger an exception
-                    generator.Parameters.Barcode.AustralianPost.EncodingTable = CustomerInformationInterpretingType.CTable;
-
-                    // Enable strict validation to throw on incorrect code text
+                    // Force an exception if the code text is invalid for the selected symbology.
                     generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
-
-                    // Define the output file path (PNG format)
-                    string filePath = Path.Combine(outputDir, $"{codeText}.png");
-
-                    // Save the generated barcode image
+                    // Save the generated barcode image as PNG.
                     generator.Save(filePath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Generated barcode: {filePath}");
                 }
+
+                Console.WriteLine($"[Info] Generated barcode: {filePath}");
             }
             catch (Exception ex)
             {
-                // Log a warning and skip the current code text if validation fails
-                Console.WriteLine($"Warning: Skipping barcode for '{codeText}'. Reason: {ex.Message}");
+                // Log a warning and skip this entry when generation fails.
+                Console.WriteLine($"[Warning] Failed to generate {symbologyName} with text \"{codeText}\": {ex.Message}");
             }
         }
 
-        Console.WriteLine("Processing completed.");
+        // Final summary message indicating where any generated barcodes are stored.
+        Console.WriteLine($"All processing completed. Barcodes (if any) are stored in: {outputDir}");
     }
 }

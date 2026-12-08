@@ -1,65 +1,75 @@
-// Title: Read DataMatrix barcode from generated image
-// Description: Generates a DataMatrix barcode, saves it as a PNG file, then reads and outputs its content using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader to decode them. Typical scenarios include creating barcodes for inventory, shipping, or authentication and later extracting the encoded data programmatically. Developers often need to set specific DecodeType values to target particular symbologies, such as DataMatrix, when reading images.
-// Prompt: Set BarCodeReader.DecodeType to DecodeType.DataMatrix before invoking the Read method on the image.
-// Tags: datamatrix, barcode, generation, recognition, aspose.barcode, png
+// Title: DataMatrix Barcode Generation and Recognition Example
+// Description: Demonstrates generating a DataMatrix barcode image, saving it to a temporary file, and then reading it back using BarCodeReader with DecodeType set to DataMatrix.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to encode data into a DataMatrix symbology and BarCodeReader to decode it. Developers working with barcode automation often need to create barcodes for labeling, inventory, or tracking and subsequently verify or extract the encoded information. The key API classes illustrated are BarcodeGenerator, BarCodeReader, EncodeTypes, DecodeType, and BarCodeResult, which are common in scenarios such as batch processing, document scanning, and quality control.
+/// Prompt: Set BarCodeReader.DecodeType to DecodeType.DataMatrix before invoking the Read method on the image.
+// Tags: datamatrix, barcode generation, barcode recognition, decode type, aspose.barcode, c#
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a DataMatrix barcode, saving it to a PNG file,
-/// and reading it back using Aspose.BarCode.
+/// Demonstrates creating a DataMatrix barcode, saving it, and reading it using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary folder, generates a DataMatrix barcode,
-    /// reads the barcode from the saved image, outputs the result, and cleans up resources.
+    /// Entry point of the example. Generates a DataMatrix barcode, reads it, and outputs the result.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
+        // Prepare a unique temporary folder and file path for the barcode image
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "datamatrix.png");
+        string barcodePath = Path.Combine(tempFolder, "datamatrix.png");
 
-        // Generate a DataMatrix barcode and save it to a file
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "12345"))
+        // Generate a DataMatrix barcode image with sample data
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "SampleData"))
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify the file was created before attempting to read it
-        if (!File.Exists(imagePath))
+        // Verify that the barcode image was successfully created
+        if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // Read the barcode using DecodeType.DataMatrix
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.DataMatrix))
+        // Set DecodeType to DataMatrix and read the barcode from the image file
+        BaseDecodeType decodeType = DecodeType.DataMatrix;
+        using (var reader = new BarCodeReader(barcodePath, decodeType))
         {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            BarCodeResult[] results = reader.ReadBarCodes();
+
+            // Output the decoding results
+            if (results.Length == 0)
             {
-                // Output the type and text of each detected barcode
-                Console.WriteLine($"{result.CodeTypeName}:{result.CodeText}");
+                Console.WriteLine("No barcode detected.");
+            }
+            else
+            {
+                foreach (BarCodeResult result in results)
+                {
+                    Console.WriteLine($"Detected Type: {result.CodeTypeName}");
+                    Console.WriteLine($"Decoded Text: {result.CodeText}");
+                }
             }
         }
 
-        // Clean up temporary files and directory
+        // Clean up temporary files and folder
         try
         {
-            File.Delete(imagePath);
+            File.Delete(barcodePath);
             Directory.Delete(tempFolder);
         }
         catch
         {
-            // Ignore cleanup errors to avoid interrupting the flow
+            // Ignored - cleanup failure should not affect program exit
         }
     }
 }

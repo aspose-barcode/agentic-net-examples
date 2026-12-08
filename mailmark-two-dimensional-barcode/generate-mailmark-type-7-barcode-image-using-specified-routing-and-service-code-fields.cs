@@ -1,49 +1,70 @@
 // Title: Generate Mailmark Type 7 Barcode Image
-// Description: Creates a Mailmark Type 7 2‑D barcode image with specified routing and service code fields and saves it as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It demonstrates how to use the Mailmark2DCodetext class together with ComplexBarcodeGenerator to produce Mailmark Type 7 barcodes, a common requirement for postal routing and service code encoding. Developers working with postal symbologies often need to configure fields such as UPU country ID, supply‑chain ID, and customer content, then render the barcode to an image format.
+// Description: Demonstrates how to create a Mailmark 2‑D Type 7 barcode with routing and service code fields and save it as a PNG file.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of Mailmark2DCodetext and ComplexBarcodeGenerator classes to produce high‑density 2‑D barcodes for postal applications. Developers often need to encode routing information, service codes, and custom data for mail processing, and this snippet illustrates the typical workflow for such scenarios.
 // Prompt: Generate a Mailmark type 7 barcode image using specified routing and service code fields.
 // Tags: mailmark, type7, barcode generation, png, aspose.barcode, complexbarcodegenerator
 
 using System;
 using System.IO;
-using Aspose.BarCode.ComplexBarcode;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generation of a Mailmark Type 7 barcode and saving it as a PNG image.
+/// Example program that creates a Mailmark 2‑D Type 7 barcode and saves it as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Builds the Mailmark2DCodetext, configures the generator,
-    /// and writes the resulting barcode image to a temporary file.
+    /// Entry point of the application. Generates the barcode and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the system's temporary directory.
-        string outputPath = Path.Combine(Path.GetTempPath(), "MailmarkType7.png");
-
-        // Initialize Mailmark 2D codetext with required fields for Type 7.
-        Mailmark2DCodetext mailmark2D = new Mailmark2DCodetext
+        // --------------------------------------------------------------------
+        // Prepare the output directory where the barcode image will be saved.
+        // --------------------------------------------------------------------
+        string outputFolder = Path.Combine(Directory.GetCurrentDirectory(), "output");
+        if (!Directory.Exists(outputFolder))
         {
-            UPUCountryID = "JGB ",
+            Directory.CreateDirectory(outputFolder);
+        }
+
+        // --------------------------------------------------------------
+        // Define the full file path for the resulting PNG image file.
+        // --------------------------------------------------------------
+        string outputPath = Path.Combine(outputFolder, "Mailmark2D_Type7.png");
+
+        // -----------------------------------------------------------------
+        // Build the Mailmark 2‑D codetext with required routing and service
+        // code fields. The values shown are examples; replace them as needed.
+        // -----------------------------------------------------------------
+        Mailmark2DCodetext mailmark = new Mailmark2DCodetext
+        {
+            // Routing fields (example values)
+            UPUCountryID = "JGB ",          // 4 characters, trailing space required
             InformationTypeID = "0",
             VersionID = "1",
             Class = "1",
-            SupplyChainID = 384224,
-            ItemID = 16563762,
-            DestinationPostCodeAndDPS = "EF61AH8T ",
-            CustomerContent = "ABC123", // max 6 characters for Type 7
-            CustomerContentEncodeMode = DataMatrixEncodeMode.C40,
+            SupplyChainID = 123456,
+            ItemID = 78901234,
+            DestinationPostCodeAndDPS = "EF61AH8T ", // exact format, trailing space required
+
+            // Service code field (example customer content, max 6 characters)
+            CustomerContent = "SERV01",
+
+            // Select the Mailmark Type 7 specification
             DataMatrixType = Mailmark2DType.Type_7
         };
 
-        // Create the barcode generator with the Mailmark codetext.
-        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(mailmark2D))
+        // --------------------------------------------------------------
+        // Generate the barcode using ComplexBarcodeGenerator and save it.
+        // --------------------------------------------------------------
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(mailmark))
         {
-            // Set the X-dimension (module size) to 4 pixels for better readability.
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            // Set the module size (X‑dimension) to 4 pixels for better readability.
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
 
             // Save the generated barcode as a PNG image.
             generator.Save(outputPath, BarCodeImageFormat.Png);

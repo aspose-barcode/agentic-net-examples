@@ -1,36 +1,34 @@
-// Title: Batch read Mailmark barcodes from images and export results to CSV
-// Description: Demonstrates generating sample Mailmark 4‑state barcodes, reading them from a folder, and writing decoded information to a CSV file.
-// Category-Description: Shows how to use Aspose.BarCode to generate and recognize Mailmark barcodes, covering ComplexBarcodeGenerator, BarCodeReader, DecodeType.Mailmark, and CSV export. Typical use cases include bulk processing of Mailmark images for logistics, inventory, or postal automation. Developers working with Aspose.BarCode often need to batch‑read barcodes, extract structured data, and persist results in common formats.
+// Title: Batch generate and read Mailmark barcodes, export results to CSV
+// Description: Demonstrates generating multiple Mailmark 4‑state barcode images, reading them back, and writing decoded data to a CSV file.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use ComplexBarcodeGenerator to create Mailmark barcodes, BarCodeReader with DecodeType.Mailmark to decode them, and how to export the extracted fields to CSV. Developers working with bulk barcode processing, mail logistics, or data extraction can use these APIs for automated workflows.
 // Prompt: Batch read multiple Mailmark barcode images from a directory and output their decoded data to CSV.
 // Tags: mailmark, barcode, batch, csv, generation, recognition, complexbarcode, aspose.barcode
 
 using System;
 using System.IO;
 using System.Text;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates Mailmark barcode images, reads them in batch,
-/// and writes the decoded data to a CSV file.
+/// Demonstrates batch creation of Mailmark barcodes, their recognition, and CSV export of decoded data.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates sample Mailmark images, processes them,
-    /// and outputs a CSV file with the decoded information.
+    /// Entry point. Generates sample Mailmark images, reads them, and writes decoded information to a CSV file.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for generated images and results
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MailmarkBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a unique temporary folder for the batch operation
+        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(batchFolder);
 
-        // Generate sample Mailmark 4‑state barcode images
-        var imageFiles = new System.Collections.Generic.List<string>();
+        // Generate sample Mailmark 4‑state barcode images and collect their file paths
+        List<string> imageFiles = new List<string>();
         for (int i = 0; i < 5; i++)
         {
             var mailmark = new MailmarkCodetext
@@ -39,107 +37,59 @@ class Program
                 VersionID = 1,
                 Class = "0",
                 SupplychainID = 384224,
-                ItemID = 16563762 + i,
+                ItemID = 16563762 + i, // distinct ItemID per image
                 DestinationPostCodePlusDPS = "EF61AH8T "
             };
 
-            string imagePath = Path.Combine(tempFolder, $"Mailmark_{i + 1}.png");
             using (var generator = new ComplexBarcodeGenerator(mailmark))
             {
-                // Set barcode module size (X‑dimension) in pixels
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                // Set barcode visual density
+                generator.Parameters.Barcode.XDimension.Pixels = 4;
+
+                // Save the generated image
+                string imagePath = Path.Combine(batchFolder, $"Mailmark_{i + 1}.png");
                 generator.Save(imagePath, BarCodeImageFormat.Png);
+                imageFiles.Add(imagePath);
             }
-            imageFiles.Add(imagePath);
         }
 
         // Prepare CSV output with header row
-        string csvPath = Path.Combine(tempFolder, "results.csv");
-        var sb = new StringBuilder();
-        sb.AppendLine("FileName,CodeText,CodeTypeName,VersionID,Class,SupplychainID,ItemID,DestinationPostCodePlusDPS");
+        StringBuilder csvBuilder = new StringBuilder();
+        csvBuilder.AppendLine("FileName,Format,VersionID,Class,SupplychainID,ItemID,DestinationPostCodePlusDPS");
 
-        // Batch read each generated image
-        foreach (string file in imageFiles)
+        // Iterate over each generated image, decode the Mailmark barcode, and append data to CSV
+        foreach (string filePath in imageFiles)
         {
-            if (!File.Exists(file))
-            {
-                Console.WriteLine($"File not found: {file}");
+            if (!File.Exists(filePath))
                 continue;
-            }
 
             try
             {
-                using (var reader = new BarCodeReader(file, DecodeType.Mailmark))
+                using (var reader = new BarCodeReader(filePath, DecodeType.Mailmark))
                 {
-                    BarCodeResult[] results = reader.ReadBarCodes();
-                    if (results.Length == 0)
+                    foreach (var result in reader.ReadBarCodes())
                     {
-                        // No Mailmark barcode detected; record empty fields
-                        sb.AppendLine($"{Path.GetFileName(file)},,,");
-                        Console.WriteLine($"No barcode detected in {Path.GetFileName(file)} (Mailmark reading unsupported).");
-                    }
-                    else
-                    {
-                        foreach (var result in results)
+                        var decoded = ComplexCodetextReader.TryDecodeMailmark(result.CodeText);
+                        if (decoded != null)
                         {
-                            string codeText = result.CodeText ?? "";
-                            string codeType = result.CodeTypeName ?? "";
-                            string versionId = "";
-                            string classVal = "";
-                            string supplyChain = "";
-                            string itemId = "";
-                            string destPost = "";
-
-                            // Attempt to parse Mailmark codetext into its components
-                            MailmarkCodetext decoded = ComplexCodetextReader.TryDecodeMailmark(codeText);
-                            if (decoded != null)
-                            {
-                                versionId = decoded.VersionID.ToString();
-                                classVal = decoded.Class ?? "";
-                                supplyChain = decoded.SupplychainID.ToString();
-                                itemId = decoded.ItemID.ToString();
-                                destPost = decoded.DestinationPostCodePlusDPS ?? "";
-                            }
-
-                            // Append a CSV line with escaped values
-                            sb.AppendLine($"{Path.GetFileName(file)},{EscapeCsv(codeText)},{EscapeCsv(codeType)},{EscapeCsv(versionId)},{EscapeCsv(classVal)},{EscapeCsv(supplyChain)},{EscapeCsv(itemId)},{EscapeCsv(destPost)}");
+                            csvBuilder.AppendLine($"{Path.GetFileName(filePath)},{decoded.Format},{decoded.VersionID},{decoded.Class},{decoded.SupplychainID},{decoded.ItemID},{decoded.DestinationPostCodePlusDPS}");
                         }
                     }
                 }
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
-                // Image loading failed or format unsupported
-                Console.WriteLine($"Error processing {Path.GetFileName(file)}: {ex.Message}");
-                sb.AppendLine($"{Path.GetFileName(file)},Error loading image,,,");
-            }
-            catch (Exception ex)
-            {
-                // General safety catch for unexpected errors
-                Console.WriteLine($"Unexpected error for {Path.GetFileName(file)}: {ex.Message}");
-                sb.AppendLine($"{Path.GetFileName(file)},Unexpected error,,,");
+                // Skip files that cannot be loaded as images
+                continue;
             }
         }
 
-        // Write the accumulated CSV content to file
-        File.WriteAllText(csvPath, sb.ToString(), Encoding.UTF8);
-        Console.WriteLine($"CSV results written to: {csvPath}");
-    }
+        // Write the accumulated CSV content to a file in the batch folder
+        string csvPath = Path.Combine(batchFolder, "MailmarkBatchOutput.csv");
+        File.WriteAllText(csvPath, csvBuilder.ToString(), Encoding.UTF8);
 
-    /// <summary>
-    /// Escapes a string for safe inclusion in a CSV file.
-    /// Wraps the value in quotes if it contains commas, quotes, or line breaks.
-    /// </summary>
-    /// <param name="input">The string to escape.</param>
-    /// <returns>The escaped CSV field.</returns>
-    static string EscapeCsv(string input)
-    {
-        if (input == null) return "";
-        if (input.Contains(",") || input.Contains("\"") || input.Contains("\n") || input.Contains("\r"))
-        {
-            string escaped = input.Replace("\"", "\"\"");
-            return $"\"{escaped}\"";
-        }
-        return input;
+        // Output locations for verification
+        Console.WriteLine("Generated images and CSV are located at:");
+        Console.WriteLine(batchFolder);
     }
 }

@@ -1,111 +1,79 @@
 // Title: Read Mailmark 2D barcode from image using BarCodeReader
-// Description: Demonstrates generating a Mailmark 2D barcode image and reading it back with BarCodeReader configured for DataMatrix decoding.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation and recognition category. It showcases the use of ComplexBarcodeGenerator to create a Mailmark 2D barcode, and BarCodeReader with DecodeType.DataMatrix to extract the encoded information. Developers working with postal services, logistics, or any system that requires Mailmark 2D barcode handling will find this pattern useful for both creating and decoding such barcodes using the Aspose.BarCode API.
-/// Prompt: Read a Mailmark 2D barcode from an image file using BarCodeReader with DecodeType.DataMatrix.
-/// Tags: mailmark, datamatrix, barcode, generation, recognition, aspose.barcode, complexbarcode
+// Description: Demonstrates how to load an image file, detect a DataMatrix barcode, and decode its Mailmark 2D codetext using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode reading and complex codetext decoding category. It shows usage of BarCodeReader with DecodeType.DataMatrix, ComplexCodetextReader, and Mailmark2DCodetext to extract structured postal information. Developers working with postal barcodes, such as Mailmark, often need to read images, identify DataMatrix symbols, and parse the detailed fields for logistics and tracking.
+// Prompt: Read a Mailmark 2D barcode from an image file using BarCodeReader with DecodeType.DataMatrix.
+// Tags: mailmark, datamatrix, barcode reading, complex codetext, aspose.barcode, csharp
 
 using System;
 using System.IO;
-using System.Text;
+using Aspose.BarCode;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Sample program that generates a Mailmark 2D barcode image,
-/// reads it using BarCodeReader, and outputs the decoded fields.
+/// Demonstrates reading a Mailmark 2D barcode from an image file and decoding its fields.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point. Loads the image, reads DataMatrix barcodes, and extracts Mailmark 2D information.
     /// </summary>
     static void Main()
     {
-        // Ensure Unicode characters are displayed correctly in the console.
-        Console.OutputEncoding = Encoding.Unicode;
+        // Path to the image containing the Mailmark 2D barcode
+        string imagePath = "Mailmark2D.png";
 
-        // --------------------------------------------------------------------
-        // Create a temporary folder to store the generated barcode image.
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MailmarkDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "mailmark2d.png");
-
-        // --------------------------------------------------------------------
-        // Configure the Mailmark 2D codetext with sample data.
-        // --------------------------------------------------------------------
-        var mailmark2D = new Mailmark2DCodetext
-        {
-            VersionID = "1",
-            InformationTypeID = "0",
-            Class = "1",
-            SupplyChainID = 384224,
-            ItemID = 16563762,
-            DestinationPostCodeAndDPS = "EF61AH8T ",
-            RTSFlag = "0",
-            ReturnToSenderPostCode = " QWE2 ",
-            CustomerContent = "CUSTOM",
-            DataMatrixType = Mailmark2DType.Type_9
-        };
-
-        // --------------------------------------------------------------------
-        // Generate the barcode image using ComplexBarcodeGenerator.
-        // --------------------------------------------------------------------
-        using (var generator = new ComplexBarcodeGenerator(mailmark2D))
-        {
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Save(imagePath);
-        }
-
-        // --------------------------------------------------------------------
-        // Verify that the image file was created successfully.
-        // --------------------------------------------------------------------
+        // Verify that the image file exists before attempting to read it
         if (!File.Exists(imagePath))
         {
-            Console.WriteLine("Failed to create the barcode image.");
+            Console.WriteLine($"File not found: {imagePath}");
             return;
         }
 
-        // --------------------------------------------------------------------
-        // Read the Mailmark 2D barcode from the image using BarCodeReader.
-        // --------------------------------------------------------------------
-        using (var reader = new BarCodeReader(imagePath, DecodeType.DataMatrix))
-        {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
-            {
-                // Attempt to decode the Mailmark 2D codetext from the raw result.
-                Mailmark2DCodetext decoded = ComplexCodetextReader.TryDecodeMailmark2D(result.CodeText);
-                if (decoded == null)
-                {
-                    Console.WriteLine("Unable to decode Mailmark 2D codetext.");
-                    continue;
-                }
-
-                // Output each decoded field to the console.
-                Console.WriteLine($"UPUCountryID: {decoded.UPUCountryID}");
-                Console.WriteLine($"InformationTypeID: {decoded.InformationTypeID}");
-                Console.WriteLine($"VersionID: {decoded.VersionID}");
-                Console.WriteLine($"Class: {decoded.Class}");
-                Console.WriteLine($"SupplyChainID: {decoded.SupplyChainID}");
-                Console.WriteLine($"ItemID: {decoded.ItemID}");
-                Console.WriteLine($"DestinationPostCodeAndDPS: {decoded.DestinationPostCodeAndDPS}");
-                Console.WriteLine($"RTSFlag: {decoded.RTSFlag}");
-                Console.WriteLine($"ReturnToSenderPostCode: {decoded.ReturnToSenderPostCode}");
-                Console.WriteLine($"CustomerContent: {decoded.CustomerContent}");
-            }
-        }
-
-        // --------------------------------------------------------------------
-        // Clean up temporary files and directories.
-        // --------------------------------------------------------------------
         try
         {
-            File.Delete(imagePath);
-            Directory.Delete(tempFolder);
+            // Initialize BarCodeReader for DataMatrix decoding on the specified image
+            using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.DataMatrix))
+            {
+                // Read all barcodes found in the image
+                BarCodeResult[] results = reader.ReadBarCodes();
+
+                // If no barcodes were detected, inform the user and exit
+                if (results.Length == 0)
+                {
+                    Console.WriteLine("No barcode detected.");
+                    return;
+                }
+
+                // Process each detected barcode result
+                foreach (BarCodeResult result in results)
+                {
+                    // Attempt to decode the result's CodeText as a Mailmark 2D codetext
+                    Mailmark2DCodetext mailmark = ComplexCodetextReader.TryDecodeMailmark2D(result.CodeText);
+                    if (mailmark == null)
+                    {
+                        Console.WriteLine("Failed to decode Mailmark 2D codetext.");
+                        continue;
+                    }
+
+                    // Output the individual fields of the decoded Mailmark 2D data
+                    Console.WriteLine($"UPUCountryID: {mailmark.UPUCountryID}");
+                    Console.WriteLine($"InformationTypeID: {mailmark.InformationTypeID}");
+                    Console.WriteLine($"VersionID: {mailmark.VersionID}");
+                    Console.WriteLine($"Class: {mailmark.Class}");
+                    Console.WriteLine($"SupplyChainID: {mailmark.SupplyChainID}");
+                    Console.WriteLine($"ItemID: {mailmark.ItemID}");
+                    Console.WriteLine($"DestinationPostCodeAndDPS: {mailmark.DestinationPostCodeAndDPS}");
+                    Console.WriteLine($"RTSFlag: {mailmark.RTSFlag}");
+                    Console.WriteLine($"ReturnToSenderPostCode: {mailmark.ReturnToSenderPostCode}");
+                    Console.WriteLine($"CustomerContent: {mailmark.CustomerContent}");
+                }
+            }
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignored - cleanup not critical.
+            // Report any exceptions that occur during barcode reading
+            Console.WriteLine($"Error during barcode reading: {ex.Message}");
         }
     }
 }

@@ -1,8 +1,8 @@
-// Title: Generate and Decode a Code128 Barcode with Error Handling
-// Description: This example demonstrates generating a Code128 barcode image, saving it to a temporary folder, and then decoding it while handling possible errors such as missing files or incomplete data.
-// Category-Description: This sample belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Developers commonly use these APIs to embed barcodes in documents, validate scanned data, and integrate barcode workflows into applications. The example highlights typical error‑handling patterns needed when working with image files and decoding results.
+// Title: Barcode Generation, Invalid Input Handling, and Decoding with Error Management
+// Description: Demonstrates generating a Code128 barcode, handling generation errors for an invalid ITF6 barcode, and decoding the barcode with comprehensive error handling.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and related settings such as checksum validation. Typical scenarios include creating barcodes for inventory, validating input data, and reading barcodes from images. Developers often need robust error handling to manage malformed inputs, missing files, or incomplete decoding results.
 // Prompt: Implement error handling to manage cases where barcode decoding fails or returns incomplete data.
-// Tags: code128, barcode generation, barcode recognition, error handling, aspose.barcode, png
+// Tags: barcode symbology, generation, recognition, error handling, code128, itf6, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,107 +11,130 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates barcode generation and decoding using Aspose.BarCode with comprehensive error handling.
+/// Demonstrates barcode generation, intentional error generation, and robust decoding with error handling using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Application entry point. Generates a Code128 barcode, attempts to decode it, and cleans up temporary resources.
+    /// Entry point of the example. Generates a barcode, attempts an invalid generation, decodes the barcode, and cleans up resources.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for the barcode image
+        // Create a unique temporary folder for storing the barcode image
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
+        string barcodePath = Path.Combine(tempFolder, "code128.png");
 
-        // -------------------- Barcode Generation --------------------
+        // ------------------------------------------------------------
+        // Generate a valid Code128 barcode and save it to a PNG file
+        // ------------------------------------------------------------
         try
         {
-            // Initialize the generator with Code128 symbology and sample data
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
             {
-                // Set visual parameters (e.g., X-dimension in pixels)
+                // Set the X-dimension (module width) in pixels
                 generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-                // Save the generated barcode as a PNG file
+                // Save the generated barcode image
                 generator.Save(barcodePath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Barcode saved to: {barcodePath}");
+                Console.WriteLine($"Barcode saved to {barcodePath}");
             }
         }
         catch (Exception ex)
         {
-            // Handle any errors that occur during generation
-            Console.WriteLine($"Error generating barcode: {ex.Message}");
-            return;
+            Console.WriteLine($"Error during barcode generation: {ex.Message}");
         }
 
-        // -------------------- Verify Image Existence --------------------
+        // -------------------------------------------------------------------------
+        // Attempt to generate an invalid ITF6 barcode to demonstrate exception handling
+        // -------------------------------------------------------------------------
+        try
+        {
+            using (var generator = new BarcodeGenerator(EncodeTypes.ITF6, "12")) // ITF6 expects 6 digits
+            {
+                // Force an exception when the code text does not meet the symbology requirements
+                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
+                // This call is expected to throw due to invalid input length
+                generator.GenerateBarCodeImage();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Expected generation error: {ex.Message}");
+        }
+
+        // ------------------------------------------------------------
+        // Decode the previously generated barcode with robust error handling
+        // ------------------------------------------------------------
         if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Barcode image file not found.");
-            return;
         }
-
-        // -------------------- Barcode Decoding --------------------
-        try
+        else
         {
-            // Initialize the reader for Code128 decoding
-            using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+            try
             {
-                // Enable default checksum validation for added reliability
-                reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Default;
-
-                // Perform the decoding operation
-                BarCodeResult[] results = reader.ReadBarCodes();
-
-                // Evaluate decoding results
-                if (results == null || results.Length == 0)
+                using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
                 {
-                    Console.WriteLine("No barcode detected in the image.");
-                }
-                else
-                {
-                    foreach (var result in results)
+                    // Enable checksum validation for higher reliability
+                    reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
+
+                    BarCodeResult[] results = null;
+                    try
                     {
-                        // Check for incomplete or empty decoded data
-                        if (string.IsNullOrEmpty(result.CodeText))
+                        // Attempt to read all barcodes from the image
+                        results = reader.ReadBarCodes();
+                    }
+                    catch (RecognitionAbortedException ex)
+                    {
+                        Console.WriteLine($"Recognition aborted: {ex.Message}");
+                    }
+
+                    // Evaluate the decoding outcome
+                    if (results == null || results.Length == 0)
+                    {
+                        Console.WriteLine("No barcode detected or decoding failed.");
+                    }
+                    else
+                    {
+                        foreach (var result in results)
                         {
-                            Console.WriteLine("Decoded barcode data is incomplete or empty.");
-                        }
-                        else
-                        {
-                            // Output detailed decoding information
-                            Console.WriteLine($"Decoded Type: {result.CodeTypeName}");
-                            Console.WriteLine($"Decoded Text: {result.CodeText}");
+                            // Check for incomplete data (empty CodeText)
+                            if (string.IsNullOrEmpty(result.CodeText))
+                            {
+                                Console.WriteLine("Decoded barcode has incomplete data (empty CodeText).");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"Decoded CodeText: {result.CodeText}");
+                            }
+
+                            // Output additional barcode information
+                            Console.WriteLine($"Code Type: {result.CodeTypeName}");
                             Console.WriteLine($"Reading Quality: {result.ReadingQuality}");
                         }
                     }
                 }
             }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"Invalid image or decode type: {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Unexpected error during decoding: {ex.Message}");
+            }
         }
-        catch (ArgumentException argEx)
+
+        // -------------------------
+        // Clean up temporary files
+        // -------------------------
+        try
         {
-            // Handle cases where the image is invalid or unsupported
-            Console.WriteLine($"Invalid image or format: {argEx.Message}");
+            Directory.Delete(tempFolder, true);
         }
         catch (Exception ex)
         {
-            // General error handling for decoding failures
-            Console.WriteLine($"Error reading barcode: {ex.Message}");
-        }
-
-        // -------------------- Cleanup Temporary Files --------------------
-        try
-        {
-            if (Directory.Exists(tempFolder))
-            {
-                Directory.Delete(tempFolder, true);
-            }
-        }
-        catch
-        {
-            // Suppress any exceptions that occur during cleanup
+            Console.WriteLine($"Failed to delete temporary folder: {ex.Message}");
         }
     }
 }

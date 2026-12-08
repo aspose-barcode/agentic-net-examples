@@ -1,8 +1,8 @@
-// Title: Swiss Post Parcel Barcode Generation and Verification Example
-// Description: Demonstrates generating Swiss Post Parcel barcodes, saving them as PNG, and reading them back to verify the routing and service code values.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator with EncodeTypes.SwissPostParcel and BarCodeReader with DecodeType.SwissPostParcel to create and validate barcodes. Developers working with postal services often need to generate barcodes containing routing and service codes and then confirm their correctness programmatically. The code illustrates typical steps: setting dimensions, saving images, reading back the code text, and performing simple assertions.
+// Title: Verify Swiss Post barcode generation and decoding
+// Description: Demonstrates generating Swiss Post barcodes, saving them to memory, and decoding to confirm the routing and service codes match the original input.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator with EncodeTypes.SwissPostParcel and BarCodeReader with DecodeType.SwissPostParcel to create and validate barcodes. Developers often need to ensure that generated barcodes encode exact routing or service codes for postal applications, and this pattern illustrates typical usage of the API for unit‑test style verification.
 // Prompt: Write unit tests that verify generated barcodes contain the exact routing and service code values.
-// Tags: barcode, swisspost, parcel, generation, recognition, png, aspose.barcode, unit-test
+// Tags: swisspost, barcode, generation, recognition, unit-test, aspnet, csharp
 
 using System;
 using System.IO;
@@ -10,94 +10,101 @@ using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates Swiss Post Parcel barcodes, reads them back,
-/// and verifies that the encoded routing and service codes match the expected values.
+/// Example program that generates Swiss Post barcodes, decodes them, and reports pass/fail results.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a set of barcodes, decodes them,
-    /// and reports pass/fail results based on exact code text matching.
+    /// Simple data holder for a test case containing the barcode text and a description.
+    /// </summary>
+    class TestCase
+    {
+        public string CodeText { get; set; }
+        public string Description { get; set; }
+    }
+
+    /// <summary>
+    /// Entry point that runs a series of barcode generation/recognition tests and prints a summary.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for test images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "SwissPostTests_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-
-        // Define test cases: each entry is the expected code text
-        var testCases = new List<string>
+        // Define test cases with expected barcode values and human‑readable descriptions.
+        var tests = new List<TestCase>
         {
-            "RM999605013CH", // valid international mail with correct checksum
-            "RM999605017CH", // valid international mail with erroneous checksum (still generated)
-            "RM99960501CH"   // without checksum
+            new TestCase { CodeText = "RM999605013CH", Description = "Swiss Post International Mail" },
+            new TestCase { CodeText = "98.34.123456.12345678", Description = "Swiss Post Domestic Mail" },
+            new TestCase { CodeText = "0327", Description = "Swiss Post Additional Service Code" }
         };
 
         int passed = 0;
         int failed = 0;
-        int index = 0;
 
-        // Iterate over each test case, generate barcode, read it back, and verify
-        foreach (var codeText in testCases)
+        // Execute each test and tally results.
+        foreach (var test in tests)
         {
-            index++;
-            string filePath = Path.Combine(tempFolder, $"barcode_{index}.png");
-
-            // Generate barcode image with specific dimensions
-            using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, codeText))
+            bool result = RunTest(test);
+            if (result)
             {
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                generator.Parameters.Barcode.BarHeight.Pixels = 40f;
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
-
-            // Prepare to read the generated barcode
-            BaseDecodeType decodeType = DecodeType.SwissPostParcel;
-            string readText = null;
-            bool readSuccess = false;
-
-            // Decode the barcode from the saved image
-            using (var reader = new BarCodeReader(filePath, decodeType))
-            {
-                BarCodeResult[] results = reader.ReadBarCodes();
-                if (results != null && results.Length > 0)
-                {
-                    readText = results[0].CodeText;
-                    readSuccess = true;
-                }
-            }
-
-            // Verify that the decoded text matches the original expected text
-            if (readSuccess && readText == codeText)
-            {
-                Console.WriteLine($"Test {index}: PASS (CodeText = \"{codeText}\")");
                 passed++;
+                Console.WriteLine($"PASS: {test.Description}");
             }
             else
             {
-                Console.WriteLine($"Test {index}: FAIL (Expected \"{codeText}\", Got \"{readText ?? "null"}\")");
                 failed++;
+                Console.WriteLine($"FAIL: {test.Description}");
             }
         }
 
-        // Output summary of test results
-        Console.WriteLine($"Summary: {passed} passed, {failed} failed.");
+        // Output a concise summary of the test run.
+        Console.WriteLine($"Test Summary: {passed} passed, {failed} failed.");
+    }
 
-        // Cleanup temporary files and folder
+    /// <summary>
+    /// Generates a barcode for the given test case, decodes it, and verifies the decoded text matches the original.
+    /// </summary>
+    /// <param name="test">The test case containing the expected barcode text.</param>
+    /// <returns>True if the decoded text matches; otherwise, false.</returns>
+    static bool RunTest(TestCase test)
+    {
         try
         {
-            foreach (var file in Directory.GetFiles(tempFolder))
+            // Create a barcode generator for Swiss Post Parcel symbology with the specified code text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.SwissPostParcel, test.CodeText))
             {
-                File.Delete(file);
+                // Configure visual parameters.
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                generator.Parameters.Barcode.BarHeight.Pixels = 40f;
+
+                // Save the generated barcode to a memory stream in PNG format.
+                using (var ms = new MemoryStream())
+                {
+                    generator.Save(ms, BarCodeImageFormat.Png);
+                    ms.Position = 0; // Reset stream position for reading.
+
+                    // Decode the barcode from the memory stream.
+                    using (var reader = new BarCodeReader(ms, DecodeType.SwissPostParcel))
+                    {
+                        var results = reader.ReadBarCodes();
+                        if (results.Length == 0)
+                        {
+                            Console.WriteLine("No barcode detected.");
+                            return false;
+                        }
+
+                        // Compare the decoded text with the expected value.
+                        var decodedText = results[0].CodeText;
+                        return string.Equals(decodedText, test.CodeText, StringComparison.Ordinal);
+                    }
+                }
             }
-            Directory.Delete(tempFolder);
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignored - cleanup failure should not affect test result
+            // Log any unexpected exceptions and mark the test as failed.
+            Console.WriteLine($"Exception during test '{test.Description}': {ex.Message}");
+            return false;
         }
     }
 }

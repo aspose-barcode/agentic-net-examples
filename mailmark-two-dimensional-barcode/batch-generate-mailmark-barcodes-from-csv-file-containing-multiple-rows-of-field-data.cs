@@ -1,108 +1,112 @@
-// Title: Batch generate Mailmark barcodes from CSV data
-// Description: Demonstrates reading a CSV file containing Mailmark fields and generating a PNG barcode for each row using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator and MailmarkCodetext classes to create Mailmark symbology barcodes in bulk. Typical scenarios include preparing mailing labels, logistics tracking, and bulk printing of postal barcodes. Developers often need to read structured data (e.g., CSV) and produce image files for each record, which this sample illustrates.
+// Title: Batch generate Mailmark 2D barcodes from CSV data
+// Description: This example reads a CSV file containing Mailmark field values and creates a PNG image for each row using Aspose.BarCode's ComplexBarcodeGenerator.
+// Category-Description: Demonstrates a typical Aspose.BarCode workflow for generating complex 2‑D barcodes (Mailmark) in bulk. It showcases reading structured data, mapping fields to the Mailmark2DCodetext class, configuring barcode parameters, and saving images. Developers working with postal barcodes, bulk barcode creation, or CSV‑driven automation will find this pattern useful.
 // Prompt: Batch generate Mailmark barcodes from a CSV file containing multiple rows of field data.
-// Tags: mailmark, barcode, csv, batch, generation, png, aspose.barcode, complexbarcodegenerator
+// Tags: mailmark, barcode, generation, csv, aspose.barcode, complexbarcode, png, bulk
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
-using Aspose.BarCode.ComplexBarcode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates batch generation of Mailmark barcodes from CSV data.
+/// Demonstrates batch generation of Mailmark 2D barcodes from CSV data using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a sample CSV, reads each data row, and generates a PNG barcode image.
+    /// Entry point that creates a sample CSV, reads rows, and generates barcode images.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working directory for the CSV file and generated barcode images
-        string baseDir = Path.Combine(Path.GetTempPath(), "MailmarkBatch_" + Guid.NewGuid().ToString("N"));
-        string csvPath = Path.Combine(baseDir, "data.csv");
-        string outputDir = Path.Combine(baseDir, "Barcodes");
-        Directory.CreateDirectory(outputDir);
+        // Create a temporary folder for the sample CSV
+        string csvFolder = Path.Combine(Path.GetTempPath(), "MailmarkCsv_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(csvFolder);
+        string csvPath = Path.Combine(csvFolder, "mailmark_data.csv");
 
-        // Write a sample CSV file (header + three data rows)
+        // Write sample CSV data (header + 5 rows)
         var sampleLines = new List<string>
         {
-            "Format,VersionID,Class,SupplychainID,ItemID,DestinationPostCodePlusDPS",
-            "4,1,0,384224,16563762,EF61AH8T ",
-            "4,1,0,384225,16563763,EF61AH8T ",
-            "4,1,0,384226,16563764,EF61AH8T "
+            "UPUCountryID,InformationTypeID,VersionID,Class,SupplyChainID,ItemID,DestinationPostCodeAndDPS,RTSFlag,ReturnToSenderPostCode,CustomerContent,DataMatrixType",
+            "JGB ,0,1,1,123,1001,EF61AH8T ,0, ,CUST01,Type_7",
+            "JGB ,0,1,1,124,1002,EF61AH8T ,0, ,CUST02,Type_9",
+            "JGB ,0,1,1,125,1003,EF61AH8T ,0, ,CUST03,Type_29",
+            "JGB ,0,1,1,126,1004,EF61AH8T ,0, ,CUST04,Type_7",
+            "JGB ,0,1,1,127,1005,EF61AH8T ,0, ,CUST05,Type_9"
         };
         File.WriteAllLines(csvPath, sampleLines);
 
-        // Verify that the CSV file was created successfully
-        if (!File.Exists(csvPath))
-        {
-            Console.WriteLine("CSV file not found.");
-            return;
-        }
+        // Create a dedicated output folder for generated barcodes
+        string outputFolder = Path.Combine(Path.GetTempPath(), "MailmarkBarcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
 
-        // Read all lines from the CSV, skipping the header row
-        string[] lines = File.ReadAllLines(csvPath);
-        if (lines.Length <= 1)
+        // Read CSV and generate barcodes
+        string[] allLines = File.ReadAllLines(csvPath);
+        if (allLines.Length <= 1)
         {
             Console.WriteLine("CSV file contains no data rows.");
             return;
         }
 
-        // Process each data row and generate a corresponding Mailmark barcode
-        for (int i = 1; i < lines.Length; i++)
+        // Parse header to get column indices
+        string[] headers = allLines[0].Split(',');
+        var indexMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < headers.Length; i++)
         {
-            string line = lines[i];
+            indexMap[headers[i].Trim()] = i;
+        }
+
+        // Process each data row (limit to 5 rows for safety)
+        int maxRows = Math.Min(5, allLines.Length - 1);
+        for (int row = 1; row <= maxRows; row++)
+        {
+            string line = allLines[row];
             if (string.IsNullOrWhiteSpace(line))
-                continue; // Skip empty lines
-
-            string[] parts = line.Split(',');
-            if (parts.Length != 6)
-            {
-                Console.WriteLine($"Skipping malformed line {i + 1}.");
                 continue;
-            }
 
-            try
+            string[] fields = line.Split(',');
+
+            // Helper to get field by name
+            string GetField(string name) => indexMap.ContainsKey(name) ? fields[indexMap[name]].Trim() : string.Empty;
+
+            // Populate Mailmark2DCodetext with values from the CSV row
+            var mailmark2D = new Mailmark2DCodetext
             {
-                // Parse individual fields from the CSV row
-                int format = int.Parse(parts[0].Trim());
-                int versionId = int.Parse(parts[1].Trim());
-                string classValue = parts[2].Trim();
-                int supplyChainId = int.Parse(parts[3].Trim());
-                int itemId = int.Parse(parts[4].Trim());
-                string destination = parts[5]; // Preserve trailing space if present
+                UPUCountryID = GetField("UPUCountryID"),
+                InformationTypeID = GetField("InformationTypeID"),
+                VersionID = GetField("VersionID"),
+                Class = GetField("Class")
+            };
 
-                // Populate the Mailmark codetext object with parsed values
-                var mailmark = new MailmarkCodetext
-                {
-                    Format = format,
-                    VersionID = versionId,
-                    Class = classValue,
-                    SupplychainID = supplyChainId,
-                    ItemID = itemId,
-                    DestinationPostCodePlusDPS = destination
-                };
+            if (int.TryParse(GetField("SupplyChainID"), out int supplyChainId))
+                mailmark2D.SupplyChainID = supplyChainId;
 
-                // Define the output file path for the generated barcode image
-                string outputPath = Path.Combine(outputDir, $"Mailmark_{i}.png");
+            if (int.TryParse(GetField("ItemID"), out int itemId))
+                mailmark2D.ItemID = itemId;
 
-                // Generate the barcode using ComplexBarcodeGenerator and save as PNG
-                using (var generator = new ComplexBarcodeGenerator(mailmark))
-                {
-                    generator.Parameters.Barcode.XDimension.Pixels = 4;
-                    generator.Save(outputPath, BarCodeImageFormat.Png);
-                }
+            mailmark2D.DestinationPostCodeAndDPS = GetField("DestinationPostCodeAndDPS");
+            mailmark2D.RTSFlag = GetField("RTSFlag");
+            mailmark2D.ReturnToSenderPostCode = GetField("ReturnToSenderPostCode");
+            mailmark2D.CustomerContent = GetField("CustomerContent");
 
-                Console.WriteLine($"Generated barcode {i}: {outputPath}");
-            }
-            catch (Exception ex)
+            // Parse DataMatrixType enum; fallback to Type_7 if parsing fails
+            string typeStr = GetField("DataMatrixType");
+            if (Enum.TryParse<Mailmark2DType>(typeStr, out var dmType))
+                mailmark2D.DataMatrixType = dmType;
+            else
+                mailmark2D.DataMatrixType = Mailmark2DType.Type_7;
+
+            // Generate barcode image and save as PNG
+            string outputPath = Path.Combine(outputFolder, $"Mailmark_{row}.png");
+            using (var generator = new ComplexBarcodeGenerator(mailmark2D))
             {
-                Console.WriteLine($"Error processing line {i + 1}: {ex.Message}");
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                generator.Save(outputPath, BarCodeImageFormat.Png);
             }
+
+            Console.WriteLine($"Generated barcode {row}: {outputPath}");
         }
 
         Console.WriteLine("Batch generation completed.");
