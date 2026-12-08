@@ -1,19 +1,18 @@
-// Title: Generate Han Xin Barcode with Default Square Modules
-// Description: Demonstrates creating a Han Xin barcode for alphanumeric data using Aspose.BarCode with the default square module size and saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of the BarcodeGenerator class together with EncodeTypes to produce 2‑D barcodes. Typical use cases include encoding product identifiers, serial numbers, or any alphanumeric information into a Han Xin symbol for printing or digital display. Developers often need to generate barcodes quickly with minimal configuration, relying on default settings for module shape and size.
+// Title: Generate Han Xin barcode with default square module size
+// Description: Demonstrates creating a Han Xin barcode for alphanumeric data using Aspose.BarCode and saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.HanXin to produce two‑dimensional barcodes. Typical use cases include encoding alphanumeric identifiers for inventory, tracking, or authentication. Developers often need to generate barcode images, configure symbology settings, and save them in common image formats such as PNG, JPEG, or BMP.
 // Prompt: Generate a Han Xin barcode with default square module size for alphanumeric input.
-// Tags: hanxin, barcode, generation, png, aspose.barcode, encode, alphanumeric
+// Tags: hanxin, barcode, generation, png, aspose.barcode, encode types, 2d barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a Han Xin barcode using default settings and saves it as a PNG file.
+/// Example program that generates a Han Xin barcode and saves it as a PNG file.
 /// </summary>
 class Program
 {
@@ -22,20 +21,20 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Define the text to encode in the barcode.
-        string codeText = "ABC123";
+        // Define a temporary directory to store the generated image.
+        string outputDir = Path.Combine(Path.GetTempPath(), "HanXinDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Build the full path for the output image file in the current working directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "HanXin.png");
+        // Build the full file path for the PNG output.
+        string outputPath = Path.Combine(outputDir, "hanxin.png");
 
-        // Create a BarcodeGenerator for the Han Xin symbology with the specified text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, codeText))
+        // Create a BarcodeGenerator for Han Xin symbology with the desired alphanumeric text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, "ABC123"))
         {
-            // No additional configuration is required because the default settings produce square modules.
             // Generate the barcode image as a Bitmap.
             using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Save the bitmap to a PNG file at the designated location.
+                // Save the bitmap to the specified path in PNG format.
                 bitmap.Save(outputPath, ImageFormat.Png);
             }
         }

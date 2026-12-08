@@ -1,64 +1,71 @@
-// Title: MaxiCode ECI Encoding with Special Characters Verification
-// Description: Generates a MaxiCode barcode using ECI UTF-8 encoding for text containing special characters, then reads it back to confirm the decoded text matches the original.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on MaxiCode symbology with Extended Channel Interpretation (ECI) support. It demonstrates using BarcodeGenerator to create a MaxiCode, configuring ECIEncoding, and employing BarCodeReader to decode the image. Developers working with international text, special characters, or needing reliable round‑trip validation of MaxiCode barcodes will find this pattern useful.
+// Title: MaxiCode ECI Encoding with Greek Characters Verification
+// Description: Demonstrates generating a MaxiCode barcode using ECI encoding for Greek characters and validates that the decoded text matches the original.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to use the BarcodeGenerator and BarCodeReader classes with ECI (Extended Channel Interpretation) support. It illustrates typical use cases such as encoding non‑ASCII characters (e.g., Greek) in MaxiCode symbols and verifying correctness via in‑memory processing. Developers working with internationalized barcodes often need to set ECI mode and appropriate character set encodings to ensure accurate data round‑tripping.
 // Prompt: Create unit test verifying correct handling of special characters when using ECI encoding in MaxiCode.
-// Tags: barcode, generation, recognition, maxicode, eci, utf8, special-characters, unit-test, aspose.barcode
+// Tags: maxicode, eci, greek, barcode, generation, recognition, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates creating and verifying a MaxiCode barcode with ECI encoding.
+/// Example that generates a MaxiCode barcode with ECI encoding for Greek characters,
+/// reads it back from memory, and verifies that the decoded text matches the original input.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates a MaxiCode barcode with UTF-8 ECI encoding, reads it back, and validates the decoded text.
+    /// Generates a MaxiCode with ECI encoding, saves it to a memory stream,
+    /// decodes it, and prints the verification result.
     /// </summary>
     static void Main()
     {
-        // Text containing special (non‑ASCII) characters to encode.
-        const string originalText = "犬Right狗";
+        // Original codetext containing special Greek characters
+        string originalCodeText = "ΑΒΓΔΕ";
 
-        // Initialize a MaxiCode generator with the specified text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, originalText))
+        // Create a barcode generator for MaxiCode with the specified codetext
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, originalCodeText))
         {
-            // Configure the generator to use ECI mode and UTF‑8 encoding.
+            // Configure the generator to use ECI mode and the ISO‑8859‑7 encoding (Greek)
             generator.Parameters.Barcode.MaxiCode.EncodeMode = MaxiCodeEncodeMode.ECI;
-            generator.Parameters.Barcode.MaxiCode.ECIEncoding = ECIEncodings.UTF8;
+            generator.Parameters.Barcode.MaxiCode.ECIEncoding = ECIEncodings.ISO_8859_7;
 
-            // Save the generated barcode to a memory stream in PNG format.
+            // Save the generated barcode image to a memory stream in PNG format
             using (var ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for reading.
+                ms.Position = 0; // Reset stream position for reading
 
-                // Initialize a reader to decode the MaxiCode from the memory stream.
-                using (var reader = new BarCodeReader(ms, DecodeType.MaxiCode))
+                // Set up a barcode reader to decode MaxiCode from the memory stream
+                BaseDecodeType decodeType = DecodeType.MaxiCode;
+                using (var reader = new BarCodeReader(ms, decodeType))
                 {
-                    // Attempt to read barcodes from the image.
+                    // Read all barcodes found in the image
                     var results = reader.ReadBarCodes();
+                    bool passed = false;
 
-                    // Verify that at least one barcode was detected.
-                    if (results.Length == 0)
+                    // Check if any decoded result matches the original codetext
+                    foreach (var result in results)
                     {
-                        Console.WriteLine("FAILED: No barcode detected.");
-                        return;
+                        if (result.CodeText == originalCodeText)
+                        {
+                            passed = true;
+                            break;
+                        }
                     }
 
-                    // Compare the decoded text with the original input.
-                    var decodedText = results[0].CodeText;
-                    if (decodedText == originalText)
+                    // Output verification result
+                    if (passed)
                     {
-                        Console.WriteLine("PASSED: Decoded text matches original.");
+                        Console.WriteLine("PASS: Decoded text matches original.");
                     }
                     else
                     {
-                        Console.WriteLine($"FAILED: Decoded text does not match. Expected '{originalText}', got '{decodedText}'.");
+                        Console.WriteLine("FAIL: Decoded text does not match original.");
                     }
                 }
             }

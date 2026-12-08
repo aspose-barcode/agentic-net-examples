@@ -1,84 +1,108 @@
-// Title: Benchmark memory usage of MaxiCode vs DataMatrix barcode generation
-// Description: Demonstrates how to measure and compare the memory consumption of generating MaxiCode and DataMatrix barcodes using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode performance benchmarking category, illustrating the use of BarcodeGenerator, EncodeTypes, and memory measurement via GC. Developers often need to evaluate resource usage when generating different symbologies for high‑throughput or memory‑constrained applications. The snippet shows typical patterns for creating barcodes, saving them to streams, and calculating average memory per generation.
+// Title: Benchmark Memory Usage of MaxiCode vs DataMatrix Barcode Generation
+// Description: Demonstrates how to measure and compare the memory allocated when generating MaxiCode and DataMatrix barcodes using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class with different BaseEncodeType implementations. Typical use cases include performance testing, resource profiling, and selecting optimal barcode symbologies for high‑throughput applications. Developers often need to benchmark memory and CPU consumption when creating barcodes in bulk.
 // Prompt: Create a benchmark comparing memory usage of barcode generation for MaxiCode versus DataMatrix.
-// Tags: barcode, memory benchmark, maxicode, datamatrix, performance, aspose.barcode, generation, gc
+// Tags: barcode symbology, benchmark, memory, maxicode, datamatrix, aspose.barcode, generation
 
 using System;
-using System.Diagnostics;
 using System.IO;
+using System.Diagnostics;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides a simple benchmark to compare memory usage when generating MaxiCode and DataMatrix barcodes.
+/// Provides a simple benchmark that compares memory consumption of generating MaxiCode and DataMatrix barcodes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Executes the benchmark and prints average memory usage for each symbology.
+    /// Entry point that runs the benchmark and outputs memory usage results.
     /// </summary>
     static void Main()
     {
-        const int sampleCount = 5; // Number of iterations per symbology
+        const int sampleCount = 5;
 
-        // Benchmark memory for MaxiCode generation
-        long maxiCodeMemory = BenchmarkMemory(EncodeTypes.MaxiCode, "MaxiCodeSample", sampleCount);
-        // Benchmark memory for DataMatrix generation
-        long dataMatrixMemory = BenchmarkMemory(EncodeTypes.DataMatrix, "DataMatrixSample", sampleCount);
+        // Create a temporary folder to store generated barcode images
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeBenchmark_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Output average memory per generation (bytes)
-        Console.WriteLine($"Average memory used per MaxiCode generation: {maxiCodeMemory / sampleCount} bytes");
-        Console.WriteLine($"Average memory used per DataMatrix generation: {dataMatrixMemory / sampleCount} bytes");
+        // Benchmark MaxiCode generation
+        Console.WriteLine("Benchmarking MaxiCode generation...");
+        long maxiMemory = BenchmarkEncodeType(EncodeTypes.MaxiCode, sampleCount, tempDir);
+        Console.WriteLine($"MaxiCode total memory allocated: {maxiMemory:N0} bytes");
+
+        // Benchmark DataMatrix generation
+        Console.WriteLine("Benchmarking DataMatrix generation...");
+        long dmMemory = BenchmarkEncodeType(EncodeTypes.DataMatrix, sampleCount, tempDir);
+        Console.WriteLine($"DataMatrix total memory allocated: {dmMemory:N0} bytes");
+
+        // Cleanup temporary files
+        try { Directory.Delete(tempDir, true); } catch { /* ignore cleanup errors */ }
     }
 
     /// <summary>
-    /// Runs the memory benchmark for a given barcode type over a specified number of iterations.
+    /// Generates a series of barcodes of the specified type, measures memory before and after, and returns the difference.
     /// </summary>
-    /// <param name="encodeType">The barcode symbology to generate.</param>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <param name="iterations">How many times to repeat the generation.</param>
-    /// <returns>Total memory consumed across all iterations.</returns>
-    static long BenchmarkMemory(BaseEncodeType encodeType, string codeText, int iterations)
+    /// <param name="encodeType">The barcode symbology to generate (e.g., MaxiCode or DataMatrix).</param>
+    /// <param name="count">Number of barcode samples to create.</param>
+    /// <param name="outputFolder">Folder where generated images are saved.</param>
+    /// <returns>Total memory allocated during the generation process (in bytes).</returns>
+    static long BenchmarkEncodeType(BaseEncodeType encodeType, int count, string outputFolder)
     {
-        long totalMemory = 0;
-        for (int i = 0; i < iterations; i++)
-        {
-            // Measure memory for a single generation and accumulate
-            totalMemory += MeasureGenerationMemory(encodeType, codeText);
-        }
-        return totalMemory;
-    }
-
-    /// <summary>
-    /// Measures the memory allocated during a single barcode generation.
-    /// </summary>
-    /// <param name="encodeType">The barcode symbology to generate.</param>
-    /// <param name="codeText">The text to encode.</param>
-    /// <returns>Memory used (in bytes) for this generation.</returns>
-    static long MeasureGenerationMemory(BaseEncodeType encodeType, string codeText)
-    {
-        // Force a clean GC state before measurement
+        // Force a full garbage collection before measurement to get a clean baseline
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
-        long before = GC.GetTotalMemory(true); // Memory before generation
+        long memoryBefore = GC.GetTotalMemory(true);
 
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
+        for (int i = 0; i < count; i++)
         {
-            // Set a modest module size for the barcode
-            generator.Parameters.Barcode.XDimension.Pixels = 5f;
+            string codeText = $"Sample{i + 1}";
+            string filePath = Path.Combine(outputFolder, $"{encodeType.GetType().Name}_{i}.png");
 
-            using (var stream = new MemoryStream())
+            // Create a barcode generator for the current encode type and text
+            using (var generator = new BarcodeGenerator(encodeType, codeText))
             {
-                // Save the generated barcode to a memory stream in PNG format
-                generator.Save(stream, BarCodeImageFormat.Png);
+                // Apply common settings
+                generator.Parameters.Barcode.XDimension.Pixels = 10f;
+                generator.Parameters.Resolution = 300f;
+
+                // Apply symbology‑specific settings
+                if (encodeType == EncodeTypes.MaxiCode)
+                {
+                    // Optional MaxiCode specific settings
+                    generator.Parameters.Barcode.MaxiCode.AspectRatio = 1.0f;
+                }
+                else if (encodeType == EncodeTypes.DataMatrix)
+                {
+                    // Optional DataMatrix specific settings
+                    generator.Parameters.Barcode.DataMatrix.Version = DataMatrixVersion.ECC200_32x32;
+                    generator.Parameters.Barcode.DataMatrix.EccType = DataMatrixEccType.Ecc200;
+                }
+
+                // Save barcode to a memory stream in PNG format
+                using (var ms = new MemoryStream())
+                {
+                    generator.Save(ms, BarCodeImageFormat.Png);
+
+                    // Write the memory stream to a file for verification (optional)
+                    using (var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+                    {
+                        ms.Position = 0;
+                        ms.CopyTo(fileStream);
+                    }
+                }
             }
         }
 
-        long after = GC.GetTotalMemory(true); // Memory after generation
-        return after - before;
+        // Force GC again to obtain a more accurate post‑generation memory measurement
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        long memoryAfter = GC.GetTotalMemory(true);
+        return memoryAfter - memoryBefore;
     }
 }

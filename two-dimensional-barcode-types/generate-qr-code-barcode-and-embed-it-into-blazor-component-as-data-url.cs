@@ -1,8 +1,8 @@
 // Title: Generate QR Code and embed as Data URL in Blazor
-// Description: Demonstrates creating a QR Code barcode with Aspose.BarCode, converting it to a PNG Base64 data URL, and outputting the string for use in a Blazor component.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on QR Code creation and image export. It showcases the BarcodeGenerator class, EncodeTypes enumeration, and BarCodeImageFormat for rendering barcodes as images. Developers commonly use these APIs to generate barcodes on the fly and embed them in web UI frameworks like Blazor via data URLs.
+// Description: Demonstrates creating a QR Code barcode, converting it to a PNG data URL, suitable for embedding directly in a Blazor component.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use BarcodeGenerator with QR symbology, configure parameters such as X‑Dimension and error correction level, and output the image as a Base64‑encoded data URL. Developers often need to embed barcodes in web UI frameworks like Blazor without saving files to disk, making data URLs a convenient approach. The key API classes shown are BarcodeGenerator, EncodeTypes, QRErrorLevel, and BarCodeImageFormat.
 // Prompt: Generate QR Code barcode and embed it into a Blazor component as data URL.
-// Tags: qr code, barcode generation, data url, base64, aspnet blazor, aspose.barcode, png
+// Tags: qr code, barcode generation, data url, base64, aspose.barcode, blazor, png
 
 using System;
 using System.IO;
@@ -11,39 +11,38 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a QR Code barcode and converting it to a Base64 data URL for embedding in a Blazor component.
+/// Demonstrates QR Code generation and conversion to a Base64 data URL for Blazor embedding.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the QR Code, saves it as PNG in memory, and prints the data URL.
+    /// Entry point. Generates a QR Code, encodes it as PNG, and prints a data URL.
     /// </summary>
     static void Main()
     {
-        // Define the text to encode in the QR code.
-        string codeText = "Hello Aspose QR!";
+        // Text to encode in the QR Code
+        string codeText = "https://example.com";
 
-        // Initialize the QR code generator with the desired symbology and text.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // Initialize the barcode generator with QR symbology
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Optional: adjust the size of each QR module (pixel dimension).
+            // Set the size of a single module (pixel) in the QR Code
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
-            // Optional: set the error correction level (LevelM provides a good balance).
+            // Set error correction level to Medium
             generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
-            // Render the barcode to a memory stream in PNG format.
-            using (MemoryStream ms = new MemoryStream())
+            // Create a memory stream to hold the generated PNG image
+            using (var ms = new MemoryStream())
             {
+                // Save the barcode image to the stream in PNG format
                 generator.Save(ms, BarCodeImageFormat.Png);
-
-                // Convert the PNG bytes to a Base64 string.
+                // Reset stream position to the beginning for reading
+                ms.Position = 0;
+                // Convert the image bytes to a Base64 string
                 string base64 = Convert.ToBase64String(ms.ToArray());
-
-                // Build the data URL that can be used directly in an <img> tag in Blazor.
+                // Build the data URL for embedding in HTML/Blazor
                 string dataUrl = $"data:image/png;base64,{base64}";
-
-                // Output the data URL to the console (or capture it for further use).
+                // Output the data URL to the console
                 Console.WriteLine(dataUrl);
             }
         }

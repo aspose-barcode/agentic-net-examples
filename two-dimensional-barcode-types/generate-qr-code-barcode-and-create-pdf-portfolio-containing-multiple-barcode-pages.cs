@@ -1,97 +1,96 @@
-// Title: Generate QR Code Images and Assemble PDF Portfolio
-// Description: Demonstrates generating QR Code barcodes with Aspose.BarCode, embedding them into separate pages of a PDF document using Aspose.Pdf, and saving the resulting PDF portfolio.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and Aspose.Pdf document creation category. It showcases the use of BarcodeGenerator (for QR code creation) and Document/Image classes (for PDF assembly). Typical scenarios include producing printable barcode sheets, batch‑processing barcodes into PDFs, and creating multi‑page barcode portfolios for distribution. Developers often need to generate barcode images in memory and combine them into a single PDF without intermediate files.
+// Title: Generate QR Code Images and Combine into a PDF Portfolio
+// Description: This example creates QR Code barcodes, stores them in memory, and assembles them into a multi‑page PDF portfolio.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation (BarcodeGenerator, EncodeTypes.QR) together with Aspose.Pdf document creation. Typical scenarios include batch barcode creation, embedding barcodes in reports, or building PDF portfolios for distribution. Developers often need to generate barcodes on‑the‑fly, manipulate them as streams, and combine them into PDF files without writing intermediate files to disk.
 // Prompt: Generate QR Code barcode and create a PDF portfolio containing multiple barcode pages.
-// Tags: qr code, barcode generation, pdf creation, aspose.barcode, aspose.pdf, image, portfolio
+// Tags: qr code, barcode generation, pdf, portfolio, aspose.barcode, aspose.pdf, image, memorystream
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Pdf;
 
 /// <summary>
-/// Example program that creates QR Code barcodes and compiles them into a multi‑page PDF portfolio.
+/// Demonstrates how to generate QR Code barcodes and embed them into a multi‑page PDF portfolio using Aspose libraries.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates QR Code images, embeds each on a separate PDF page, and saves the document.
+    /// Entry point of the example. Generates QR codes, stores them in memory streams, and creates a PDF document where each page contains one QR code image.
     /// </summary>
     static void Main()
     {
-        // ------------------------------------------------------------
-        // Prepare a temporary output directory for the generated PDF.
-        // ------------------------------------------------------------
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodePdfDemo");
+        // -----------------------------------------------------------------
+        // Prepare the output directory where the final PDF will be saved.
+        // -----------------------------------------------------------------
+        string outputDir = Path.Combine(Path.GetTempPath(), "QrPdfPortfolio");
         Directory.CreateDirectory(outputDir);
 
-        // ------------------------------------------------------------
-        // Define QR code texts (limited to 4 pages for evaluation mode).
-        // ------------------------------------------------------------
-        string[] qrTexts = new[] { "Hello", "Aspose", "QR Code", "Sample 4" };
-        int pageCount = Math.Min(qrTexts.Length, 4);
-
-        // ------------------------------------------------------------
-        // Generate QR code images and store them in memory streams.
-        // ------------------------------------------------------------
-        var imageStreams = new List<MemoryStream>();
-        for (int i = 0; i < pageCount; i++)
+        // ---------------------------------------------------------------
+        // Define the QR code texts. Evaluation mode allows a maximum of 4,
+        // but we use 3 for this demonstration.
+        // ---------------------------------------------------------------
+        List<string> qrTexts = new List<string>
         {
-            string text = qrTexts[i];
+            "Hello World",
+            "Aspose.BarCode",
+            "Sample QR"
+        };
+
+        // ---------------------------------------------------------------
+        // Generate QR code images and keep them in memory streams.
+        // ---------------------------------------------------------------
+        List<MemoryStream> barcodeStreams = new List<MemoryStream>();
+        foreach (string text in qrTexts)
+        {
             using (var generator = new BarcodeGenerator(EncodeTypes.QR, text))
             {
-                // Configure barcode appearance.
+                // Set foreground (barcode) and background colors.
                 generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
                 generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-                generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
-                // Save the barcode as PNG into a memory stream.
+                // Use the highest error correction level to improve scan reliability.
+                generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
+
+                // Save the generated QR code as a PNG image into a memory stream.
                 var ms = new MemoryStream();
                 generator.Save(ms, BarCodeImageFormat.Png);
                 ms.Position = 0; // Reset stream position for later reading.
-                imageStreams.Add(ms);
+                barcodeStreams.Add(ms);
             }
         }
 
-        // ------------------------------------------------------------
-        // Create a PDF document and embed each barcode image on its own page.
-        // ------------------------------------------------------------
-        string pdfPath = Path.Combine(outputDir, "Barcodes.pdf");
+        // ---------------------------------------------------------------
+        // Create a PDF document and add each QR code image as a separate page.
+        // ---------------------------------------------------------------
+        string pdfPath = Path.Combine(outputDir, "QrPortfolio.pdf");
         using (var pdfDoc = new Document())
         {
-            foreach (var stream in imageStreams)
+            foreach (var stream in barcodeStreams)
             {
                 // Add a new page to the PDF.
                 var page = pdfDoc.Pages.Add();
 
-                // Create an image object linked to the barcode stream.
-                var pdfImage = new Aspose.Pdf.Image
-                {
-                    ImageStream = stream,
-                    FixWidth = 200,
-                    FixHeight = 200,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new MarginInfo { Top = 20 }
-                };
+                // Create an Aspose.Pdf.Image from the memory stream.
+                var pdfImage = new Aspose.Pdf.Image { ImageStream = stream };
 
-                // Add the image to the page's paragraph collection.
+                // Insert the image into the page's paragraph collection.
                 page.Paragraphs.Add(pdfImage);
             }
 
-            // Save the assembled PDF to disk.
+            // Save the assembled PDF portfolio to disk.
             pdfDoc.Save(pdfPath);
         }
 
-        // ------------------------------------------------------------
-        // Release all memory streams now that the PDF has been saved.
-        // ------------------------------------------------------------
-        foreach (var stream in imageStreams)
+        // ---------------------------------------------------------------
+        // Clean up: dispose all memory streams to release resources.
+        // ---------------------------------------------------------------
+        foreach (var stream in barcodeStreams)
         {
             stream.Dispose();
         }
 
-        Console.WriteLine($"PDF portfolio created at: {pdfPath}");
+        Console.WriteLine($"QR code PDF portfolio created at: {pdfPath}");
     }
 }

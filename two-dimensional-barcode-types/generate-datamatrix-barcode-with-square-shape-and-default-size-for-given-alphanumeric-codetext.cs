@@ -1,11 +1,10 @@
 // Title: Generate a square DataMatrix barcode with default size
-// Description: Creates a DataMatrix barcode using Aspose.BarCode with a square shape and default dimensions, saving it as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.DataMatrix to produce barcodes. Typical use cases include encoding alphanumeric data for inventory, tracking, or authentication purposes. Developers often need to quickly generate barcodes in common image formats without custom sizing or shape adjustments.
+// Description: Demonstrates how to create a DataMatrix barcode using Aspose.BarCode with a square shape and default dimensions for an alphanumeric string.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on DataMatrix symbology. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce image files. Developers often need to generate DataMatrix codes for inventory, tracking, or labeling, and this snippet provides a quick start for creating default-sized square DataMatrix barcodes.
 // Prompt: Generate a DataMatrix barcode with square shape and default size for given alphanumeric CodeText.
-// Tags: datamatrix, barcode, generation, png, aspose.barcode, encode, defaultsize, square
+// Tags: datamatrix, barcode, generation, image, png, aspose.barcode, encode-types, default-size
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
@@ -15,28 +14,33 @@ using Aspose.BarCode.Generation;
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a DataMatrix barcode from the provided command‑line argument or a default string and saves it as PNG.
+    /// Entry point. Generates the barcode and saves it as a PNG file.
     /// </summary>
-    /// <param name="args">Command‑line arguments; first argument is used as the barcode text.</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine the barcode text: use the first argument if supplied, otherwise fall back to a default alphanumeric value.
-        string codeText = args.Length > 0 ? args[0] : "ABC123";
+        // Define the text to encode in the barcode.
+        string codeText = "ASPOSE123";
 
-        // Build the output directory path (relative to the current working directory) and ensure it exists.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        Directory.CreateDirectory(outputDir);
+        // Define the output file path for the generated PNG image.
+        string outputPath = "datamatrix.png";
 
-        // Define the full file path for the generated PNG image.
-        string outputPath = Path.Combine(outputDir, "DataMatrix.png");
-
-        // Create a BarcodeGenerator for DataMatrix with default (square) shape and size, then save the image.
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, codeText))
+        try
         {
-            generator.Save(outputPath, BarCodeImageFormat.Png);
-        }
+            // Initialize the barcode generator with DataMatrix symbology and the specified code text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, codeText))
+            {
+                // Default parameters generate a square DataMatrix with appropriate size.
+                // Save the generated barcode image to the specified path in PNG format.
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+            }
 
-        // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"DataMatrix barcode saved to: {outputPath}");
+            // Inform the user that the barcode was successfully saved.
+            Console.WriteLine($"DataMatrix barcode saved to {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during barcode generation.
+            Console.WriteLine($"Error generating barcode: {ex.Message}");
+        }
     }
 }

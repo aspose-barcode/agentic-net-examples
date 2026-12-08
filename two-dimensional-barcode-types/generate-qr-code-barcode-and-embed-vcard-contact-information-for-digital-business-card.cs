@@ -1,44 +1,54 @@
-// Title: Generate QR Code with embedded vCard for a digital business card
-// Description: Demonstrates creating a QR Code barcode that contains vCard contact information, useful for generating digital business cards.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to encode structured text (vCard) into a QR Code using the BarcodeGenerator class. Typical use cases include embedding contact details in QR codes for easy scanning by mobile devices. Developers often need to set QR error correction level and module size via Parameters.Barcode.QR and Parameters.Barcode.XDimension.
+// Title: Generate QR Code with Embedded vCard for Digital Business Card
+// Description: Creates a QR Code barcode that contains a vCard contact and saves it as a PNG image.
+// Category-Description: This example demonstrates how to use Aspose.BarCode to generate QR Code barcodes with embedded vCard data, a common requirement for digital business cards. It showcases the BarcodeGenerator class, QR code parameters (error correction, encoding mode, ECI encoding), and image export via BarCodeImageFormat. Developers working with contact sharing, mobile scanning, or any scenario needing QR‑encoded vCard information will find this pattern useful.
 // Prompt: Generate QR Code barcode and embed vCard contact information for digital business card.
-// Tags: qr code, vcard, barcode generation, aspnet, aspose.barcode, image output, png
+// Tags: qr code, vcard, barcode generation, aspose.barcode, png, digital business card
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a QR Code that encodes a vCard contact for a digital business card.
+/// Demonstrates generating a QR Code that encodes a vCard and saving it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the QR Code image and saves it to the current directory.
+    /// Entry point of the example. Builds a vCard string, configures QR Code settings,
+    /// generates the barcode, and writes the image to a temporary folder.
     /// </summary>
     static void Main()
     {
-        // Determine the full path for the output PNG file.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "vcard_qr.png");
+        // Define the vCard content to be encoded in the QR Code.
+        string vCard = "BEGIN:VCARD\nVERSION:3.0\nN:Doe;John;;;\nFN:John Doe\nORG:Example Company\nTITLE:Software Engineer\nTEL;TYPE=WORK,VOICE:+1-111-555-0100\nEMAIL:john.doe@example.com\nEND:VCARD";
 
-        // vCard data to be embedded in the QR Code.
-        string vcard = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Example Company\r\nTITLE:Software Engineer\r\nTEL;TYPE=WORK,VOICE:+1-111-555-0100\r\nEMAIL:john.doe@example.com\r\nEND:VCARD";
+        // Prepare an output directory inside the system's temporary folder.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Initialize the barcode generator for QR type with the vCard content.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, vcard))
+        // Full path for the generated PNG image.
+        string outputPath = Path.Combine(outputDir, "vcard_qr.png");
+
+        // Create a BarcodeGenerator for QR encoding with the vCard data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, vCard))
         {
-            // Set QR error correction level to Medium (Level M).
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+            // Set high error correction level to improve scan reliability.
+            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
 
-            // Define the module size (X dimension) as 2 points.
+            // Use ECI encoding mode to support UTF‑8 characters.
+            generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
+            generator.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
+
+            // Define the module size (X dimension) of the QR Code.
             generator.Parameters.Barcode.XDimension.Point = 2f;
 
             // Save the generated QR Code as a PNG image.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the QR code image has been saved.
-        Console.WriteLine($"QR code saved to {outputPath}");
+        // Inform the user where the QR Code image has been saved.
+        Console.WriteLine($"QR Code saved to: {outputPath}");
     }
 }

@@ -1,8 +1,8 @@
 // Title: Generate QR Code without Quiet Zone and Save as BMP
-// Description: This example creates a QR Code barcode with the quiet zone (padding) disabled and saves the image as a BMP file.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation using the BarcodeGenerator class with EncodeTypes.QR. It shows how to customize barcode parameters—specifically disabling the quiet zone by setting padding to zero—before saving the result in BMP format. Useful for developers needing compact QR codes for embedding in UI elements, reports, or printed media where space is limited.
+// Description: This example creates a QR Code barcode with the quiet zone (padding) disabled and saves it as a BMP image file.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation for QR Code symbology, focusing on customizing barcode padding (quiet zone) and exporting to BMP format. The example uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes, common in scenarios where precise barcode dimensions are required, such as embedding barcodes in limited-space graphics or UI elements.
 // Prompt: Generate a QR Code barcode with quiet zone disabled and save as BMP.
-// Tags: qr code, barcode generation, quiet zone, bmp, aspose.barcode, c#
+// Tags: qr code, barcode generation, quiet zone, padding, bmp, aspose.barcode, encode types, image format
 
 using System;
 using System.IO;
@@ -10,8 +10,7 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a QR Code barcode with the quiet zone disabled
-/// and saves it as a BMP image using Aspose.BarCode.
+/// Example program that generates a QR Code with no quiet zone and saves it as a BMP file.
 /// </summary>
 class Program
 {
@@ -20,8 +19,8 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Define the full path for the output BMP file in the current directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "qr_noquiet.bmp");
+        // Define the output file path in the current directory.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "qr.bmp");
 
         // Create a BarcodeGenerator for QR Code with the desired text.
         using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
@@ -32,11 +31,11 @@ class Program
             generator.Parameters.Barcode.Padding.Right.Point = 0f;
             generator.Parameters.Barcode.Padding.Bottom.Point = 0f;
 
-            // Save the generated barcode as a BMP image to the specified path.
+            // Save the generated barcode as a BMP image.
             generator.Save(outputPath, BarCodeImageFormat.Bmp);
         }
 
-        // Inform the user where the QR Code image has been saved.
+        // Inform the user where the BMP file was saved.
         Console.WriteLine($"QR Code saved to {outputPath}");
     }
 }

@@ -1,8 +1,8 @@
-// Title: Batch Generation of MaxiCode Barcodes for Product IDs
-// Description: Demonstrates how to generate MaxiCode barcodes in a batch for a collection of product identifiers, saving each barcode as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.MaxiCode. It shows typical batch processing scenarios where developers need to create multiple MaxiCode symbols for inventory or shipping labels, covering key classes such as BarcodeGenerator, EncodeTypes, and BarCodeImageFormat. Useful for automating barcode creation in .NET applications.
+// Title: Generate MaxiCode barcodes in batch for product identifiers
+// Description: Demonstrates how to create MaxiCode barcodes for a collection of product IDs and save them as PNG files.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator with EncodeTypes.MaxiCode. It illustrates typical batch processing scenarios where developers need to produce multiple barcodes for inventory or shipping labels, covering key classes like BarcodeGenerator, EncodeTypes, and BarCodeImageFormat. Ideal for developers looking for code patterns to automate barcode creation in .NET applications.
 // Prompt: Develop a batch process that generates MaxiCode barcodes for a list of product identifiers.
-// Tags: maxicode, batch, barcode generation, png, aspose.barcode, c#
+// Tags: maxicode, barcode generation, batch processing, png output, aspose.barcode, csharp
 
 using System;
 using System.IO;
@@ -11,16 +11,21 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates batch creation of MaxiCode barcodes for a list of product identifiers.
+/// Demonstrates batch generation of MaxiCode barcodes for a list of product identifiers.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates MaxiCode PNG files for each product ID and stores them in a temporary folder.
+    /// Entry point. Generates a temporary output folder, iterates over product IDs,
+    /// creates a MaxiCode barcode for each, saves as PNG, and logs the results.
     /// </summary>
     static void Main()
     {
-        // Define a sample list of product identifiers to encode.
+        // Create a unique temporary folder for the generated barcode images
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
+
+        // List of product identifiers to encode as MaxiCode barcodes
         List<string> productIds = new List<string>
         {
             "PROD001",
@@ -30,40 +35,35 @@ class Program
             "PROD005"
         };
 
-        // Create a unique temporary folder to hold the generated barcode images.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        Console.WriteLine($"Output folder: {outputFolder}");
-
-        // Iterate over each product ID and generate a corresponding MaxiCode barcode.
-        for (int i = 0; i < productIds.Count; i++)
+        // Process each product identifier
+        foreach (string id in productIds)
         {
-            string id = productIds[i];
-            string filePath = Path.Combine(outputFolder, $"MaxiCode_{id}.png");
-
+            // Determine the full file path for the PNG output
+            string filePath = Path.Combine(outputFolder, $"{id}.png");
             try
             {
-                // Initialize the barcode generator with MaxiCode symbology and the current product ID.
-                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.MaxiCode, id))
+                // Initialize the barcode generator for MaxiCode with the current identifier
+                using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, id))
                 {
-                    // Configure barcode appearance: set module size, mode, and aspect ratio.
-                    generator.Parameters.Barcode.XDimension.Pixels = 15f;               // Module size in pixels
-                    generator.Parameters.Barcode.MaxiCode.Mode = MaxiCodeMode.Mode4;   // Mode 4 supports arbitrary text
-                    generator.Parameters.Barcode.MaxiCode.AspectRatio = 1f;           // Default aspect ratio
+                    // Set barcode visual parameters
+                    generator.Parameters.Barcode.XDimension.Pixels = 10f;          // Size of a single module
+                    generator.Parameters.Barcode.MaxiCode.AspectRatio = 1f;      // Square aspect ratio
 
-                    // Save the generated barcode as a PNG file.
+                    // Save the generated barcode as a PNG image
                     generator.Save(filePath, BarCodeImageFormat.Png);
                 }
 
-                Console.WriteLine($"Generated barcode for '{id}' at '{filePath}'.");
+                // Log successful generation
+                Console.WriteLine($"Generated barcode for {id} at {filePath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during barcode generation for the current ID.
-                Console.WriteLine($"Failed to generate barcode for '{id}': {ex.Message}");
+                // Log any errors that occur during generation
+                Console.WriteLine($"Failed to generate barcode for {id}: {ex.Message}");
             }
         }
 
-        Console.WriteLine("Batch generation completed.");
+        // Indicate that the batch processing has finished
+        Console.WriteLine("Batch processing completed.");
     }
 }

@@ -1,68 +1,49 @@
-// Title: Generate QR Code and embed it into a Razor page using Aspose.BarCode
-// Description: Demonstrates creating a QR Code image with Aspose.BarCode and writing a Razor view that displays the image via the ASP.NET Core image tag helper.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of the BarcodeGenerator class together with EncodeTypes.QR to produce QR Code images, a common requirement for web applications that need to display scannable data. Typical scenarios include embedding QR codes in Razor pages, emails, or PDFs, where developers often rely on the BarCodeImageFormat and QR error‑level settings.
+// Title: Generate QR Code and embed in Razor page using ASP.NET Core image tag helper
+// Description: Demonstrates how to create a QR Code barcode with Aspose.BarCode, save it as a PNG file, and reference it from a Razor view using an <img> tag helper.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It shows the use of BarcodeGenerator with EncodeTypes.QR, configuring XDimension, and saving to common image formats. Developers building web applications often need to generate barcodes on the server and display them in Razor pages, making this pattern a typical solution for QR code integration in ASP.NET Core projects.
 // Prompt: Generate QR Code barcode and embed it into a Razor page using image tag helper.
-// Tags: qr code, barcode generation, aspnet core, razor, image tag helper, png, aspose.barcode
+// Tags: qr code, barcode generation, png, aspnet core, razor, image tag helper, aspose.barcode, encode types
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that creates a QR Code image and writes a Razor page referencing the image.
+/// Console application that generates a QR Code image and outputs a Razor snippet
+/// referencing the image via an <img> tag helper. The generated image can be used
+/// directly in ASP.NET Core Razor pages.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR Code, saves it as PNG, and creates a Razor view that displays the image using the ASP.NET Core image tag helper.
+    /// Entry point of the program. Generates the QR Code, saves it as PNG,
+    /// and writes an <img> tag snippet that points to the saved image.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // 1. Prepare the output directory where the image and Razor file will be saved.
-        // --------------------------------------------------------------------
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
-        if (!Directory.Exists(outputDir))
+        // Define a temporary folder to store the generated barcode image.
+        string outputFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputFolder);
+
+        // Full file system path for the PNG image.
+        string imagePath = Path.Combine(outputFolder, "qr.png");
+        // Text to encode in the QR Code.
+        string codeText = "https://example.com";
+
+        // Create a BarcodeGenerator for QR encoding and configure its parameters.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            Directory.CreateDirectory(outputDir);
+            // Optional: set the module (pixel) size of the QR Code.
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+            // Save the generated barcode as a PNG file.
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // --------------------------------------------------------------------
-        // 2. Define the full file path for the QR Code image.
-        // --------------------------------------------------------------------
-        string qrImagePath = Path.Combine(outputDir, "qr.png");
+        // Build a relative virtual path that can be used in a Razor view.
+        string relativePath = $"~/AsposeBarcodeDemo/qr.png";
 
-        // --------------------------------------------------------------------
-        // 3. Generate the QR Code barcode using Aspose.BarCode.
-        //    - EncodeTypes.QR specifies the QR symbology.
-        //    - "Hello, Aspose QR!" is the data encoded in the QR Code.
-        //    - XDimension.Pixels controls the module size.
-        //    - QRErrorLevel.LevelM sets a medium error correction level.
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello, Aspose QR!"))
-        {
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
-            generator.Save(qrImagePath, BarCodeImageFormat.Png);
-        }
-
-        // --------------------------------------------------------------------
-        // 4. Create Razor page content that references the generated QR image.
-        //    The asp-append-version attribute enables cache busting in ASP.NET Core.
-        // --------------------------------------------------------------------
-        string razorContent = @"@page
-<img src=""~/images/qr.png"" asp-append-version=""true"" />";
-
-        // --------------------------------------------------------------------
-        // 5. Write the Razor page to the output directory.
-        // --------------------------------------------------------------------
-        string razorPath = Path.Combine(outputDir, "qrPage.cshtml");
-        File.WriteAllText(razorPath, razorContent);
-
-        // --------------------------------------------------------------------
-        // 6. Inform the user where the files have been saved.
-        // --------------------------------------------------------------------
-        Console.WriteLine($"QR code image saved to: {qrImagePath}");
-        Console.WriteLine($"Razor page saved to: {razorPath}");
+        // Output the Razor <img> tag snippet that references the generated QR Code image.
+        Console.WriteLine("<img src=\"" + relativePath + "\" alt=\"QR Code\" />");
     }
 }

@@ -1,8 +1,8 @@
-// Title: Generate QR Code with Transparent Background and Overlay on Image
-// Description: Demonstrates how to create a QR Code barcode with a transparent background using Aspose.BarCode, then overlay it onto another image.
-// Category-Description: This example belongs to the Aspose.BarCode image generation and manipulation category. It showcases the BarcodeGenerator class for QR code creation, setting background transparency, and using Aspose.Drawing to compose images. Developers often need to generate barcodes that can be placed over UI elements or photos without obscuring the background, making transparent barcodes essential for overlay scenarios.
-// Prompt: Generate QR Code barcode and add a transparent background for overlay on images.
-// Tags: qr code, transparent background, image overlay, aspose.barcode, aspose.drawing, png, barcode generation
+// Title: Generate QR Code with Transparent Background for Image Overlay
+// Description: Demonstrates creating a QR Code barcode with a fully transparent background, compositing it onto a semi‑transparent base image, and saving the result as a PNG file.
+// Category-Description: This example belongs to the Aspose.BarCode generation and image manipulation category. It showcases the use of BarcodeGenerator (Aspose.BarCode.Generation) to produce QR Code images, and Aspose.Drawing classes (Bitmap, Graphics) to combine barcodes with other graphics. Typical use cases include overlaying barcodes on photos, UI elements, or printed materials where a transparent background is required. Developers often need to control colors, image formats, and positioning when integrating barcodes into custom graphics.
+/// Prompt: Generate QR Code barcode and add a transparent background for overlay on images.
+/// Tags: qr code, barcode generation, transparent background, image overlay, png, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
@@ -12,74 +12,58 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR Code with a transparent background
-/// and overlays it onto a base image using Aspose.BarCode and Aspose.Drawing.
+/// Example program that creates a QR Code with a transparent background,
+/// draws it onto a semi‑transparent base image, and saves the composite as PNG.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Generates the QR Code, creates a composite image, and saves both files.
+    /// Entry point of the example. Generates the QR Code, composes the final image,
+    /// and writes the output file path to the console.
     /// </summary>
     static void Main()
     {
-        // Define output directory in the system temporary folder
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        if (!Directory.Exists(outputDir))
+        // Define the output file path in the current working directory.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "QrOverlay.png");
+
+        // Initialize a QR Code generator with the desired data.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            Directory.CreateDirectory(outputDir);
-        }
+            // Configure the generator to use a fully transparent background.
+            generator.Parameters.BackColor = Color.FromArgb(0, 0, 0, 0);
+            // Set the QR Code bars to black (default, but shown explicitly).
+            generator.Parameters.Barcode.BarColor = Color.Black;
 
-        // File paths for the generated QR code and the final composite image
-        string qrPath = Path.Combine(outputDir, "qr_transparent.png");
-        string finalPath = Path.Combine(outputDir, "qr_overlay.png");
-
-        // Generate QR Code with transparent background
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
-        {
-            // Set background to transparent and barcode color to black
-            generator.Parameters.BackColor = Aspose.Drawing.Color.Transparent;
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-
-            // Optional: adjust module size (pixel dimension)
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
-            // Save QR code to a memory stream in PNG format
-            using (var qrStream = new MemoryStream())
+            // Render the QR Code to a bitmap image.
+            using (Bitmap qrBitmap = generator.GenerateBarCodeImage())
             {
-                generator.Save(qrStream, BarCodeImageFormat.Png);
-                qrStream.Position = 0; // Reset stream position for reading
-
-                // Load QR code image from the stream
-                using (var qrBitmap = new Bitmap(qrStream))
+                // Create a 400x400 pixel base bitmap with 32‑bit ARGB format.
+                using (Bitmap baseBitmap = new Bitmap(400, 400, PixelFormat.Format32bppArgb))
                 {
-                    // Create a base bitmap (400x400) with 32bpp ARGB pixel format
-                    using (var baseBitmap = new Bitmap(400, 400, PixelFormat.Format32bppArgb))
+                    // Obtain a graphics object for drawing onto the base bitmap.
+                    using (Graphics graphics = Graphics.FromImage(baseBitmap))
                     {
-                        // Obtain graphics object to draw on the base bitmap
-                        using (var graphics = Graphics.FromImage(baseBitmap))
-                        {
-                            // Fill the base image with a solid light gray color
-                            graphics.Clear(Aspose.Drawing.Color.LightGray);
+                        // Fill the base image with a light gray color that is semi‑transparent.
+                        graphics.Clear(Color.FromArgb(200, 200, 200, 200));
 
-                            // Draw the QR code onto the base image at position (100,100)
-                            graphics.DrawImage(qrBitmap, new Rectangle(100, 100, qrBitmap.Width, qrBitmap.Height));
-                        }
+                        // Calculate coordinates to center the QR Code on the base image.
+                        int x = (baseBitmap.Width - qrBitmap.Width) / 2;
+                        int y = (baseBitmap.Height - qrBitmap.Height) / 2;
 
-                        // Save the QR code image with transparent background (optional)
-                        qrBitmap.Save(qrPath, ImageFormat.Png);
+                        // Draw the QR Code bitmap onto the base image at the calculated position.
+                        graphics.DrawImage(qrBitmap, x, y, qrBitmap.Width, qrBitmap.Height);
+                    }
 
-                        // Save the final composite image (base + QR overlay)
-                        baseBitmap.Save(finalPath, ImageFormat.Png);
+                    // Save the combined image as a PNG file to preserve transparency.
+                    using (FileStream fs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+                    {
+                        baseBitmap.Save(fs, ImageFormat.Png);
                     }
                 }
             }
         }
 
-        // Output the locations of the saved images
-        Console.WriteLine("QR code with transparent background saved to:");
-        Console.WriteLine(qrPath);
-        Console.WriteLine("Composite image saved to:");
-        Console.WriteLine(finalPath);
+        // Inform the user where the resulting image has been saved.
+        Console.WriteLine($"QR code with transparent background saved to: {outputPath}");
     }
 }

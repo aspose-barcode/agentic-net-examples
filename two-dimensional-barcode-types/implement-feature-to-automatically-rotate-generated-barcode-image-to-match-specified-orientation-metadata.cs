@@ -1,11 +1,12 @@
-// Title: Barcode Generation with Automatic Rotation Based on Detected Orientation
-// Description: Demonstrates generating a barcode, rotating it, detecting its orientation, and then creating a new barcode automatically rotated to match the detected angle.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for extracting orientation metadata, and the RotationAngle parameter to control image rotation. Developers working with barcode imaging often need to align barcodes to physical media or match existing orientation data, making this pattern a common requirement.
+// Title: Automatic Rotation of Generated Barcode Image Based on Detected Orientation
+// Description: Demonstrates generating a barcode, detecting its rotation angle, and re‑generating it with matching orientation.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for extracting metadata such as rotation angle, and how developers can adjust image orientation programmatically. Typical scenarios include preparing barcodes for printing on pre‑rotated media or aligning them with existing layout constraints.
 // Prompt: Implement feature to automatically rotate generated barcode image to match specified orientation metadata.
-// Tags: barcode symbology, rotation, generation, recognition, png, aspose.barcode, csharp
+// Tags: barcode symbology, generation, recognition, rotation, image, png, aspose.barcode
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
@@ -13,67 +14,79 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a barcode, rotating it, detecting its orientation,
-/// and automatically rotating a new barcode to match the detected angle.
+/// Sample program that generates a barcode, reads its orientation metadata,
+/// and re‑generates the barcode rotated to match the detected angle.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example.
+    /// Entry point of the example. Executes the barcode generation,
+    /// orientation detection, and rotated image creation steps.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary output folder for the demo files.
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeRotateDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // --------------------------------------------------------------------
+        // Create a unique temporary folder for the demo files.
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        string codeText = "1234567890";
+        // --------------------------------------------------------------------
+        // Define file paths for the original and rotated barcode images.
+        // --------------------------------------------------------------------
+        string originalPath = Path.Combine(tempFolder, "original.png");
+        string rotatedPath = Path.Combine(tempFolder, "rotated.png");
 
-        // ------------------------------------------------------------
-        // 1. Generate the original (non‑rotated) barcode image.
-        // ------------------------------------------------------------
-        string originalPath = Path.Combine(outputDir, "original.png");
+        // --------------------------------------------------------------------
+        // Sample barcode text to encode.
+        // --------------------------------------------------------------------
+        string codeText = "ASPOSE123";
+
+        // --------------------------------------------------------------------
+        // Step 1: Generate a barcode with a known rotation (metadata source).
+        // --------------------------------------------------------------------
+        float sourceRotation = 45f;
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
+            generator.Parameters.RotationAngle = sourceRotation;
             generator.Save(originalPath, BarCodeImageFormat.Png);
         }
-        Console.WriteLine($"Original barcode saved to: {originalPath}");
 
-        // ------------------------------------------------------------
-        // 2. Generate a barcode rotated by 90 degrees.
-        // ------------------------------------------------------------
-        string rotatedPath = Path.Combine(outputDir, "rotated.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Verify that the source image was created successfully.
+        if (!File.Exists(originalPath))
         {
-            generator.Parameters.RotationAngle = 90f;
-            generator.Save(rotatedPath, BarCodeImageFormat.Png);
+            Console.WriteLine("Failed to create source barcode image.");
+            return;
         }
-        Console.WriteLine($"Rotated barcode saved to: {rotatedPath}");
 
-        // ------------------------------------------------------------
-        // 3. Read the orientation metadata from the rotated image.
-        // ------------------------------------------------------------
-        float detectedAngle = 0f;
-        using (var reader = new BarCodeReader(rotatedPath, DecodeType.Code128))
+        // --------------------------------------------------------------------
+        // Step 2: Read the orientation angle from the generated barcode.
+        // --------------------------------------------------------------------
+        double detectedAngle = 0.0;
+        using (var reader = new BarCodeReader(originalPath, DecodeType.Code128))
         {
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                // The Region.Angle property provides the detected rotation angle.
-                detectedAngle = (float)result.Region.Angle;
-                Console.WriteLine($"Detected orientation angle: {detectedAngle} degrees");
+                detectedAngle = result.Region.Angle;
+                Console.WriteLine($"Detected barcode angle: {detectedAngle} degrees");
                 break; // Only need the first result.
             }
         }
 
-        // ------------------------------------------------------------
-        // 4. Generate a new barcode automatically rotated to match the detected angle.
-        // ------------------------------------------------------------
-        string autoRotatedPath = Path.Combine(outputDir, "auto_rotated.png");
+        // --------------------------------------------------------------------
+        // Step 3: Generate a new barcode rotated to match the detected angle.
+        // --------------------------------------------------------------------
+        float targetRotation = (float)detectedAngle;
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            generator.Parameters.RotationAngle = detectedAngle;
-            generator.Save(autoRotatedPath, BarCodeImageFormat.Png);
+            generator.Parameters.RotationAngle = targetRotation;
+            generator.Save(rotatedPath, BarCodeImageFormat.Png);
         }
-        Console.WriteLine($"Auto-rotated barcode saved to: {autoRotatedPath}");
+
+        // --------------------------------------------------------------------
+        // Output the locations of the generated images.
+        // --------------------------------------------------------------------
+        Console.WriteLine($"Original barcode saved at: {originalPath}");
+        Console.WriteLine($"Rotated barcode saved at: {rotatedPath}");
     }
 }

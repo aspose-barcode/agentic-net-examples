@@ -1,8 +1,8 @@
 // Title: Generate QR Code with Centered Logo Overlay
-// Description: Demonstrates creating a QR Code barcode and overlaying a logo image at its center, then saving the result as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, showcasing how to use BarcodeGenerator, QR encoding, and Aspose.Drawing to customize barcode appearance. Typical use cases include branding QR codes with company logos or adding visual identifiers to barcodes. Developers often need to combine barcode creation with graphic manipulation to produce marketing‑ready images.
+// Description: Demonstrates creating a QR Code barcode, drawing a simple logo bitmap, and overlaying it at the center of the QR code image.
+// Category-Description: This example belongs to the Aspose.BarCode generation and image manipulation category. It showcases the use of BarcodeGenerator (Aspose.BarCode.Generation) to create a QR code, and Aspose.Drawing to compose graphics, a common requirement for branding QR codes with company logos. Developers often need to generate barcodes, customize their appearance, and export them to standard image formats such as PNG.
 // Prompt: Generate QR Code barcode and overlay a logo image at center of barcode.
-// Tags: qr code, logo overlay, barcode generation, png output, aspose.barcode, aspose.drawing
+// Tags: qr code, barcode generation, logo overlay, image output, aspose.barcode, aspose.drawing, png
 
 using System;
 using System.IO;
@@ -12,64 +12,75 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a QR Code barcode and overlaying a logo image at its center.
+/// Example program that creates a QR code, draws a simple logo, and overlays the logo at the center of the QR code image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates output folder, ensures a placeholder logo, generates QR code, draws logo, and saves the image.
+    /// Entry point of the application. Generates the QR code with a centered logo and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary output directory for generated files
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
-
-        // Define file paths for the logo image and the final barcode image
-        string logoPath = Path.Combine(outputDir, "logo.png");
-        string barcodePath = Path.Combine(outputDir, "qr_with_logo.png");
-
-        // Ensure a logo image exists; create a simple red square placeholder if missing
-        if (!File.Exists(logoPath))
+        // --------------------------------------------------------------------
+        // Prepare the output directory where the final image will be saved.
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        if (!Directory.Exists(outputDir))
         {
-            using (var placeholder = new Bitmap(100, 100))
-            {
-                using (var g = Graphics.FromImage(placeholder))
-                {
-                    g.Clear(Color.Red);
-                }
-                placeholder.Save(logoPath, ImageFormat.Png);
-            }
+            Directory.CreateDirectory(outputDir);
         }
 
-        // Generate a QR Code barcode with high error correction level
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
-        {
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
+        // --------------------------------------------------------------------
+        // Define the data to encode in the QR code.
+        // --------------------------------------------------------------------
+        string qrText = "https://www.example.com";
 
-            // Render the barcode to a bitmap
+        // --------------------------------------------------------------------
+        // Create a QR code generator and configure its visual parameters.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, qrText))
+        {
+            // Set the size of a single QR module (pixel dimension).
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+
+            // Generate the QR code as a bitmap image.
             using (var barcodeBmp = generator.GenerateBarCodeImage())
             {
-                // Load the logo image to be overlaid
-                using (var logoBmp = new Bitmap(logoPath))
+                // ----------------------------------------------------------------
+                // Create a simple logo bitmap (red square) that will be placed on the QR code.
+                // ----------------------------------------------------------------
+                using (var logoBmp = new Bitmap(100, 100))
                 {
-                    // Calculate coordinates to center the logo on the barcode
+                    using (var logoGraphics = Graphics.FromImage(logoBmp))
+                    {
+                        // Fill the logo background with red.
+                        logoGraphics.Clear(Color.Red);
+                        // Optional: draw a simple "LOGO" text here.
+                        // Font handling omitted for simplicity.
+                    }
+
+                    // ----------------------------------------------------------------
+                    // Calculate the top-left coordinates to center the logo on the QR code.
+                    // ----------------------------------------------------------------
                     int x = (barcodeBmp.Width - logoBmp.Width) / 2;
                     int y = (barcodeBmp.Height - logoBmp.Height) / 2;
 
-                    // Draw the logo onto the barcode bitmap
+                    // ----------------------------------------------------------------
+                    // Overlay the logo onto the QR code bitmap.
+                    // ----------------------------------------------------------------
                     using (var graphics = Graphics.FromImage(barcodeBmp))
                     {
                         graphics.DrawImage(logoBmp, x, y, logoBmp.Width, logoBmp.Height);
                     }
 
-                    // Save the combined image as PNG
-                    barcodeBmp.Save(barcodePath, ImageFormat.Png);
+                    // ----------------------------------------------------------------
+                    // Save the combined image to the output directory as a PNG file.
+                    // ----------------------------------------------------------------
+                    string finalPath = Path.Combine(outputDir, "qr_with_logo.png");
+                    barcodeBmp.Save(finalPath, ImageFormat.Png);
+                    Console.WriteLine($"QR code with logo saved to: {finalPath}");
                 }
             }
         }
-
-        Console.WriteLine($"QR code with logo saved to: {barcodePath}");
     }
 }

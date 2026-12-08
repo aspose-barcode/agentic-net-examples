@@ -1,73 +1,44 @@
 // Title: Generate GS1 QR Code with Multiple Application Identifiers
-// Description: Demonstrates how to create a GS1 QR Code barcode that encodes several GS1 fields separated by the group separator and then reads it back.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It shows how to use BarcodeGenerator with EncodeTypes.GS1QR to produce a QR Code containing GS1 Application Identifiers, and how to verify the result using BarCodeReader with DecodeType.GS1QR. Developers working with product identification, inventory management, or any GS1‑based workflows commonly need to generate and decode such barcodes.
-/// Prompt: Generate QR Code barcode and encode multiple GS1 fields separated by group separator.
-// Tags: qr code, gs1, barcode generation, barcode recognition, aspose.barcode, png, csharp
+// Description: Demonstrates how to create a GS1 QR Code barcode containing several GS1 Application Identifier fields and save it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.GS1QR. It shows how to encode multiple GS1 fields, set barcode parameters such as module size, and export the result to an image file. Developers working with GS1 standards, QR codes, or needing to generate barcode images programmatically can reference this pattern.
+// Prompt: Generate QR Code barcode and encode multiple GS1 fields separated by group separator.
+// Tags: qr code, gs1, barcode, generation, aspose.barcode, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that generates a GS1 QR Code containing multiple Application Identifiers,
-/// saves it as a PNG image, and then reads the barcode to verify the encoded data.
+/// Example program that generates a GS1 QR Code containing multiple GS1 Application Identifier fields
+/// and saves the barcode image to a temporary PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, saves it, and then decodes it for verification.
+    /// Entry point of the example. Prepares GS1 data, configures the barcode generator,
+    /// and writes the resulting QR Code image to disk.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare a unique temporary output directory for the generated image.
-        // --------------------------------------------------------------------
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Prepare GS1 code text with multiple Application Identifiers (AI)
+        // (01) – GTIN, (21) – Serial number, (30) – Quantity
+        string gs1CodeText = "(01)00123456789012(21)ABC123(30)9876";
 
-        // ---------------------------------------------------------------
-        // Define GS1 QR code data containing multiple Application Identifiers.
-        // ---------------------------------------------------------------
-        // (01) – GTIN, (21) – Serial Number, (30) – Quantity
-        string gs1Data = "(01)12345678901231(21)ASPOSE(30)9876";
+        // Define the output file path in the system's temporary folder
+        string outputPath = Path.Combine(Path.GetTempPath(), "Gs1QrCode.png");
 
-        // ---------------------------------------------------------------
-        // Build the full file path for the barcode image to be saved.
-        // ---------------------------------------------------------------
-        string barcodePath = Path.Combine(outputDir, "gs1qr.png");
-
-        // ---------------------------------------------------------------
-        // Generate the GS1 QR barcode using Aspose.BarCode.
-        // ---------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.GS1QR, gs1Data))
+        // Create a BarcodeGenerator for GS1 QR Code using the prepared text
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.GS1QR, gs1CodeText))
         {
-            // Set the X-dimension (module size) to 8 pixels for better readability.
-            generator.Parameters.Barcode.XDimension.Pixels = 8;
+            // Optional: set the module (pixel) size of the QR Code for higher resolution
+            generator.Parameters.Barcode.XDimension.Pixels = 8f;
 
-            // Save the generated barcode as a PNG file.
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            // Save the generated barcode image as a PNG file
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Barcode saved to: {barcodePath}");
-
-        // ---------------------------------------------------------------
-        // Verify the generated barcode by reading it back.
-        // ---------------------------------------------------------------
-        if (File.Exists(barcodePath))
-        {
-            using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.GS1QR))
-            {
-                foreach (BarCodeResult result in reader.ReadBarCodes())
-                {
-                    Console.WriteLine($"Decoded CodeText: {result.CodeText}");
-                }
-            }
-        }
-        else
-        {
-            Console.WriteLine("Failed to generate barcode image.");
-        }
+        // Inform the user where the barcode image has been saved
+        Console.WriteLine($"GS1 QR Code saved to: {outputPath}");
     }
 }

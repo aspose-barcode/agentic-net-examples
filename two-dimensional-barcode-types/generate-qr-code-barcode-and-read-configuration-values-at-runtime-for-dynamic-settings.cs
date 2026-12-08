@@ -1,118 +1,121 @@
 // Title: Generate QR Code barcode with runtime configuration
-// Description: Demonstrates creating a QR Code using Aspose.BarCode, allowing dynamic settings via command‑line arguments.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the BarcodeGenerator and BarCodeReader classes for QR Code creation, customization of error correction level, version, and module size, and subsequent decoding. Developers often need to generate barcodes with variable parameters and verify them programmatically, making this pattern useful for batch processing, reporting, or automated testing.
+// Description: Demonstrates creating a QR Code using Aspose.BarCode, allowing the code text, error correction level, and QR version to be supplied at runtime via command‑line arguments.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to configure QR Code parameters (EncodeTypes.QR, QRErrorLevel, QRVersion) with the BarcodeGenerator class, save the image, and then read it back using BarCodeReader. Typical use cases include dynamic QR creation for URLs, product IDs, or authentication tokens, where developers need to adjust encoding settings on the fly.
 // Prompt: Generate a QR Code barcode and read configuration values at runtime for dynamic settings.
-// Tags: qr code, barcode generation, barcode recognition, runtime configuration, aspose.barcode, csharp
+// Tags: qr code, barcode generation, barcode recognition, runtime configuration, aspnet, aspose.barcode, encode types, qrcode
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a QR Code barcode using Aspose.BarCode,
-/// saves it as an image, and then reads it back to verify the encoded text.
-/// Configuration values such as the code text, error correction level,
-/// QR version, and module size can be supplied via command‑line arguments.
+/// Demonstrates generating a QR Code barcode with configurable parameters and decoding it.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Parses optional arguments, creates the QR Code, saves it,
-    /// and decodes it to display the result.
+    /// Entry point. Accepts optional command‑line arguments for the QR text, error level, and version,
+    /// creates the QR image, saves it, and then reads it back to display the decoded text.
     /// </summary>
-    /// <param name="args">
-    /// Optional command‑line arguments:
-    /// 0 – code text,
-    /// 1 – error correction level (L, M, Q, H),
-    /// 2 – QR version (Auto or 1‑40),
-    /// 3 – X‑dimension in pixels.
-    /// </param>
+    /// <param name="args">Command‑line arguments: [0] code text, [1] error level, [2] QR version.</param>
     static void Main(string[] args)
     {
         // Default configuration values
         string codeText = "Aspose";
         QRErrorLevel errorLevel = QRErrorLevel.LevelM;
         QRVersion version = QRVersion.Auto;
-        float xDimensionPixels = 4f;
-        string outputPath = "qr.png";
 
-        // -----------------------------------------------------------------
-        // Parse command‑line arguments (fallback to defaults)
-        // -----------------------------------------------------------------
+        // Override defaults with command‑line arguments if provided
         if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             codeText = args[0];
 
         if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
-        {
-            switch (args[1].ToUpperInvariant())
-            {
-                case "L": errorLevel = QRErrorLevel.LevelL; break;
-                case "M": errorLevel = QRErrorLevel.LevelM; break;
-                case "Q": errorLevel = QRErrorLevel.LevelQ; break;
-                case "H": errorLevel = QRErrorLevel.LevelH; break;
-            }
-        }
+            errorLevel = ParseErrorLevel(args[1]);
 
         if (args.Length > 2 && !string.IsNullOrWhiteSpace(args[2]))
-        {
-            string vStr = args[2].Trim();
-            if (vStr.Equals("Auto", StringComparison.OrdinalIgnoreCase))
-            {
-                version = QRVersion.Auto;
-            }
-            else if (int.TryParse(vStr, out int vNum) && vNum >= 1 && vNum <= 40)
-            {
-                // Map numeric version to the corresponding QRVersion field
-                string fieldName = vNum < 10 ? $"Version0{vNum}" : $"Version{vNum}";
-                var field = typeof(QRVersion).GetField(fieldName);
-                if (field != null)
-                    version = (QRVersion)field.GetValue(null);
-            }
-        }
+            version = ParseVersion(args[2]);
 
-        if (args.Length > 3 && float.TryParse(args[3], out float xDim) && xDim > 0)
-            xDimensionPixels = xDim;
+        // Determine output file path (saved in the current working directory)
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "qr.png");
 
-        // -----------------------------------------------------------------
-        // Ensure the output directory exists
-        // -----------------------------------------------------------------
-        string outputDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
-        if (!Directory.Exists(outputDir))
-            Directory.CreateDirectory(outputDir);
-
-        // -----------------------------------------------------------------
+        // -------------------------------------------------
         // Generate QR Code using BarcodeGenerator
-        // -----------------------------------------------------------------
+        // -------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = xDimensionPixels;
+            // Set module size (pixel dimension)
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+            // Apply QR specific settings
             generator.Parameters.Barcode.QR.ErrorLevel = errorLevel;
             generator.Parameters.Barcode.QR.Version = version;
+
+            // Enable UTF‑8 encoding for Unicode support
+            generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
+            generator.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
+
+            // Save the generated QR Code as PNG
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"QR code saved to: {outputPath}");
+        Console.WriteLine($"QR Code saved to: {outputPath}");
 
-        // -----------------------------------------------------------------
-        // Read back the generated barcode to verify its content
-        // -----------------------------------------------------------------
-        if (File.Exists(outputPath))
+        // -------------------------------------------------
+        // Read and decode the generated QR Code
+        // -------------------------------------------------
+        using (var reader = new BarCodeReader(outputPath, DecodeType.QR))
         {
-            using (var reader = new BarCodeReader(outputPath, DecodeType.QR))
+            foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                foreach (BarCodeResult result in reader.ReadBarCodes())
-                {
-                    Console.WriteLine($"Decoded Text: {result.CodeText}");
-                }
+                Console.WriteLine($"Decoded Text: {result.CodeText}");
+                // Additional QR‑specific information is available via result.Extended.QR
             }
         }
-        else
+    }
+
+    // Parses a string into a QRErrorLevel enum, defaulting to LevelM on unrecognised input
+    static QRErrorLevel ParseErrorLevel(string value)
+    {
+        switch (value.Trim().ToUpperInvariant())
         {
-            Console.WriteLine("Failed to locate the generated barcode image.");
+            case "L":
+            case "LEVELL":
+                return QRErrorLevel.LevelL;
+            case "M":
+            case "LEVELM":
+                return QRErrorLevel.LevelM;
+            case "Q":
+            case "LEVELQ":
+                return QRErrorLevel.LevelQ;
+            case "H":
+            case "LEVELH":
+                return QRErrorLevel.LevelH;
+            default:
+                return QRErrorLevel.LevelM;
         }
+    }
+
+    // Parses a string into a QRVersion enum, supporting "Auto", "V7", "7", etc.
+    static QRVersion ParseVersion(string value)
+    {
+        string v = value.Trim().ToUpperInvariant();
+
+        if (v == "AUTO")
+            return QRVersion.Auto;
+
+        if (v.StartsWith("V"))
+            v = v.Substring(1);
+
+        if (int.TryParse(v, out int num))
+        {
+            if (num >= 1 && num <= 9)
+                return (QRVersion)Enum.Parse(typeof(QRVersion), $"Version0{num}");
+            if (num >= 10 && num <= 40)
+                return (QRVersion)Enum.Parse(typeof(QRVersion), $"Version{num}");
+        }
+
+        return QRVersion.Auto;
     }
 }

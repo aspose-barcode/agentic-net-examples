@@ -1,8 +1,8 @@
-// Title: Generate QR Code with Multilingual Display Text
-// Description: Creates a QR code containing a multilingual phrase and sets the TwoDDisplayText property so the text is shown when the barcode is scanned.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class to produce QR Code barcodes. It demonstrates setting the code text with UTF‑8 encoding, customizing the QR error correction level, and assigning TwoDDisplayText for multilingual display. Developers working with barcode creation, especially QR codes for internationalized content, commonly need these APIs to embed readable text alongside the machine‑readable symbol.
+// Title: Generate QR Code with multilingual display text
+// Description: Demonstrates creating a QR Code barcode that encodes a multilingual phrase and shows the same phrase as human‑readable text beneath the symbol.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use BarcodeGenerator with EncodeTypes.QR, set UTF‑8 encoded data, and customize TwoDDisplayText for QR codes. Developers commonly need to generate QR codes for internationalized content and display readable text, using classes like BarcodeGenerator, EncodeTypes, and BarCodeImageFormat.
 // Prompt: Generate QR Code barcode and set TwoDDisplayText to multilingual phrase for display.
-// Tags: qr, barcode, generation, multilingual, twoddisplaytext, png
+// Tags: qr code, generation, png, aspose.barcode, barcodegenerator
 
 using System;
 using System.IO;
@@ -11,42 +11,42 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a QR code with multilingual display text using Aspose.BarCode.
+/// Demonstrates generating a QR Code barcode with multilingual content and displaying the same text under the symbol.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates QR code, sets TwoDDisplayText, saves as PNG.
+    /// Entry point. Encodes a multilingual phrase into a QR Code, sets the display text, and saves the image as PNG.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory and ensure it exists.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Multilingual phrase to encode and display
+        string phrase = "Hello, 世界! Привет мир! مرحبا بالعالم!";
 
-        // Full path for the generated PNG image.
+        // Prepare output directory in the temporary folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "QrDemo");
+        if (!Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
+
+        // Full path for the generated PNG file
         string outputPath = Path.Combine(outputDir, "qr_multilingual.png");
 
-        // Multilingual phrase to encode and display (Japanese, emoji, Russian).
-        string multilingualText = "こんにちは世界 🌍 Привет мир";
-
-        // Initialize the barcode generator for QR code symbology.
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR))
+        // Generate QR Code using Aspose.BarCode
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR))
         {
-            // Set the code text using UTF‑8 encoding to support multilingual characters.
-            generator.SetCodeText(multilingualText, Encoding.UTF8);
+            // Set the encoded text with UTF-8 encoding to support multilingual characters
+            generator.SetCodeText(phrase, Encoding.UTF8);
 
-            // Assign the same text to TwoDDisplayText so it appears when scanned.
-            generator.Parameters.Barcode.CodeTextParameters.TwoDDisplayText = multilingualText;
+            // Set the human‑readable text displayed under the barcode
+            generator.Parameters.Barcode.CodeTextParameters.TwoDDisplayText = phrase;
 
-            // Use high error correction level (Level H) for better resilience.
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
-
-            // Save the generated barcode as a PNG image.
+            // Save the barcode image as PNG
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the QR code image was saved.
-        Console.WriteLine($"QR code saved to: {outputPath}");
+        // Inform the user where the file was saved
+        Console.WriteLine($"QR Code saved to: {outputPath}");
     }
 }

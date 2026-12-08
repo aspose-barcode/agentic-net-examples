@@ -1,72 +1,61 @@
-// Title: Generate Code128 Barcode and Log Generation Time
-// Description: Demonstrates creating a Code128 barcode image, measuring generation duration with Stopwatch, and logging the result to a file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce barcode images. Typical use cases include generating barcodes for inventory, shipping labels, or product tracking, where developers often need to measure performance and maintain logs of generation activities. The example illustrates best practices for timing operations and persisting log entries, useful for debugging and monitoring in production environments.
+// Title: Generate Code128 barcode with duration logging
+// Description: Creates a Code128 barcode image, measures generation time using Stopwatch, and logs details to a file.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce barcode images. Typical use cases include creating barcodes for product labeling, inventory tracking, and point‑of‑sale systems, where developers often need to log generation performance for monitoring or debugging purposes.
 // Prompt: Implement logging of barcode generation duration using Stopwatch and output to application log.
-// Tags: barcode, code128, generation, performance, logging, stopwatch, aspose.barcode, png
+// Tags: barcode symbology, generation, performance, logging, code128, png, aspose.barcode, stopwatch
 
 using System;
-using System.IO;
 using System.Diagnostics;
+using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode, measures the generation time,
-/// and writes a log entry with the duration and file location.
+/// Demonstrates barcode generation with performance logging using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the application. Generates a Code128 barcode, measures the generation time,
+    /// writes a log entry to a file, and outputs the log message to the console.
     /// </summary>
     static void Main()
     {
-        // Define the output image path and log file path in the current directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
-        string logPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode_log.txt");
-        string codeText = "Sample123";
+        // Define and create a temporary output directory for the barcode image and log file.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Stopwatch instance for measuring barcode generation duration.
-        Stopwatch stopwatch = new Stopwatch();
+        // Build full file paths for the barcode image and the log file.
+        string barcodePath = Path.Combine(outputDir, "barcode.png");
+        string logPath = Path.Combine(outputDir, "log.txt");
 
-        try
+        // Set the barcode content and symbology type.
+        string codeText = "1234567890";
+        BaseEncodeType encodeType = EncodeTypes.Code128;
+
+        // Initialize the barcode generator with the specified type and text.
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            // Start timing before barcode generation.
-            stopwatch.Start();
+            // Adjust the X-dimension (module width) of the barcode.
+            generator.Parameters.Barcode.XDimension.Point = 2f;
 
-            // Create a BarcodeGenerator for Code128 symbology with the specified text.
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
-            {
-                // Set barcode foreground and background colors.
-                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+            // Start timing the barcode generation.
+            var stopwatch = Stopwatch.StartNew();
 
-                // Save the generated barcode as a PNG image.
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-            }
+            // Save the generated barcode as a PNG image.
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
 
-            // Stop timing after the barcode has been saved.
+            // Stop the timer after the save operation completes.
             stopwatch.Stop();
 
-            // Build a success message including elapsed time and output location.
-            string message = $"Barcode generated in {stopwatch.ElapsedMilliseconds} ms. Saved to {outputPath}";
-            Console.WriteLine(message);
+            // Compose a log message containing details of the operation.
+            string logMessage = $"Generated barcode '{codeText}' as {encodeType} in {stopwatch.ElapsedMilliseconds} ms. Saved to {barcodePath}";
 
-            // Append the message to the log file with a timestamp.
-            File.AppendAllText(logPath, $"{DateTime.Now}: {message}{Environment.NewLine}");
-        }
-        catch (Exception ex)
-        {
-            // Ensure the stopwatch is stopped in case of an exception.
-            stopwatch.Stop();
+            // Output the log message to the console.
+            Console.WriteLine(logMessage);
 
-            // Build an error message with exception details.
-            string error = $"Error generating barcode: {ex.Message}";
-            Console.WriteLine(error);
-
-            // Append the error information to the log file with a timestamp.
-            File.AppendAllText(logPath, $"{DateTime.Now}: {error}{Environment.NewLine}");
+            // Append the log message to the log file.
+            File.AppendAllText(logPath, logMessage + Environment.NewLine);
         }
     }
 }

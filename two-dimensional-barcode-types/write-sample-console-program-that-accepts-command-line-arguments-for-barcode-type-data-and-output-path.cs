@@ -1,95 +1,67 @@
-// Title: Generate barcode image from command‑line arguments
-// Description: Demonstrates how to create a barcode image using Aspose.BarCode by passing the symbology, data, and output file path via command‑line arguments.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. It shows typical scenarios such as dynamic barcode creation in console utilities, batch processing, and integration into CI pipelines where image format is inferred from file extension.
+// Title: Generate Barcode from Command-Line Arguments
+// Description: This example shows how to create a barcode image using Aspose.BarCode by providing the barcode symbology, data string, and output file path through command‑line arguments.
+// Category-Description: Aspose.BarCode generation examples illustrate using the BarcodeGenerator class together with EncodeTypes to produce various barcode symbologies. Typical scenarios include creating product labels, QR codes, or inventory tags programmatically. Developers often need to accept runtime parameters for symbology selection, data content, and output format, making this pattern useful for console utilities and CI pipelines.
 // Prompt: Write a sample console program that accepts command‑line arguments for barcode type, data, and output path.
-// Tags: barcode generation, command line, encode types, image format, aspose.barcode, console app
+// Tags: barcode, symbology, generation, png, aspose.barcode, console, command-line
 
 using System;
 using System.IO;
 using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Sample console application that generates a barcode image based on command‑line parameters.
+/// Console application that generates a barcode image based on command‑line parameters.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Parses arguments, resolves the symbology, determines image format, and saves the barcode.
+    /// Entry point. Parses arguments for symbology, data, and output path, then creates and saves the barcode.
     /// </summary>
-    /// <param name="args">Command‑line arguments: [0] symbology name, [1] data string, [2] output file path.</param>
+    /// <param name="args">Command‑line arguments: [0] symbology name, [1] data text, [2] output file path.</param>
     static void Main(string[] args)
     {
-        // Default values used when arguments are missing
+        // Default values used when arguments are not supplied
         string symbologyName = "Code128";
         string codeText = "12345678";
         string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
 
-        // Override defaults with supplied arguments, if any
-        if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
+        // Override defaults with provided arguments, if any
+        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             symbologyName = args[0];
-        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+        if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
             codeText = args[1];
-        if (args.Length >= 3 && !string.IsNullOrWhiteSpace(args[2]))
+        if (args.Length > 2 && !string.IsNullOrWhiteSpace(args[2]))
             outputPath = args[2];
 
-        // Resolve symbology name to BaseEncodeType via reflection
-        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName, BindingFlags.Public | BindingFlags.Static);
+        // Resolve the symbology name to a BaseEncodeType enum value using reflection
+        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName, BindingFlags.Public | BindingFlags.Static | BindingFlags.IgnoreCase);
         if (field == null)
         {
-            Console.WriteLine($"Unknown symbology: {symbologyName}");
+            Console.WriteLine($"Unknown barcode symbology: {symbologyName}");
             return;
         }
 
-        BaseEncodeType encodeType = field.GetValue(null) as BaseEncodeType;
+        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
         if (encodeType == null)
         {
             Console.WriteLine($"Failed to obtain encode type for symbology: {symbologyName}");
             return;
         }
 
-        // Ensure the output directory exists
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!string.IsNullOrEmpty(outputDir) && !Directory.Exists(outputDir))
+        // Ensure the output directory exists before saving the image
+        string directory = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
         {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Determine image format from file extension (default to PNG)
-        BarCodeImageFormat imageFormat = BarCodeImageFormat.Png;
-        string ext = Path.GetExtension(outputPath).ToLowerInvariant();
-        switch (ext)
-        {
-            case ".png":
-                imageFormat = BarCodeImageFormat.Png;
-                break;
-            case ".jpg":
-            case ".jpeg":
-                imageFormat = BarCodeImageFormat.Jpeg;
-                break;
-            case ".bmp":
-                imageFormat = BarCodeImageFormat.Bmp;
-                break;
-            case ".gif":
-                imageFormat = BarCodeImageFormat.Gif;
-                break;
-            case ".tiff":
-            case ".tif":
-                imageFormat = BarCodeImageFormat.Tiff;
-                break;
-            default:
-                Console.WriteLine($"Unrecognized or unsupported file extension '{ext}'. Defaulting to PNG.");
-                break;
+            Directory.CreateDirectory(directory);
         }
 
         // Generate the barcode and save it to the specified path
         using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
         {
-            generator.Save(outputPath, imageFormat);
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Barcode generated: Type={symbologyName}, Data=\"{codeText}\", SavedTo=\"{outputPath}\"");
+        Console.WriteLine($"Barcode generated: {outputPath}");
     }
 }

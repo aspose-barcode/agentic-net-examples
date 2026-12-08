@@ -1,8 +1,8 @@
-// Title: Validate DotCode barcode quiet zone using Aspose.BarCode
-// Description: Generates a DotCode barcode, saves it as PNG, and verifies that the quiet zone meets scanner requirements by decoding the image.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use the BarcodeGenerator class to create a DotCode barcode and the BarCodeReader class to decode it, checking reading quality as an indicator of sufficient quiet zone. Developers working with barcode scanning often need to ensure quiet zones are adequate for reliable detection, especially for dot matrix symbologies.
+// Title: Validate DotCode Barcode Quiet Zone
+// Description: Generates a DotCode barcode with explicit padding and verifies it can be read, ensuring the quiet zone meets scanner requirements.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates using BarcodeGenerator to create a barcode with specific padding (quiet zone) and BarCodeReader to confirm successful decoding. Developers often need to ensure quiet zone compliance for reliable scanning across devices, making this pattern useful for validation and testing scenarios.
 // Prompt: Validate that generated DotCode barcode meets minimum quiet zone requirements for scanner compatibility.
-// Tags: dotcode, quiet zone, barcode generation, barcode recognition, aspose.barcode, png, c#
+// Tags: dotcode, quiet zone, barcode generation, barcode recognition, aspose.barcode, png, validation
 
 using System;
 using System.IO;
@@ -10,86 +10,73 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a DotCode barcode and validating its quiet zone for scanner compatibility.
+/// Demonstrates how to generate a DotCode barcode with a minimum quiet zone and validate its readability.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a DotCode barcode, checks quiet zone via decoding, and cleans up temporary files.
+    /// Entry point of the example. Generates the barcode, validates quiet zone, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the generated barcode image
+        // Prepare a unique temporary folder and define the output file path
         string tempFolder = Path.Combine(Path.GetTempPath(), "DotCodeQuietZone_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-
-        // Define the output file path and the text to encode
         string barcodePath = Path.Combine(tempFolder, "dotcode.png");
-        string codeText = "Aspose";
 
-        // Generate DotCode barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.DotCode, codeText))
+        // Generate a DotCode barcode with explicit padding (quiet zone) on all sides
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DotCode, "Aspose"))
         {
-            // Set the module size (X dimension) in pixels
+            // Set the module (dot) size
             generator.Parameters.Barcode.XDimension.Pixels = 10f;
-            // Quiet zone is handled automatically by the generator
+
+            // Define a minimum quiet zone of 2 points on each side
+            generator.Parameters.Barcode.Padding.Left.Point = 2f;
+            generator.Parameters.Barcode.Padding.Right.Point = 2f;
+            generator.Parameters.Barcode.Padding.Top.Point = 2f;
+            generator.Parameters.Barcode.Padding.Bottom.Point = 2f;
+
+            // Save the generated barcode as a PNG image
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Flag indicating whether the quiet zone is sufficient
-        bool isQuietZoneSufficient = false;
-
-        // Verify that the barcode file exists before attempting to read it
-        if (File.Exists(barcodePath))
+        // Verify that the barcode can be read, which implies the quiet zone is sufficient
+        BaseDecodeType decodeType = DecodeType.DotCode;
+        bool readSuccess = false;
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, decodeType))
         {
-            // Specify the decode type for DotCode
-            BaseDecodeType decodeType = DecodeType.DotCode;
-
-            // Attempt to read the barcode using BarCodeReader
-            using (var reader = new BarCodeReader(barcodePath, decodeType))
+            foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                foreach (BarCodeResult result in reader.ReadBarCodes())
-                {
-                    if (result != null && result.CodeTypeName == "DotCode")
-                    {
-                        // Consider the quiet zone sufficient if reading quality is greater than zero
-                        if (result.ReadingQuality > 0)
-                        {
-                            isQuietZoneSufficient = true;
-                            Console.WriteLine($"Barcode recognized. CodeText: {result.CodeText}, Quality: {result.ReadingQuality}");
-                        }
-                        else
-                        {
-                            Console.WriteLine($"Barcode recognized but low quality: {result.ReadingQuality}");
-                        }
-                        break; // Exit after processing the first DotCode result
-                    }
-                }
+                Console.WriteLine($"Decoded Text: {result.CodeText}");
+                Console.WriteLine($"Symbology: {result.CodeTypeName}");
+                readSuccess = true;
+                break; // Stop after the first successful read
             }
+        }
+
+        // Output validation result
+        if (readSuccess)
+        {
+            Console.WriteLine("Quiet zone validation passed: barcode read successfully.");
         }
         else
         {
-            Console.WriteLine("Generated barcode file not found.");
+            Console.WriteLine("Quiet zone validation failed: barcode could not be read.");
         }
 
-        // Output the quiet zone validation result
-        Console.WriteLine(isQuietZoneSufficient
-            ? "Quiet zone meets minimum scanner requirements."
-            : "Quiet zone may be insufficient for reliable scanning.");
-
-        // Clean up temporary files and directory
+        // Clean up temporary files and directories
         try
         {
             if (File.Exists(barcodePath))
                 File.Delete(barcodePath);
-            Directory.Delete(tempFolder, true);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
         }
-        catch
+        catch (Exception ex)
         {
-            // Suppress any cleanup exceptions
+            Console.WriteLine($"Cleanup error: {ex.Message}");
         }
     }
 }

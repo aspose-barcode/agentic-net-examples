@@ -1,8 +1,8 @@
 // Title: Generate DotCode barcode and return as MemoryStream
-// Description: Demonstrates creating a DotCode barcode using Aspose.BarCode, saving it to a MemoryStream for further processing, and optionally writing it to a file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.DotCode to produce PNG images. Developers commonly need to generate barcodes for printing, embedding in documents, or passing to downstream image-processing pipelines. The code shows typical steps: configure barcode parameters, save to a stream, and handle the stream for custom use cases.
+// Description: Demonstrates creating a DotCode barcode image in PNG format and returning it as a MemoryStream for downstream image processing.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class with EncodeTypes.DotCode to produce barcode images. Typical use cases include generating barcodes for inventory, tracking, or authentication systems where the image needs to be processed further (e.g., resizing, embedding in PDFs). Developers often need to output barcodes to streams rather than files for flexible handling in web or desktop applications.
 // Prompt: Create method that returns DotCode barcode as MemoryStream for further image processing.
-// Tags: dotcode, barcode, generation, memorystream, aspose.barcode, png
+// Tags: dotcode, barcode, generation, memorystream, png, aspose.barcode, image-processing
 
 using System;
 using System.IO;
@@ -10,57 +10,55 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that creates a DotCode barcode, returns it as a <see cref="MemoryStream"/>,
-/// and demonstrates saving the stream to a file.
+/// Demonstrates generating a DotCode barcode, saving it to a file, and providing a method that returns the barcode as a MemoryStream for further processing.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a DotCode barcode image in PNG format and returns it as a <see cref="MemoryStream"/>.
-    /// </summary>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <returns>A memory stream containing the PNG image of the generated barcode.</returns>
-    static MemoryStream CreateDotCodeBarcode(string codeText)
-    {
-        // Create a memory stream to hold the barcode image.
-        var ms = new MemoryStream();
-
-        // Initialize the barcode generator with DotCode symbology and the provided text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.DotCode, codeText))
-        {
-            // Set the X-dimension (module size) to 5 pixels for better readability.
-            generator.Parameters.Barcode.XDimension.Pixels = 5f;
-
-            // Save the generated barcode as PNG into the memory stream.
-            generator.Save(ms, BarCodeImageFormat.Png);
-        }
-
-        // Reset the stream position to the beginning before returning.
-        ms.Position = 0;
-        return ms;
-    }
-
-    /// <summary>
-    /// Entry point of the program. Generates a DotCode barcode, writes it to a file,
-    /// and outputs the result information to the console.
+    /// Entry point that generates a DotCode barcode, writes it to a file, and outputs the file path.
     /// </summary>
     static void Main()
     {
-        const string sampleText = "Aspose";
+        // Sample text to encode and the output file name
+        const string sampleText = "AsposeDotCode";
+        const string outputPath = "DotCodeSample.png";
 
-        // Generate the barcode and obtain it as a memory stream.
-        using (MemoryStream barcodeStream = CreateDotCodeBarcode(sampleText))
+        // Generate the barcode as a MemoryStream
+        using (MemoryStream barcodeStream = GenerateDotCode(sampleText))
         {
-            const string outputPath = "dotcode.png";
-
-            // Write the memory stream contents to a physical PNG file.
-            using (var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+            // Write the MemoryStream contents to a physical file
+            using (FileStream file = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
             {
-                barcodeStream.CopyTo(fileStream);
+                barcodeStream.CopyTo(file);
             }
-
-            // Inform the user about the saved file and stream size.
-            Console.WriteLine($"DotCode barcode saved to {outputPath}, stream length: {barcodeStream.Length}");
         }
+
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"DotCode barcode saved to '{outputPath}'.");
+    }
+
+    /// <summary>
+    /// Generates a DotCode barcode image in PNG format and returns it as a MemoryStream.
+    /// </summary>
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <returns>A MemoryStream containing the PNG image of the generated barcode.</returns>
+    static MemoryStream GenerateDotCode(string codeText)
+    {
+        // Create a memory stream to hold the barcode image
+        MemoryStream ms = new MemoryStream();
+
+        // Initialize the barcode generator with DotCode symbology
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DotCode, codeText))
+        {
+            // Optional: adjust the module size (pixel dimension) for better readability
+            generator.Parameters.Barcode.XDimension.Pixels = 10;
+
+            // Save the generated barcode image to the memory stream in PNG format
+            generator.Save(ms, BarCodeImageFormat.Png);
+        }
+
+        // Reset the stream position to the beginning before returning
+        ms.Position = 0;
+        return ms;
     }
 }

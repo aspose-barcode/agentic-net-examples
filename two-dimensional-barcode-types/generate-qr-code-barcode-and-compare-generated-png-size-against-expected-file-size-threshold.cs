@@ -1,8 +1,8 @@
-// Title: Generate QR Code and Validate PNG File Size
-// Description: Demonstrates how to create a QR Code barcode using Aspose.BarCode, save it as a PNG, and verify that the generated file size meets a predefined threshold.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.QR, configuring XDimension, and saving to common image formats. Developers often need to generate barcodes for web or mobile applications and ensure the output meets size constraints for performance or storage. The snippet shows typical steps—initializing the generator, setting parameters, saving the image, and performing file‑size validation—useful for quick integration and testing.
+// Title: Generate QR Code and validate PNG file size
+// Description: Demonstrates how to create a QR Code barcode using Aspose.BarCode, save it as a PNG image, and compare the resulting file size against a predefined threshold.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.QR, configuring barcode parameters, and handling image output. Developers commonly need to generate QR codes for marketing, authentication, or data sharing and verify that the generated image meets size constraints for storage or transmission. The snippet showcases key classes such as BarcodeGenerator, EncodeTypes, BarCodeImageFormat, and file‑system utilities.
 // Prompt: Generate QR Code barcode and compare generated PNG size against expected file size threshold.
-// Tags: qr code, barcode generation, png, file size validation, aspose.barcode, encode types, xdimension
+// Tags: qr code, barcode generation, png, file size validation, aspose.barcode, encode types, barcodegenerator
 
 using System;
 using System.IO;
@@ -10,50 +10,54 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Entry point for the QR Code generation and size validation example.
+/// Example program that generates a QR Code barcode, saves it as a PNG file,
+/// and checks whether the file size is within a specified threshold.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a QR Code barcode, saves it as PNG, and checks whether the file size is within a defined threshold.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Define the temporary output file path for the generated PNG.
-        string outputPath = Path.Combine(Path.GetTempPath(), "qr_generated.png");
+        // Define a temporary output directory and ensure it exists
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Set the maximum acceptable file size in bytes.
-        long sizeThreshold = 5000; // bytes
+        // Full path for the generated PNG image
+        string outputPath = Path.Combine(outputDir, "qr_code.png");
 
-        // Create a QR Code generator with the desired text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello Aspose"))
+        // Expected maximum file size in bytes (example: 5000 bytes)
+        const long sizeThreshold = 5000L;
+
+        // Generate a QR Code barcode with the text "Aspose"
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Aspose"))
         {
-            // Adjust the module (X) dimension to control image resolution.
+            // Optional: set the module (pixel) size of the QR Code
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
 
-            // Save the generated barcode as a PNG image.
+            // Save the barcode as a PNG image to the specified path
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the PNG file was created successfully.
+        // Verify that the image file was created successfully
         if (!File.Exists(outputPath))
         {
             Console.WriteLine("Failed to generate barcode image.");
             return;
         }
 
-        // Retrieve the size of the generated PNG file.
+        // Retrieve the size of the generated file in bytes
         long fileSize = new FileInfo(outputPath).Length;
-        Console.WriteLine($"Generated PNG size: {fileSize} bytes.");
 
-        // Compare the actual file size against the predefined threshold.
+        // Compare the actual file size with the predefined threshold
         if (fileSize <= sizeThreshold)
         {
-            Console.WriteLine($"File size is within the threshold of {sizeThreshold} bytes.");
+            Console.WriteLine($"File size {fileSize} bytes is within the threshold of {sizeThreshold} bytes.");
         }
         else
         {
-            Console.WriteLine($"File size exceeds the threshold of {sizeThreshold} bytes.");
+            Console.WriteLine($"File size {fileSize} bytes exceeds the threshold of {sizeThreshold} bytes.");
         }
     }
 }

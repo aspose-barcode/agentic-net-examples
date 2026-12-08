@@ -1,8 +1,8 @@
 // Title: Generate QR Code and Thumbnail Preview
-// Description: Demonstrates creating a QR Code barcode, saving the full-size image, and producing a reduced‑size thumbnail for preview purposes.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator with EncodeTypes.QR, configure barcode parameters, and render images using Aspose.Drawing. Typical use cases include generating QR codes for URLs or product information and creating smaller preview thumbnails for UI displays. Developers often need to save the full‑resolution barcode and a scaled‑down version for quick loading in web or mobile applications.
+// Description: Demonstrates creating a QR Code barcode image and a reduced‑size thumbnail for quick preview.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use BarcodeGenerator with EncodeTypes.QR, configure barcode parameters, save the full‑size image, and create a scaled‑down preview using Aspose.Drawing. Typical use cases include generating QR codes for URLs and providing thumbnail previews in web or mobile applications. Developers often need to produce both high‑resolution barcodes for printing and low‑resolution thumbnails for UI display.
 // Prompt: Generate QR Code barcode and create a thumbnail version with reduced dimensions for preview.
-// Tags: qr code, barcode generation, thumbnail, image scaling, aspose.barcode, aspose.drawing, png
+// Tags: qr code, barcode generation, thumbnail, preview, aspose.barcode, aspose.drawing, png, encode types
 
 using System;
 using System.IO;
@@ -13,57 +13,57 @@ using Aspose.Drawing.Imaging;
 
 /// <summary>
 /// Example program that generates a QR Code barcode, saves the full‑size image,
-/// and creates a thumbnail version for quick preview.
+/// creates a smaller thumbnail for preview, and writes the output paths to the console.
 /// </summary>
 class Program
 {
     /// <summary>
     /// Entry point of the application.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Define a temporary output directory and ensure it exists.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        // Define and create the output directory.
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
         Directory.CreateDirectory(outputDir);
 
-        // Paths for the full‑size QR code image and its thumbnail.
+        // Build full file paths for the original QR code and its thumbnail.
         string fullPath = Path.Combine(outputDir, "qr_full.png");
-        string thumbPath = Path.Combine(outputDir, "qr_thumb.png");
+        string thumbPath = Path.Combine(outputDir, "qr_thumbnail.png");
 
-        // Create a QR Code generator with the desired text.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Aspose QR Code"))
+        // Initialize the barcode generator for a QR code containing the target URL.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            // Set the module size (pixel dimension) of the QR code.
+            // Set the module size (X‑dimension) in pixels for better readability.
             generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-            // Save the full‑size QR code directly to a PNG file.
+            // Save the high‑resolution QR code image to disk.
             generator.Save(fullPath, BarCodeImageFormat.Png);
 
-            // Generate a Bitmap of the full QR code for further processing.
-            using (Bitmap fullBitmap = generator.GenerateBarCodeImage())
+            // Generate a Bitmap object of the QR code for further processing.
+            using (Bitmap originalBmp = generator.GenerateBarCodeImage())
             {
-                // Desired thumbnail dimensions.
-                int thumbWidth = 100;
-                int thumbHeight = 100;
+                // Calculate thumbnail dimensions (1/4 of the original size, minimum 1 pixel).
+                int thumbWidth = Math.Max(originalBmp.Width / 4, 1);
+                int thumbHeight = Math.Max(originalBmp.Height / 4, 1);
 
-                // Create a new Bitmap that will hold the scaled thumbnail.
-                using (Bitmap thumbBitmap = new Bitmap(thumbWidth, thumbHeight))
+                // Create a new bitmap to hold the scaled‑down thumbnail.
+                using (Bitmap thumbBmp = new Bitmap(thumbWidth, thumbHeight))
                 {
-                    // Obtain a Graphics object to draw the scaled image.
-                    using (Graphics graphics = Graphics.FromImage(thumbBitmap))
+                    // Draw the original image onto the thumbnail bitmap using high‑quality scaling.
+                    using (Graphics graphics = Graphics.FromImage(thumbBmp))
                     {
-                        // Draw the full‑size bitmap onto the thumbnail bitmap, scaling it to fit.
-                        graphics.DrawImage(fullBitmap, new Rectangle(0, 0, thumbWidth, thumbHeight));
+                        graphics.DrawImage(originalBmp, new Rectangle(0, 0, thumbWidth, thumbHeight));
                     }
 
-                    // Save the thumbnail image as PNG.
-                    thumbBitmap.Save(thumbPath, ImageFormat.Png);
+                    // Save the thumbnail image to disk in PNG format.
+                    thumbBmp.Save(thumbPath, ImageFormat.Png);
                 }
             }
         }
 
-        // Output the locations of the generated files.
-        Console.WriteLine($"Full QR code saved to: {fullPath}");
-        Console.WriteLine($"Thumbnail QR code saved to: {thumbPath}");
+        // Inform the user where the files have been saved.
+        Console.WriteLine($"QR code saved to {fullPath}");
+        Console.WriteLine($"Thumbnail saved to {thumbPath}");
     }
 }

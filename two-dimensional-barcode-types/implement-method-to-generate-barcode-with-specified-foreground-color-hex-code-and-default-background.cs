@@ -1,82 +1,108 @@
-// Title: Generate Code128 Barcode with Custom Foreground Color
-// Description: Demonstrates how to create a Code128 barcode image using Aspose.BarCode, applying a user‑specified foreground color defined by a hex string while keeping the default background.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It shows how to use the BarcodeGenerator class together with the Parameters.Barcode.BarColor property to customize the bar color. Typical use cases include branding, UI integration, or printing where a specific color scheme is required. Developers often need to parse hex color codes and apply them to generated barcodes, which this snippet illustrates.
+// Title: Generate Code128 barcode with custom foreground color
+// Description: Demonstrates creating a Code128 barcode image, setting the bar (foreground) color using a hex string while keeping the background default (white).
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class together with EncodeTypes and BarCodeImageFormat to produce barcode images. Typical use cases include customizing barcode appearance (e.g., bar color) for branding or visual integration, while relying on default background settings. Developers often need to convert color specifications from hex strings and save the result in common image formats such as PNG.
 // Prompt: Implement method to generate barcode with specified foreground color hex code and default background.
-// Tags: barcode, code128, color, hex, generation, aspose.barcode, png, c#
+// Tags: barcode, code128, color, hex, generation, png, aspose.barcode, csharp
 
 using System;
+using System.IO;
 using System.Globalization;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with a custom foreground color.
+/// Example program that generates a Code128 barcode image with a custom foreground color.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a barcode image using a hex color for the bars and saves it as PNG.
+    /// Entry point that calls <see cref="GenerateBarcode"/> and reports the result.
     /// </summary>
     static void Main()
     {
-        // Define input parameters.
-        string hexColor = "#FF5733";          // Desired bar (foreground) color in hex notation.
-        string codeText = "1234567890";       // Text to encode in the barcode.
-        string outputPath = "barcode.png";    // Destination file path for the generated image.
+        // Input data for the barcode
+        string codeText = "1234567890";
 
-        // Convert the hex string to an Aspose.Drawing.Color instance.
-        Aspose.Drawing.Color barColor = ParseHexColor(hexColor);
+        // Desired bar (foreground) color in hex notation (green)
+        string hexColor = "#00FF00";
 
-        // Create a barcode generator for Code128 symbology.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Temporary file path for the generated PNG image
+        string outputPath = Path.Combine(Path.GetTempPath(), "barcode.png");
+
+        try
         {
-            // Apply the custom bar color while leaving the background at its default.
-            generator.Parameters.Barcode.BarColor = barColor;
-
-            // Save the barcode as a PNG image.
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Generate the barcode image with the specified parameters
+            GenerateBarcode(codeText, hexColor, outputPath);
+            Console.WriteLine($"Barcode image saved to: {outputPath}");
         }
-
-        // Inform the user where the file was saved.
-        Console.WriteLine($"Barcode saved to {outputPath} with bar color {hexColor}");
+        catch (Exception ex)
+        {
+            // Output any errors that occur during generation
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 
     /// <summary>
-    /// Parses a hex color string (e.g., "#RRGGBB" or "#AARRGGBB") into an Aspose.Drawing.Color.
+    /// Generates a Code128 barcode image, applying a custom foreground color while leaving the background at its default (white).
     /// </summary>
-    /// <param name="hex">Hexadecimal color representation, with or without leading '#'.</param>
-    /// <returns>Aspose.Drawing.Color corresponding to the supplied hex value.</returns>
-    /// <exception cref="ArgumentException">Thrown when the input is null, empty, or not 6/8 characters long.</exception>
-    static Aspose.Drawing.Color ParseHexColor(string hex)
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <param name="hexColor">Hexadecimal color string for the barcode bars (e.g., "#RRGGBB" or "#AARRGGBB").</param>
+    /// <param name="outputPath">File system path where the PNG image will be saved.</param>
+    static void GenerateBarcode(string codeText, string hexColor, string outputPath)
     {
-        // Validate input.
-        if (string.IsNullOrWhiteSpace(hex))
-            throw new ArgumentException("Hex color string is null or empty.", nameof(hex));
+        // Validate input arguments
+        if (string.IsNullOrEmpty(codeText))
+            throw new ArgumentException("Code text must not be null or empty.", nameof(codeText));
+        if (string.IsNullOrEmpty(hexColor))
+            throw new ArgumentException("Hex color must not be null or empty.", nameof(hexColor));
+        if (string.IsNullOrEmpty(outputPath))
+            throw new ArgumentException("Output path must not be null or empty.", nameof(outputPath));
 
-        // Remove leading '#' if present.
-        string clean = hex.TrimStart('#');
+        // Convert the hex string to an Aspose.Drawing.Color instance
+        Color barColor = ColorFromHex(hexColor);
 
-        // 6‑character format: RRGGBB (assume full opacity).
-        if (clean.Length == 6)
+        // Initialize the barcode generator for Code128 symbology
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            int r = int.Parse(clean.Substring(0, 2), NumberStyles.HexNumber);
-            int g = int.Parse(clean.Substring(2, 2), NumberStyles.HexNumber);
-            int b = int.Parse(clean.Substring(4, 2), NumberStyles.HexNumber);
-            return Aspose.Drawing.Color.FromArgb(255, r, g, b);
+            // Apply the custom bar (foreground) color
+            generator.Parameters.Barcode.BarColor = barColor;
+
+            // Background color is left as default (white)
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
-        // 8‑character format: AARRGGBB (includes alpha channel).
-        else if (clean.Length == 8)
+    }
+
+    /// <summary>
+    /// Parses a hexadecimal color string and returns the corresponding <see cref="Color"/>.
+    /// Supports both 6‑character (RRGGBB) and 8‑character (AARRGGBB) formats.
+    /// </summary>
+    /// <param name="hex">Hexadecimal color string, optionally prefixed with '#'.</param>
+    /// <returns>A <see cref="Color"/> representing the specified color.</returns>
+    static Color ColorFromHex(string hex)
+    {
+        // Remove leading '#' if present
+        if (hex.StartsWith("#"))
+            hex = hex.Substring(1);
+
+        if (hex.Length == 6) // RRGGBB format
         {
-            int a = int.Parse(clean.Substring(0, 2), NumberStyles.HexNumber);
-            int r = int.Parse(clean.Substring(2, 2), NumberStyles.HexNumber);
-            int g = int.Parse(clean.Substring(4, 2), NumberStyles.HexNumber);
-            int b = int.Parse(clean.Substring(6, 2), NumberStyles.HexNumber);
-            return Aspose.Drawing.Color.FromArgb(a, r, g, b);
+            int r = int.Parse(hex.Substring(0, 2), NumberStyles.HexNumber);
+            int g = int.Parse(hex.Substring(2, 2), NumberStyles.HexNumber);
+            int b = int.Parse(hex.Substring(4, 2), NumberStyles.HexNumber);
+            return Color.FromArgb(255, r, g, b); // Fully opaque
+        }
+        else if (hex.Length == 8) // AARRGGBB format
+        {
+            int a = int.Parse(hex.Substring(0, 2), NumberStyles.HexNumber);
+            int r = int.Parse(hex.Substring(2, 2), NumberStyles.HexNumber);
+            int g = int.Parse(hex.Substring(4, 2), NumberStyles.HexNumber);
+            int b = int.Parse(hex.Substring(6, 2), NumberStyles.HexNumber);
+            return Color.FromArgb(a, r, g, b);
         }
         else
         {
-            throw new ArgumentException("Hex color must be 6 or 8 characters.", nameof(hex));
+            throw new ArgumentException("Hex color must be in format RRGGBB or AARRGGBB.", nameof(hex));
         }
     }
 }

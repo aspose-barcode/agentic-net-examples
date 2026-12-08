@@ -1,8 +1,8 @@
-// Title: Generate Han Xin Barcode from JSON Payload and Save as PNG
-// Description: Demonstrates creating a Han Xin (Chinese 2D) barcode using Aspose.BarCode based on a JSON request and saving the result as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to configure barcode parameters such as error correction level, encode mode, and version for Han Xin symbology. It uses BarcodeGenerator, HanXinErrorLevel, HanXinEncodeMode, and HanXinVersion classes to produce a PNG image, a common task for developers building QR‑like barcode services.
+// Title: Generate Han Xin barcode from JSON payload and output as Base64 PNG
+// Description: Demonstrates creating a Han Xin barcode using Aspose.BarCode, reading parameters from a JSON request, and returning the PNG image as a Base64 string.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing how to use BarcodeGenerator, EncodeTypes, and HanXin-specific parameters (EncodeMode, ErrorLevel, Version) to produce a barcode image. Typical use cases include web services that need to generate barcodes on‑the‑fly based on client data. Developers often need to parse input, configure barcode settings, and stream the resulting image in common formats such as PNG.
 // Prompt: Expose a web service that returns Han Xin barcode as PNG stream based on posted JSON payload.
-// Tags: hanxin,barcode,generation,json,aspose.barcode,png,base64,2d symbology
+// Tags: hanxin, barcode, generation, png, json, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,127 +12,84 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a Han Xin barcode from a JSON payload,
-/// saves it as a PNG file, and optionally outputs a Base64 string.
+/// Example program that generates a Han Xin barcode from a JSON payload and outputs the PNG image as a Base64 string.
 /// </summary>
 class Program
 {
-    // Model representing the expected JSON payload
-    private class HanXinRequest
+    /// <summary>
+    /// Model representing the expected JSON request payload.
+    /// </summary>
+    class HanXinRequest
     {
         public string CodeText { get; set; }
-        public string ErrorLevel { get; set; }      // e.g., "L2"
-        public string EncodeMode { get; set; }      // e.g., "ECI"
-        public string Version { get; set; }         // e.g., "Version24"
+        public string EncodeMode { get; set; }
+        public string ErrorLevel { get; set; }
     }
 
     /// <summary>
-    /// Entry point: parses a simulated JSON request, configures the barcode generator,
-    /// and writes the resulting PNG to disk (and Base64 to console).
+    /// Entry point of the example. Parses a simulated JSON request, configures the barcode generator,
+    /// creates a Han Xin barcode, and writes the PNG image as a Base64 string to the console.
     /// </summary>
     static void Main()
     {
-        // Simulated JSON payload (replace with actual request body in a real web service)
-        string jsonPayload = @"{
-            ""CodeText"": ""Sample123"",
-            ""ErrorLevel"": ""L2"",
-            ""EncodeMode"": ""ECI"",
-            ""Version"": ""Version24""
-        }";
+        // Simulated JSON payload that a client would POST to the web service.
+        string jsonPayload = "{\"codeText\":\"1234567890\",\"encodeMode\":\"Auto\",\"errorLevel\":\"L2\"}";
 
-        // Deserialize payload into a strongly‑typed request object
-        HanXinRequest request;
-        try
+        // Deserialize the JSON payload into a strongly‑typed request object.
+        HanXinRequest request = JsonSerializer.Deserialize<HanXinRequest>(jsonPayload);
+        if (request == null || string.IsNullOrWhiteSpace(request.CodeText))
         {
-            request = JsonSerializer.Deserialize<HanXinRequest>(jsonPayload);
-            if (request == null || string.IsNullOrEmpty(request.CodeText))
-                throw new ArgumentException("Invalid request payload.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to parse request: {ex.Message}");
+            Console.WriteLine("Invalid request payload.");
             return;
         }
 
-        // Create barcode generator for Han Xin symbology with the supplied text
+        // Resolve the EncodeMode enum from the request string, defaulting to Auto on failure.
+        HanXinEncodeMode encodeMode = HanXinEncodeMode.Auto;
+        if (!string.IsNullOrWhiteSpace(request.EncodeMode))
+        {
+            if (!Enum.TryParse<HanXinEncodeMode>(request.EncodeMode, true, out encodeMode))
+            {
+                Console.WriteLine($"Unknown EncodeMode: {request.EncodeMode}. Using default Auto.");
+                encodeMode = HanXinEncodeMode.Auto;
+            }
+        }
+
+        // Resolve the ErrorLevel enum from the request string, defaulting to L1 on failure.
+        HanXinErrorLevel errorLevel = HanXinErrorLevel.L1;
+        if (!string.IsNullOrWhiteSpace(request.ErrorLevel))
+        {
+            if (!Enum.TryParse<HanXinErrorLevel>(request.ErrorLevel, true, out errorLevel))
+            {
+                Console.WriteLine($"Unknown ErrorLevel: {request.ErrorLevel}. Using default L1.");
+                errorLevel = HanXinErrorLevel.L1;
+            }
+        }
+
+        // Create a BarcodeGenerator for the Han Xin symbology with the supplied code text.
         using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, request.CodeText))
         {
-            // Apply error correction level if specified
-            if (!string.IsNullOrEmpty(request.ErrorLevel))
+            // Apply the resolved Han Xin specific parameters.
+            generator.Parameters.Barcode.HanXin.EncodeMode = encodeMode;
+            generator.Parameters.Barcode.HanXin.ErrorLevel = errorLevel;
+            generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Auto;
+
+            // Generate the barcode image into a memory stream.
+            using (var ms = new MemoryStream())
             {
-                switch (request.ErrorLevel.ToUpperInvariant())
+                try
                 {
-                    case "L1":
-                        generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L1;
-                        break;
-                    case "L2":
-                        generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L2;
-                        break;
-                    case "L3":
-                        generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L3;
-                        break;
-                    case "L4":
-                        generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L4;
-                        break;
-                }
-            }
+                    generator.Save(ms, BarCodeImageFormat.Png);
+                    ms.Position = 0;
 
-            // Apply encode mode if specified
-            if (!string.IsNullOrEmpty(request.EncodeMode))
-            {
-                switch (request.EncodeMode.ToUpperInvariant())
+                    // Convert the PNG bytes to a Base64 string for easy transport (e.g., HTTP response body).
+                    string base64 = Convert.ToBase64String(ms.ToArray());
+                    Console.WriteLine("Generated PNG (Base64):");
+                    Console.WriteLine(base64);
+                }
+                catch (BarCodeException ex)
                 {
-                    case "AUTO":
-                        generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.Auto;
-                        break;
-                    case "BINARY":
-                        generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.Binary;
-                        break;
-                    case "ECI":
-                        generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.ECI;
-                        generator.Parameters.Barcode.HanXin.ECIEncoding = ECIEncodings.UTF8;
-                        break;
-                    case "UNICODE":
-                        generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.Unicode;
-                        break;
-                    case "URI":
-                        generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.URI;
-                        break;
-                    case "EXTENDED":
-                        generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.Extended;
-                        break;
+                    Console.WriteLine($"Barcode generation failed: {ex.Message}");
                 }
-            }
-
-            // Apply version if specified (using reflection to map string to enum)
-            if (!string.IsNullOrEmpty(request.Version))
-            {
-                var field = typeof(HanXinVersion).GetField(request.Version);
-                if (field != null)
-                {
-                    var versionValue = (HanXinVersion)field.GetValue(null);
-                    generator.Parameters.Barcode.HanXin.Version = versionValue;
-                }
-            }
-
-            // Render barcode to a memory stream in PNG format
-            using (var pngStream = new MemoryStream())
-            {
-                generator.Save(pngStream, BarCodeImageFormat.Png);
-                pngStream.Position = 0;
-
-                // Write PNG to a file for demonstration purposes
-                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "hanxin.png");
-                using (var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                {
-                    pngStream.CopyTo(fileStream);
-                }
-
-                Console.WriteLine($"Han Xin barcode saved to: {outputPath}");
-
-                // Output Base64 representation of the PNG (optional)
-                string base64 = Convert.ToBase64String(pngStream.ToArray());
-                Console.WriteLine($"Base64 PNG: {base64}");
             }
         }
     }

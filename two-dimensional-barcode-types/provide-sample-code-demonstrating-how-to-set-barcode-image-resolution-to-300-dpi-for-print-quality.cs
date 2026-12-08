@@ -1,8 +1,8 @@
-// Title: Set barcode image resolution to 300 DPI for high‑quality printing
-// Description: Demonstrates how to configure the Aspose.BarCode generator to produce a barcode image with a resolution of 300 DPI, suitable for print media.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to customize output properties such as resolution. Developers often need to adjust DPI for print‑ready barcodes, ensuring sharpness and compliance with packaging or labeling standards. The snippet shows creating an output folder, setting resolution, and saving the image.
+// Title: Set Barcode Image Resolution to 300 DPI for Print Quality
+// Description: Demonstrates how to configure the Aspose.BarCode generator to produce a 300 DPI PNG barcode, suitable for high‑resolution printing.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to adjust image properties such as resolution using the BarcodeGenerator class. Developers often need to create barcodes for printed materials (labels, invoices, tickets) where print clarity is critical. The snippet shows typical usage of EncodeTypes, generator.Parameters, and saving the result in a common image format, a pattern repeated across many barcode generation tutorials.
 // Prompt: Provide sample code demonstrating how to set barcode image resolution to 300 DPI for print quality.
-// Tags: barcode, resolution, dpi, print, code128, aspnet, aspose.barcode, image-generation
+// Tags: code128, resolution, png, barcodegenerator, aspose.barcode, imageoutput, printing
 
 using System;
 using System.IO;
@@ -10,33 +10,33 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates setting barcode image resolution to 300 DPI using Aspose.BarCode.
+/// Sample program that generates a Code128 barcode image with a resolution of 300 DPI.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a Code128 barcode image at 300 DPI and saves it as PNG.
+    /// Entry point of the application. Creates a temporary folder, generates the barcode,
+    /// saves it as a PNG file with 300 DPI resolution, and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Determine output directory relative to current working directory
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        // Ensure the directory exists
+        // Define a temporary output directory for the generated barcode image.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        // Ensure the directory exists.
         Directory.CreateDirectory(outputDir);
-
-        // Full path for the resulting barcode image
+        // Build the full file path for the PNG image.
         string outputPath = Path.Combine(outputDir, "Barcode300DPI.png");
 
-        // Initialize barcode generator with Code128 symbology and sample data
+        // Initialize the barcode generator with Code128 symbology and sample data.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            // Set image resolution to 300 DPI for high‑quality print output
+            // Set the image resolution to 300 DPI for high‑quality printing.
             generator.Parameters.Resolution = 300f;
-            // Save the barcode as a PNG file
+            // Save the generated barcode as a PNG file.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the file was saved
+        // Output the location of the saved barcode image.
         Console.WriteLine($"Barcode image saved to: {outputPath}");
     }
 }

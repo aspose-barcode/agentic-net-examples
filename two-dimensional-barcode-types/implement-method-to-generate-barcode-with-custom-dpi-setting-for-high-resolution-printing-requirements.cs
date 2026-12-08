@@ -1,62 +1,64 @@
-// Title: Generate high‑resolution barcode with custom DPI
-// Description: Demonstrates how to create a Code128 barcode image with a specified DPI for high‑resolution printing.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showing how to configure barcode parameters such as module size and image resolution using the BarcodeGenerator class. Typical use cases include producing print‑ready barcodes for labels, packaging, or documents where high DPI ensures crisp output. Developers often need to adjust DPI and dimensions to meet printer specifications, and this snippet illustrates the essential API calls.
+// Title: Generate high‑resolution barcode image with custom DPI
+// Description: Demonstrates creating a Code128 barcode and saving it as a PNG with a specified DPI for high‑resolution printing.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce barcodes suitable for label printing, packaging, and inventory systems. Developers often need to control image resolution for crisp printing on various media; this snippet illustrates setting the DPI and other parameters before saving the image.
 // Prompt: Implement method to generate barcode with custom DPI setting for high‑resolution printing requirements.
-// Tags: barcode, code128, dpi, high-resolution, generation, aspnet, aspose.barcode, png
+// Tags: barcode symbology, generation, png, high resolution, dpi, aspose.barcode, code128
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Provides entry point for the High‑Resolution Barcode generation example.
+/// Provides an entry point that generates a Code128 barcode image with a custom DPI setting.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Creates output directory, generates a barcode with custom DPI, and writes the file path to console.
+    /// Creates a temporary directory, generates a barcode, and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Determine the output folder relative to the current working directory.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Define a temporary folder to store the generated barcode image.
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(tempDir);
 
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Build the full file path for the PNG output.
+        string outputPath = Path.Combine(tempDir, "barcode.png");
 
-        // Define the full path for the generated barcode image.
-        string barcodePath = Path.Combine(outputDir, "HighResBarcode.png");
+        // Text to encode in the barcode.
+        string codeText = "ASPOSE";
 
-        // Generate a Code128 barcode with a DPI of 300.
-        GenerateBarcode("ASPOSE-2024", barcodePath, 300f);
+        // Desired image resolution in dots per inch.
+        float resolutionDpi = 300f;
+
+        // Generate the barcode with the specified parameters.
+        GenerateBarcode(codeText, outputPath, resolutionDpi);
 
         // Inform the user where the barcode image was saved.
-        Console.WriteLine($"Barcode saved to: {barcodePath}");
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 
     /// <summary>
-    /// Generates a barcode image using the specified text, file path, and DPI.
+    /// Generates a barcode image using the specified text, output path, and DPI resolution.
     /// </summary>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <param name="filePath">The file system path where the image will be saved.</param>
-    /// <param name="dpi">The desired image resolution in dots per inch.</param>
-    static void GenerateBarcode(string codeText, string filePath, float dpi)
+    /// <param name="codeText">The data to encode in the barcode.</param>
+    /// <param name="outputPath">The file system path where the image will be saved.</param>
+    /// <param name="resolutionDpi">The image resolution in dots per inch.</param>
+    static void GenerateBarcode(string codeText, string outputPath, float resolutionDpi)
     {
-        // Initialize the barcode generator with Code128 symbology.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Initialize the barcode generator with Code128 symbology and the provided text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Optionally set the module (X) dimension in millimeters.
+            // Set the image resolution (DPI) for high‑quality output.
+            generator.Parameters.Resolution = resolutionDpi;
+
+            // Define the X-dimension (module width) in millimeters.
             generator.Parameters.Barcode.XDimension.Millimeters = 1f;
 
-            // Apply the custom resolution (DPI) to the output image.
-            generator.Parameters.Resolution = dpi;
-
             // Save the generated barcode as a PNG file.
-            generator.Save(filePath, BarCodeImageFormat.Png);
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
     }
 }

@@ -1,112 +1,117 @@
-// Title: Han Xin Barcode Generation with In-Memory Caching
-// Description: Demonstrates generating Han Xin barcodes, storing the PNG bytes in an in‑memory cache keyed by the input text, and reusing cached images to avoid regeneration.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to create barcodes using the BarcodeGenerator class, cache the resulting image bytes, and efficiently retrieve them for repeated use. Typical scenarios include high‑throughput applications, web services, or desktop tools where the same barcode data may be requested multiple times. Developers often need to minimize redundant processing and I/O, making in‑memory caching a common pattern.
+// Title: Han Xin barcode generation with in‑memory caching
+// Description: Demonstrates generating Han Xin barcodes, caching the image bytes, and saving them to temporary files.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showing how to use BarcodeGenerator with EncodeTypes.HanXin, configure parameters, and implement a simple in‑memory cache for repeated inputs. Developers often need to generate barcodes repeatedly and want to avoid redundant processing, so caching image bytes improves performance in web or batch scenarios.
 // Prompt: Implement caching layer that stores generated Han Xin barcode images keyed by input text.
-// Tags: hanxin,barcode,generation,caching,aspose.barcode,png,bytearray
+// Tags: hanxin, barcode, caching, image, generation, aspose.barcode, png
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides functionality to generate Han Xin barcodes, cache the generated images,
-/// and write them to disk. Demonstrates reuse of cached data to avoid redundant generation.
+/// Demonstrates generating Han Xin barcodes, caching them, and saving to temporary files.
 /// </summary>
 class Program
 {
-    // In‑memory cache mapping input text to the generated PNG byte array.
-    private static readonly Dictionary<string, byte[]> _cache = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+    // Simple in‑memory cache: key = input text, value = PNG image bytes
+    private static readonly Dictionary<string, byte[]> _cache = new Dictionary<string, byte[]>();
 
     /// <summary>
-    /// Retrieves a Han Xin barcode image for the specified text.
-    /// If the image is already cached, returns the cached bytes; otherwise generates,
-    /// caches, and returns the new image bytes.
+    /// Entry point. Generates barcodes for sample texts, using a cache to avoid duplicate work.
+    /// </summary>
+    static void Main()
+    {
+        // Sample texts to generate Han Xin barcodes for
+        var samples = new List<string>
+        {
+            "Sample123",
+            "ABC456",
+            "汉字测试",
+            "https://example.com",
+            @"\auto:abc\000009:ΑΒΓΔΕ\auto:abc"
+        };
+
+        // Process each sample text
+        foreach (var text in samples)
+        {
+            // Retrieve from cache or generate a new barcode image
+            byte[] imageBytes = GetOrCreateBarcode(text);
+
+            // Build a safe file name and write the PNG to a temporary location
+            string safeFileName = GetSafeFileName(text) + ".png";
+            string outputPath = Path.Combine(Path.GetTempPath(), safeFileName);
+            File.WriteAllBytes(outputPath, imageBytes);
+
+            Console.WriteLine($"Barcode for \"{text}\" saved to: {outputPath}");
+        }
+    }
+
+    /// <summary>
+    /// Returns a cached barcode image if available; otherwise generates, caches, and returns a new image.
     /// </summary>
     /// <param name="text">The text to encode in the barcode.</param>
     /// <returns>PNG image bytes representing the barcode.</returns>
-    private static byte[] GetHanXinBarcode(string text)
+    private static byte[] GetOrCreateBarcode(string text)
     {
-        // Check cache first.
-        if (_cache.TryGetValue(text, out var cachedBytes))
+        // Check cache first
+        if (_cache.TryGetValue(text, out var cached))
         {
             Console.WriteLine($"Cache hit for \"{text}\".");
-            return cachedBytes;
+            return cached;
         }
 
-        // Not cached – generate a new barcode.
-        Console.WriteLine($"Generating barcode for \"{text}\".");
+        // Cache miss – generate a new barcode
+        Console.WriteLine($"Cache miss for \"{text}\". Generating barcode.");
+        byte[] generated = GenerateHanXinBarcode(text);
+        _cache[text] = generated; // Store in cache for future use
+        return generated;
+    }
+
+    /// <summary>
+    /// Generates a Han Xin barcode image for the specified text.
+    /// </summary>
+    /// <param name="text">The text to encode.</param>
+    /// <returns>PNG image bytes.</returns>
+    private static byte[] GenerateHanXinBarcode(string text)
+    {
+        // Initialize the generator with Han Xin symbology
         using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, text))
         {
-            // Example of setting a parameter (optional)
-            // generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.Auto;
+            // Optional: configure encoding mode, error correction level, and version
+            generator.Parameters.Barcode.HanXin.EncodeMode = HanXinEncodeMode.Auto;
+            generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L2;
+            generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Auto;
 
+            // Save the barcode to a memory stream in PNG format
             using (var ms = new MemoryStream())
             {
-                // Save the barcode as PNG into the memory stream.
                 generator.Save(ms, BarCodeImageFormat.Png);
-                var bytes = ms.ToArray();
-
-                // Store the generated bytes in the cache for future reuse.
-                _cache[text] = bytes;
-                return bytes;
+                return ms.ToArray();
             }
         }
     }
 
     /// <summary>
-    /// Replaces characters that are invalid in file names with an underscore.
+    /// Creates a file‑system‑safe file name from the input text.
     /// </summary>
-    /// <param name="name">Original file name string.</param>
-    /// <returns>Sanitized file name safe for the file system.</returns>
-    private static string SanitizeFileName(string name)
+    /// <param name="text">Original text.</param>
+    /// <returns>Sanitized file name without extension.</returns>
+    private static string GetSafeFileName(string text)
     {
+        // Replace invalid file name characters with underscores
         foreach (char c in Path.GetInvalidFileNameChars())
         {
-            name = name.Replace(c, '_');
-        }
-        return name;
-    }
-
-    /// <summary>
-    /// Entry point of the program. Generates barcodes for a set of sample texts,
-    /// writes them to a temporary directory, and demonstrates cache reuse.
-    /// </summary>
-    static void Main()
-    {
-        // Sample texts to encode as Han Xin barcodes.
-        var sampleTexts = new List<string>
-        {
-            "1234567890",
-            "ABCDEF",
-            "https://example.com",
-            "全汉字测试",
-            "Mixed123全汉"
-        };
-
-        // Prepare output directory.
-        string outputDir = Path.Combine(Path.GetTempPath(), "HanXinCache");
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
+            text = text.Replace(c, '_');
         }
 
-        // Generate (or retrieve from cache) and save each barcode image.
-        foreach (var text in sampleTexts)
+        // Truncate if the name is excessively long
+        if (text.Length > 50)
         {
-            byte[] imageBytes = GetHanXinBarcode(text);
-            string fileName = SanitizeFileName(text) + ".png";
-            string filePath = Path.Combine(outputDir, fileName);
-            File.WriteAllBytes(filePath, imageBytes);
-            Console.WriteLine($"Saved barcode to {filePath}");
+            text = text.Substring(0, 50);
         }
 
-        // Demonstrate cache reuse by requesting the first text again.
-        Console.WriteLine("\nRe-accessing first text to show cache hit:");
-        byte[] cachedImage = GetHanXinBarcode(sampleTexts[0]);
-        Console.WriteLine($"Retrieved {cachedImage.Length} bytes from cache.");
+        return text;
     }
 }

@@ -1,39 +1,44 @@
-// Title: QR Code generation with Aspose.BarCode and mock generator for DI testing
-// Description: Demonstrates creating a QR Code barcode using Aspose.BarCode and provides a mock implementation for dependency injection scenarios.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class to produce QR Code images and how to abstract the generator behind an interface for unit testing. Typical use cases include embedding QR codes in applications and mocking barcode creation during automated tests. Developers often need to inject barcode services, configure parameters like X dimension and error correction, and verify behavior without external dependencies.
+// Title: Generate QR Code with Aspose.BarCode and mock generator for DI
+// Description: Demonstrates creating a QR Code barcode using Aspose.BarCode and provides a mock implementation suitable for dependency injection testing.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class with EncodeTypes.QR to produce QR Code images. It illustrates typical use cases such as real barcode creation and mock implementations for unit testing or DI scenarios, helping developers understand how to abstract barcode generation behind an interface.
 // Prompt: Generate a QR Code barcode and mock generator for dependency injection in application.
-// Tags: qr code, barcode generation, dependency injection, mock, aspose.barcode, c#, unit testing
+// Tags: qr code, barcode generation, dependency injection, mock, aspose.barcode, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 namespace BarcodeDemo
 {
-    // Defines a contract for barcode generation services.
+    /// <summary>
+    /// Interface defining a contract for barcode generation.
+    /// </summary>
     public interface IBarcodeGenerator
     {
+        /// <summary>
+        /// Generates a barcode from the specified text and saves it to the given path.
+        /// </summary>
+        /// <param name="text">The data to encode in the barcode.</param>
+        /// <param name="outputPath">The file system path where the barcode image will be saved.</param>
         void Generate(string text, string outputPath);
     }
 
-    // Real implementation that uses Aspose.BarCode to generate QR codes.
+    /// <summary>
+    /// Real implementation that uses Aspose.BarCode to generate QR Code images.
+    /// </summary>
     public class AsposeBarcodeGenerator : IBarcodeGenerator
     {
+        /// <inheritdoc/>
         public void Generate(string text, string outputPath)
         {
-            // Validate input parameters.
-            if (string.IsNullOrEmpty(text))
-                throw new ArgumentException("Code text must not be null or empty.", nameof(text));
-            if (string.IsNullOrEmpty(outputPath))
-                throw new ArgumentException("Output path must not be null or empty.", nameof(outputPath));
-
-            // Create a generator for QR code with the supplied text.
+            // Initialize the generator with QR encoding and the provided text.
             using (var generator = new BarcodeGenerator(EncodeTypes.QR, text))
             {
-                // Set a modest X dimension and error correction level.
-                generator.Parameters.Barcode.XDimension.Point = 2f;
+                // Set the size of each QR module (pixel dimension).
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+                // Configure error correction level to Medium (LevelM).
                 generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
                 // Save the generated QR code as a PNG image.
@@ -42,42 +47,50 @@ namespace BarcodeDemo
         }
     }
 
-    // Mock implementation used for dependency injection testing.
+    /// <summary>
+    /// Mock implementation for testing or DI scenarios; does not create a file.
+    /// </summary>
     public class MockBarcodeGenerator : IBarcodeGenerator
     {
+        /// <inheritdoc/>
         public void Generate(string text, string outputPath)
         {
-            // Write a simple text file indicating a mock operation.
-            string mockContent = $"[Mock Barcode] Text: {text}";
-            File.WriteAllText(outputPath, mockContent);
+            // Output a message indicating a mock generation; no file is created.
+            Console.WriteLine($"Mock generate QR code with text '{text}' to '{outputPath}' (no file created).");
         }
     }
 
     /// <summary>
-    /// Entry point demonstrating real and mock barcode generation.
+    /// Entry point of the demo application.
     /// </summary>
     class Program
     {
         /// <summary>
-        /// Executes the demo: creates output directory, generates a real QR code, and a mock barcode file.
+        /// Demonstrates real and mock QR code generation using dependency injection.
         /// </summary>
         static void Main()
         {
-            // Prepare output directory in the system temporary folder.
-            string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-            Directory.CreateDirectory(outputDir);
+            // Create a temporary folder for output files.
+            string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+            Directory.CreateDirectory(tempFolder);
 
-            // Real QR code generation.
-            string realOutputPath = Path.Combine(outputDir, "qr_real.png");
+            // Define output paths for real and mock generators.
+            string realOutput = Path.Combine(tempFolder, "real_qr.png");
+            string mockOutput = Path.Combine(tempFolder, "mock_qr.png");
+
+            // Instantiate the real and mock barcode generators.
             IBarcodeGenerator realGenerator = new AsposeBarcodeGenerator();
-            realGenerator.Generate("https://example.com", realOutputPath);
-            Console.WriteLine($"Real QR code saved to: {realOutputPath}");
-
-            // Mock generation for dependency injection testing.
-            string mockOutputPath = Path.Combine(outputDir, "qr_mock.txt");
             IBarcodeGenerator mockGenerator = new MockBarcodeGenerator();
-            mockGenerator.Generate("https://example.com", mockOutputPath);
-            Console.WriteLine($"Mock barcode output saved to: {mockOutputPath}");
+
+            // Sample text to encode in the QR code.
+            string sampleText = "https://example.com";
+
+            // Generate and save the real QR code.
+            realGenerator.Generate(sampleText, realOutput);
+            Console.WriteLine($"Real QR code saved to: {realOutput}");
+
+            // Perform mock generation (no file created).
+            mockGenerator.Generate(sampleText, mockOutput);
         }
     }
 }

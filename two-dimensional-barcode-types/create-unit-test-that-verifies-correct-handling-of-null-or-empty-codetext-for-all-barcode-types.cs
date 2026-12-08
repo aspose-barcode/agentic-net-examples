@@ -1,93 +1,115 @@
-// Title: Unit test for handling null or empty CodeText across all barcode types
-// Description: Demonstrates how to verify that Aspose.BarCode throws an exception when CodeText is null or empty for each supported barcode symbology.
-// Category-Description: This example belongs to the Aspose.BarCode validation suite, illustrating the use of EncodeTypes, BarcodeGenerator, and exception handling to ensure correct input validation. Developers working with barcode generation often need to test edge cases such as missing or empty data to guarantee robust applications. The snippet shows how to iterate over all encode types and programmatically assert expected failures.
+// Title: Unit test for handling null or empty CodeText across all barcode symbologies
+// Description: Demonstrates how to verify that Aspose.BarCode throws exceptions when CodeText is null or empty for every supported barcode type.
+// Category-Description: This example belongs to the Aspose.BarCode generation validation category. It shows how to enumerate all EncodeTypes, create BarcodeGenerator instances, and enforce ThrowExceptionWhenCodeTextIncorrect to test error handling. Developers often need such unit‑style checks to ensure input validation for barcode symbologies like QR, Code128, DataMatrix, etc., using the BarcodeGenerator and related parameter classes.
 // Prompt: Create unit test that verifies correct handling of null or empty CodeText for all barcode types.
-// Tags: barcode symbology, validation, exception handling, encode types, aspose.barcode, unit test
+// Tags: barcode symbology, validation, null handling, unit test, aspose.barcode, encode types, exception handling
 
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Contains a simple console‑based test that iterates over every supported barcode symbology
-/// and verifies that generating a barcode with a null or empty <c>CodeText</c> throws an exception.
+/// Contains the entry point that runs a simple validation suite checking that
+/// Aspose.BarCode throws exceptions for null or empty CodeText across all supported symbologies.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that runs the validation tests and reports results to the console.
+    /// Executes the validation tests and reports pass/fail statistics to the console.
     /// </summary>
     static void Main()
     {
-        // Collect any test failures for reporting at the end
-        var failures = new List<string>();
+        // Collect failure messages for any symbology that does not behave as expected
+        List<string> failures = new List<string>();
+        int totalTests = 0;
 
-        // Retrieve all public static fields of EncodeTypes (each represents a barcode symbology)
-        var encodeTypeFields = typeof(EncodeTypes).GetFields(BindingFlags.Public | BindingFlags.Static);
-
-        // Iterate through each barcode type and run tests for null and empty CodeText
-        foreach (var field in encodeTypeFields)
+        // Retrieve all public static fields of EncodeTypes that are of type BaseEncodeType
+        FieldInfo[] fields = typeof(EncodeTypes).GetFields(BindingFlags.Public | BindingFlags.Static);
+        foreach (FieldInfo field in fields)
         {
-            var encodeType = field.GetValue(null) as BaseEncodeType;
-            if (encodeType == null) continue;
+            if (field.FieldType != typeof(BaseEncodeType))
+                continue; // Skip non‑symbology fields
 
-            // Test with null CodeText
-            TestCodeText(encodeType, null, failures);
+            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+            string symbologyName = field.Name;
 
-            // Test with empty CodeText
-            TestCodeText(encodeType, string.Empty, failures);
+            // ------------------------------------------------------------
+            // Test case 1: Empty string as CodeText
+            // ------------------------------------------------------------
+            totalTests++;
+            try
+            {
+                // Initialise generator with empty CodeText
+                using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, ""))
+                {
+                    // Enable strict validation – an exception should be thrown for empty text
+                    generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
+
+                    // Attempt to generate the barcode image; if no exception, record failure
+                    using (Bitmap bmp = generator.GenerateBarCodeImage())
+                    {
+                        failures.Add($"{symbologyName} - Empty string did not throw.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Expected outcome: an exception is thrown
+                Console.WriteLine($"{symbologyName} - Empty string exception: {ex.Message}");
+            }
+
+            // ------------------------------------------------------------
+            // Test case 2: Null string as CodeText (set via SetCodeText)
+            // ------------------------------------------------------------
+            totalTests++;
+            try
+            {
+                // Start with a valid dummy text, then attempt to set null
+                using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, "DUMMY"))
+                {
+                    generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
+
+                    // This call should raise an ArgumentNullException or similar
+                    generator.SetCodeText(null, Encoding.UTF8);
+
+                    // If SetCodeText accepts null, attempt generation and record failure
+                    using (Bitmap bmp = generator.GenerateBarCodeImage())
+                    {
+                        failures.Add($"{symbologyName} - Null string did not throw.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Expected outcome: an exception is thrown
+                Console.WriteLine($"{symbologyName} - Null string exception: {ex.Message}");
+            }
         }
 
-        // Output summary of test execution
-        Console.WriteLine($"Total tests run: {encodeTypeFields.Length * 2}");
-        if (failures.Count == 0)
+        // ------------------------------------------------------------
+        // Summary output
+        // ------------------------------------------------------------
+        Console.WriteLine();
+        Console.WriteLine($"Total tests executed: {totalTests}");
+        Console.WriteLine($"Passed: {totalTests - failures.Count}");
+        Console.WriteLine($"Failed: {failures.Count}");
+
+        if (failures.Count > 0)
         {
-            Console.WriteLine("All tests passed.");
+            Console.WriteLine("Failure details:");
+            foreach (string f in failures)
+            {
+                Console.WriteLine(f);
+            }
         }
         else
         {
-            Console.WriteLine($"FAILED: {failures.Count} tests failed.");
-            foreach (var msg in failures)
-            {
-                Console.WriteLine(msg);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Attempts to generate a barcode with the specified <paramref name="codeText"/> and records a failure
-    /// if no exception is thrown. Expected behavior is an exception when <paramref name="codeText"/> is null or empty.
-    /// </summary>
-    /// <param name="encodeType">The barcode symbology to test.</param>
-    /// <param name="codeText">The CodeText value to use (null or empty).</param>
-    /// <param name="failures">Collection to which failure messages are added.</param>
-    static void TestCodeText(BaseEncodeType encodeType, string codeText, List<string> failures)
-    {
-        string testName = $"{encodeType.GetType().Name}.{encodeType} with {(codeText == null ? "null" : "empty")} CodeText";
-        try
-        {
-            // Initialize generator with the current encode type and test CodeText
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
-            {
-                // Configure generator to throw on invalid CodeText
-                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
-
-                // Attempt to generate the barcode image; should throw
-                using (var bitmap = generator.GenerateBarCodeImage())
-                {
-                    // If we reach this point, no exception was thrown – record as failure
-                    failures.Add($"{testName}: Expected exception but none was thrown.");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            // Expected path: an exception should be thrown; log for visibility
-            Console.WriteLine($"{testName}: Caught expected exception: {ex.Message}");
+            Console.WriteLine("All tests passed.");
         }
     }
 }

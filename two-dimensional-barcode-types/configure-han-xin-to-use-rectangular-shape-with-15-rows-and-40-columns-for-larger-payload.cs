@@ -1,42 +1,51 @@
-// Title: Generate Han Xin Barcode with Automatic Version Selection
-// Description: Demonstrates how to generate a Han Xin 2‑D barcode using Aspose.BarCode, automatically selecting the appropriate version for a large payload.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and HanXinVersion to create 2‑D barcodes. Typical use cases include encoding large numeric strings or data sets where the barcode size must adapt automatically. Developers often need to configure barcode parameters, select image formats, and save the result to a file.
+// Title: Han Xin Barcode Generation with Automatic Version Selection
+// Description: Demonstrates generating a Han Xin 2D barcode using Aspose.BarCode with automatic version selection for a large payload.
+// Category-Description: This example belongs to the Aspose.BarCode 2D barcode generation category, focusing on Han Xin symbology. It shows how to configure the BarcodeGenerator, set the HanXin version to Auto, and save the resulting image. Developers commonly use these APIs to create QR-like barcodes for data encoding, adjusting version or shape when needed.
 // Prompt: Configure Han Xin to use rectangular shape with 15 rows and 40 columns for larger payload.
-// Tags: hanxin, barcode, generation, png, aspose.barcode
+// Tags: hanxin,barcode,generation,2d,autoversion,aspose.barcode,output-png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a Han Xin barcode image with automatic version selection.
+/// Generates a Han Xin barcode with automatic version selection and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates a Han Xin barcode and saves it as a PNG file.
+    /// Entry point of the application. Creates a temporary output folder, generates the barcode, and writes the file path to the console.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the current working directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "HanXin.png");
+        // Prepare a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "HanXinDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+        string outputPath = Path.Combine(outputDir, "HanXinAuto.png");
 
-        // Prepare a sample payload that requires a larger barcode version (200 numeric characters).
-        string codeText = new string('9', 200); // 200 digits
+        // Create a sample payload large enough to require a bigger barcode version
+        string codeText = new string('A', 200);
 
-        // Initialize the barcode generator for the Han Xin symbology with the given payload.
+        // Initialize the Han Xin barcode generator with the payload
         using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, codeText))
         {
-            // Han Xin supports only square symbols; setting Version to Auto lets the library choose the smallest fitting version.
+            // Han Xin supports only square matrices; rows/columns cannot be set.
+            // Enable automatic version selection to choose the smallest square version that fits the payload.
             generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Auto;
 
-            // Save the generated barcode as a PNG image to the specified path.
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Generate the barcode image in memory
+            using (Bitmap bitmap = generator.GenerateBarCodeImage())
+            {
+                // Save the generated image as a PNG file
+                bitmap.Save(outputPath, ImageFormat.Png);
+            }
         }
 
-        // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"Han Xin barcode saved to: {outputPath}");
+        // Output the location of the generated barcode image
+        Console.WriteLine("Han Xin barcode generated at:");
+        Console.WriteLine(outputPath);
     }
 }

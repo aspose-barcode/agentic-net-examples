@@ -1,66 +1,63 @@
+// Title: Batch QR Code Generation and JPEG Export
+// Description: Demonstrates generating multiple QR Code barcodes from a collection of strings and saving each as a JPEG image in a temporary folder.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class to create QR Code symbology, configure image parameters such as resolution and colors, and export the result to common image formats like JPEG. Typical use cases include batch creation of product labels, marketing materials, or any scenario where QR codes are generated from database records. Developers often need to loop through data sources, generate barcodes, and store them efficiently for downstream processing or distribution.
+/// Prompt: Generate QR Code barcodes in batch from database query and store each as JPEG in folder.
+/// Tags: qr code, batch generation, jpeg, aspose.barcode, barcode generation, image export
+
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
+/// <summary>
+/// Example program that generates QR Code barcodes in batch and saves each as a JPEG file.
+/// </summary>
 class Program
 {
+    /// <summary>
+    /// Entry point of the application. Simulates a database query, generates QR codes, and writes them to disk.
+    /// </summary>
     static void Main()
     {
-        // Simulated database records: each tuple contains (Id, CodeText)
-        List<(int Id, string CodeText)> records = new List<(int, string)>
+        // Simulated database query result: list of QR code texts
+        List<string> qrTexts = new List<string>
         {
-            (1, "https://example.com/item/1"),
-            (2, "https://example.com/item/2"),
-            (3, "https://example.com/item/3"),
-            (4, "https://example.com/item/4"),
-            (5, "https://example.com/item/5")
+            "https://example.com/item/1",
+            "https://example.com/item/2",
+            "https://example.com/item/3"
         };
 
-        // In a real scenario, replace the above list with a DB query, e.g.:
-        // using (SqlConnection conn = new SqlConnection(connectionString))
-        // {
-        //     conn.Open();
-        //     using (SqlCommand cmd = new SqlCommand("SELECT Id, CodeText FROM Barcodes", conn))
-        //     using (SqlDataReader reader = cmd.ExecuteReader())
-        //     {
-        //         while (reader.Read())
-        //         {
-        //             records.Add((reader.GetInt32(0), reader.GetString(1)));
-        //         }
-        //     }
-        // }
-
-        string outputFolder = Path.Combine(Path.GetTempPath(), "QrBatch_" + Guid.NewGuid().ToString("N"));
+        // Create a unique output folder inside the system temporary directory
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
         Console.WriteLine($"Saving QR codes to: {outputFolder}");
 
-        foreach (var record in records)
+        // Iterate over each text value and generate a corresponding QR code image
+        for (int i = 0; i < qrTexts.Count; i++)
         {
-            string fileName = $"qr_{record.Id}.jpg";
-            string filePath = Path.Combine(outputFolder, fileName);
+            string text = qrTexts[i];
+            string filePath = Path.Combine(outputFolder, $"QRCode_{i + 1}.jpeg");
 
-            try
+            // Initialize the barcode generator with QR symbology and the current text
+            using (var generator = new BarcodeGenerator(EncodeTypes.QR, text))
             {
-                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, record.CodeText))
-                {
-                    // Optional: adjust appearance
-                    generator.Parameters.Barcode.XDimension.Pixels = 4f;
-                    generator.Parameters.Resolution = 300f;
-                    generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+                // Set image resolution to 300 DPI for high‑quality JPEG output
+                generator.Parameters.Resolution = 300f;
 
-                    generator.Save(filePath, BarCodeImageFormat.Jpeg);
-                }
+                // Set the barcode (foreground) color to black
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
 
-                Console.WriteLine($"Generated QR code for Id {record.Id} -> {fileName}");
+                // Save the generated barcode as a JPEG file
+                generator.Save(filePath, BarCodeImageFormat.Jpeg);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error generating QR for Id {record.Id}: {ex.Message}");
-            }
+
+            Console.WriteLine($"Generated QR code {i + 1}: {filePath}");
         }
 
-        Console.WriteLine("Batch QR code generation completed.");
+        // Note: In a real scenario, the qrTexts list would be populated from a database query.
+        // The database access code (e.g., using SqlConnection, SqlCommand) is omitted here
+        // because the required database libraries are not available in the snippet runner.
     }
 }

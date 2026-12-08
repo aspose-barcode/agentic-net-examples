@@ -1,8 +1,8 @@
-// Title: Generate QR Code with Square Aspect Ratio
-// Description: Creates a QR Code barcode and forces a square aspect ratio to ensure consistent sizing across outputs.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to use the BarcodeGenerator class with EncodeTypes.QR to produce QR Code images. It shows setting barcode parameters such as XDimension and QR aspect ratio, a common requirement when developers need uniformly sized QR codes for UI layouts, printing, or scanning reliability. Typical use cases include generating QR codes for product labels, marketing materials, or authentication tokens.
+// Title: Generate a QR Code with a square aspect ratio
+// Description: Demonstrates creating a QR Code barcode using Aspose.BarCode and forcing a 1:1 aspect ratio for consistent square sizing.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure QR Code parameters such as X‑Dimension and aspect ratio. It uses the BarcodeGenerator class with EncodeTypes.QR to produce PNG images, a common task for developers needing scannable QR codes in web or desktop applications.
 // Prompt: Generate QR Code barcode and set aspect ratio to square for consistent sizing.
-// Tags: qr, barcode, generation, aspectratio, square, png, aspose.barcode
+// Tags: qr code, barcode generation, aspect ratio, square, aspose.barcode, png, csharp
 
 using System;
 using System.IO;
@@ -15,31 +15,32 @@ using Aspose.BarCode.Generation;
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR Code, forces a square aspect ratio, and saves it as a PNG file.
+    /// Entry point. Creates a temporary output folder, generates the QR Code, saves it as PNG, and writes the file path to the console.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory and ensure it exists.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarCodeDemo");
+        // Define a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeQrDemo_" + Guid.NewGuid().ToString("N"));
+        // Ensure the directory exists
         Directory.CreateDirectory(outputDir);
 
-        // Build the full path for the resulting PNG image.
+        // Full path for the generated PNG file
         string outputPath = Path.Combine(outputDir, "QrSquare.png");
+        // Text to encode in the QR Code
+        string codeText = "AsposeQRCode";
 
-        // Create a BarcodeGenerator for QR Code with the desired text.
-        using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.QR, "Sample QR Code"))
+        // Initialize the barcode generator for QR type with the specified text
+        using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Set the module size (X dimension) in pixels.
+            // Set the size of each QR module (pixel dimension)
             gen.Parameters.Barcode.XDimension.Pixels = 4;
-
-            // Force the QR Code to have a square aspect ratio (1:1).
+            // Force a square aspect ratio (1:1) for consistent sizing
             gen.Parameters.Barcode.QR.AspectRatio = 1;
-
-            // Save the generated barcode image to the specified path in PNG format.
+            // Save the generated barcode as a PNG image
             gen.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the QR code image was saved.
-        Console.WriteLine($"QR code saved to: {outputPath}");
+        // Inform the user where the QR Code image was saved
+        Console.WriteLine("QR Code saved to: " + outputPath);
     }
 }

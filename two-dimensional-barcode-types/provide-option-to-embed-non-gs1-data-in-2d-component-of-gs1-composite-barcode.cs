@@ -1,90 +1,67 @@
 // Title: Generate GS1 Composite barcode with non‑GS1 data in the 2D component
-// Description: Demonstrates creating a GS1 Composite barcode where the 2D component contains non‑GS1 data, and shows how to read back both linear and 2D components.
-// Category-Description: This example belongs to the Aspose.BarCode composite barcode operations collection. It illustrates using BarcodeGenerator and BarCodeReader to work with GS1 Composite barcodes, configuring linear and 2D component types, and handling non‑GS1 data in the 2D part. Developers often need to embed custom information alongside GS1 data for packaging and logistics solutions.
+// Description: Demonstrates how to create a GS1 Composite barcode where the linear component contains GS1 data and the 2D component holds arbitrary non‑GS1 text.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on GS1 Composite barcodes. It showcases the use of BarcodeGenerator, EncodeTypes, and GS1CompositeBar parameters to combine a GS1‑compliant linear component with a custom 2D component. Typical use cases include packaging labels that need both standardized product identifiers and additional information such as URLs or brand messages. Developers often need to control component types, encoding rules, and image output formats when working with composite symbologies.
 // Prompt: Provide option to embed non‑GS1 data in the 2D component of a GS1 Composite barcode.
-// Tags: gs1 composite barcode, non-gs1 data, 2d component, aspose.barcode, barcode generation, barcode recognition, png output
+// Tags: gs1 composite, barcode generation, non-gs1 data, png output, aspose.barcode, c#
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generation and recognition of a GS1 Composite barcode
-/// where the 2D component contains non‑GS1 data.
+/// Example program that generates a GS1 Composite barcode with a non‑GS1 2D component.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a GS1 Composite barcode,
-    /// saves it as PNG, and reads it back to display component values.
+    /// Entry point. Generates the barcode using optional command‑line arguments for the linear and 2D components.
     /// </summary>
-    static void Main()
+    /// <param name="args">First argument – linear component (GS1), second argument – 2D component (non‑GS1).</param>
+    static void Main(string[] args)
     {
-        // -----------------------------------------------------------------
-        // Prepare output directory
-        // -----------------------------------------------------------------
-        string outputDir = Path.Combine(Path.GetTempPath(), "Gs1CompositeDemo");
-        Directory.CreateDirectory(outputDir);
-
-        // -----------------------------------------------------------------
-        // Define barcode components
-        // -----------------------------------------------------------------
-        // Linear component (GS1 Code128) with a valid GTIN‑14
+        // Linear component (must be valid GS1 data, e.g., GTIN‑14)
         string linearComponent = "(01)01234567890128";
 
-        // 2D component data (non‑GS1 example)
+        // 2D component (non‑GS1 data)
         string twoDComponent = "Aspose.BarCode";
 
-        // Combine components using the pipe separator required for GS1 Composite
+        // Override defaults with command‑line arguments if provided
+        if (args.Length >= 2)
+        {
+            linearComponent = args[0];
+            twoDComponent = args[1];
+        }
+
+        // Combine components using the '|' separator required by GS1 Composite format
         string codeText = $"{linearComponent}|{twoDComponent}";
 
-        // Path for the generated barcode image
-        string barcodePath = Path.Combine(outputDir, "Gs1Composite_NonGS1.png");
+        // Determine output file path in the temporary folder
+        string outputPath = Path.Combine(Path.GetTempPath(), "GS1Composite_NonGS1.png");
 
-        // -----------------------------------------------------------------
-        // Generate GS1 Composite barcode allowing non‑GS1 data in 2D component
-        // -----------------------------------------------------------------
+        // Create and configure the barcode generator
         using (var generator = new BarcodeGenerator(EncodeTypes.GS1CompositeBar, codeText))
         {
-            // Set visual density
+            // Set the X‑dimension (module width) in pixels
             generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Hide linear component text in the image
+            // Hide the human‑readable text (not needed for composite barcodes)
             generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None;
 
-            // Configure 2D component type (CC-C) and linear component type (GS1 Code128)
+            // Specify that the 2D component should be a CC‑C (DataMatrix) symbol
             generator.Parameters.Barcode.GS1CompositeBar.TwoDComponentType = TwoDComponentType.CC_C;
+
+            // Use GS1‑Code128 for the linear component
             generator.Parameters.Barcode.GS1CompositeBar.LinearComponentType = EncodeTypes.GS1Code128;
 
             // Allow non‑GS1 data in the 2D component
             generator.Parameters.Barcode.GS1CompositeBar.AllowOnlyGS1Encoding = false;
 
-            // Save the barcode as PNG
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            // Save the generated barcode as a PNG image
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Barcode saved to: {barcodePath}");
-
-        // -----------------------------------------------------------------
-        // Read back the barcode to verify both components
-        // -----------------------------------------------------------------
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.GS1CompositeBar))
-        {
-            foreach (var result in reader.ReadBarCodes())
-            {
-                Console.WriteLine($"Full CodeText: {result.CodeText}");
-
-                // Ensure extended GS1 Composite data is available
-                if (result.Extended?.GS1CompositeBar != null)
-                {
-                    Console.WriteLine($"Linear (1D) component: {result.Extended.GS1CompositeBar.OneDCodeText}");
-                    Console.WriteLine($"2D component: {result.Extended.GS1CompositeBar.TwoDCodeText}");
-                    Console.WriteLine($"2D component type: {result.Extended.GS1CompositeBar.TwoDType}");
-                }
-            }
-        }
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"GS1 Composite barcode saved to: {outputPath}");
     }
 }

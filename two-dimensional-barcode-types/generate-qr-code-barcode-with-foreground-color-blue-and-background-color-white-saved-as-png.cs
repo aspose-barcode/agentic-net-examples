@@ -1,8 +1,8 @@
-// Title: Generate QR Code with Custom Colors and Save as PNG
-// Description: Demonstrates how to create a QR Code barcode using Aspose.BarCode, set the foreground to blue and background to white, and save the image as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It shows how to use the BarcodeGenerator class with EncodeTypes.QR, configure visual parameters such as BarColor and BackColor, and export the result in common image formats like PNG. Developers working on QR code creation, branding, or custom‑styled barcodes can use these patterns to produce images for web, print, or mobile applications.
+// Title: Generate QR Code with custom colors and save as PNG
+// Description: Demonstrates creating a QR Code barcode with a blue foreground and white background, then saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure visual properties such as bar color and background color using the BarcodeGenerator class. Typical use cases include generating QR codes for marketing, product labeling, or data sharing where custom colors are required. Developers often need to set EncodeTypes, adjust colors, and export the barcode to common image formats like PNG.
 // Prompt: Generate a QR Code barcode with foreground color blue and background color white, saved as PNG.
-// Tags: qr code, barcode generation, png, color, aspose.barcode, barcodegenerator
+// Tags: qr code, barcode generation, color customization, png output, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
@@ -10,36 +10,41 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
-namespace BarcodeExample
+/// <summary>
+/// Example program that generates a QR Code barcode with custom colors and saves it as a PNG file.
+/// </summary>
+class Program
 {
     /// <summary>
-    /// Provides an entry point that generates a QR Code with custom colors and saves it as a PNG file.
+    /// Entry point. Creates a QR Code with blue bars on a white background and writes it to disk.
     /// </summary>
-    class Program
+    static void Main()
     {
-        /// <summary>
-        /// Creates a QR Code barcode, applies blue foreground and white background colors, and writes the image to disk.
-        /// </summary>
-        static void Main()
-        {
-            // Define the full path for the output PNG file.
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "qr_blue_white.png");
+        // Build the full path for the output PNG file in the current directory
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "qr_blue.png");
 
-            // Initialize the barcode generator for QR Code with the desired text.
+        try
+        {
+            // Initialize the barcode generator for QR encoding with the desired text
             using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
             {
-                // Set the barcode (foreground) color to blue.
-                generator.Parameters.Barcode.BarColor = Color.Blue;
+                // Set the foreground (bar) color to blue
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Blue;
 
-                // Set the background color to white.
-                generator.Parameters.BackColor = Color.White;
+                // Set the background color to white
+                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-                // Save the generated barcode as a PNG image to the specified path.
+                // Save the generated barcode as a PNG image to the specified path
                 generator.Save(outputPath, BarCodeImageFormat.Png);
             }
 
-            // Output the location of the saved QR code image.
-            Console.WriteLine($"QR code saved to: {outputPath}");
+            // Inform the user where the QR Code image has been saved
+            Console.WriteLine($"QR Code saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during barcode generation
+            Console.WriteLine($"Error generating QR Code: {ex.Message}");
         }
     }
 }

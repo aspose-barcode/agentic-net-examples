@@ -1,138 +1,134 @@
-// Title: Barcode Generation with Retry Queue
-// Description: Demonstrates generating barcodes using Aspose.BarCode with a retry mechanism that reprocesses failed tasks after a configurable delay.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator, BaseEncodeType, and BarCodeImageFormat to create barcode images. It illustrates typical use cases such as batch processing, error handling, and retry logic for transient failures, which developers often need when integrating barcode creation into automated workflows.
+// Title: Barcode Generation with Retry Queue and Configurable Delay
+// Description: Demonstrates how to generate barcodes using Aspose.BarCode with a retry mechanism that reprocesses failed tasks after a configurable delay.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat. It illustrates typical scenarios where developers need reliable barcode creation with automatic retries, useful in batch processing or unstable environments. The pattern is common for handling transient errors during image generation.
 // Prompt: Implement a retry queue that reprocesses failed barcode generation tasks after a configurable delay.
-// Tags: barcode symbology, generation, retry, delay, aspose.barcode, code128, itf6, png
+// Tags: barcode, symbology, generation, retry, delay, aspose.barcode, async, png
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
 using System.Threading.Tasks;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Represents a single barcode generation task, including the text to encode,
-/// the symbology type, and the output file path.
+/// Represents a single barcode generation task with symbology, data, and output location.
 /// </summary>
 class BarcodeTask
 {
-    /// <summary>Gets the text to be encoded in the barcode.</summary>
-    public string Text { get; }
-
-    /// <summary>Gets the barcode symbology (encode type) to use.</summary>
-    public BaseEncodeType EncodeType { get; }
-
-    /// <summary>Gets the full file path where the generated barcode image will be saved.</summary>
+    public string SymbologyName { get; }
+    public string CodeText { get; }
     public string OutputPath { get; }
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="BarcodeTask"/> class.
-    /// </summary>
-    /// <param name="text">The text to encode.</param>
-    /// <param name="encodeType">The barcode symbology.</param>
-    /// <param name="outputPath">The destination file path for the image.</param>
-    public BarcodeTask(string text, BaseEncodeType encodeType, string outputPath)
+    public BarcodeTask(string symbologyName, string codeText, string outputPath)
     {
-        Text = text;
-        EncodeType = encodeType;
+        SymbologyName = symbologyName;
+        CodeText = codeText;
         OutputPath = outputPath;
     }
 }
 
-/// <summary>
-/// Entry point of the example. Generates barcodes with retry logic for failed tasks.
-/// </summary>
 class Program
 {
     /// <summary>
-    /// Main method that configures retry parameters, creates barcode tasks,
-    /// and processes them with a configurable delay between attempts.
+    /// Entry point for the barcode retry demo application.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments; optionally the delay in milliseconds.</param>
+    static async Task Main(string[] args)
     {
-        // ----- Configuration -----
-        int maxAttempts = 3;          // Maximum number of retry attempts per task
-        int delayMilliseconds = 2000; // Delay between attempts (in milliseconds)
+        // ---------- Configurable parameters ----------
+        int maxAttempts = 3;                     // Maximum number of retry attempts per task
+        int delayMilliseconds = 1000;            // Default delay between retries (1 second)
 
-        // ----- Prepare a unique output folder -----
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeRetry_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Allow overriding the delay via the first command‑line argument
+        if (args.Length > 0 && int.TryParse(args[0], out int parsedDelay) && parsedDelay > 0)
+            delayMilliseconds = parsedDelay;
 
-        // ----- Define barcode tasks (one valid, one intentionally invalid) -----
+        // ---------- Prepare temporary output folder ----------
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeRetryDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+
+        // ---------- Define sample barcode generation tasks ----------
         var tasks = new List<BarcodeTask>
         {
-            new BarcodeTask("VALID12345", EncodeTypes.Code128, Path.Combine(outputFolder, "valid_code128.png")),
-            new BarcodeTask("12", EncodeTypes.ITF6, Path.Combine(outputFolder, "invalid_itf6.png")) // Invalid length for ITF6
+            new BarcodeTask("Code128", "Sample123", Path.Combine(outputDir, "code128.png")),
+            new BarcodeTask("QR", "https://example.com", Path.Combine(outputDir, "qr.png")),
+            new BarcodeTask("DataMatrix", "DataMatrixTest", Path.Combine(outputDir, "datamatrix.png"))
         };
 
-        // Initialize the list of pending tasks
-        var pendingTasks = new List<BarcodeTask>(tasks);
-
-        // ----- Process tasks with retry logic -----
-        for (int attempt = 1; attempt <= maxAttempts && pendingTasks.Count > 0; attempt++)
+        // ---------- Process each task with retry logic ----------
+        foreach (var task in tasks)
         {
-            Console.WriteLine($"Attempt {attempt} - processing {pendingTasks.Count} task(s).");
-            var failedThisRound = new List<BarcodeTask>();
+            await ProcessTaskAsync(task, maxAttempts, delayMilliseconds);
+        }
 
-            foreach (var task in pendingTasks)
+        Console.WriteLine($"Processing completed. Barcodes saved to: {outputDir}");
+    }
+
+    /// <summary>
+    /// Generates a barcode for the given task, retrying on failure up to the specified number of attempts.
+    /// </summary>
+    /// <param name="task">The barcode generation task.</param>
+    /// <param name="maxAttempts">Maximum retry attempts.</param>
+    /// <param name="delayMs">Delay in milliseconds between retries.</param>
+    private static async Task ProcessTaskAsync(BarcodeTask task, int maxAttempts, int delayMs)
+    {
+        // Resolve the EncodeType based on the symbology name
+        BaseEncodeType encodeType = ResolveEncodeType(task.SymbologyName);
+        if (encodeType == null)
+        {
+            Console.WriteLine($"Unknown symbology: {task.SymbologyName}. Skipping task.");
+            return;
+        }
+
+        // Attempt barcode generation with retry loop
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
             {
-                try
+                using (var generator = new BarcodeGenerator(encodeType, task.CodeText))
                 {
-                    // Create a barcode generator for the specific task
-                    using (var generator = new BarcodeGenerator(task.EncodeType, task.Text))
-                    {
-                        // Throw an exception if the provided text does not meet the symbology requirements
-                        generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
-
-                        // Set a modest XDimension for better visual quality
-                        generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-                        // Ensure the output directory exists
-                        string dir = Path.GetDirectoryName(task.OutputPath);
-                        if (!Directory.Exists(dir))
-                        {
-                            Directory.CreateDirectory(dir);
-                        }
-
-                        // Save the generated barcode as a PNG image
-                        generator.Save(task.OutputPath, BarCodeImageFormat.Png);
-                        Console.WriteLine($"Generated: {task.OutputPath}");
-                    }
+                    // Example of a simple parameter adjustment
+                    generator.Parameters.Barcode.XDimension.Pixels = 3f;
+                    generator.Save(task.OutputPath, BarCodeImageFormat.Png);
                 }
-                catch (Exception ex)
+
+                Console.WriteLine($"Successfully generated '{task.SymbologyName}' barcode at attempt {attempt}.");
+                break; // Success – exit retry loop
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Attempt {attempt} failed for '{task.SymbologyName}': {ex.Message}");
+                if (attempt == maxAttempts)
                 {
-                    // Capture any failure and schedule the task for a retry
-                    Console.WriteLine($"Failed to generate '{task.Text}' (Attempt {attempt}): {ex.Message}");
-                    failedThisRound.Add(task);
+                    Console.WriteLine($"All attempts exhausted for '{task.SymbologyName}'. Task failed.");
+                }
+                else
+                {
+                    // Wait before the next retry
+                    await Task.Delay(delayMs);
                 }
             }
-
-            // Update the pending list with tasks that failed this round
-            pendingTasks = failedThisRound;
-
-            // If there are still pending tasks and we have attempts left, wait before retrying
-            if (pendingTasks.Count > 0 && attempt < maxAttempts)
-            {
-                Console.WriteLine($"Waiting {delayMilliseconds} ms before next retry...");
-                Task.Delay(delayMilliseconds).Wait();
-            }
         }
+    }
 
-        // ----- Final reporting -----
-        if (pendingTasks.Count == 0)
+    /// <summary>
+    /// Resolves a string symbology name to the corresponding <see cref="BaseEncodeType"/> using reflection.
+    /// </summary>
+    /// <param name="symbologyName">Name of the symbology (e.g., "Code128").</param>
+    /// <returns>The matching <see cref="BaseEncodeType"/> or null if not found.</returns>
+    private static BaseEncodeType ResolveEncodeType(string symbologyName)
+    {
+        // Try to find a public static field with the given name (case‑insensitive)
+        var field = typeof(EncodeTypes).GetField(symbologyName, BindingFlags.Public | BindingFlags.Static | BindingFlags.IgnoreCase);
+        if (field == null)
         {
-            Console.WriteLine("All barcode tasks completed successfully.");
+            Console.WriteLine($"EncodeTypes does not contain a field named '{symbologyName}'.");
+            return null;
         }
-        else
-        {
-            Console.WriteLine("Some barcode tasks could not be processed after maximum retries:");
-            foreach (var task in pendingTasks)
-            {
-                Console.WriteLine($"- {task.Text}");
-            }
-        }
+
+        return field.GetValue(null) as BaseEncodeType;
     }
 }

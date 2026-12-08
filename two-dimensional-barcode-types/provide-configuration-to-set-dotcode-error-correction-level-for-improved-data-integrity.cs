@@ -1,60 +1,72 @@
-// Title: Demonstrate DotCode barcode generation and error‑correction handling
-// Description: Shows how to generate a DotCode barcode (error correction is automatic) and a QR Code barcode with an explicit error‑correction level.
-// Category-Description: This example is part of the Aspose.BarCode barcode generation collection, focusing on creating DotCode and QR Code symbols using the BarcodeGenerator class. It highlights key API classes such as EncodeTypes, BarcodeGenerator, and BarCodeImageFormat, typical use cases like setting layout parameters and error‑correction levels, and common developer needs for saving barcodes as images.
+// Title: Generate DotCode and QR Code with error correction settings
+// Description: Demonstrates creating a DotCode barcode (which automatically uses Reed‑Solomon error correction) and a QR Code with an explicit high error‑correction level.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the BarcodeGenerator class, EncodeTypes enumeration, and barcode parameter configuration. Typical use cases include producing machine‑readable symbols for inventory, tracking, or mobile scanning, where developers often need to control dimensions, layout, and error‑correction settings to meet reliability requirements.
 // Prompt: Provide configuration to set DotCode error correction level for improved data integrity.
-// Tags: dotcode, barcode, error correction, qrcode, generation, aspose.barcode, image output
+// Tags: dotcode, qr, error-correction, barcode-generation, aspose.barcode, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates sample DotCode and QR Code barcodes, demonstrating error‑correction handling.
+/// Example program that creates a DotCode barcode and a QR Code with high error correction.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary output folder, generates barcodes, and saves them as PNG images.
+    /// Entry point of the application.
+    /// Generates the barcodes, saves them as PNG files, and writes the output paths to the console.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for output images
-        string outputFolder = Path.Combine(Path.GetTempPath(), "AsposeBarCodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Define a temporary output directory and ensure it exists.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
         // ------------------------------------------------------------
         // Generate a DotCode barcode.
-        // Note: DotCode error correction is applied automatically and cannot be set via the API.
+        // Note: DotCode does not expose a separate error‑correction property;
+        // it internally applies Reed‑Solomon error correction automatically.
         // ------------------------------------------------------------
-        using (var dotCodeGenerator = new BarcodeGenerator(EncodeTypes.DotCode, "Aspose"))
+        using (var dotGen = new BarcodeGenerator(EncodeTypes.DotCode, "SampleData"))
         {
-            // Optional: adjust layout if desired
-            dotCodeGenerator.Parameters.Barcode.DotCode.Columns = 18; // set number of columns
-            dotCodeGenerator.Parameters.Barcode.DotCode.Rows = -1;   // rows auto‑calculated
+            // Set the size of each dot (module) in pixels.
+            dotGen.Parameters.Barcode.XDimension.Pixels = 10;
 
-            // Save the DotCode image
-            string dotCodePath = Path.Combine(outputFolder, "DotCode.png");
-            dotCodeGenerator.Save(dotCodePath, BarCodeImageFormat.Png);
-            Console.WriteLine($"DotCode barcode saved to: {dotCodePath}");
+            // Configure the number of columns for the DotCode layout (example value).
+            dotGen.Parameters.Barcode.DotCode.Columns = 18;
+
+            // Build the full file path for the PNG image.
+            string dotPath = Path.Combine(outputDir, "dotcode.png");
+
+            // Save the generated barcode as a PNG file.
+            dotGen.Save(dotPath, BarCodeImageFormat.Png);
+
+            // Inform the user where the file was saved.
+            Console.WriteLine($"DotCode saved to {dotPath}");
         }
 
         // ------------------------------------------------------------
-        // Generate a QR Code barcode with explicit high error correction level (for comparison).
+        // Generate a QR Code with explicit high error correction (Level H).
         // ------------------------------------------------------------
-        using (var qrGenerator = new BarcodeGenerator(EncodeTypes.QR, "Aspose QR"))
+        using (var qrGen = new BarcodeGenerator(EncodeTypes.QR, "SampleData"))
         {
-            // Set error correction level to High (approximately 30% data recovery)
-            qrGenerator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
+            // Set the size of each QR module in pixels.
+            qrGen.Parameters.Barcode.XDimension.Pixels = 10;
 
-            // Save the QR Code image
-            string qrPath = Path.Combine(outputFolder, "QR_HighErrorCorrection.png");
-            qrGenerator.Save(qrPath, BarCodeImageFormat.Png);
-            Console.WriteLine($"QR barcode with high error correction saved to: {qrPath}");
+            // Specify the desired error correction level.
+            qrGen.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
+
+            // Build the full file path for the PNG image.
+            string qrPath = Path.Combine(outputDir, "qr_h.png");
+
+            // Save the QR Code as a PNG file.
+            qrGen.Save(qrPath, BarCodeImageFormat.Png);
+
+            // Inform the user where the file was saved.
+            Console.WriteLine($"QR Code with high error correction saved to {qrPath}");
         }
-
-        Console.WriteLine("Barcode generation completed.");
     }
 }

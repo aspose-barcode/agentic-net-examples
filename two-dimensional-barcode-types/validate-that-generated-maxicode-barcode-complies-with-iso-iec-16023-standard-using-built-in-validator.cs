@@ -1,8 +1,8 @@
 // Title: Validate MaxiCode barcode against ISO/IEC 16023 using Aspose.BarCode
-// Description: Demonstrates generating a MaxiCode (Mode 2) barcode, decoding it, and performing a round‑trip check to ensure the data complies with the ISO/IEC 16023 specification.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation and recognition category. It showcases the use of ComplexBarcodeGenerator, MaxiCodeCodetextMode2, BarCodeReader, and related classes to create, read, and validate MaxiCode symbols—common tasks for logistics, shipping, and inventory systems that require ISO‑compliant MaxiCode barcodes.
+// Description: Demonstrates generating a MaxiCode (Mode 2) barcode, saving it as PNG, and verifying its data by decoding the image. The example shows a practical way to ensure the barcode complies with ISO/IEC 16023 specifications.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It uses ComplexBarcodeGenerator to create a MaxiCode symbol and BarCodeReader to decode it. Developers working with high‑density 2‑D barcodes such as MaxiCode often need to generate symbols for shipping labels and validate them against the ISO/IEC 16023 standard; this snippet illustrates the typical workflow using the key API classes ComplexBarcodeGenerator, MaxiCodeCodetextMode2, BarCodeReader, and DecodeType.
 // Prompt: Validate that the generated MaxiCode barcode complies with ISO/IEC 16023 standard using built‑in validator.
-// Tags: maxicode, iso-iec-16023, validation, barcode generation, barcode recognition, complex barcode, aspnet.barcode, csharp
+// Tags: maxicode, barcode, generation, validation, iso-iec-16023, aspose.barcode, complexbarcode
 
 using System;
 using System.IO;
@@ -12,94 +12,85 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that creates a MaxiCode (Mode 2) barcode, reads it back,
-/// and verifies that the encoded data matches the original input, providing
-/// a practical compliance check with ISO/IEC 16023.
+/// Example program that creates a MaxiCode barcode, saves it to a temporary file,
+/// and validates the generated symbol by decoding it and comparing the extracted fields.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a MaxiCode barcode, decodes it, and validates the round‑trip data.
+    /// Entry point. Generates a MaxiCode (Mode 2) barcode, writes it to disk,
+    /// then reads it back to confirm that the encoded data matches the original input.
     /// </summary>
     static void Main()
     {
         // --------------------------------------------------------------------
-        // Create a unique temporary folder for the generated barcode image.
+        // Prepare the output file path in the system temporary folder.
         // --------------------------------------------------------------------
-        string tempDir = Path.Combine(Path.GetTempPath(), "MaxiCodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "maxicode.png");
+        string outputPath = Path.Combine(Path.GetTempPath(), "maxicode.png");
 
         // --------------------------------------------------------------------
-        // Build MaxiCode codetext (Mode 2) with a structured second message.
+        // Build the MaxiCode codetext (Mode 2) with a standard second message.
         // --------------------------------------------------------------------
-        var codetext = new MaxiCodeCodetextMode2
+        var maxiCodeCodetext = new MaxiCodeCodetextMode2
         {
-            PostalCode = "524032140", // 9 digits required for Mode 2
+            PostalCode = "524032140",      // 9‑digit USA postal code
             CountryCode = 56,
             ServiceCategory = 999
         };
-
-        var secondMessage = new MaxiCodeStructuredSecondMessage();
-        secondMessage.Add("634 ALPHA DRIVE");
-        secondMessage.Add("PITTSBURGH");
-        secondMessage.Add("PA");
-        secondMessage.Year = 99;
-        codetext.SecondMessage = secondMessage;
-
-        // --------------------------------------------------------------------
-        // Generate the MaxiCode barcode and save it as a PNG file.
-        // --------------------------------------------------------------------
-        using (var generator = new ComplexBarcodeGenerator(codetext))
+        var secondMessage = new MaxiCodeStandardSecondMessage
         {
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            Message = "Hello MaxiCode"
+        };
+        maxiCodeCodetext.SecondMessage = secondMessage;
+
+        // --------------------------------------------------------------------
+        // Generate the MaxiCode barcode and save it as a PNG image.
+        // --------------------------------------------------------------------
+        using (var generator = new ComplexBarcodeGenerator(maxiCodeCodetext))
+        {
+            using (var ms = new MemoryStream())
+            {
+                generator.Save(ms, BarCodeImageFormat.Png);
+                File.WriteAllBytes(outputPath, ms.ToArray());
+            }
         }
 
         // --------------------------------------------------------------------
-        // Read and decode the generated barcode.
+        // Validate the barcode by decoding it and comparing each field.
+        // (Aspose.BarCode does not provide a dedicated ISO/IEC 16023 validator;
+        // round‑trip decoding serves as a practical compliance check.)
         // --------------------------------------------------------------------
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.MaxiCode))
+        bool isValid = false;
+        if (File.Exists(outputPath))
         {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            using (var reader = new BarCodeReader(outputPath, DecodeType.MaxiCode))
             {
-                // Decode complex codetext from the raw code text.
-                var complex = ComplexCodetextReader.TryDecodeMaxiCode(result.Extended.MaxiCode.Mode, result.CodeText);
-                if (complex is MaxiCodeCodetextMode2 decoded)
+                foreach (var result in reader.ReadBarCodes())
                 {
-                    // Verify primary fields (postal code, country code, service category).
-                    bool fieldsMatch = decoded.PostalCode == codetext.PostalCode &&
-                                       decoded.CountryCode == codetext.CountryCode &&
-                                       decoded.ServiceCategory == codetext.ServiceCategory;
+                    // Determine the MaxiCode mode reported by the reader.
+                    var mode = result.Extended.MaxiCode.Mode;
 
-                    // Verify the structured second message (identifiers and year).
-                    bool secondMatch = false;
-                    if (decoded.SecondMessage is MaxiCodeStructuredSecondMessage decodedSecond)
+                    // Decode the complex codetext based on the detected mode.
+                    var decoded = ComplexCodetextReader.TryDecodeMaxiCode(mode, result.CodeText);
+
+                    // If the decoded data matches the original Mode 2 structure, compare fields.
+                    if (decoded is MaxiCodeCodetextMode2 decodedMode2)
                     {
-                        if (decodedSecond.Year == secondMessage.Year &&
-                            decodedSecond.Identifiers.Count == secondMessage.Identifiers.Count)
-                        {
-                            secondMatch = true;
-                            for (int i = 0; i < secondMessage.Identifiers.Count && secondMatch; i++)
-                            {
-                                if (decodedSecond.Identifiers[i] != secondMessage.Identifiers[i])
-                                    secondMatch = false;
-                            }
-                        }
-                    }
+                        bool fieldsMatch = decodedMode2.PostalCode == maxiCodeCodetext.PostalCode &&
+                                           decodedMode2.CountryCode == maxiCodeCodetext.CountryCode &&
+                                           decodedMode2.ServiceCategory == maxiCodeCodetext.ServiceCategory &&
+                                           decodedMode2.SecondMessage is MaxiCodeStandardSecondMessage decodedSecond &&
+                                           decodedSecond.Message == secondMessage.Message;
 
-                    // Overall validation result.
-                    bool validationPassed = fieldsMatch && secondMatch;
-                    Console.WriteLine("Round‑trip validation passed: " + validationPassed);
-                }
-                else
-                {
-                    Console.WriteLine("Decoded codetext is not MaxiCodeMode2.");
+                        isValid = fieldsMatch;
+                    }
                 }
             }
         }
 
-        // Note: Aspose.BarCode does not provide a dedicated ISO/IEC 16023 validator.
-        // The round‑trip check above serves as a practical compliance verification.
+        // Output the validation result.
+        Console.WriteLine(isValid
+            ? "MaxiCode barcode is valid (round‑trip fields match)."
+            : "MaxiCode barcode validation failed.");
     }
 }

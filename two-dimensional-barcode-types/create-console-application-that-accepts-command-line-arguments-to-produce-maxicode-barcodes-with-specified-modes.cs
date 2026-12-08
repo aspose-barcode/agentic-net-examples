@@ -1,92 +1,96 @@
-// Title: Generate MaxiCode barcodes with selectable mode via command line
-// Description: Demonstrates how to create MaxiCode barcodes (mode 2 or 3) using Aspose.BarCode, allowing the mode and output file path to be supplied as command‑line arguments.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, showcasing the use of ComplexBarcodeGenerator with MaxiCodeCodetextMode2 and MaxiCodeCodetextMode3 classes. Typical use cases include shipping label creation and logistics applications where MaxiCode is required. Developers often need to customize postal information, service categories, and secondary messages, and this snippet illustrates those common tasks.
+// Title: Generate MaxiCode Barcodes with Specified Mode via Command-Line
+// Description: Demonstrates creating MaxiCode barcodes in modes 2‑6 using Aspose.BarCode, allowing the mode and output file path to be supplied as command‑line arguments.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of MaxiCodeCodetextMode2, MaxiCodeCodetextMode3, and the generic BarcodeGenerator for MaxiCode symbology. Developers working with shipping, logistics, or inventory systems often need to generate MaxiCode barcodes in different modes to encode postal information, service categories, and custom messages. The sample illustrates typical API classes (ComplexBarcodeGenerator, MaxiCodeStructuredSecondMessage, MaxiCodeStandardSecondMessage) and common use cases such as setting postal codes, country codes, and saving the result as a PNG image.
 // Prompt: Create a console application that accepts command‑line arguments to produce MaxiCode barcodes with specified modes.
-// Tags: maxicode, barcode generation, complex barcode, command-line, aspnet.barcode, png output
+// Tags: maxicode, barcode, generation, command-line, aspose.barcode, complexbarcode, png, encode-types
 
 using System;
-using System.IO;
-using Aspose.BarCode.ComplexBarcode;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.ComplexBarcode;
+using Aspose.Drawing;
 
 /// <summary>
-/// Console application that generates a MaxiCode barcode (mode 2 or 3) based on command‑line arguments.
+/// Console application that generates MaxiCode barcodes based on command‑line arguments.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Parses arguments, builds the appropriate MaxiCode codetext, and saves the barcode image.
+    /// Entry point. Parses mode and output path arguments, creates the appropriate MaxiCode barcode,
+    /// and saves it as a PNG file.
     /// </summary>
-    /// <param name="args">Command‑line arguments: optional mode (2 or 3) and optional output file path.</param>
+    /// <param name="args">Command‑line arguments: optional mode (2‑6) and optional output file path.</param>
     static void Main(string[] args)
     {
-        // Default mode is 2; default output path is a temporary PNG file.
+        // Default to mode 2 if no valid argument is supplied
         int mode = 2;
-        string outputPath = Path.Combine(Path.GetTempPath(), "MaxiCode.png");
-
-        // Parse first argument as mode if provided and valid (2 or 3).
-        if (args.Length >= 1 && int.TryParse(args[0], out int parsedMode) && (parsedMode == 2 || parsedMode == 3))
+        if (args.Length > 0 && int.TryParse(args[0], out int parsedMode) && parsedMode >= 2 && parsedMode <= 6)
         {
             mode = parsedMode;
         }
 
-        // Parse second argument as output file path if provided.
-        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+        // Determine output file path; default uses the selected mode in the file name
+        string outputPath = $"MaxiCodeMode{mode}.png";
+        if (args.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
         {
             outputPath = args[1];
         }
 
         try
         {
-            // Ensure the output directory exists.
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
-
             if (mode == 2)
             {
-                // Build codetext for MaxiCode mode 2 (structured message).
-                var codetext = new MaxiCodeCodetextMode2
-                {
-                    PostalCode = "524032140",
-                    CountryCode = 56,
-                    ServiceCategory = 999
-                };
-
-                // Populate the second message with address lines and year.
+                // Mode 2 – Structured second message (postal address)
                 var secondMessage = new MaxiCodeStructuredSecondMessage();
                 secondMessage.Add("634 ALPHA DRIVE");
                 secondMessage.Add("PITTSBURGH");
                 secondMessage.Add("PA");
                 secondMessage.Year = 99;
 
-                codetext.SecondMessage = secondMessage;
+                var codetext = new MaxiCodeCodetextMode2
+                {
+                    PostalCode = "524032140",          // 9 numeric digits
+                    CountryCode = 56,
+                    ServiceCategory = 999,
+                    SecondMessage = secondMessage
+                };
 
-                // Generate and save the barcode image.
+                // Generate and save the barcode using ComplexBarcodeGenerator
                 using (var generator = new ComplexBarcodeGenerator(codetext))
                 {
                     generator.Save(outputPath, BarCodeImageFormat.Png);
                 }
             }
-            else // mode == 3
+            else if (mode == 3)
             {
-                // Build codetext for MaxiCode mode 3 (standard message).
-                var codetext = new MaxiCodeCodetextMode3
-                {
-                    PostalCode = "B1050",
-                    CountryCode = 56,
-                    ServiceCategory = 999
-                };
-
-                // Set a simple second message.
+                // Mode 3 – Unstructured second message (free‑form text)
                 var secondMessage = new MaxiCodeStandardSecondMessage
                 {
                     Message = "Second message"
                 };
 
-                codetext.SecondMessage = secondMessage;
+                var codetext = new MaxiCodeCodetextMode3
+                {
+                    PostalCode = "B1050",              // alphanumeric
+                    CountryCode = 56,
+                    ServiceCategory = 999,
+                    SecondMessage = secondMessage
+                };
 
-                // Generate and save the barcode image.
+                // Generate and save the barcode using ComplexBarcodeGenerator
                 using (var generator = new ComplexBarcodeGenerator(codetext))
                 {
+                    generator.Save(outputPath, BarCodeImageFormat.Png);
+                }
+            }
+            else
+            {
+                // Modes 4, 5, 6 – Simple barcode with arbitrary text
+                string codeText = "Sample MaxiCode";
+                using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
+                {
+                    // Set barcode color to black (default is black, but shown for clarity)
+                    generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
                     generator.Save(outputPath, BarCodeImageFormat.Png);
                 }
             }
@@ -95,7 +99,6 @@ class Program
         }
         catch (Exception ex)
         {
-            // Report any errors that occur during generation.
             Console.WriteLine($"Error generating MaxiCode barcode: {ex.Message}");
         }
     }
