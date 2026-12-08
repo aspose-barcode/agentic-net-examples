@@ -1,54 +1,65 @@
-// Title: Demonstrate checksum validation for unsupported barcode symbology
-// Description: Shows that enabling checksum on a QR code (which lacks checksum support) throws a clear exception.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode parameters and handle validation errors. It uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes, common when developers need to generate barcodes and ensure parameter compatibility. Typical use cases include validating configuration before production deployment.
+// Title: Checksum Enable Validation for QR Code Symbology
+// Description: Demonstrates that enabling checksum on a QR code, which does not support checksums, throws a meaningful exception.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to work with barcode symbologies and their checksum capabilities. It uses the BarcodeGenerator class to configure barcode parameters, attempts an unsupported operation, and shows typical exception handling. Developers dealing with barcode creation often need to validate parameter compatibility for different symbologies.
 // Prompt: Test that setting IsChecksumEnabled true for a symbology lacking checksum support throws a meaningful exception.
-// Tags: barcode symbology, checksum validation, qr code, exception handling, aspose.barcode, generation
+// Tags: barcode, symbology, checksum, exception, qrcode, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates that enabling checksum on a QR code (which does not support checksums) results in an exception.
+/// Example program that verifies an exception is thrown when attempting to enable a checksum
+/// on a QR code, which does not support checksum calculation.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that generates a QR code, then attempts to enable checksum and captures the expected exception.
+    /// Entry point of the example. Creates a temporary folder, attempts the invalid operation,
+    /// handles the expected exception, and cleans up resources.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for test output
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string qrPath = Path.Combine(tempDir, "qr.png");
+        // Prepare a temporary directory for any generated files (not required for this test)
+        string tempPath = Path.Combine(Path.GetTempPath(), "ChecksumTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempPath);
 
-        // Generate a QR code with default settings (no checksum)
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
+        // Use a symbology that does not support checksum (QR code)
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test"))
         {
-            generator.Save(qrPath, BarCodeImageFormat.Png);
-            Console.WriteLine($"QR code generated at: {qrPath}");
-        }
-
-        // Attempt to enable checksum for QR (unsupported symbology) and capture the validation exception
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
-        {
+            // Attempt to enable checksum, which should raise an exception
             try
             {
-                // Enable checksum – this should trigger validation failure for QR codes
                 generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
 
-                // Force barcode generation to invoke validation logic
-                generator.GenerateBarCodeImage();
+                // Generate the image to trigger validation logic
+                using (var image = generator.GenerateBarCodeImage())
+                {
+                    // If no exception occurs, optionally save the image
+                    string filePath = Path.Combine(tempPath, "qr.png");
+                    image.Save(filePath, Aspose.Drawing.Imaging.ImageFormat.Png);
+                }
 
-                Console.WriteLine("Unexpected: QR code generated with checksum enabled.");
+                Console.WriteLine("No exception was thrown when enabling checksum on a QR code.");
             }
             catch (Exception ex)
             {
+                // Expected path: display the caught exception message
                 Console.WriteLine("Expected exception caught:");
                 Console.WriteLine(ex.Message);
             }
+        }
+
+        // Clean up the temporary folder; ignore any errors during deletion
+        try
+        {
+            Directory.Delete(tempPath, true);
+        }
+        catch
+        {
+            // Suppress cleanup exceptions
         }
     }
 }

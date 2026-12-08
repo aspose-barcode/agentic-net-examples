@@ -1,95 +1,99 @@
-// Title: Generate Barcodes for All Symbologies with Checksum Toggle
-// Description: The example iterates through every supported barcode symbology, creates PNG images with checksum enabled and disabled, and logs any errors encountered.
-// Category-Description: This sample belongs to the Aspose.BarCode generation category, demonstrating how to enumerate EncodeTypes, configure checksum behavior via the BarcodeGenerator.Parameters.Barcode.IsChecksumEnabled property, and save images using BarCodeImageFormat. Developers often need to produce barcode assets in bulk for testing, documentation, or batch processing, and this pattern shows the typical workflow for handling multiple symbologies and handling exceptions.
+// Title: Generate Barcodes for All Symbologies with Checksum Toggle and Exception Logging
+// Description: The example iterates through every supported barcode symbology, creates images with checksum enabled and disabled, and records any errors that occur.
+// Category-Description: This sample belongs to the Aspose.BarCode generation category, demonstrating how to use the BarcodeGenerator class together with EncodeTypes enumeration to produce barcode images. Developers often need to batch‑create barcodes across multiple symbologies, control checksum settings, and capture failures for diagnostics. The code shows typical usage of BarcodeGenerator, Parameters.Barcode.IsChecksumEnabled, and file handling for output and logging.
 // Prompt: Write a script that generates barcodes for all symbologies, toggles checksum per default behavior, and logs exceptions.
-// Tags: barcode, symbology, generation, checksum, aspose.barcode, png, exception-handling
+// Tags: barcode, symbology, checksum, generation, logging, exception, aspose.barcode, barcodegenerator, png
 
 using System;
 using System.IO;
+using System.Text;
 using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates bulk generation of barcode images for every supported symbology,
-/// toggling the checksum setting on and off, and logging any exceptions that occur.
+/// Demonstrates batch generation of barcode images for every supported symbology,
+/// toggling the checksum setting, and logging any exceptions that occur.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Creates a temporary output folder,
-    /// iterates over all EncodeTypes, generates barcode images with checksum
-    /// enabled and disabled, and writes status messages to the console.
+    /// Entry point of the application. Creates an output directory, iterates over all
+    /// symbologies, generates barcode images with checksum enabled and disabled,
+    /// and writes a log file for any errors.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the generated barcode images.
+        // Create a unique temporary folder for the generated barcodes and log file.
         string outputDir = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
-        Console.WriteLine("Output directory: " + outputDir);
+        string logPath = Path.Combine(outputDir, "log.txt");
 
-        // Retrieve all public static fields of the EncodeTypes class (each represents a symbology).
+        // Retrieve all public static fields of EncodeTypes (each represents a barcode symbology).
         FieldInfo[] fields = typeof(EncodeTypes).GetFields(BindingFlags.Public | BindingFlags.Static);
         foreach (FieldInfo field in fields)
         {
-            // Skip fields that are not barcode symbology types.
-            if (!typeof(BaseEncodeType).IsAssignableFrom(field.FieldType))
+            // Skip fields that are not of type BaseEncodeType.
+            if (field.FieldType != typeof(BaseEncodeType))
                 continue;
 
-            // Get the actual EncodeType instance and its name.
+            // Resolve the EncodeType instance and its friendly name.
             BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-            string symbologyName = field.Name;
-            string baseFileName = Path.Combine(outputDir, $"{symbologyName}");
+            string typeName = encodeType.TypeName;
+            string codeText = "1234567890";
 
-            // Sample code text; using a static numeric string for simplicity.
-            string codeText = "123456";
-
-            // ------------------------------------------------------------
-            // Generate barcode with checksum enabled.
-            // ------------------------------------------------------------
+            // ---------- Generate barcode with checksum enabled (default behavior) ----------
             try
             {
-                using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
+                using (var generator = new BarcodeGenerator(encodeType, codeText))
                 {
-                    // Enable checksum calculation for this symbology.
                     generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
-                    string filePath = baseFileName + "_ChecksumOn.png";
-
-                    // Save the generated barcode as a PNG image.
+                    string filePath = Path.Combine(outputDir, $"{typeName}_ChecksumOn.png");
                     generator.Save(filePath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Generated (checksum on): {filePath}");
                 }
             }
             catch (Exception ex)
             {
-                // Log any errors that occur while generating with checksum enabled.
-                Console.WriteLine($"Error generating {symbologyName} with checksum enabled: {ex.Message}");
+                LogException(logPath, typeName, "Enable", ex);
             }
 
-            // ------------------------------------------------------------
-            // Generate barcode with checksum disabled.
-            // ------------------------------------------------------------
+            // ---------- Generate barcode with checksum disabled ----------
             try
             {
-                using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
+                using (var generator = new BarcodeGenerator(encodeType, codeText))
                 {
-                    // Disable checksum calculation for this symbology.
                     generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.No;
-                    string filePath = baseFileName + "_ChecksumOff.png";
-
-                    // Save the generated barcode as a PNG image.
+                    string filePath = Path.Combine(outputDir, $"{typeName}_ChecksumOff.png");
                     generator.Save(filePath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Generated (checksum off): {filePath}");
                 }
             }
             catch (Exception ex)
             {
-                // Log any errors that occur while generating with checksum disabled.
-                Console.WriteLine($"Error generating {symbologyName} with checksum disabled: {ex.Message}");
+                LogException(logPath, typeName, "Disable", ex);
             }
         }
 
-        Console.WriteLine("Barcode generation completed.");
+        Console.WriteLine($"Barcode generation completed. Output folder: {outputDir}");
+    }
+
+    /// <summary>
+    /// Writes exception details to both the console and a log file.
+    /// </summary>
+    /// <param name="logPath">Full path to the log file.</param>
+    /// <param name="symbology">Name of the barcode symbology being processed.</param>
+    /// <param name="action">Action attempted (e.g., "Enable" or "Disable").</param>
+    /// <param name="ex">The caught exception.</param>
+    static void LogException(string logPath, string symbology, string action, Exception ex)
+    {
+        string message = $"[{DateTime.Now}] Symbology: {symbology}, Action: {action}, Exception: {ex.Message}";
+        Console.WriteLine(message);
+        try
+        {
+            File.AppendAllText(logPath, message + Environment.NewLine);
+        }
+        catch
+        {
+            // Suppress any logging failures to avoid secondary errors.
+        }
     }
 }

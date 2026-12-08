@@ -1,86 +1,75 @@
-// Title: Generate Barcode PNG with Checksum via Simulated REST Endpoint
-// Description: Demonstrates how to generate a barcode image with checksum control using Aspose.BarCode and return it as a PNG, simulating a REST API request.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and image output formats. Typical use cases include creating barcode images on-the-fly for web services, validating data integrity with checksum options, and delivering PNG streams to clients. Developers often need to map symbology names to encode types, enable checksum, and return the image in a format suitable for HTTP responses.
+// Title: Generate Barcode PNG with Optional Checksum
+// Description: Demonstrates creating a barcode image using Aspose.BarCode, toggling checksum control based on input, and outputting the PNG as a Base64 string.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use EncodeTypes, BarcodeGenerator, and related parameter classes to produce barcode images. Typical scenarios include generating barcodes for inventory, shipping, or point‑of‑sale systems where checksum validation may be required. Developers often need to select a symbology, set barcode text, enable or disable checksum, and export the result in common image formats such as PNG.
 // Prompt: Create a REST API endpoint that receives barcode data, applies checksum control, and returns a PNG image.
-// Tags: barcode generation checksum png rest api aspose.barcode aspose.drawing
+// Tags: barcode, symbology, checksum, png, aspose.barcode, generation, console
 
 using System;
 using System.IO;
 using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Simulates a REST API endpoint that generates a barcode PNG with optional checksum control.
+/// Example program that generates a barcode image (PNG) with optional checksum control
+/// and writes the image data as a Base64 string to the console.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that processes a simulated request, generates the barcode, and outputs the PNG image.
+    /// Entry point. Accepts optional command‑line arguments:
+    /// 0 – symbology name (e.g., "Code128")
+    /// 1 – barcode text
+    /// 2 – checksum option ("yes" or "no")
+    /// Generates the barcode and outputs the PNG as Base64.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments.</param>
+    static void Main(string[] args)
     {
-        // ---------- Simulated request payload ----------
-        // In a real REST API these values would come from the HTTP request body.
-        string symbologyName = "Code39Extended"; // e.g., "Code39Extended", "Code128", "SwissPostParcel"
-        string data = "123456";
-        bool enableChecksum = true;
+        // Default values for symbology, text, and checksum option
+        string symbologyName = "Code128";
+        string codeText = "12345678901231";
+        string checksumOption = "yes";
 
-        // ---------- Resolve symbology name to an EncodeType ----------
-        BaseEncodeType encodeType = ResolveEncodeType(symbologyName);
-        if (encodeType == null)
+        // Override defaults with supplied arguments, if any
+        if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
+            symbologyName = args[0];
+        if (args.Length >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+            codeText = args[1];
+        if (args.Length >= 3 && !string.IsNullOrWhiteSpace(args[2]))
+            checksumOption = args[2];
+
+        // Resolve the symbology name to a BaseEncodeType enum value using reflection
+        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
+        if (field == null)
         {
             Console.WriteLine($"Unknown symbology: {symbologyName}");
             return;
         }
 
-        // ---------- Generate barcode with checksum control ----------
-        using (var generator = new BarcodeGenerator(encodeType, data))
-        {
-            // Enable or disable checksum based on the request flag.
-            generator.Parameters.Barcode.IsChecksumEnabled = enableChecksum ? EnableChecksum.Yes : EnableChecksum.No;
-            generator.Parameters.Barcode.ChecksumAlwaysShow = enableChecksum;
+        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+        bool enableChecksum = checksumOption.Equals("yes", StringComparison.OrdinalIgnoreCase);
 
-            // ---------- Save barcode to a memory stream ----------
+        // Create the barcode generator with the selected type and text
+        using (var generator = new BarcodeGenerator(encodeType, codeText))
+        {
+            // Configure checksum, colors, and background
+            generator.Parameters.Barcode.IsChecksumEnabled = enableChecksum ? EnableChecksum.Yes : EnableChecksum.No;
+            generator.Parameters.Barcode.BarColor = Color.Black;
+            generator.Parameters.BackColor = Color.White;
+
+            // Save the barcode to a memory stream in PNG format
             using (var ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for subsequent reads.
+                byte[] pngBytes = ms.ToArray();
 
-                // ---------- Write PNG to a temporary file (simulating file response) ----------
-                string outputPath = Path.Combine(Path.GetTempPath(), "barcode_output.png");
-                using (var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                {
-                    ms.CopyTo(fileStream);
-                }
-
-                Console.WriteLine($"Barcode image saved to: {outputPath}");
-
-                // ---------- Optionally output Base64 string of the PNG ----------
-                string base64 = Convert.ToBase64String(ms.ToArray());
-                Console.WriteLine("Base64 PNG:");
+                // Convert the PNG bytes to a Base64 string for easy transport
+                string base64 = Convert.ToBase64String(pngBytes);
                 Console.WriteLine(base64);
             }
         }
-    }
-
-    /// <summary>
-    /// Maps a symbology name (string) to the corresponding <see cref="BaseEncodeType"/> using reflection.
-    /// Returns null if the name does not match any known encode type.
-    /// </summary>
-    /// <param name="symbologyName">The name of the barcode symbology.</param>
-    /// <returns>The matching <see cref="BaseEncodeType"/> or null.</returns>
-    static BaseEncodeType ResolveEncodeType(string symbologyName)
-    {
-        // Look for a public static field on EncodeTypes that matches the provided name.
-        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName, BindingFlags.Public | BindingFlags.Static);
-        if (field == null)
-            return null;
-
-        // Return the field value cast to BaseEncodeType.
-        return field.GetValue(null) as BaseEncodeType;
     }
 }

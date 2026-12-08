@@ -1,97 +1,93 @@
 // Title: Generate Code 39 barcodes with checksum and save as SVG from folder
-// Description: Demonstrates processing a folder of text files, creating Code 39 barcodes with checksum enabled, and saving each as an SVG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.Code39FullASCII, configure checksum, and export barcodes to SVG format. Typical use cases include batch barcode creation from data files, automated report generation, and integration into document workflows. Developers often need to read input data, configure barcode parameters, and save images in various formats, which this snippet showcases.
+// Description: Demonstrates processing a directory of text files, creating Code 39 barcodes with checksum enabled, and exporting them as SVG images.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator with EncodeTypes.Code39FullASCII, configure checksum, and save output in vector format. Typical use cases include batch barcode creation for inventory, shipping labels, or asset tracking where Code 39 is required. Developers often need to read source data from files, apply barcode settings, and produce scalable SVG files for web or print workflows.
 // Prompt: Create a job that processes a folder, generates Code 39 barcodes with checksum enabled, and saves them as SVG.
-// Tags: code39, checksum, svg, barcode generation, aspose.barcode, batch processing
+// Tags: code39, checksum, svg, batch-processing, barcode-generation, aspose.barcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch generation of Code 39 barcodes with checksum enabled, saving each as an SVG file.
+/// Example program that creates a temporary folder, writes sample text files,
+/// reads each file, generates a Code 39 barcode with checksum enabled,
+/// and saves the result as an SVG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates temporary input and output folders, writes sample data, reads each file,
-    /// generates a barcode, and saves it as SVG.
+    /// Entry point of the application. Executes the barcode generation job.
     /// </summary>
     static void Main()
     {
         // --------------------------------------------------------------------
-        // Set up a unique temporary input folder and populate it with sample text files
+        // 1. Create a dedicated temporary folder for the job
         // --------------------------------------------------------------------
-        string inputFolder = Path.Combine(Path.GetTempPath(), "BarcodesInput_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(inputFolder);
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeJob_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        var sampleData = new Dictionary<string, string>
+        // --------------------------------------------------------------------
+        // 2. Write sample text files that will serve as barcode data sources
+        // --------------------------------------------------------------------
+        var sampleTexts = new List<string> { "ABC123", "CODE39", "HELLO7" };
+        for (int i = 0; i < sampleTexts.Count; i++)
         {
-            { "Item1.txt", "CODE39A" },
-            { "Item2.txt", "12345" },
-            { "Item3.txt", "HELLO-123" }
-        };
-
-        var inputFiles = new List<string>();
-        foreach (var kvp in sampleData)
-        {
-            // Write each sample text to a separate file
-            string filePath = Path.Combine(inputFolder, kvp.Key);
-            File.WriteAllText(filePath, kvp.Value);
-            inputFiles.Add(filePath);
+            string filePath = Path.Combine(tempFolder, $"Sample{i + 1}.txt");
+            File.WriteAllText(filePath, sampleTexts[i]);
         }
 
         // --------------------------------------------------------------------
-        // Create a unique temporary output folder for the generated SVG files
+        // 3. Process each .txt file in the temporary folder
         // --------------------------------------------------------------------
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodesOutput_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-
-        // --------------------------------------------------------------------
-        // Process each input file: read text, generate barcode, and save as SVG
-        // --------------------------------------------------------------------
-        foreach (string filePath in inputFiles)
+        string[] files = Directory.GetFiles(tempFolder, "*.txt");
+        foreach (string file in files)
         {
-            if (!File.Exists(filePath))
-            {
-                Console.WriteLine($"File not found: {filePath}");
-                continue;
-            }
-
-            // Read and trim the barcode text from the file
-            string codeText = File.ReadAllText(filePath).Trim();
-            if (string.IsNullOrEmpty(codeText))
-            {
-                Console.WriteLine($"Empty code text in file: {filePath}");
-                continue;
-            }
-
-            // Determine the output SVG file path
-            string outputFileName = Path.GetFileNameWithoutExtension(filePath) + ".svg";
-            string outputPath = Path.Combine(outputFolder, outputFileName);
-
             try
             {
-                // Initialize the barcode generator with Code39FullASCII symbology
-                using (var generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, codeText))
-                {
-                    // Enable checksum calculation for the barcode
-                    generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
+                // Read barcode text from the file and trim whitespace
+                string codeText = File.ReadAllText(file).Trim();
 
-                    // Save the generated barcode as an SVG image
-                    generator.Save(outputPath, BarCodeImageFormat.Svg);
+                // Skip empty files
+                if (string.IsNullOrEmpty(codeText))
+                {
+                    Console.WriteLine($"File '{Path.GetFileName(file)}' is empty. Skipping.");
+                    continue;
                 }
 
-                Console.WriteLine($"Generated SVG: {outputPath}");
+                // ----------------------------------------------------------------
+                // 4. Generate Code 39 barcode with checksum enabled
+                // ----------------------------------------------------------------
+                using (var generator = new BarcodeGenerator(EncodeTypes.Code39FullASCII, codeText))
+                {
+                    generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
+
+                    // Determine output SVG file path
+                    string outputFile = Path.Combine(tempFolder, Path.GetFileNameWithoutExtension(file) + ".svg");
+
+                    // Save the barcode as SVG
+                    try
+                    {
+                        generator.Save(outputFile, BarCodeImageFormat.Svg);
+                        Console.WriteLine($"Generated SVG: {outputFile}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to save SVG for '{file}': {ex.Message}");
+                    }
+                }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error generating barcode for '{filePath}': {ex.Message}");
+                Console.WriteLine($"Error processing file '{file}': {ex.Message}");
             }
         }
 
-        Console.WriteLine("Processing completed.");
+        // --------------------------------------------------------------------
+        // 5. Cleanup (optional): delete the temporary folder and its contents
+        // --------------------------------------------------------------------
+        // Directory.Delete(tempFolder, true);
     }
 }

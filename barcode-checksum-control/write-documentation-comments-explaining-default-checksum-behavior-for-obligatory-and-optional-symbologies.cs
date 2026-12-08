@@ -1,77 +1,70 @@
-// Title: Demonstrate default checksum settings for optional and obligatory barcode symbologies
-// Description: This example generates barcodes for Code39 (optional checksum) and Code128 (obligatory checksum) and shows the default IsChecksumEnabled values.
-// Category-Description: Shows how Aspose.BarCode handles checksum defaults across different symbologies. It uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Developers working with barcode generation often need to know when checksums are applied automatically versus when they must be enabled manually. This snippet belongs to the barcode generation and configuration category.
+// Title: Demonstrate Default Checksum Settings for Barcode Symbologies
+// Description: This example shows how Aspose.BarCode sets the default checksum behavior for symbologies where the checksum is mandatory versus optional.
+// Category-Description: This sample belongs to the Aspose.BarCode generation category, illustrating the default state of the IsChecksumEnabled property for different barcode symbologies. It highlights the use of BarcodeGenerator, EncodeTypes, and BarcodeParameters classes, which developers commonly employ when creating barcodes with or without checksum digits. Ideal for developers needing to understand default checksum handling across obligatory and optional symbologies.
 // Prompt: Write documentation comments explaining default checksum behavior for obligatory and optional symbologies.
-// Tags: barcode symbology, checksum, code39, code128, generation, aspose.barcode
+// Tags: barcode, symbology, checksum, default, optional, obligatory, aspose.barcode, generation, console
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 
-namespace ChecksumDocumentationDemo
+namespace ChecksumDocumentation
 {
     /// <summary>
-    /// Provides helper methods that demonstrate the default checksum behavior
-    /// for barcode symbologies with optional and obligatory checksum requirements.
+    /// Provides methods to demonstrate default checksum behavior for barcode symbologies.
     /// </summary>
-    public static class ChecksumHelper
+    public static class ChecksumDemo
     {
         /// <summary>
-        /// Generates sample barcodes for an optional-checksum symbology (Code39) and an
-        /// obligatory-checksum symbology (Code128) and prints the default
-        /// <c>IsChecksumEnabled</c> setting for each.
-        /// <para>
-        /// According to Aspose.BarCode documentation, the <c>IsChecksumEnabled</c>
-        /// property defaults to <c>EnableChecksum.No</c> for symbologies where the
-        /// checksum is optional, and to <c>EnableChecksum.Yes</c> for symbologies
-        /// where the checksum is obligatory.
-        /// </para>
+        /// Shows the default checksum setting for a symbology with an obligatory checksum.
+        /// For such symbologies the <see cref="BarcodeParameters.IsChecksumEnabled"/> property
+        /// is set to <see cref="EnableChecksum.Yes"/> by default, meaning the library always
+        /// generates the checksum digit.
         /// </summary>
-        /// <param name="outputFolder">Folder where generated barcode images will be saved.</param>
-        public static void ShowDefaultChecksumSettings(string outputFolder)
+        public static void ShowObligatoryChecksum()
         {
-            // Ensure the output directory exists.
-            if (!Directory.Exists(outputFolder))
+            // Create a generator for Code128, which requires a checksum.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ABC123"))
             {
-                Directory.CreateDirectory(outputFolder);
+                // Retrieve the default checksum setting.
+                var defaultSetting = generator.Parameters.Barcode.IsChecksumEnabled;
+                Console.WriteLine($"Obligatory (Code128) default IsChecksumEnabled: {defaultSetting}");
             }
+        }
 
-            // Optional checksum symbology: Code39
-            using (var genOptional = new BarcodeGenerator(EncodeTypes.Code39, "12345"))
+        /// <summary>
+        /// Shows the default checksum setting for a symbology with an optional checksum.
+        /// For these symbologies the <see cref="BarcodeParameters.IsChecksumEnabled"/> property
+        /// defaults to <see cref="EnableChecksum.No"/>, so no checksum digit is added unless
+        /// the property is explicitly set to <see cref="EnableChecksum.Yes"/>.
+        /// </summary>
+        public static void ShowOptionalChecksum()
+        {
+            // Create a generator for Code39, which has an optional checksum.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "CODE39"))
             {
-                string optionalPath = Path.Combine(outputFolder, "Code39_Optional.png");
-                genOptional.Save(optionalPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Generated optional-checksum barcode: {optionalPath}");
-                Console.WriteLine($"Default IsChecksumEnabled for Code39: {genOptional.Parameters.Barcode.IsChecksumEnabled}");
-            }
-
-            // Obligatory checksum symbology: Code128
-            using (var genObligatory = new BarcodeGenerator(EncodeTypes.Code128, "12345"))
-            {
-                string obligatoryPath = Path.Combine(outputFolder, "Code128_Obligatory.png");
-                genObligatory.Save(obligatoryPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Generated obligatory-checksum barcode: {obligatoryPath}");
-                Console.WriteLine($"Default IsChecksumEnabled for Code128: {genObligatory.Parameters.Barcode.IsChecksumEnabled}");
+                // Retrieve the default checksum setting.
+                var defaultSetting = generator.Parameters.Barcode.IsChecksumEnabled;
+                Console.WriteLine($"Optional (Code39) default IsChecksumEnabled: {defaultSetting}");
             }
         }
     }
 
     /// <summary>
-    /// Entry point for the checksum demonstration application.
+    /// Entry point class for the checksum demonstration application.
     /// </summary>
     class Program
     {
         /// <summary>
-        /// Creates a temporary folder, runs the checksum demo, and writes completion status to the console.
+        /// Executes the checksum demonstration methods.
         /// </summary>
         static void Main()
         {
-            // Use a temporary folder for demonstration purposes.
-            string tempFolder = Path.Combine(Path.GetTempPath(), "ChecksumDemo_" + Guid.NewGuid().ToString("N"));
-            ChecksumHelper.ShowDefaultChecksumSettings(tempFolder);
-            Console.WriteLine("Demo completed.");
+            // Display default checksum behavior for an obligatory symbology.
+            ChecksumDemo.ShowObligatoryChecksum();
+
+            // Display default checksum behavior for an optional symbology.
+            ChecksumDemo.ShowOptionalChecksum();
         }
     }
 }

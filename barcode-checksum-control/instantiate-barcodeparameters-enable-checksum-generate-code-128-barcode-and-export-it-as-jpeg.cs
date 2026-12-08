@@ -1,8 +1,8 @@
 // Title: Generate Code 128 Barcode with Checksum and Save as JPEG
-// Description: This example creates a Code 128 barcode with checksum enabled using Aspose.BarCode, then saves it as a JPEG image.
-// Category-Description: Demonstrates barcode generation using Aspose.BarCode's BarcodeGenerator and BarcodeParameters classes. Typical use cases include creating product labels, shipping tags, or any scenario requiring Code 128 symbology with checksum validation. Developers often need to configure barcode properties, enable checksums, and export the result to common image formats such as JPEG.
+// Description: Demonstrates how to create a Code 128 barcode, enable its checksum, and export the image as a JPEG file using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarcodeParameters to produce barcodes. Typical scenarios include creating product labels, shipping tags, or inventory codes where a checksum ensures data integrity. Developers often need to configure symbology settings, enable checksums, and save the result in various image formats.
 // Prompt: Instantiate BarcodeParameters, enable checksum, generate a Code 128 barcode, and export it as JPEG.
-// Tags: code128, checksum, jpeg, barcode, generation, aspose.barcode
+// Tags: code128, checksum, barcode generation, jpeg, aspose.barcode, encode types, barcodeparameters
 
 using System;
 using System.IO;
@@ -10,7 +10,7 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Sample program that generates a Code 128 barcode with checksum enabled and saves it as a JPEG file.
+/// Example program that generates a Code 128 barcode with checksum enabled and saves it as a JPEG image.
 /// </summary>
 class Program
 {
@@ -23,16 +23,16 @@ class Program
         string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
         Directory.CreateDirectory(outputDir);
 
-        // Build the full path for the resulting JPEG image.
+        // Build the full path for the resulting JPEG file.
         string outputPath = Path.Combine(outputDir, "code128.jpg");
 
-        // Create a BarcodeGenerator for Code 128 symbology with the desired text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Aspose123"))
+        // Create a BarcodeGenerator for Code 128 with the desired text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
         {
             // Enable checksum calculation for the barcode.
             generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
 
-            // Save the generated barcode as a JPEG image.
+            // Save the generated barcode image as a JPEG file.
             generator.Save(outputPath, BarCodeImageFormat.Jpeg);
         }
 

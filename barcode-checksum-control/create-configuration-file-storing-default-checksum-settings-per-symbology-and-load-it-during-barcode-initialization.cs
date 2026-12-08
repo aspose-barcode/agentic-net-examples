@@ -1,52 +1,79 @@
-// Title: Load checksum settings from a configuration file and generate barcodes
-// Description: Demonstrates reading per‑symbology checksum preferences from a text file and applying them when creating barcodes with Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode configuration and generation category. It shows how to use EncodeTypes, BarcodeGenerator, and the Parameters.Barcode properties (IsChecksumEnabled, ChecksumAlwaysShow) to customize barcode output. Typical use cases include applying default checksum rules across multiple symbologies, reading settings from external files, and producing PNG images for downstream processing. Developers often need such patterns when building batch barcode creation tools or integrating barcode generation into automated pipelines.
+// Title: Load checksum settings from JSON configuration and generate barcodes
+// Description: Demonstrates reading a JSON file that maps barcode symbologies to checksum settings, applying those settings, and generating PNG images using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode configuration and generation category, illustrating how to use EncodeTypes, BarcodeGenerator, and related parameter classes to customize barcode creation. Developers often need to externalize barcode options such as checksum enablement, read them at runtime, and produce images for various symbologies.
 // Prompt: Create a configuration file storing default checksum settings per symbology and load it during barcode initialization.
-// Tags: barcode symbology, checksum, configuration, generation, aspose.barcode, png output
+// Tags: barcode, checksum, configuration, json, aspose.barcode, generation, png, encode-types
 
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
 using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates loading checksum settings from a configuration file and generating barcodes for multiple symbologies.
+/// Demonstrates loading checksum settings from a JSON configuration file
+/// and generating barcode images for each configured symbology using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates a temporary configuration file if missing, reads checksum preferences, and generates PNG barcodes accordingly.
+    /// Entry point of the demo. Creates a temporary configuration file,
+    /// reads checksum settings, and generates PNG barcodes accordingly.
     /// </summary>
     static void Main()
     {
-        // Define temporary paths for the configuration file and output directory
-        string configPath = Path.Combine(Path.GetTempPath(), "ChecksumConfig.txt");
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeOutputs_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // --------------------------------------------------------------------
+        // 1. Prepare in‑memory configuration data: symbology name → checksum setting
+        // --------------------------------------------------------------------
+        var configData = new Dictionary<string, string>
+        {
+            { "Code39Extended", "Yes" },
+            { "Code93Extended", "No" },
+            { "Code128", "Yes" }
+        };
 
-        // Ensure the configuration file exists; create a default one if it does not
+        // --------------------------------------------------------------------
+        // 2. Create a temporary folder to store the config file and generated images
+        // --------------------------------------------------------------------
+        string tempRoot = Path.Combine(Path.GetTempPath(), "BarcodeConfigDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        string configPath = Path.Combine(tempRoot, "checksumConfig.json");
+
+        // --------------------------------------------------------------------
+        // 3. Serialize configuration to JSON and write it to disk
+        // --------------------------------------------------------------------
+        string json = JsonSerializer.Serialize(configData, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(configPath, json);
+        Console.WriteLine($"Configuration saved to: {configPath}");
+
+        // --------------------------------------------------------------------
+        // 4. Load configuration from the JSON file
+        // --------------------------------------------------------------------
         if (!File.Exists(configPath))
         {
-            using (var writer = new StreamWriter(configPath))
-            {
-                writer.WriteLine("Code39=Yes");
-                writer.WriteLine("Code128=No");
-                writer.WriteLine("Codabar=Default");
-            }
+            Console.WriteLine("Configuration file not found.");
+            return;
         }
 
-        // Load checksum settings from the configuration file
-        var settings = LoadChecksumSettings(configPath);
+        string loadedJson = File.ReadAllText(configPath);
+        var loadedConfig = JsonSerializer.Deserialize<Dictionary<string, string>>(loadedJson);
+        if (loadedConfig == null)
+        {
+            Console.WriteLine("Failed to deserialize configuration.");
+            return;
+        }
 
-        // Iterate over each symbology and generate the corresponding barcode
-        foreach (var kvp in settings)
+        // --------------------------------------------------------------------
+        // 5. Iterate over each configured symbology and generate the barcode
+        // --------------------------------------------------------------------
+        foreach (var kvp in loadedConfig)
         {
             string symName = kvp.Key;
-            EnableChecksum checksumMode = kvp.Value;
+            string checksumSetting = kvp.Value;
 
-            // Resolve the symbology name to a BaseEncodeType value using reflection
+            // Resolve the symbology name to a BaseEncodeType enum value via reflection
             FieldInfo field = typeof(EncodeTypes).GetField(symName, BindingFlags.Public | BindingFlags.Static);
             if (field == null)
             {
@@ -55,88 +82,34 @@ class Program
             }
 
             BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-            string codeText = GetSampleCodeText(symName);
+            string sampleText = "Sample123";
 
-            try
+            // Create a BarcodeGenerator instance and apply the checksum setting
+            using (var generator = new BarcodeGenerator(encodeType, sampleText))
             {
-                // Create a barcode generator with the resolved type and sample text
-                using (var generator = new BarcodeGenerator(encodeType, codeText))
+                // Convert the string setting to the EnableChecksum enum
+                if (!Enum.TryParse<EnableChecksum>(checksumSetting, out EnableChecksum enableChecksum))
                 {
-                    // Apply the checksum setting from the configuration
-                    generator.Parameters.Barcode.IsChecksumEnabled = checksumMode;
+                    Console.WriteLine($"Invalid checksum setting '{checksumSetting}' for {symName}. Using default.");
+                    enableChecksum = EnableChecksum.Default;
+                }
 
-                    // Demonstrate always showing the checksum for Code128
-                    if (symName.Equals("Code128", StringComparison.OrdinalIgnoreCase))
-                    {
-                        generator.Parameters.Barcode.ChecksumAlwaysShow = true;
-                    }
+                generator.Parameters.Barcode.IsChecksumEnabled = enableChecksum;
 
-                    // Save the generated barcode as a PNG file
-                    string outPath = Path.Combine(outputDir, $"{symName}.png");
-                    generator.Save(outPath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Generated {symName} barcode at {outPath} with checksum {checksumMode}");
+                // Save the generated barcode as a PNG image
+                string imagePath = Path.Combine(tempRoot, $"{symName}.png");
+                try
+                {
+                    generator.Save(imagePath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"Generated {symName} barcode with checksum '{enableChecksum}' at: {imagePath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error generating barcode for {symName}: {ex.Message}");
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to generate {symName}: {ex.Message}");
-            }
         }
-    }
 
-    /// <summary>
-    /// Reads a simple key‑value configuration file where each line maps a symbology name to an EnableChecksum value.
-    /// </summary>
-    /// <param name="path">Full path to the configuration file.</param>
-    /// <returns>Dictionary of symbology names and their corresponding checksum settings.</returns>
-    static Dictionary<string, EnableChecksum> LoadChecksumSettings(string path)
-    {
-        var dict = new Dictionary<string, EnableChecksum>(StringComparer.OrdinalIgnoreCase);
-        foreach (var line in File.ReadAllLines(path))
-        {
-            // Skip empty lines and comments
-            if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("#"))
-                continue;
-
-            var parts = line.Split(new[] { '=' }, 2);
-            if (parts.Length != 2)
-                continue;
-
-            string sym = parts[0].Trim();
-            string modeStr = parts[1].Trim();
-
-            // Parse the checksum mode; if invalid, report and skip
-            if (Enum.TryParse<EnableChecksum>(modeStr, true, out var mode))
-            {
-                dict[sym] = mode;
-            }
-            else
-            {
-                Console.WriteLine($"Invalid checksum mode '{modeStr}' for symbology '{sym}'. Skipping.");
-            }
-        }
-        return dict;
-    }
-
-    /// <summary>
-    /// Provides a simple, valid sample code text for a given symbology.
-    /// </summary>
-    /// <param name="symName">The name of the symbology.</param>
-    /// <returns>Sample text suitable for the specified barcode type.</returns>
-    static string GetSampleCodeText(string symName)
-    {
-        // Return example data for a few common symbologies
-        switch (symName.ToUpperInvariant())
-        {
-            case "CODE39":
-            case "CODE39EXTENDED":
-                return "ABC123";
-            case "CODE128":
-                return "Sample128";
-            case "CODABAR":
-                return "-12345-";
-            default:
-                return "Sample";
-        }
+        Console.WriteLine("Demo completed.");
     }
 }

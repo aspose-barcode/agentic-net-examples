@@ -1,93 +1,106 @@
-// Title: Batch Barcode Generation with Checksum Handling and Logging
-// Description: Demonstrates generating multiple barcodes in a temporary batch folder, applying optional checksum settings, and logging successes and errors.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category, illustrating how to use BarcodeGenerator, EncodeTypes, and related parameters to create barcodes of various symbologies. Typical use cases include bulk barcode creation for inventory, shipping labels, or product catalogs, where developers need to manage checksum options and capture generation results. The snippet shows common patterns for error handling, logging, and temporary file management.
+// Title: Batch barcode generation with optional checksum handling
+// Description: Demonstrates generating multiple barcodes in a temporary folder, optionally disabling checksum, and logging results.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showing how to use BarcodeGenerator, set barcode parameters such as checksum and colors, and save images. Typical use cases include batch creation of barcodes for inventory, shipping labels, or product catalogs where developers need to control checksum behavior and capture generation outcomes. The snippet illustrates error handling and logging for robust batch processing.
 // Prompt: Implement error handling that catches and logs any checksum calculation errors during batch barcode generation.
-// Tags: barcode symbology, batch generation, checksum handling, error logging, aspose.barcode, png output
+// Tags: barcode generation, checksum, batch processing, error handling, aspose.barcode, png output, logging
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a batch of barcodes with optional checksum settings,
-/// logs the outcome of each generation, and demonstrates error handling for checksum issues.
+/// Demonstrates batch generation of barcodes with optional checksum disabling and error logging.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Creates a temporary batch folder, defines barcode items,
-    /// generates each barcode, and records success or error messages to a log file.
+    /// Entry point that creates a temporary batch folder, generates barcodes, and logs successes or errors.
     /// </summary>
     static void Main()
     {
         // Create a unique temporary folder for the batch
-        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        string batchFolder = Path.Combine(Path.GetTempPath(), "BatchBarcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(batchFolder);
 
-        // Define the path for the batch log file
-        string logFile = Path.Combine(batchFolder, "batch_log.txt");
+        // Define the path for the generation log file
+        string logPath = Path.Combine(batchFolder, "generation_log.txt");
 
-        // Define batch items: symbology name, code text, optional checksum setting (null = default)
-        var batchItems = new List<(string Symbology, string CodeText, EnableChecksum? ChecksumSetting)>
+        // Define batch items: encode type, code text, and whether to disable checksum
+        var batchItems = new List<(BaseEncodeType Encode, string Text, bool DisableChecksum)>
         {
-            ("Code39Extended", "CODE39", EnableChecksum.No),          // optional checksum disabled
-            ("Code93Extended", "CODE93", EnableChecksum.No),          // obligatory checksum disabled -> error
-            ("Codabar", "-12345-", EnableChecksum.Yes),               // optional checksum enabled
-            ("Code128", "CODE128", null),                             // default (checksum mandatory)
-            ("Interleaved2of5", "1234567890", EnableChecksum.No)     // optional checksum disabled
+            (EncodeTypes.Code39, "CODE39", false),
+            (EncodeTypes.Code39, "CODE39", true),          // optional checksum disabled
+            (EncodeTypes.Code128, "CODE128", false),
+            (EncodeTypes.Code128, "CODE128", true),       // will cause checksum error
+            (EncodeTypes.Codabar, "-12345-", false)
         };
 
-        // Process each barcode definition in the batch
+        int index = 1;
         foreach (var item in batchItems)
         {
-            // Resolve symbology name to BaseEncodeType via reflection
-            var field = typeof(EncodeTypes).GetField(item.Symbology);
-            if (field == null)
-            {
-                // Log unknown symbology and skip to the next item
-                string msg = $"Unknown symbology: {item.Symbology}";
-                Console.WriteLine(msg);
-                File.AppendAllText(logFile, $"{DateTime.Now}: {msg}{Environment.NewLine}");
-                continue;
-            }
-
-            // Cast the reflected field value to the required encode type
-            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-            // Build a unique output file name for the generated barcode image
-            string outputFile = Path.Combine(batchFolder, $"{item.Symbology}_{Guid.NewGuid().ToString("N")}.png");
+            // Build a unique file name for each barcode image
+            string fileName = $"Barcode_{index}_{item.Encode.GetType().Name}_{item.Text}.png";
+            string filePath = Path.Combine(batchFolder, fileName);
 
             try
             {
-                // Initialize the barcode generator with the resolved symbology and code text
-                using (var generator = new BarcodeGenerator(encodeType, item.CodeText))
+                // Initialize the barcode generator with the specified type and text
+                using (var generator = new BarcodeGenerator(item.Encode, item.Text))
                 {
-                    // Apply checksum setting if it was provided for this item
-                    if (item.ChecksumSetting.HasValue)
+                    // Disable checksum if requested for this item
+                    if (item.DisableChecksum)
                     {
-                        generator.Parameters.Barcode.IsChecksumEnabled = item.ChecksumSetting.Value;
+                        generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.No;
                     }
 
-                    // Save the generated barcode image as PNG
-                    generator.Save(outputFile, BarCodeImageFormat.Png);
+                    // Set visual appearance: black bars on white background
+                    generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+                    generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+
+                    // Save the generated barcode as a PNG image
+                    generator.Save(filePath, BarCodeImageFormat.Png);
                 }
 
-                // Log successful generation
-                string successMsg = $"Generated {item.Symbology} to {outputFile}";
-                Console.WriteLine(successMsg);
-                File.AppendAllText(logFile, $"{DateTime.Now}: {successMsg}{Environment.NewLine}");
+                // Output success message to console and log file
+                Console.WriteLine($"Generated barcode: {filePath}");
+                AppendLog(logPath, $"SUCCESS: {fileName}");
             }
             catch (Exception ex)
             {
-                // Capture and log any errors, including checksum calculation failures
-                string errorMsg = $"Error generating {item.Symbology}: {ex.Message}";
-                Console.WriteLine(errorMsg);
-                File.AppendAllText(logFile, $"{DateTime.Now}: {errorMsg}{Environment.NewLine}");
+                // Capture any errors (including checksum calculation errors), report, and log them
+                string message = $"ERROR generating {fileName}: {ex.Message}";
+                Console.WriteLine(message);
+                AppendLog(logPath, message);
             }
+
+            index++;
         }
 
-        // Indicate batch processing completion and provide the log file location
-        Console.WriteLine($"Batch processing completed. Log file: {logFile}");
+        // Indicate completion and provide the location of the log file
+        Console.WriteLine($"Batch processing completed. Log file: {logPath}");
+    }
+
+    /// <summary>
+    /// Appends a timestamped message to the specified log file. If logging fails, writes a fallback message to the console.
+    /// </summary>
+    /// <param name="logFile">Full path to the log file.</param>
+    /// <param name="message">Message to record.</param>
+    static void AppendLog(string logFile, string message)
+    {
+        try
+        {
+            using (var writer = new StreamWriter(logFile, true))
+            {
+                writer.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {message}");
+            }
+        }
+        catch
+        {
+            // If logging fails, write to console only
+            Console.WriteLine("Failed to write to log file.");
+        }
     }
 }

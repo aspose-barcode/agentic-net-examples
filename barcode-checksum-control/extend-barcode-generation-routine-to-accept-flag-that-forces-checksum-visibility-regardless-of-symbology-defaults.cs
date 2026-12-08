@@ -1,14 +1,14 @@
 // Title: Barcode Generation with Optional Forced Checksum Visibility
-// Description: Demonstrates generating a barcode using Aspose.BarCode and optionally forcing the checksum to be displayed regardless of the symbology's default behavior.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use EncodeTypes, BarcodeGenerator, and related parameter settings to create barcode images. Typical use cases include producing barcodes for inventory, shipping, or retail where developers may need to control checksum visibility across different symbologies. The snippet serves as a reference for developers searching for barcode creation patterns with checksum customization in .NET.
+// Description: Demonstrates generating a Code128 barcode and optionally forcing the checksum to be displayed regardless of the symbology's default behavior.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class together with its Parameters.Barcode settings. Developers often need to customize barcode appearance—such as always showing the checksum—when integrating barcodes into inventory, shipping, or point‑of‑sale systems. The snippet illustrates typical steps: selecting a symbology, configuring generation options, and saving the image.
 // Prompt: Extend the barcode generation routine to accept a flag that forces checksum visibility regardless of symbology defaults.
-// Tags: barcode, symbology, checksum, generation, png, aspose.barcode, encode-types
+// Tags: barcode, symbology, checksum, generation, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
 /// Example program that creates a barcode image and optionally forces checksum visibility.
@@ -16,61 +16,39 @@ using Aspose.BarCode.Generation;
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Accepts optional command‑line arguments: symbology name, code text, and a flag to force checksum visibility.
+    /// Entry point. Accepts an optional command‑line argument (true/false) to force checksum display.
     /// </summary>
-    /// <param name="args">
-    /// args[0] – symbology name (e.g., "Code128").
-    /// args[1] – code text to encode.
-    /// args[2] – boolean flag ("true"/"false") to force checksum visibility.
-    /// </param>
+    /// <param name="args">Command‑line arguments; first argument parsed as a boolean flag.</param>
     static void Main(string[] args)
     {
-        // Default parameters
-        string symbologyName = "Code128";
-        string codeText = "123456";
-        bool forceChecksumVisibility = false;
-
-        // Parse command-line arguments if provided
-        if (args.Length > 0)
-            symbologyName = args[0];
-        if (args.Length > 1)
-            codeText = args[1];
-        if (args.Length > 2)
-            bool.TryParse(args[2], out forceChecksumVisibility);
-
-        // Resolve symbology name to BaseEncodeType via reflection
-        FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
-        if (field == null)
+        // Parse optional flag that determines whether to force checksum visibility
+        bool forceShowChecksum = false;
+        if (args.Length > 0 && bool.TryParse(args[0], out bool parsed))
         {
-            Console.WriteLine($"Unknown symbology: {symbologyName}");
-            return;
+            forceShowChecksum = parsed;
         }
-        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+
+        // Define barcode data and symbology (Code128 in this case)
+        string codeText = "123456";
+        BaseEncodeType encodeType = EncodeTypes.Code128;
 
         // Prepare output directory and file path
         string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
         Directory.CreateDirectory(outputDir);
-        string outputPath = Path.Combine(outputDir, $"barcode_{symbologyName}.png");
+        string outputPath = Path.Combine(outputDir, "barcode.png");
 
-        // Generate the barcode image
+        // Generate the barcode with the optional checksum visibility setting
         using (var generator = new BarcodeGenerator(encodeType, codeText))
         {
-            if (forceChecksumVisibility)
-            {
-                // Enable checksum calculation and force its display
-                generator.Parameters.Barcode.IsChecksumEnabled = EnableChecksum.Yes;
-                generator.Parameters.Barcode.ChecksumAlwaysShow = true;
-            }
+            // Apply the flag to always show the checksum, if requested
+            generator.Parameters.Barcode.ChecksumAlwaysShow = forceShowChecksum;
 
-            // Save the barcode as a PNG file
+            // Save the generated barcode as a PNG image
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Output information about the generated barcode
+        // Inform the user where the barcode image was saved and the checksum setting used
         Console.WriteLine($"Barcode saved to: {outputPath}");
-        Console.WriteLine($"Symbology: {symbologyName}");
-        Console.WriteLine($"CodeText: {codeText}");
-        Console.WriteLine($"ForceChecksumVisibility: {forceChecksumVisibility}");
+        Console.WriteLine($"Checksum visibility forced: {forceShowChecksum}");
     }
 }

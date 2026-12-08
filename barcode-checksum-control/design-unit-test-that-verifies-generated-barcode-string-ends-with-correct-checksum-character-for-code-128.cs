@@ -1,90 +1,101 @@
-// Title: Code128 Barcode Generation with Checksum Verification
-// Description: Demonstrates generating a Code 128 barcode with the checksum character displayed and reading it back to verify the checksum.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create a Code128 barcode with the checksum always shown, and BarCodeReader to decode the image and retrieve the checksum via extended parameters. Developers commonly use these APIs to produce barcodes for inventory, shipping, or retail applications and need to ensure checksum integrity, especially when writing automated tests.
+// Title: Code128 Checksum Verification Example
+// Description: Demonstrates generating Code 128 barcodes with and without the checksum character and validates that the checksum is correctly appended.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the BarcodeGenerator and BarCodeReader classes for creating Code 128 images, toggling the ChecksumAlwaysShow property, and extracting human‑readable text. Developers often need to ensure checksum integrity when automating barcode creation or building unit tests for barcode validation.
 // Prompt: Design a unit test that verifies the generated barcode string ends with the correct checksum character for Code 128.
-// Tags: barcode symbology, generation, recognition, checksum, code128, unit-test, aspose.barcode
+// Tags: code128, checksum, barcode-generation, barcode-recognition, png, unit-test, aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a Code128 barcode with the checksum displayed,
-/// reads the barcode back, and verifies that a checksum character is present.
+/// Demonstrates generating Code128 barcodes with and without checksum and validates the checksum character.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, reads it, and validates the checksum.
+    /// Entry point that creates temporary barcodes, reads them back, and checks that the checksum character is correctly appended.
     /// </summary>
     static void Main()
     {
-        // Define sample data and temporary working paths
-        string codeText = "Aspose123";
-        string tempDir = Path.Combine(Path.GetTempPath(), "Code128ChecksumTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "code128.png");
+        // Sample code text to encode
+        const string originalText = "Test123";
 
-        // Generate a Code128 barcode with the checksum character always shown
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Create a unique temporary folder for generated images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Code128ChecksumTest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+
+        // Define file paths for the two barcode images
+        string pathWithoutChecksum = Path.Combine(tempFolder, "barcode_no_checksum.png");
+        string pathWithChecksum = Path.Combine(tempFolder, "barcode_with_checksum.png");
+
+        // Generate barcode without displaying the checksum character
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, originalText))
         {
-            generator.Parameters.Barcode.ChecksumAlwaysShow = true;
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            generator.Parameters.Barcode.ChecksumAlwaysShow = false;
+            generator.Save(pathWithoutChecksum, BarCodeImageFormat.Png);
         }
 
-        // Flag indicating whether the checksum was successfully retrieved
-        bool testPassed = false;
-
-        // Read the generated barcode and extract the checksum from extended parameters
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        // Generate barcode with the checksum character displayed
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, originalText))
         {
-            foreach (BarCodeResult result in reader.ReadBarCodes())
+            generator.Parameters.Barcode.ChecksumAlwaysShow = true;
+            generator.Save(pathWithChecksum, BarCodeImageFormat.Png);
+        }
+
+        // Read back the human‑readable text from both images
+        string readTextWithoutChecksum = ReadCode128Text(pathWithoutChecksum);
+        string readTextWithChecksum = ReadCode128Text(pathWithChecksum);
+
+        // Verify that the checksum character is the last character appended to the original text
+        bool testPassed = false;
+        if (!string.IsNullOrEmpty(readTextWithoutChecksum) && !string.IsNullOrEmpty(readTextWithChecksum))
+        {
+            if (readTextWithChecksum.Length == readTextWithoutChecksum.Length + 1 &&
+                readTextWithChecksum.StartsWith(readTextWithoutChecksum, StringComparison.Ordinal))
             {
-                // Original code text (without the displayed checksum)
-                string original = result.CodeText ?? string.Empty;
-
-                // Checksum character provided by the extended parameters (if available)
-                string checksum = result.Extended.OneD?.CheckSum ?? string.Empty;
-
-                if (!string.IsNullOrEmpty(checksum) && original.Length > 0)
-                {
-                    // The checksum character is displayed as the last character when ChecksumAlwaysShow is true.
-                    // Since the library returns the original code text separately, we consider the test passed
-                    // if a checksum character is present in the extended data.
-                    testPassed = true;
-                    Console.WriteLine($"Original CodeText: {original}");
-                    Console.WriteLine($"Checksum character: {checksum}");
-                }
-                else
-                {
-                    Console.WriteLine("Checksum not retrieved from extended parameters.");
-                }
+                testPassed = true;
             }
         }
 
-        // Output the overall test result
-        if (testPassed)
+        // Output test result
+        Console.WriteLine(testPassed
+            ? "PASSED: Checksum character correctly appended."
+            : "FAILED: Checksum verification did not succeed.");
+
+        // Cleanup temporary files and folder
+        try { File.Delete(pathWithoutChecksum); } catch { }
+        try { File.Delete(pathWithChecksum); } catch { }
+        try { Directory.Delete(tempFolder, true); } catch { }
+    }
+
+    // Helper method to read a Code128 barcode image and return the human‑readable text before any evaluation watermark
+    private static string ReadCode128Text(string imagePath)
+    {
+        if (!File.Exists(imagePath))
         {
-            Console.WriteLine("PASSED: Checksum character retrieved successfully.");
-        }
-        else
-        {
-            Console.WriteLine("FAILED: Checksum character could not be verified.");
+            Console.WriteLine($"File not found: {imagePath}");
+            return null;
         }
 
-        // Cleanup temporary files and directories
-        try
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
         {
-            if (File.Exists(imagePath))
-                File.Delete(imagePath);
-            if (Directory.Exists(tempDir))
-                Directory.Delete(tempDir, true);
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                // Evaluation version may append a watermark after "**"
+                string codeText = result.CodeText ?? string.Empty;
+                int watermarkIndex = codeText.IndexOf("**", StringComparison.Ordinal);
+                if (watermarkIndex >= 0)
+                {
+                    codeText = codeText.Substring(0, watermarkIndex);
+                }
+                return codeText;
+            }
         }
-        catch
-        {
-            // Suppress any cleanup exceptions
-        }
+
+        Console.WriteLine($"No barcode detected in: {imagePath}");
+        return null;
     }
 }

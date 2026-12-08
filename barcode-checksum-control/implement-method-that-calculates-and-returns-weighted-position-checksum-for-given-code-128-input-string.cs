@@ -1,62 +1,64 @@
-// Title: Compute Code 128 Set B Weighted‑Position Checksum
-// Description: Demonstrates how to calculate the weighted‑position checksum for a Code 128 barcode using Set B, useful for validating barcode data before generation.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and validation category. It showcases the use of Aspose.BarCode.Generation classes to compute checksums, a common requirement when creating custom Code 128 barcodes. Developers often need to verify checksum values to ensure barcode integrity and compliance with standards.
+// Title: Code 128 Weighted‑Position Checksum Calculation Example
+// Description: Demonstrates how to compute the weighted‑position checksum for a Code 128 string using the standard algorithm.
+// Category-Description: This example belongs to the Aspose.BarCode code‑generation category, illustrating checksum calculations for linear symbologies. It highlights the use of basic .NET string handling alongside Aspose.BarCode classes (e.g., Aspose.BarCode.Generation) that developers commonly employ when creating custom barcode validation logic or when extending barcode generation workflows.
 // Prompt: Implement a method that calculates and returns the weighted‑position checksum for a given Code 128 input string.
-// Tags: barcode, symbology, code128, checksum, generation, aspose.barcode
+// Tags: barcode, code128, checksum, weighted-position, aspose.barcode, generation, csharp
 
 using System;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Provides an entry point for the checksum calculation example.
+/// Provides functionality to calculate a Code 128 weighted‑position checksum
+/// and demonstrates its usage with a sample input string.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Executes the example: computes and displays the weighted‑position checksum for a sample string using Code 128 Set B.
+    /// Calculates the weighted‑position checksum for a Code 128 string using Code Set B.
+    /// </summary>
+    /// <param name="text">The input string to be encoded with Code 128.</param>
+    /// <returns>The checksum value (0‑102) as defined by the Code 128 specification.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="text"/> is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when a character is outside the valid Code Set B range.</exception>
+    static int CalculateCode128WeightedChecksum(string text)
+    {
+        if (text == null) throw new ArgumentNullException(nameof(text));
+
+        // Start Code B value is 104 according to the Code 128 specification.
+        int sum = 104;
+
+        // Iterate over each character, applying the weighted position factor (index + 1).
+        for (int i = 0; i < text.Length; i++)
+        {
+            // Map the character to its Code Set B value (ASCII 32‑127 maps to 0‑95).
+            int charValue = text[i] - 32;
+
+            // Validate that the character falls within the allowed range for Code Set B.
+            if (charValue < 0 || charValue > 95)
+                throw new ArgumentException($"Character '{text[i]}' at position {i} is not valid for Code128 Code Set B.");
+
+            // Accumulate the weighted value.
+            sum += charValue * (i + 1);
+        }
+
+        // The checksum is the remainder of the sum divided by 103.
+        int checksum = sum % 103;
+        return checksum;
+    }
+
+    /// <summary>
+    /// Entry point of the example. Calculates and displays the checksum for a sample string.
     /// </summary>
     static void Main()
     {
-        // Sample input string to be encoded.
-        string sample = "Hello123";
+        // Sample input string to demonstrate checksum calculation.
+        string sample = "ABC123";
 
-        // Compute the checksum using the dedicated method.
-        int checksum = ComputeCode128WeightedPositionChecksum(sample);
+        // Compute the checksum using the helper method.
+        int checksum = CalculateCode128WeightedChecksum(sample);
 
-        // Output the results to the console.
-        Console.WriteLine($"Input: {sample}");
-        Console.WriteLine($"Weighted‑position checksum (Code128, Set B): {checksum}");
-    }
-
-    // Calculates the weighted‑position checksum for Code128 using Code Set B.
-    // Start Code B value = 104. Each character value = ASCII code - 32.
-    // Checksum = (StartCode + Σ(value_i * position_i)) mod 103
-    static int ComputeCode128WeightedPositionChecksum(string codeText)
-    {
-        // Validate input.
-        if (codeText == null)
-            throw new ArgumentNullException(nameof(codeText));
-
-        const int startCodeB = 104; // Start code for Set B.
-        int sum = startCodeB;       // Initialize sum with the start code value.
-
-        // Iterate over each character to compute weighted sum.
-        for (int i = 0; i < codeText.Length; i++)
-        {
-            char ch = codeText[i];
-            int charValue = ch - 32; // Map character to Code Set B value.
-
-            // Ensure character is within the valid range for Set B.
-            if (charValue < 0 || charValue > 95)
-                throw new ArgumentException($"Character '{ch}' at position {i} is not valid for Code128 Set B.", nameof(codeText));
-
-            int position = i + 1; // Positions are 1‑based.
-            sum += charValue * position;
-        }
-
-        // Compute final checksum modulo 103.
-        int checksum = sum % 103;
-        return checksum;
+        // Output the result to the console.
+        Console.WriteLine($"Weighted-position checksum for Code128 input \"{sample}\" is: {checksum}");
     }
 }
