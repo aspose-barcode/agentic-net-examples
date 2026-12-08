@@ -1,8 +1,8 @@
-// Title: Batch barcode overlay on images and save as BMP
-// Description: Demonstrates how to generate a Code128 barcode, overlay it onto multiple image files, and save the combined images as BMP files.
-// Category-Description: This example belongs to the Aspose.BarCode image processing category, showcasing the use of BarcodeGenerator (Aspose.BarCode.Generation) together with Aspose.Drawing to create barcodes, draw them onto existing images, and export the results. Typical scenarios include batch labeling, product packaging, or any workflow that requires programmatic addition of barcodes to graphics. Developers often need to combine barcode generation with image manipulation APIs to automate such tasks.
+// Title: Batch overlay Code128 barcode onto images and save as BMP
+// Description: Demonstrates how to generate a Code128 barcode, overlay it onto multiple image files, and save the resulting images in BMP format.
+// Category-Description: This example belongs to the Aspose.BarCode image processing category, showcasing the use of BarcodeGenerator (Aspose.BarCode.Generation) together with Aspose.Drawing to batch‑process existing images. Typical scenarios include adding product identifiers, inventory tags, or tracking codes to photos before archiving or printing. Developers often need to generate barcodes, position them on images, and export to a specific format such as BMP for downstream systems.
 // Prompt: Batch process image files, overlay each with a generated barcode, and save the results as BMP.
-// Tags: barcode, code128, overlay, batch, bmp, aspose.barcode, aspose.drawing, image-processing
+// Tags: barcode symbology, overlay, batch processing, bmp, aspose.barcode, aspose.drawing, code128
 
 using System;
 using System.IO;
@@ -13,78 +13,97 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates sample images, generates a Code128 barcode for each,
+/// Provides a console application that creates sample images, generates a Code128 barcode for each,
 /// overlays the barcode onto the image, and saves the result as a BMP file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Performs batch processing of images with barcode overlay.
+    /// Entry point of the application. Executes the batch barcode overlay workflow.
     /// </summary>
     static void Main()
     {
-        // Create a unique working directory for input and output files
-        string baseFolder = Path.Combine(Path.GetTempPath(), "BatchBarcodes_" + Guid.NewGuid().ToString("N"));
-        string inputFolder = Path.Combine(baseFolder, "input");
-        string outputFolder = Path.Combine(baseFolder, "output");
+        // --------------------------------------------------------------------
+        // 1. Create a temporary input folder and generate sample PNG images.
+        // --------------------------------------------------------------------
+        string inputFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatchInput_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(inputFolder);
-        Directory.CreateDirectory(outputFolder);
-
-        // Generate sample input PNG images
         List<string> inputFiles = new List<string>();
-        for (int i = 1; i <= 5; i++)
+
+        for (int i = 1; i <= 3; i++)
         {
-            string filePath = Path.Combine(inputFolder, $"image{i}.png");
+            string filePath = Path.Combine(inputFolder, $"Sample{i}.png");
             using (Bitmap bmp = new Bitmap(200, 200))
             {
                 using (Graphics g = Graphics.FromImage(bmp))
                 {
-                    // Fill the background with a light gray color
-                    g.Clear(Aspose.Drawing.Color.LightGray);
+                    // Fill the image with a white background.
+                    g.Clear(Aspose.Drawing.Color.White);
                 }
-                // Save the placeholder image as PNG
+                // Save the blank image as PNG.
                 bmp.Save(filePath, ImageFormat.Png);
             }
             inputFiles.Add(filePath);
         }
 
-        // Process each image: generate a barcode, overlay it, and save as BMP
-        int index = 1;
-        foreach (string imgPath in inputFiles)
+        // --------------------------------------------------------------------
+        // 2. Create a temporary output folder for the processed BMP files.
+        // --------------------------------------------------------------------
+        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatchOutput_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputFolder);
+
+        // --------------------------------------------------------------------
+        // 3. Process each image: generate a barcode, overlay it, and save as BMP.
+        // --------------------------------------------------------------------
+        foreach (string inputPath in inputFiles)
         {
-            if (!File.Exists(imgPath))
+            if (!File.Exists(inputPath))
             {
-                Console.WriteLine($"File not found: {imgPath}");
+                Console.WriteLine($"File not found: {inputPath}");
                 continue;
             }
 
-            using (Bitmap original = new Bitmap(imgPath))
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(inputPath);
+            string outputPath = Path.Combine(outputFolder, fileNameWithoutExt + "_barcode.bmp");
+
+            try
             {
-                // Generate a Code128 barcode image with a unique value
-                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, $"CODE{index}"))
+                // Load the original image.
+                using (Bitmap original = new Bitmap(inputPath))
                 {
-                    generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                    using (Bitmap barcodeBmp = generator.GenerateBarCodeImage())
+                    // Generate a Code128 barcode using the file name as the data.
+                    using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, fileNameWithoutExt))
                     {
-                        // Overlay the barcode onto the bottom‑right corner of the original image
-                        using (Graphics graphics = Graphics.FromImage(original))
+                        using (Bitmap barcodeBmp = generator.GenerateBarCodeImage())
                         {
-                            int x = original.Width - barcodeBmp.Width - 10;
-                            int y = original.Height - barcodeBmp.Height - 10;
-                            graphics.DrawImage(barcodeBmp, x, y, barcodeBmp.Width, barcodeBmp.Height);
+                            // Draw the barcode onto the original image at the bottom‑right corner.
+                            using (Graphics graphics = Graphics.FromImage(original))
+                            {
+                                int margin = 10;
+                                int x = Math.Max(0, original.Width - barcodeBmp.Width - margin);
+                                int y = Math.Max(0, original.Height - barcodeBmp.Height - margin);
+                                graphics.DrawImage(barcodeBmp, new Rectangle(x, y, barcodeBmp.Width, barcodeBmp.Height));
+                            }
                         }
                     }
+
+                    // Save the combined image as BMP.
+                    original.Save(outputPath, ImageFormat.Bmp);
                 }
 
-                // Save the combined image as BMP in the output folder
-                string outPath = Path.Combine(outputFolder, $"result{index}.bmp");
-                original.Save(outPath, ImageFormat.Bmp);
-                Console.WriteLine($"Saved: {outPath}");
+                Console.WriteLine($"Processed and saved: {outputPath}");
             }
-
-            index++;
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error processing {inputPath}: {ex.Message}");
+            }
         }
 
-        Console.WriteLine("Batch processing completed.");
+        // --------------------------------------------------------------------
+        // 4. Cleanup (optional): remove temporary folders.
+        //    Uncomment the lines below if automatic cleanup is desired.
+        // --------------------------------------------------------------------
+        // Directory.Delete(inputFolder, true);
+        // Directory.Delete(outputFolder, true);
     }
 }

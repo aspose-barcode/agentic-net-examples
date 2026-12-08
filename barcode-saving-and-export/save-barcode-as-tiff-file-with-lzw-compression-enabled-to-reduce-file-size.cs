@@ -1,8 +1,8 @@
 // Title: Save barcode as TIFF with LZW compression
 // Description: Demonstrates generating a Code128 barcode and saving it as a TIFF image using LZW compression to reduce file size.
-// Category-Description: This example belongs to the Aspose.BarCode image export category. It shows how to use BarcodeGenerator to create a barcode, retrieve a bitmap, and employ Aspose.Drawing.Imaging codecs to save the image in TIFF format with LZW compression. Developers working with barcode generation and needing optimized image output for storage or transmission will find this pattern useful.
+// Category-Description: This example belongs to the Aspose.BarCode image generation and export category. It shows how to use BarcodeGenerator, Bitmap, and Aspose.Drawing imaging classes to create a barcode, select the TIFF encoder, and apply LZW compression. Developers working with barcode rendering often need to export barcodes to various image formats with specific compression settings for storage or transmission efficiency.
 // Prompt: Save a barcode as a TIFF file with LZW compression enabled to reduce file size.
-// Tags: barcode, code128, tiff, lzw, compression, image export, aspose.barcode, aspose.drawing
+// Tags: barcode, code128, tiff, lzw compression, image export, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
@@ -17,53 +17,45 @@ using Aspose.Drawing.Imaging;
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the output directory, generates the barcode,
-    /// selects the TIFF codec, applies LZW compression, and writes the file to disk.
+    /// Entry point of the example. Creates the barcode, configures TIFF compression, and writes the file.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output folder and ensure it exists.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Define the output file path in the current working directory.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode_lzw.tiff");
 
-        // Full path for the resulting TIFF file.
-        string tiffPath = Path.Combine(outputDir, "barcode_lzw.tiff");
-
-        // Create a barcode generator for Code128 with the desired data.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
+        // Initialize the barcode generator with Code128 symbology and the desired data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
         {
             // Generate the barcode image as a bitmap.
             using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Locate the TIFF image codec among the installed encoders.
-                ImageCodecInfo tiffCodec = null;
-                foreach (var codec in ImageCodecInfo.GetImageEncoders())
-                {
-                    if (codec.FormatID == ImageFormat.Tiff.Guid)
-                    {
-                        tiffCodec = codec;
-                        break;
-                    }
-                }
+                // Locate the TIFF image codec from the installed encoders.
+                ImageCodecInfo tiffCodec = Array.Find(
+                    ImageCodecInfo.GetImageEncoders(),
+                    codec => codec.FormatID == ImageFormat.Tiff.Guid);
 
-                // If the TIFF codec is not found, report and exit.
+                // If the TIFF codec is unavailable, report and exit.
                 if (tiffCodec == null)
                 {
                     Console.WriteLine("TIFF codec not found.");
                     return;
                 }
 
-                // Configure encoder parameters to use LZW compression.
+                // Set up encoder parameters to enable LZW compression.
                 using (EncoderParameters encoderParams = new EncoderParameters(1))
                 {
-                    encoderParams.Param[0] = new EncoderParameter(Encoder.Compression, (long)EncoderValue.CompressionLZW);
-                    // Save the bitmap as a TIFF file with the specified codec and compression.
-                    bitmap.Save(tiffPath, tiffCodec, encoderParams);
+                    encoderParams.Param[0] = new EncoderParameter(
+                        Encoder.Compression,
+                        (long)EncoderValue.CompressionLZW);
+
+                    // Save the bitmap to the specified path using the TIFF codec and compression settings.
+                    bitmap.Save(outputPath, tiffCodec, encoderParams);
                 }
             }
         }
 
-        // Inform the user where the file was saved.
-        Console.WriteLine($"Barcode saved with LZW compression to: {tiffPath}");
+        // Inform the user that the barcode has been saved.
+        Console.WriteLine($"Barcode saved to {outputPath}");
     }
 }

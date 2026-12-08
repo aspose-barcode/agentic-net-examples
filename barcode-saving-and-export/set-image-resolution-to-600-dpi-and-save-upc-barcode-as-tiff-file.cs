@@ -1,8 +1,8 @@
-// Title: Generate a 600 DPI UPC‑A barcode and save as TIFF
-// Description: Demonstrates how to create a UPC‑A barcode with a high image resolution of 600 DPI and store it in TIFF format using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. Typical scenarios include producing high‑resolution barcodes for print media, packaging, or inventory systems where precise DPI settings are required. Developers often need to adjust resolution and choose appropriate file formats for downstream processing.
+// Title: Generate a UPC‑A barcode with 600 DPI resolution and save as TIFF
+// Description: This example creates a UPC‑A barcode, sets the image resolution to 600 DPI, and saves it as a TIFF file.
+// Category-Description: Demonstrates barcode generation using Aspose.BarCode, focusing on image resolution and file format selection. The example utilizes BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce high‑resolution barcodes for printing or archival purposes. Developers often need to adjust DPI and export to formats like TIFF for quality‑critical applications.
 // Prompt: Set image resolution to 600 DPI and save a UPC‑A barcode as a TIFF file.
-// Tags: upc-a, barcode generation, tiff, resolution, aspose.barcode
+// Tags: barcode, upc-a, resolution, tiff, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -10,29 +10,34 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a UPC‑A barcode at 600 DPI and saving it as a TIFF file.
+/// Provides an entry point that generates a UPC‑A barcode with a specific image resolution
+/// and saves it to a TIFF file using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the barcode, sets resolution, and writes the image to disk.
+    /// Generates the barcode, configures resolution, saves the image, and writes the output path to the console.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Define the full path for the output TIFF file
-        string outputPath = Path.Combine(Environment.CurrentDirectory, "upc_a.tiff");
+        // Define the output directory relative to the current working directory.
+        string outputDirectory = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Ensure the directory exists.
+        Directory.CreateDirectory(outputDirectory);
+        // Build the full file path for the resulting TIFF image.
+        string outputPath = Path.Combine(outputDirectory, "UPC_A_600dpi.tiff");
 
-        // Initialize the barcode generator for UPC‑A with a sample numeric code
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.UPCA, "123456789012"))
+        // Initialize the barcode generator with UPC‑A symbology and the data to encode.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.UPCA, "12345678901"))
         {
-            // Configure the image resolution to 600 DPI for high‑quality output
+            // Set the image resolution to 600 DPI.
             generator.Parameters.Resolution = 600f;
-
-            // Save the generated barcode image in TIFF format to the specified path
+            // Save the generated barcode as a TIFF file.
             generator.Save(outputPath, BarCodeImageFormat.Tiff);
         }
 
-        // Inform the user where the barcode image has been saved
-        Console.WriteLine($"UPC-A barcode saved to: {outputPath}");
+        // Inform the user where the barcode image was saved.
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

@@ -1,8 +1,8 @@
-// Title: Generate Code128 barcode with transparent background and save as PNG
-// Description: Demonstrates creating a Code128 barcode with a transparent background and exporting it to a PNG file while preserving the alpha channel.
-// Category-Description: This example belongs to the Aspose.BarCode generation and image export category. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce barcodes, customize visual properties such as background and bar colors, and save the result in a format that supports transparency. Developers often need to embed barcodes in UI designs or documents where a non‑opaque background is required.
+// Title: Generate a Code128 barcode with transparent background saved as PNG
+// Description: Demonstrates creating a Code128 barcode, setting a fully transparent background, and exporting it to a PNG file while preserving the alpha channel.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating how to customize barcode appearance using the BarcodeGenerator class. It shows how to modify background and bar colors and save the result in a format that supports transparency (PNG). Developers working with barcode rendering often need to produce images with transparent backgrounds for overlaying on UI elements or documents.
 // Prompt: Produce a barcode with transparent background and export it as PNG preserving the alpha channel.
-// Tags: code128, barcode generation, png, transparent background, aspose.barcode, image export, alpha channel
+// Tags: code128, barcode, transparent background, png, alpha channel, aspose.barcode, image generation
 
 using System;
 using System.IO;
@@ -21,32 +21,30 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Define the output directory relative to the current working directory.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Define the output file path in the system temporary folder.
+        string outputPath = Path.Combine(Path.GetTempPath(), "TransparentBarcode.png");
 
-        // Ensure the output directory exists; create it if it does not.
-        if (!Directory.Exists(outputDir))
+        // Ensure the target directory exists.
+        string dir = Path.GetDirectoryName(outputPath);
+        if (!Directory.Exists(dir))
         {
-            Directory.CreateDirectory(outputDir);
+            Directory.CreateDirectory(dir);
         }
 
-        // Full path for the generated PNG file.
-        string outputPath = Path.Combine(outputDir, "transparent_barcode.png");
-
         // Create a barcode generator for Code128 with the desired text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            // Set the background to transparent.
-            generator.Parameters.BackColor = Color.Transparent;
+            // Set the background color to fully transparent (alpha = 0).
+            generator.Parameters.BackColor = Color.FromArgb(0, 0, 0, 0);
 
             // Set the barcode (bars) color to black.
             generator.Parameters.Barcode.BarColor = Color.Black;
 
-            // Save the barcode as a PNG image, which retains the alpha channel.
+            // Save the barcode as a PNG file, which retains the alpha channel.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the file was saved.
+        // Inform the user where the barcode image was saved.
         Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

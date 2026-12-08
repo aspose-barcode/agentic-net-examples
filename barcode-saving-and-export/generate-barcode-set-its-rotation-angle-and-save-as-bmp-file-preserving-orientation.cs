@@ -1,6 +1,6 @@
 // Title: Generate Rotated Code128 Barcode and Save as BMP
-// Description: This example creates a Code128 barcode, rotates it 90 degrees, and saves the image as a BMP file while preserving the orientation.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation with rotation. It uses BarcodeGenerator and its Parameters to set rotation angle, then saves using BarCodeImageFormat. Typical use cases include creating rotated barcodes for labels, packaging, or UI elements where orientation matters. Developers often need to adjust rotation and export to various image formats.
+// Description: This example creates a Code128 barcode, rotates it 90 degrees, and saves the image as a BMP file while preserving orientation.
+// Category-Description: Demonstrates Aspose.BarCode generation features such as setting rotation angles and exporting to bitmap formats. The example uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to illustrate common tasks like barcode creation, orientation adjustment, and file output—typical operations developers perform when integrating barcode imaging into .NET applications.
 // Prompt: Generate a barcode, set its rotation angle, and save as a BMP file preserving orientation.
 // Tags: code128, rotation, bmp, barcode generation, aspose.barcode
 
@@ -15,17 +15,21 @@ using Aspose.BarCode.Generation;
 class Program
 {
     /// <summary>
-    /// Entry point that creates the barcode, applies rotation, and writes the file.
+    /// Entry point that creates the output directory, generates the rotated barcode, and saves it.
     /// </summary>
     static void Main()
     {
-        // Build the full path for the output BMP file in the current directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "RotatedBarcode.bmp");
+        // Define the output directory and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        Directory.CreateDirectory(outputDir);
 
-        // Create a barcode generator for Code128 symbology with the desired text
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE"))
+        // Build the full path for the resulting BMP file
+        string outputPath = Path.Combine(outputDir, "RotatedBarcode.bmp");
+
+        // Generate a Code128 barcode with the specified text
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
         {
-            // Rotate the barcode image by 90 degrees
+            // Apply a 90-degree clockwise rotation to the barcode image
             generator.Parameters.RotationAngle = 90f;
 
             // Save the rotated barcode as a BMP file, preserving its orientation

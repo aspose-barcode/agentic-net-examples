@@ -1,68 +1,83 @@
-// Title: Transmit a Code128 barcode as GIF over a TCP network stream
-// Description: Demonstrates generating a Code128 barcode, encoding it as a GIF image, and sending it through a TCP socket in real time.
-// Category-Description: This example belongs to the Aspose.BarCode image generation and network transmission category. It showcases the use of BarcodeGenerator, BarCodeImageFormat, and standard .NET networking classes (TcpListener, TcpClient) to create a barcode image and stream it to a client. Developers often need to deliver barcodes instantly over networks for POS systems, mobile apps, or web services, and this pattern illustrates a simple real‑time transmission scenario.
+// Title: Write GIF barcode to network stream using BarcodeGenerator.Save
+// Description: Demonstrates generating a Code128 barcode as a GIF image and transmitting it over a TCP network stream in real time.
+// Category-Description: This example belongs to the Aspose.BarCode generation and image output category. It shows how to use BarcodeGenerator with EncodeTypes and BarCodeImageFormat to create barcode images, and how to send the generated image through sockets. Developers working with barcode generation for web services, real‑time data feeds, or networked devices often need to stream barcode images directly without intermediate files; this snippet illustrates that common workflow.
 // Prompt: Use BarcodeGenerator.Save to write a GIF image to a network stream for real‑time transmission.
-// Tags: barcode, code128, gif, network, tcp, streaming, aspose.barcode, generation, save
+// Tags: barcode generation, code128, gif, network stream, tcp, aspose.barcode, save, real-time transmission
 
 using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading.Tasks;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode as a GIF image and transmitting it over a TCP network stream.
+/// Example program that generates a Code128 barcode as a GIF image and streams it over a TCP connection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, starts a TCP listener, connects a client, and streams the image.
+    /// Entry point. Starts a TCP listener, generates a barcode, sends it to the client, and displays transfer statistics.
     /// </summary>
     static void Main()
     {
-        // Generate a Code128 barcode and store the GIF bytes in memory
-        byte[] barcodeBytes;
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
-        {
-            using (var ms = new MemoryStream())
-            {
-                // Save the barcode image directly to the memory stream in GIF format
-                generator.Save(ms, BarCodeImageFormat.Gif);
-                barcodeBytes = ms.ToArray();
-            }
-        }
-
-        // Configure a TCP listener on the loopback address (localhost) and a fixed port
         const int port = 5000;
-        var localEndPoint = new IPEndPoint(IPAddress.Loopback, port);
-        using (var listener = new TcpListener(localEndPoint))
+
+        // Start a background task that acts as a simple TCP server to receive the barcode image.
+        var serverTask = Task.Run(() =>
         {
-            listener.Start();
-
-            // Create a client that connects to the listener (simulating a remote consumer)
-            using (var client = new TcpClient())
+            // Create a listener bound to the loopback address and specified port.
+            using (var listener = new TcpListener(IPAddress.Loopback, port))
             {
-                client.Connect(IPAddress.Loopback, port);
+                listener.Start();
 
-                // Accept the incoming client connection on the server side
+                // Accept a single client connection.
                 using (var serverClient = listener.AcceptTcpClient())
+                // Obtain the network stream for reading incoming data.
+                using (var networkStream = serverClient.GetStream())
+                // Buffer the received bytes in memory.
+                using (var received = new MemoryStream())
                 {
-                    // Obtain the network stream for the accepted connection
-                    using (var networkStream = serverClient.GetStream())
-                    {
-                        // Transmit the GIF image bytes over the network stream
-                        networkStream.Write(barcodeBytes, 0, barcodeBytes.Length);
-                        networkStream.Flush();
-                    }
+                    // Copy all data from the network stream into the memory buffer.
+                    networkStream.CopyTo(received);
+                    Console.WriteLine($"Server received {received.Length} bytes of GIF barcode.");
                 }
-            }
 
-            // Stop listening for additional connections
-            listener.Stop();
+                listener.Stop();
+            }
+        });
+
+        // Give the server a moment to start listening before the client connects.
+        Task.Delay(100).Wait();
+
+        // Create a TCP client that connects to the server.
+        using (var client = new TcpClient())
+        {
+            client.Connect(IPAddress.Loopback, port);
+
+            // Obtain the client-side network stream for sending data.
+            using (var clientStream = client.GetStream())
+            // Memory stream to hold the generated barcode image.
+            using (var memoryStream = new MemoryStream())
+            {
+                // Generate a Code128 barcode and save it as a GIF into the memory stream.
+                using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
+                {
+                    generator.Save(memoryStream, BarCodeImageFormat.Gif);
+                }
+
+                // Reset the stream position to the beginning before copying.
+                memoryStream.Position = 0;
+                // Transfer the barcode image to the server via the network stream.
+                memoryStream.CopyTo(clientStream);
+                clientStream.Flush();
+
+                Console.WriteLine($"Client sent {memoryStream.Length} bytes of GIF barcode.");
+            }
         }
 
-        Console.WriteLine("Barcode GIF image transmitted over network stream.");
+        // Wait for the server task to complete processing.
+        serverTask.Wait();
     }
 }

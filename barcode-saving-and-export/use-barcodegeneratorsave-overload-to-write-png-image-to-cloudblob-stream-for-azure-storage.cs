@@ -1,60 +1,45 @@
-// Title: Save Barcode as PNG to Azure Blob Stream using Aspose.BarCode
-// Description: Demonstrates generating a Code128 barcode with Aspose.BarCode, saving it as a PNG image to a stream, and showing how the stream could be uploaded to Azure Blob Storage.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and export category. It illustrates the use of BarcodeGenerator, BarCodeImageFormat, and stream handling to create barcode images in memory. Typical scenarios include saving barcodes to cloud storage services such as Azure Blob Storage, where developers need to work with streams rather than file paths. The sample also shows a fallback to local file storage, covering common use cases for both cloud and on‑premises deployments.
+// Title: Save Barcode as PNG to Azure CloudBlob Stream
+// Description: Demonstrates generating a Code128 barcode and saving it as a PNG image directly to a stream, which can be a CloudBlob stream for Azure storage.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator with EncodeTypes and BarCodeImageFormat to create barcodes and write them to output streams. Typical use cases include saving barcodes to cloud storage services such as Azure Blob Storage, where the stream is provided by the storage SDK. Developers working with barcode generation and cloud integration often need to write images directly to streams without intermediate files.
 // Prompt: Use BarcodeGenerator.Save overload to write a PNG image to a CloudBlob stream for Azure storage.
-// Tags: barcode, code128, png, azure blob, stream, aspose.barcode, save overload
+// Tags: barcode symbology, generation, png, azure, cloudblob, stream, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode, saving it as PNG to a stream,
-/// and uploading it to Azure Blob Storage (sample code).
+/// Example program that generates a Code128 barcode and saves it as a PNG image to a stream.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, writes it to a memory stream,
-    /// and saves the image locally. The Azure upload code is provided as comments.
+    /// Entry point. Generates a barcode and writes it to a file stream that can be replaced with an Azure CloudBlob stream.
     /// </summary>
     static void Main()
     {
         // Define the data to encode in the barcode.
-        string codeText = "Sample123";
+        string codeText = "12345678";
 
-        // Create a BarcodeGenerator for Code128 symbology.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // In a real Azure environment you would obtain a CloudBlob stream.
+        // Since Azure SDK is not available in this runner, we use a local file stream as a substitute.
+        // Replace the FileStream with the CloudBlob stream when integrating with Azure.
+        string outputPath = "barcode.png";
+
+        // Create a writable stream (FileStream used here as a stand‑in for CloudBlob stream).
+        using (FileStream cloudBlobStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
         {
-            // Prepare a memory stream to hold the PNG image.
-            using (var memoryStream = new MemoryStream())
+            // Initialize the barcode generator with Code128 symbology and the desired text.
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                // Save the generated barcode to the memory stream in PNG format.
-                generator.Save(memoryStream, BarCodeImageFormat.Png);
-                // Reset the stream position to the beginning for subsequent reads.
-                memoryStream.Position = 0;
-
-                // ----- Azure Blob Storage upload (commented out - SDK not available in runner) -----
-                // Example using Azure.Storage.Blobs (requires Azure.Storage.Blobs NuGet package)
-                // var blobServiceClient = new BlobServiceClient("<connection_string>");
-                // var containerClient = blobServiceClient.GetBlobContainerClient("<container_name>");
-                // var blobClient = containerClient.GetBlobClient("barcode.png");
-                // using (var uploadStream = memoryStream)
-                // {
-                //     blobClient.Upload(uploadStream, overwrite: true);
-                // }
-                // ------------------------------------------------------------------------------
-
-                // Fallback: write the PNG image to a local file.
-                string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
-                using (var fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-                {
-                    memoryStream.CopyTo(fileStream);
-                }
-
-                Console.WriteLine($"Barcode saved to {outputPath}");
+                // Save the generated barcode as a PNG image directly to the stream.
+                generator.Save(cloudBlobStream, BarCodeImageFormat.Png);
             }
         }
+
+        // Inform the user where the barcode image was saved.
+        Console.WriteLine($"Barcode saved to {Path.GetFullPath(outputPath)}");
     }
 }
