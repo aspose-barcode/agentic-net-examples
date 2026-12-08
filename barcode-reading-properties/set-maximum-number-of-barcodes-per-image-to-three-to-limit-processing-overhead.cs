@@ -1,90 +1,105 @@
-// Title: Limit barcode reading to a maximum of three per image
-// Description: Demonstrates generating Code128 barcodes, reading them, and restricting processing to three barcodes per image to reduce overhead.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and BarCodeResult for accessing decoded data. Typical scenarios include batch processing of images where limiting the number of decoded symbols improves performance, a common requirement for developers handling large volumes of scanned documents.
+// Title: Limit Barcode Reading to Maximum Three per Image
+// Description: Demonstrates generating multiple Code128 barcodes, combining them into a single image, and reading up to three barcodes from the combined image to reduce processing overhead.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, Bitmap and Graphics for image composition, and BarCodeReader for decoding. Typical scenarios include batch barcode creation, image stitching, and controlled barcode extraction where developers need to limit the number of decoded symbols to improve performance.
 // Prompt: Set maximum number of barcodes per image to three to limit processing overhead.
-// Tags: code128, barcode-generation, barcode-recognition, png, barcodereader, barcodegenerator, aspose.barcode
+// Tags: code128, barcode generation, barcode recognition, limit results, aspose.barcode, png
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates Code128 barcodes, reads them back,
-/// and limits the number of barcodes processed per image to three.
+/// Example program that creates several Code128 barcodes, merges them into one image,
+/// and reads a maximum of three barcodes from the combined image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, reads them with a limit of three per image,
+    /// Entry point. Generates barcodes, combines them, reads up to three barcodes,
     /// and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for sample barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a temporary working directory for all generated files
+        string workDir = Path.Combine(Path.GetTempPath(), "BarCodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workDir);
 
-        // Define sample barcode texts
-        var texts = new List<string> { "ABC123", "DEF456", "GHI789" };
-        var imagePaths = new List<string>();
-
-        // Generate one barcode image per text
-        foreach (string text in texts)
+        // Generate individual barcode images
+        const int barcodeCount = 5;
+        string[] barcodeFiles = new string[barcodeCount];
+        for (int i = 0; i < barcodeCount; i++)
         {
-            string imagePath = Path.Combine(tempFolder, $"barcode_{text}.png");
+            string text = $"Code{i + 1}";
+            string filePath = Path.Combine(workDir, $"barcode_{i + 1}.png");
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, text))
             {
-                // Set X-dimension to control barcode size
-                generator.Parameters.Barcode.XDimension.Point = 2f;
-                // Save the barcode as a PNG file
-                generator.Save(imagePath, BarCodeImageFormat.Png);
+                generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            imagePaths.Add(imagePath);
+            barcodeFiles[i] = filePath;
         }
 
-        // Read barcodes from each image, processing at most three per image
-        foreach (string path in imagePaths)
+        // Combine the generated barcodes into a single horizontal image
+        int singleWidth = 120;
+        int singleHeight = 80;
+        int canvasWidth = singleWidth * barcodeCount;
+        int canvasHeight = singleHeight;
+        string combinedPath = Path.Combine(workDir, "combined.png");
+        using (var canvas = new Bitmap(canvasWidth, canvasHeight))
         {
-            if (!File.Exists(path))
+            using (var graphics = Graphics.FromImage(canvas))
             {
-                Console.WriteLine($"File not found: {path}");
-                continue;
-            }
-
-            using (var reader = new BarCodeReader(path, DecodeType.Code128))
-            {
-                Console.WriteLine($"Reading barcodes from: {Path.GetFileName(path)}");
-                int count = 0;
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                graphics.Clear(Color.White);
+                for (int i = 0; i < barcodeCount; i++)
                 {
-                    if (count >= 3)
-                        break; // Stop after three barcodes
-
-                    Console.WriteLine($"  {result.CodeTypeName}: {result.CodeText}");
-                    count++;
+                    using (var bmp = new Bitmap(barcodeFiles[i]))
+                    {
+                        int x = i * singleWidth;
+                        graphics.DrawImage(bmp, x, 0, singleWidth, singleHeight);
+                    }
                 }
-                Console.WriteLine($"  Barcodes processed: {count}");
             }
+            canvas.Save(combinedPath, ImageFormat.Png);
         }
 
-        // Clean up temporary files and folder
+        // Verify that the combined image was successfully created
+        if (!File.Exists(combinedPath))
+        {
+            Console.WriteLine("Combined image was not created.");
+            return;
+        }
+
+        // Read barcodes from the combined image, limiting the processing to three results
+        using (var reader = new BarCodeReader(combinedPath, DecodeType.Code128))
+        {
+            BarCodeResult[] results = reader.ReadBarCodes();
+            int maxToProcess = 3;
+            int processed = 0;
+            foreach (BarCodeResult result in results)
+            {
+                if (processed >= maxToProcess)
+                    break;
+
+                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+                processed++;
+            }
+            Console.WriteLine($"Total barcodes found: {reader.FoundCount}. Processed: {processed} (max 3).");
+        }
+
+        // Cleanup temporary files and directories
         try
         {
-            foreach (string file in imagePaths)
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-            }
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder);
+            foreach (var file in barcodeFiles)
+                File.Delete(file);
+            File.Delete(combinedPath);
+            Directory.Delete(workDir);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup error: {ex.Message}");
+            // Ignored - cleanup failure should not affect program outcome
         }
     }
 }

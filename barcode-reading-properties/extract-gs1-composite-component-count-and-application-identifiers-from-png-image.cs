@@ -1,107 +1,89 @@
-// Title: Extract GS1 Composite component count and application identifiers from a PNG image
-// Description: Demonstrates reading a GS1 Composite barcode from a PNG file, displaying its linear and 2D component details, and extracting embedded Application Identifiers (AIs).
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, focusing on GS1 Composite symbology. It showcases the use of BarCodeReader, DecodeType.GS1CompositeBar, and the Extended.GS1CompositeBar properties to access component information. Typical use cases include inventory management, logistics, and retail where GS1 Composite barcodes encode both linear and 2D data with AIs.
+// Title: Extract GS1 Composite component count and AI from PNG image
+// Description: Demonstrates how to read a GS1 Composite barcode from a PNG file, determine the number of components (linear and 2D) and extract the embedded Application Identifiers.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarCodeReader with DecodeType.GS1CompositeBar. It shows how to access extended GS1 composite data, count linear and 2D components, and parse Application Identifiers using regular expressions. Developers working with GS1 Composite symbology can use this pattern to retrieve component information and AI values for inventory, logistics, and retail applications.
 // Prompt: Extract GS1 Composite component count and application identifiers from a PNG image.
-// Tags: gs1 composite, barcode recognition, png, application identifiers, aspose.barcode, c#
+// Tags: gs1 composite, barcode recognition, png, application identifiers, component count, aspose.barcode, csharp
 
 using System;
 using System.IO;
-using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Aspose.BarCode;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Sample program that reads a GS1 Composite barcode from a PNG image,
-/// prints component details, and extracts Application Identifiers.
+/// Demonstrates extracting component count and Application Identifiers from a GS1 Composite barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point. Reads a PNG image, decodes GS1 Composite barcode, and outputs component count and AIs.
     /// </summary>
     static void Main()
     {
-        // Path to the PNG image containing the GS1 Composite barcode.
-        string imagePath = "gs1composite.png";
+        // Path to the PNG image containing a GS1 Composite barcode
+        string imagePath = "gs1_composite.png";
 
-        // Verify that the image file exists before attempting to read it.
+        // Verify that the image file exists before attempting to read it
         if (!File.Exists(imagePath))
         {
             Console.WriteLine($"File not found: {imagePath}");
             return;
         }
 
-        // Initialize a BarCodeReader for GS1 Composite barcodes.
-        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.GS1CompositeBar))
+        // Initialize the barcode reader for GS1 Composite decode type
+        using (var reader = new BarCodeReader(imagePath, DecodeType.GS1CompositeBar))
         {
-            // Read all barcodes found in the image.
-            BarCodeResult[] results = reader.ReadBarCodes();
+            BarCodeResult[] results = null;
 
-            // Handle case where no barcode was detected.
+            try
+            {
+                // Attempt to read all barcodes from the image
+                results = reader.ReadBarCodes();
+            }
+            catch (Exception ex)
+            {
+                // Output any errors encountered during reading
+                Console.WriteLine($"Error reading barcode: {ex.Message}");
+                return;
+            }
+
+            // Check if any barcode results were returned
             if (results == null || results.Length == 0)
             {
                 Console.WriteLine("No barcode detected.");
                 return;
             }
 
-            // Process each detected barcode result.
-            foreach (BarCodeResult result in results)
+            // Process each detected barcode result
+            foreach (var result in results)
             {
-                // Access extended GS1 Composite information.
+                // Access the extended GS1 Composite data
                 var ext = result.Extended.GS1CompositeBar;
 
-                Console.WriteLine("=== GS1 Composite Barcode ===");
-                Console.WriteLine($"Component count: 2 (linear + 2D)");
-                Console.WriteLine($"Linear component type: {ext.OneDType}");
-                Console.WriteLine($"Linear component text: {ext.OneDCodeText}");
-                Console.WriteLine($"2D component type: {ext.TwoDType}");
-                Console.WriteLine($"2D component text: {ext.TwoDCodeText}");
+                // Determine component count (linear and 2D parts)
+                int componentCount = 0;
+                if (!string.IsNullOrEmpty(ext.OneDCodeText))
+                    componentCount++;
+                if (!string.IsNullOrEmpty(ext.TwoDCodeText))
+                    componentCount++;
 
-                // Extract Application Identifiers (AIs) from both linear and 2D parts.
-                List<string> ais = new List<string>();
-                ais.AddRange(ExtractApplicationIdentifiers(ext.OneDCodeText));
-                ais.AddRange(ExtractApplicationIdentifiers(ext.TwoDCodeText));
+                Console.WriteLine($"Component Count: {componentCount}");
 
-                // Output extracted AIs, if any.
-                if (ais.Count > 0)
+                // Combine both code texts for AI extraction
+                string combinedCodeText = $"{ext.OneDCodeText} {ext.TwoDCodeText}".Trim();
+
+                // Extract Application Identifiers using regex pattern (e.g., (01), (10), etc.)
+                var aiMatches = Regex.Matches(combinedCodeText, @"\(\d{2,4}\)");
+                Console.WriteLine("Application Identifiers found:");
+                foreach (Match match in aiMatches)
                 {
-                    Console.WriteLine("Application Identifiers found:");
-                    foreach (string ai in ais)
-                    {
-                        Console.WriteLine($"- {ai}");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("No Application Identifiers detected.");
+                    Console.WriteLine($"  {match.Value}");
                 }
 
-                Console.WriteLine();
+                // Optionally, display the raw code texts for each component
+                Console.WriteLine($"Linear Component CodeText: {ext.OneDCodeText}");
+                Console.WriteLine($"2D Component CodeText: {ext.TwoDCodeText}");
             }
         }
-    }
-
-    // Simple parser that extracts AI codes formatted as "(xx)" from a barcode text string.
-    private static List<string> ExtractApplicationIdentifiers(string codeText)
-    {
-        List<string> ais = new List<string>();
-        if (string.IsNullOrEmpty(codeText))
-            return ais;
-
-        int index = 0;
-        while (index < codeText.Length)
-        {
-            int open = codeText.IndexOf('(', index);
-            if (open == -1)
-                break;
-            int close = codeText.IndexOf(')', open + 1);
-            if (close == -1)
-                break;
-
-            string ai = codeText.Substring(open, close - open + 1);
-            ais.Add(ai);
-            index = close + 1;
-        }
-        return ais;
     }
 }

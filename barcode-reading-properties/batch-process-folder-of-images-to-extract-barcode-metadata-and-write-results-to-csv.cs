@@ -1,127 +1,106 @@
-// Title: Batch barcode extraction to CSV
-// Description: Demonstrates generating sample barcode images, reading them, and exporting metadata to a CSV file.
-// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing how to use BarcodeGenerator, BarCodeReader, and related classes to create, recognize, and export barcode information. Typical use cases include bulk scanning of images, inventory automation, and data collection where developers need to extract barcode details and store them in structured formats like CSV.
+// Title: Batch barcode image processing and CSV export
+// Description: Demonstrates generating sample barcode images, reading them, extracting metadata, and writing the results to a CSV file.
+// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing how to use the BarcodeGenerator for image creation and BarCodeReader for recognition. Typical use cases include bulk scanning of documents, inventory management, and automated data extraction where developers need to process multiple images, retrieve barcode details, and store them in a structured format such as CSV.
 // Prompt: Batch process a folder of images to extract barcode metadata and write results to CSV.
-// Tags: barcode, batch processing, csv, generation, recognition, aspose.barcode
+// Tags: barcode symbology, batch processing, csv output, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Text;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch generation, recognition, and CSV export of various barcode types.
+/// Contains the entry point for the batch barcode processing example.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcode images, reads them, and writes metadata to a CSV file.
+    /// Generates sample barcode images, reads them, extracts metadata, and writes results to a CSV file.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the batch processing
-        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(batchFolder);
+        // Create a unique temporary folder for sample barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BatchBarcodes_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // List to hold paths of generated barcode images
+        // Prepare sample barcode data (symbology, text, and output file name)
+        var samples = new List<(BaseEncodeType Encode, string Text, string FileName)>
+        {
+            (EncodeTypes.Code128, "CODE128_SAMPLE", "code128.png"),
+            (EncodeTypes.QR, "QR_SAMPLE_TEXT", "qr.png"),
+            (EncodeTypes.DataMatrix, "DMATRIX", "datamatrix.png"),
+            (EncodeTypes.Aztec, "AZTEC_SAMPLE", "aztec.png"),
+            (EncodeTypes.Pdf417, "PDF417_SAMPLE", "pdf417.png")
+        };
+
+        // Generate barcode images and collect their file paths
         var imageFiles = new List<string>();
-
-        // -------------------- Generate sample barcode images --------------------
-
-        // Sample 1: Code128
-        string file1 = Path.Combine(batchFolder, "code128.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        foreach (var (encode, text, fileName) in samples)
         {
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Save(file1, BarCodeImageFormat.Png);
-        }
-        imageFiles.Add(file1);
-
-        // Sample 2: QR
-        string file2 = Path.Combine(batchFolder, "qr.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
-        {
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Save(file2, BarCodeImageFormat.Png);
-        }
-        imageFiles.Add(file2);
-
-        // Sample 3: DataMatrix
-        string file3 = Path.Combine(batchFolder, "datamatrix.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "DM12345"))
-        {
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Save(file3, BarCodeImageFormat.Png);
-        }
-        imageFiles.Add(file3);
-
-        // Sample 4: Aztec
-        string file4 = Path.Combine(batchFolder, "aztec.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Aztec, "AztecTest"))
-        {
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Save(file4, BarCodeImageFormat.Png);
-        }
-        imageFiles.Add(file4);
-
-        // Sample 5: PDF417
-        string file5 = Path.Combine(batchFolder, "pdf417.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "PDF417Test"))
-        {
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Save(file5, BarCodeImageFormat.Png);
-        }
-        imageFiles.Add(file5);
-
-        // -------------------- Prepare CSV output --------------------
-        var csvBuilder = new StringBuilder();
-        csvBuilder.AppendLine("FileName,CodeType,CodeText,Confidence,ReadingQuality,Angle");
-
-        // -------------------- Process each image file --------------------
-        foreach (string imagePath in imageFiles)
-        {
-            if (!File.Exists(imagePath))
+            string filePath = Path.Combine(tempFolder, fileName);
+            using (var generator = new BarcodeGenerator(encode, text))
             {
-                Console.WriteLine($"Warning: File not found - {imagePath}");
-                continue;
+                generator.Save(filePath, BarCodeImageFormat.Png);
             }
+            imageFiles.Add(filePath);
+        }
 
-            try
+        // Prepare CSV output file
+        string csvPath = Path.Combine(tempFolder, "BarcodeResults.csv");
+        using (var writer = new StreamWriter(csvPath))
+        {
+            // Write CSV header
+            writer.WriteLine("FileName,CodeText,CodeTypeName,ReadingQuality,RegionX,RegionY,RegionWidth,RegionHeight,Angle");
+
+            // Process each generated image file
+            for (int i = 0; i < imageFiles.Count; i++)
             {
-                // Initialize reader for all supported barcode types
-                using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+                string imagePath = imageFiles[i];
+                if (!File.Exists(imagePath))
                 {
-                    // Iterate through all detected barcodes in the image
-                    foreach (var result in reader.ReadBarCodes())
+                    Console.WriteLine($"File not found: {imagePath}");
+                    continue;
+                }
+
+                try
+                {
+                    // Initialize the barcode reader for all supported types
+                    using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
                     {
-                        string fileName = Path.GetFileName(imagePath);
-                        string codeType = result.CodeTypeName ?? "";
-                        string codeText = result.CodeText ?? "";
-                        string confidence = result.Confidence.ToString();
-                        string readingQuality = result.ReadingQuality.ToString();
-                        string angle = result.Region.Angle.ToString();
-
-                        // Escape commas in text fields to preserve CSV format
-                        codeText = codeText.Replace(",", " ");
-
-                        // Append a line with the extracted metadata
-                        csvBuilder.AppendLine($"{fileName},{codeType},{codeText},{confidence},{readingQuality},{angle}");
+                        // Read all barcodes found in the image
+                        BarCodeResult[] results = reader.ReadBarCodes();
+                        foreach (var result in results)
+                        {
+                            var rect = result.Region.Rectangle;
+                            // Build a CSV line with barcode metadata; extra arguments are ignored by String.Format
+                            string line = string.Format(
+                                "\"{0}\",\"{1}\",\"{2}\",{3},{4},{5},{6},{7}",
+                                Path.GetFileName(imagePath),                     // File name
+                                result.CodeText?.Replace("\"", "\"\""),         // Escaped code text
+                                result.CodeTypeName,                             // Symbology name
+                                result.ReadingQuality,                           // Quality metric
+                                rect.X,                                          // Region X
+                                rect.Y,                                          // Region Y
+                                rect.Width,                                      // Region width
+                                rect.Height,                                     // Region height
+                                result.Region.Angle);                            // Rotation angle (extra argument)
+                            writer.WriteLine(line);
+                        }
                     }
                 }
-            }
-            catch (ArgumentException ex)
-            {
-                Console.WriteLine($"Warning: Unable to load image '{imagePath}'. {ex.Message}");
+                catch (ArgumentException ex)
+                {
+                    Console.WriteLine($"Skipping file due to load error: {imagePath} ({ex.Message})");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error processing file {imagePath}: {ex.Message}");
+                }
             }
         }
 
-        // -------------------- Write CSV file --------------------
-        string csvPath = Path.Combine(batchFolder, "BarcodeResults.csv");
-        File.WriteAllText(csvPath, csvBuilder.ToString());
-
-        Console.WriteLine($"Batch processing completed. Results saved to: {csvPath}");
+        Console.WriteLine($"Barcode processing complete. Results saved to: {csvPath}");
     }
 }

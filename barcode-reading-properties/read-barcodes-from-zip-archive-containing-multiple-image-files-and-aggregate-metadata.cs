@@ -1,191 +1,153 @@
-// Title: Read barcodes from a zip archive and aggregate metadata
-// Description: Demonstrates generating several barcode types, packaging them into a zip file, then reading each image to extract barcode data and extended metadata.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create QR, Aztec, DotCode, and PDF417 barcodes with structured‑append or macro metadata, compress them into a ZIP archive, and then employ BarCodeReader with DecodeType.AllSupportedTypes to decode the images and collect extended information. Developers working with bulk barcode processing, archival storage, or metadata extraction will find this pattern useful.
+// Title: Read barcodes from a ZIP archive and collect extended metadata
+// Description: Demonstrates how to extract image files from a ZIP archive, decode all supported barcode types using Aspose.BarCode, and aggregate their extended metadata such as QR, Aztec, DotCode, and PDF417 details.
+// Category-Description: This example belongs to the Aspose.BarCode reading category, showcasing the BarCodeReader class with DecodeType.AllSupportedTypes. Typical use cases include batch processing of scanned documents, inventory images, or any collection of barcode‑bearing pictures stored in archives. Developers often need to iterate over archive entries, decode barcodes, and capture additional information like structured‑append parameters or macro PDF417 identifiers.
 // Prompt: Read barcodes from a zip archive containing multiple image files and aggregate metadata.
-// Tags: barcode, generation, recognition, zip, metadata, qr, aztec, dotcode, pdf417, aspose.barcode
+// Tags: barcode, read, zip, metadata, aspose.barcode, barcodereader, extended, qr, aztec, dotcode, pdf417
 
 using System;
 using System.IO;
 using System.IO.Compression;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that generates barcodes, stores them in a ZIP archive,
-/// reads each image back, and aggregates the extracted barcode metadata.
+/// Holds barcode information and extracted extended metadata for a single image file.
+/// </summary>
+class BarcodeInfo
+{
+    public string FileName { get; set; }
+    public string CodeTypeName { get; set; }
+    public string CodeText { get; set; }
+    public Dictionary<string, string> Metadata { get; set; }
+}
+
+/// <summary>
+/// Demonstrates batch barcode reading from a ZIP archive and metadata aggregation.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point. Processes the ZIP file, reads barcodes, and prints results to the console.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for sample barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Path to the ZIP archive containing barcode images.
+        string zipPath = "barcodes.zip";
 
-        // List of generated barcode file paths
-        var barcodeFiles = new List<string>();
-
-        // ------------------------------------------------------------
-        // Generate QR code with structured append metadata
-        // ------------------------------------------------------------
-        string qrPath = Path.Combine(tempFolder, "qr.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "SampleQR"))
+        // Verify that the ZIP file exists before proceeding.
+        if (!File.Exists(zipPath))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Parameters.Barcode.QR.StructuredAppend.TotalCount = 2;
-            generator.Parameters.Barcode.QR.StructuredAppend.SequenceIndicator = 0;
-            generator.Parameters.Barcode.QR.StructuredAppend.ParityByte = 123;
-            generator.Save(qrPath, BarCodeImageFormat.Png);
+            Console.WriteLine($"Zip file not found: {zipPath}");
+            return;
         }
-        barcodeFiles.Add(qrPath);
 
-        // ------------------------------------------------------------
-        // Generate Aztec code with metadata
-        // ------------------------------------------------------------
-        string aztecPath = Path.Combine(tempFolder, "aztec.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Aztec, "SampleAztec"))
+        // Collection that will hold information for all decoded barcodes.
+        var allInfos = new List<BarcodeInfo>();
+
+        // Open the ZIP archive for reading.
+        using (FileStream zipStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read))
+        using (ZipArchive archive = new ZipArchive(zipStream, ZipArchiveMode.Read))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Parameters.Barcode.Aztec.SymbolMode = AztecSymbolMode.FullRange;
-            generator.Parameters.Barcode.Aztec.IsReaderInitialization = true;
-            generator.Parameters.Barcode.Aztec.StructuredAppendBarcodeId = 2;
-            generator.Parameters.Barcode.Aztec.StructuredAppendBarcodesCount = 3;
-            generator.Parameters.Barcode.Aztec.StructuredAppendFileId = "File01";
-            generator.Save(aztecPath, BarCodeImageFormat.Png);
-        }
-        barcodeFiles.Add(aztecPath);
-
-        // ------------------------------------------------------------
-        // Generate DotCode with metadata
-        // ------------------------------------------------------------
-        string dotPath = Path.Combine(tempFolder, "dotcode.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.DotCode, "SampleDot"))
-        {
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
-            generator.Parameters.Barcode.DotCode.IsReaderInitialization = true;
-            generator.Parameters.Barcode.DotCode.StructuredAppendModeBarcodesCount = 2;
-            generator.Parameters.Barcode.DotCode.StructuredAppendModeBarcodeId = 1;
-            generator.Save(dotPath, BarCodeImageFormat.Png);
-        }
-        barcodeFiles.Add(dotPath);
-
-        // ------------------------------------------------------------
-        // Generate PDF417 with macro metadata
-        // ------------------------------------------------------------
-        string pdf417Path = Path.Combine(tempFolder, "pdf417.png");
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "SamplePDF417"))
-        {
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
-            generator.Parameters.Barcode.Pdf417.MacroPdf417FileID = 100;
-            generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentID = 1;
-            generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentsCount = 2;
-            generator.Save(pdf417Path, BarCodeImageFormat.Png);
-        }
-        barcodeFiles.Add(pdf417Path);
-
-        // ------------------------------------------------------------
-        // Create a zip archive containing the generated images
-        // ------------------------------------------------------------
-        string zipPath = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N") + ".zip");
-        ZipFile.CreateFromDirectory(tempFolder, zipPath);
-
-        // Prepare a list to hold aggregated metadata
-        var aggregated = new List<string>();
-
-        // ------------------------------------------------------------
-        // Open the zip archive and read each image
-        // ------------------------------------------------------------
-        using (var zip = ZipFile.OpenRead(zipPath))
-        {
-            foreach (var entry in zip.Entries)
+            // Iterate through each entry (file) in the archive.
+            foreach (var entry in archive.Entries)
             {
-                // Simple filter for common image extensions
-                string ext = Path.GetExtension(entry.Name).ToLowerInvariant();
-                if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".bmp" && ext != ".gif")
+                // Filter supported image extensions.
+                string ext = Path.GetExtension(entry.FullName).ToLowerInvariant();
+                if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".bmp" && ext != ".gif" && ext != ".tif" && ext != ".tiff")
                     continue;
 
-                using (var entryStream = entry.Open())
-                using (var ms = new MemoryStream())
+                // Load the image entry into a memory stream.
+                using (MemoryStream ms = new MemoryStream())
                 {
-                    entryStream.CopyTo(ms);
-                    ms.Position = 0;
-
-                    BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-                    using (var reader = new BarCodeReader(ms, decodeType))
+                    using (Stream entryStream = entry.Open())
                     {
-                        foreach (var result in reader.ReadBarCodes())
+                        entryStream.CopyTo(ms);
+                    }
+                    ms.Position = 0; // Reset stream position for reading.
+
+                    // Configure the reader to decode all supported barcode types.
+                    BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
+                    using (BarCodeReader reader = new BarCodeReader(ms, decodeType))
+                    {
+                        try
                         {
-                            var lines = new List<string>();
-                            lines.Add($"File: {entry.Name}");
-                            lines.Add($"  CodeType: {result.CodeTypeName}");
-                            lines.Add($"  CodeText: {result.CodeText}");
-
-                            // QR metadata
-                            if (result.Extended.QR != null)
+                            // Decode all barcodes present in the image.
+                            BarCodeResult[] results = reader.ReadBarCodes();
+                            foreach (var result in results)
                             {
-                                var qr = result.Extended.QR;
-                                if (qr.StructuredAppendModeBarCodesQuantity != -1)
-                                    lines.Add($"  QR StructuredAppend Quantity: {qr.StructuredAppendModeBarCodesQuantity}");
-                                if (qr.StructuredAppendModeBarCodeIndex != -1)
-                                    lines.Add($"  QR StructuredAppend Index: {qr.StructuredAppendModeBarCodeIndex}");
-                                if (qr.StructuredAppendModeParityData != -1)
-                                    lines.Add($"  QR StructuredAppend Parity: {qr.StructuredAppendModeParityData}");
-                            }
+                                // Populate basic barcode information.
+                                var info = new BarcodeInfo
+                                {
+                                    FileName = entry.FullName,
+                                    CodeTypeName = result.CodeTypeName,
+                                    CodeText = result.CodeText,
+                                    Metadata = new Dictionary<string, string>()
+                                };
 
-                            // Aztec metadata
-                            if (result.Extended.Aztec != null)
-                            {
-                                var az = result.Extended.Aztec;
-                                lines.Add($"  Aztec IsReaderInitialization: {az.IsReaderInitialization}");
-                                lines.Add($"  Aztec StructuredAppend BarcodeId: {az.StructuredAppendBarcodeId}");
-                                lines.Add($"  Aztec StructuredAppend BarcodesCount: {az.StructuredAppendBarcodesCount}");
-                                lines.Add($"  Aztec StructuredAppend FileId: {az.StructuredAppendFileId}");
-                            }
+                                // ----------- Extract QR code extended metadata -----------
+                                var qrExt = result.Extended.QR;
+                                if (qrExt != null)
+                                {
+                                    info.Metadata["QR_BarcodesQuantity"] = qrExt.StructuredAppendModeBarCodesQuantity.ToString();
+                                    info.Metadata["QR_BarcodeIndex"] = qrExt.StructuredAppendModeBarCodeIndex.ToString();
+                                    info.Metadata["QR_ParityData"] = qrExt.StructuredAppendModeParityData.ToString();
+                                }
 
-                            // DotCode metadata
-                            if (result.Extended.DotCode != null)
-                            {
-                                var dot = result.Extended.DotCode;
-                                lines.Add($"  DotCode IsReaderInitialization: {dot.IsReaderInitialization}");
-                                lines.Add($"  DotCode StructuredAppend BarcodesCount: {dot.StructuredAppendModeBarcodesCount}");
-                                lines.Add($"  DotCode StructuredAppend BarcodeId: {dot.StructuredAppendModeBarcodeId}");
-                            }
+                                // ----------- Extract Aztec code extended metadata -----------
+                                var azExt = result.Extended.Aztec;
+                                if (azExt != null)
+                                {
+                                    info.Metadata["Aztec_IsReaderInitialization"] = azExt.IsReaderInitialization.ToString();
+                                    info.Metadata["Aztec_StructuredAppendBarcodeId"] = azExt.StructuredAppendBarcodeId.ToString();
+                                    info.Metadata["Aztec_StructuredAppendBarcodesCount"] = azExt.StructuredAppendBarcodesCount.ToString();
+                                    info.Metadata["Aztec_StructuredAppendFileId"] = azExt.StructuredAppendFileId ?? string.Empty;
+                                }
 
-                            // PDF417 metadata
-                            if (result.Extended.Pdf417 != null)
-                            {
-                                var pdf = result.Extended.Pdf417;
-                                lines.Add($"  PDF417 MacroFileID: {pdf.MacroPdf417FileID}");
-                                lines.Add($"  PDF417 MacroSegmentID: {pdf.MacroPdf417SegmentID}");
-                                lines.Add($"  PDF417 MacroSegmentsCount: {pdf.MacroPdf417SegmentsCount}");
-                            }
+                                // ----------- Extract DotCode extended metadata -----------
+                                var dotExt = result.Extended.DotCode;
+                                if (dotExt != null)
+                                {
+                                    info.Metadata["DotCode_IsReaderInitialization"] = dotExt.IsReaderInitialization.ToString();
+                                    info.Metadata["DotCode_StructuredAppendBarcodesCount"] = dotExt.StructuredAppendModeBarcodesCount.ToString();
+                                    info.Metadata["DotCode_StructuredAppendBarcodeId"] = dotExt.StructuredAppendModeBarcodeId.ToString();
+                                }
 
-                            aggregated.Add(string.Join(Environment.NewLine, lines));
+                                // ----------- Extract PDF417 extended metadata -----------
+                                var pdfExt = result.Extended.Pdf417;
+                                if (pdfExt != null)
+                                {
+                                    info.Metadata["Pdf417_MacroFileID"] = pdfExt.MacroPdf417FileID.ToString();
+                                    info.Metadata["Pdf417_MacroSegmentID"] = pdfExt.MacroPdf417SegmentID.ToString();
+                                    info.Metadata["Pdf417_MacroSegmentsCount"] = pdfExt.MacroPdf417SegmentsCount.ToString();
+                                }
+
+                                // Add the populated info object to the master list.
+                                allInfos.Add(info);
+                            }
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            // Handle cases where the image cannot be processed as a barcode.
+                            Console.WriteLine($"Failed to read barcode from {entry.FullName}: {ex.Message}");
                         }
                     }
                 }
             }
         }
 
-        // ------------------------------------------------------------
-        // Output aggregated metadata
-        // ------------------------------------------------------------
-        Console.WriteLine("Aggregated Barcode Metadata:");
-        foreach (var entryInfo in aggregated)
+        // Output the aggregated barcode information to the console.
+        foreach (var info in allInfos)
         {
-            Console.WriteLine(entryInfo);
-            Console.WriteLine(new string('-', 40));
+            Console.WriteLine($"File: {info.FileName}");
+            Console.WriteLine($"  Type: {info.CodeTypeName}");
+            Console.WriteLine($"  Text: {info.CodeText}");
+            foreach (var kvp in info.Metadata)
+            {
+                Console.WriteLine($"  {kvp.Key}: {kvp.Value}");
+            }
+            Console.WriteLine();
         }
-
-        // ------------------------------------------------------------
-        // Cleanup temporary files (optional)
-        // ------------------------------------------------------------
-        try { Directory.Delete(tempFolder, true); } catch { }
-        try { File.Delete(zipPath); } catch { }
     }
 }

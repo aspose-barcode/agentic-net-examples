@@ -1,73 +1,59 @@
 // Title: Generate and Read a Code128 Barcode with Proper Resource Disposal
-// Description: This example generates a Code128 barcode image, saves it to a temporary file, then reads it back using BarCodeReader, demonstrating correct disposal of unmanaged resources.
-// Category-Description: This sample belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Developers often need to generate barcodes for labeling, inventory, or ticketing systems and then validate or extract the encoded data. The example highlights proper resource management with using blocks, a common requirement when working with unmanaged resources in barcode processing.
+// Description: This example creates a Code128 barcode image, saves it to a temporary file, reads the barcode using BarCodeReader, and cleans up resources.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition workflows. It showcases the use of BarcodeGenerator to encode data, BarCodeReader to decode barcodes, and proper disposal of unmanaged resources via using blocks. Developers working with barcode creation, scanning, or batch processing often need these patterns to ensure memory safety and file cleanup.
 // Prompt: Dispose BarCodeReader instance properly within a using block to release unmanaged resources.
-// Tags: code128, barcode generation, barcode recognition, resource disposal, aspose.barcode, c#
+// Tags: barcode symbology, generation, recognition, code128, disposal, aspose.barcode, png
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode, saving it to a temporary file,
-/// reading it back, and properly disposing of the BarCodeReader.
+/// Demonstrates how to generate a Code128 barcode, read it, and clean up resources correctly.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo. Generates a barcode, reads it, and cleans up temporary files.
+    /// Entry point of the example. Generates a barcode image, reads it, and deletes the temporary file.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Define a temporary file path for the generated barcode image
+        string imagePath = Path.Combine(Path.GetTempPath(), "sample_barcode.png");
 
-        // Define the output path and the text to encode
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
-        string codeText = "1234567890";
-
-        // Generate a Code128 barcode image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Generate a Code128 barcode and save it as a PNG file
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully
-        if (!File.Exists(barcodePath))
+        // Verify that the image was created successfully
+        if (!File.Exists(imagePath))
         {
-            Console.WriteLine("Failed to create barcode image.");
+            Console.WriteLine("Failed to create the barcode image.");
             return;
         }
 
-        // Read the barcode using BarCodeReader inside a using block to ensure proper disposal
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // Read the barcode from the image using a using block to ensure proper disposal of BarCodeReader
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
         {
-            BarCodeResult[] results = reader.ReadBarCodes();
-            if (results.Length == 0)
+            var results = reader.ReadBarCodes();
+            foreach (var result in results)
             {
-                Console.WriteLine("No barcodes were detected.");
-            }
-            else
-            {
-                foreach (var result in results)
-                {
-                    Console.WriteLine($"Detected Type: {result.CodeTypeName}, Text: {result.CodeText}");
-                }
+                Console.WriteLine($"Detected Type: {result.CodeTypeName}, Text: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files and folder; ignore any errors during cleanup
+        // Attempt to delete the temporary image file; ignore any errors that occur during cleanup
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            File.Delete(imagePath);
         }
         catch
         {
-            // Ignored - cleanup failure should not affect demo execution
+            // Suppress exceptions to avoid breaking the flow if the file cannot be deleted
         }
     }
 }

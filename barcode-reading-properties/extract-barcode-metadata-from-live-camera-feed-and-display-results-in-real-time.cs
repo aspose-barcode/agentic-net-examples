@@ -1,102 +1,100 @@
-// Title: Extract PDF417 macro metadata from generated barcodes
-// Description: Demonstrates generating PDF417 barcodes with macro metadata, reading them, and displaying extracted information. Useful for verifying macro data in batch barcode processing.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create PDF417 barcodes with macro information and BarCodeReader to decode and retrieve extended PDF417 metadata such as file ID, segment ID, and segment count. Developers working with bulk PDF417 documents, inventory tracking, or secure data transmission often need to embed and read macro data, making this pattern a common requirement.
+// Title: Extract barcode metadata from generated images and display detailed results
+// Description: This example generates several barcode images in memory, reads them using Aspose.BarCode, and prints comprehensive metadata such as the encoded text, symbology, detection quality, region coordinates, orientation, and PDF417 extended information.
+// Category-Description: Demonstrates combined use of Aspose.BarCode.Generation.BarcodeGenerator and Aspose.BarCode.BarCodeRecognition.BarCodeReader for creating and recognizing barcodes. Typical scenarios include automated testing of barcode pipelines, validation of encoding parameters, and extraction of supplemental data (e.g., PDF417 macro information). Developers working with barcode generation, high‑quality recognition, or metadata extraction will find this pattern useful.
 // Prompt: Extract barcode metadata from live camera feed and display results in real time.
-// Tags: pdf417, macro, metadata, barcode generation, barcode recognition, aspose.barcode, csharp
+// Tags: barcode, symbology, generation, recognition, metadata, pdf417, qr, code128, aspose.barcode, csharp
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample program that generates PDF417 barcodes with macro metadata,
-/// reads them back, and prints the extracted information to the console.
+/// Demonstrates how to generate barcodes, read them, and output detailed metadata using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Generates a series of barcodes, decodes each one, and outputs metadata.
+    /// Entry point of the example. Generates sample barcodes, reads them, and prints detection details.
     /// </summary>
     static void Main()
     {
-        // Number of barcode samples to generate and process
-        const int sampleCount = 3;
-
-        // Iterate through each sample
-        for (int i = 1; i <= sampleCount; i++)
+        // Define a collection of sample barcodes to generate (type and text).
+        var samples = new List<(BaseEncodeType Encode, string Text)>
         {
-            // ------------------------------------------------------------
-            // Generate a PDF417 barcode with macro metadata and store it in memory
-            // ------------------------------------------------------------
-            using (var barcodeStream = new MemoryStream())
+            (EncodeTypes.QR, "Sample QR Code"),
+            (EncodeTypes.Pdf417, "Sample PDF417 Code"),
+            (EncodeTypes.Code128, "CODE128123")
+        };
+
+        // Process each sample barcode.
+        foreach (var sample in samples)
+        {
+            // Generate the barcode image and store it in a memory stream.
+            using (var ms = new MemoryStream())
             {
-                using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, $"SampleData{i}"))
+                // Create a generator for the current barcode type and text.
+                using (var generator = new BarcodeGenerator(sample.Encode, sample.Text))
                 {
-                    // Set macro-specific properties
-                    generator.Parameters.Barcode.Pdf417.MacroPdf417FileID = 1000 + i;
-                    generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentID = i;
-                    generator.Parameters.Barcode.Pdf417.MacroPdf417SegmentsCount = sampleCount;
-
-                    // Define visual appearance
-                    generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                    generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-
-                    // Save the generated barcode as PNG into the memory stream
-                    generator.Save(barcodeStream, BarCodeImageFormat.Png);
+                    // Save the generated image as PNG into the memory stream.
+                    generator.Save(ms, BarCodeImageFormat.Png);
                 }
 
-                // Reset stream position for reading
-                barcodeStream.Position = 0;
+                // Reset stream position to the beginning before reading.
+                ms.Position = 0;
 
-                // ------------------------------------------------------------
-                // Read the barcode from the memory stream and extract metadata
-                // ------------------------------------------------------------
-                using (var reader = new BarCodeReader(barcodeStream, DecodeType.AllSupportedTypes))
+                // Initialize a reader that can decode all supported barcode types.
+                using (var reader = new BarCodeReader(ms, DecodeType.AllSupportedTypes))
                 {
-                    // Use high-quality settings for more reliable detection
+                    // Apply high‑quality settings to improve detection reliability.
                     reader.QualitySettings = QualitySettings.HighQuality;
+                    reader.QualitySettings.Deconvolution = DeconvolutionMode.Fast;
 
                     BarCodeResult[] results;
                     try
                     {
-                        // Perform the recognition
+                        // Attempt to read all barcodes from the stream.
                         results = reader.ReadBarCodes();
                     }
                     catch (RecognitionAbortedException ex)
                     {
+                        // Handle cases where recognition cannot be completed.
                         Console.WriteLine($"Recognition aborted: {ex.Message}");
                         continue;
                     }
 
-                    // Handle case where no barcode was detected
+                    // If no barcodes were detected, inform the user and move to the next sample.
                     if (results.Length == 0)
                     {
-                        Console.WriteLine($"No barcode detected in sample {i}.");
+                        Console.WriteLine("No barcode detected.");
                         continue;
                     }
 
-                    // Output information for each detected barcode
+                    // Output detailed information for each detected barcode.
                     foreach (var result in results)
                     {
-                        Console.WriteLine($"Sample {i}:");
-                        Console.WriteLine($"  Code Text : {result.CodeText}");
-                        Console.WriteLine($"  Code Type : {result.CodeTypeName}");
+                        Console.WriteLine("=== Detected Barcode ===");
+                        Console.WriteLine($"Code Text: {result.CodeText}");
+                        Console.WriteLine($"Symbology: {result.CodeTypeName}");
+                        Console.WriteLine($"Reading Quality: {result.ReadingQuality}");
 
-                        // Region and orientation details
+                        // Region information provides location and size of the barcode in the image.
                         var rect = result.Region.Rectangle;
-                        Console.WriteLine($"  Region    : X={rect.X}, Y={rect.Y}, Width={rect.Width}, Height={rect.Height}");
-                        Console.WriteLine($"  Angle     : {result.Region.Angle} degrees");
+                        Console.WriteLine($"Region - X:{rect.X}, Y:{rect.Y}, Width:{rect.Width}, Height:{rect.Height}");
+                        Console.WriteLine($"Orientation Angle: {result.Region.Angle}");
 
-                        // PDF417 specific macro metadata
-                        var pdf417Ext = result.Extended.Pdf417;
-                        if (pdf417Ext != null)
+                        // If the barcode is PDF417, display any extended macro metadata that may be present.
+                        if (result.Extended != null && result.Extended.Pdf417 != null)
                         {
-                            Console.WriteLine($"  PDF417 Macro File ID   : {pdf417Ext.MacroPdf417FileID}");
-                            Console.WriteLine($"  PDF417 Macro Segment ID: {pdf417Ext.MacroPdf417SegmentID}");
-                            Console.WriteLine($"  PDF417 Macro Segments Count: {pdf417Ext.MacroPdf417SegmentsCount}");
+                            var pdfExt = result.Extended.Pdf417;
+                            Console.WriteLine("PDF417 Extended Metadata:");
+                            Console.WriteLine($"MacroPdf417FileID: {pdfExt.MacroPdf417FileID}");
+                            Console.WriteLine($"MacroPdf417SegmentID: {pdfExt.MacroPdf417SegmentID}");
+                            Console.WriteLine($"MacroPdf417SegmentsCount: {pdfExt.MacroPdf417SegmentsCount}");
                         }
 
                         Console.WriteLine();

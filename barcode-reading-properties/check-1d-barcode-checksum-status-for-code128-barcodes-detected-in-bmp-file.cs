@@ -1,113 +1,80 @@
-// Title: Check Code128 barcode checksum in a BMP image
-// Description: Generates a Code128 barcode, saves it as a BMP file, then reads the image to display the barcode text and checksum status.
-// Category-Description: This example demonstrates Aspose.BarCode generation and recognition for 1D symbologies. It uses BarcodeGenerator to create a barcode image and BarCodeReader with checksum validation to extract barcode data. Developers working with barcode creation, image-based scanning, or checksum verification will find this pattern useful for automated processing pipelines.
+// Title: Check 1D barcode checksum status for Code128 barcodes in a BMP image
+// Description: Demonstrates how to read a Code128 barcode from a BMP file and determine whether its checksum is valid or invalid.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, illustrating the use of BarCodeReader and BarcodeSettings to validate checksum for 1D symbologies such as Code128. Developers often need to verify barcode integrity when processing scanned images, and this snippet shows how to toggle checksum validation on and off to detect valid and invalid barcodes.
 // Prompt: Check 1D barcode checksum status for Code128 barcodes detected in a BMP file.
-// Tags: code128, checksum, barcode, generation, recognition, bmp, aspose.barcode
+// Tags: code128, checksum, barcode, recognition, bmp, aspose.barcode, 1d, validation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
-using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates how to generate a Code128 barcode, save it as BMP,
-/// read it back, and display checksum information using Aspose.BarCode.
+/// Example program that checks the checksum status of Code128 barcodes found in a BMP image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary folder, generates a barcode,
-    /// reads it with checksum validation, and cleans up resources.
+    /// Entry point. Reads a BMP file, attempts to decode Code128 barcodes with checksum validation enabled,
+    /// and reports whether the checksum is valid, invalid, or if no barcode is found.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Code128ChecksumDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Build the full path to the BMP file that contains the Code128 barcode(s)
+        string imagePath = Path.Combine(Directory.GetCurrentDirectory(), "sample.bmp");
 
-        // Define the full path for the BMP image to be created
-        string imagePath = Path.Combine(tempFolder, "code128.bmp");
-
-        try
+        // Verify that the file exists before attempting to read it
+        if (!File.Exists(imagePath))
         {
-            // ------------------------------------------------------------
-            // Generate a Code128 barcode image (BMP)
-            // ------------------------------------------------------------
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "Aspose1234"))
-            {
-                // Set the X-dimension (module width) in pixels for better readability
-                generator.Parameters.Barcode.XDimension.Pixels = 2;
+            Console.WriteLine($"File not found: {imagePath}");
+            return;
+        }
 
-                // Save the generated barcode as a BMP file
-                generator.Save(imagePath, BarCodeImageFormat.Bmp);
+        // ------------------------------------------------------------
+        // First attempt: read with checksum validation turned ON (default behavior)
+        // ------------------------------------------------------------
+        bool checksumValid = false;
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        {
+            // Enable checksum validation
+            reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
+
+            // Iterate through all detected barcodes
+            foreach (BarCodeResult result in reader.ReadBarCodes())
+            {
+                Console.WriteLine($"Detected Code128 barcode:");
+                Console.WriteLine($"  CodeText: {result.CodeText}");
+                // If we reach this point, the checksum was considered valid
+                checksumValid = true;
             }
+        }
 
-            // Verify that the image file was successfully created
-            if (!File.Exists(imagePath))
+        // If a barcode was found with a valid checksum, report and exit
+        if (checksumValid)
+        {
+            Console.WriteLine("Checksum status: VALID");
+            return;
+        }
+
+        // ------------------------------------------------------------
+        // Second attempt: read with checksum validation turned OFF
+        // This reveals barcodes that exist but have an invalid checksum
+        // ------------------------------------------------------------
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.Code128))
+        {
+            // Disable checksum validation
+            reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.Off;
+
+            foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine("Failed to create barcode image.");
+                Console.WriteLine($"Detected Code128 barcode (checksum ignored):");
+                Console.WriteLine($"  CodeText: {result.CodeText}");
+                Console.WriteLine("Checksum status: INVALID");
                 return;
             }
-
-            // ------------------------------------------------------------
-            // Read the barcode from the BMP file and check checksum status
-            // ------------------------------------------------------------
-            using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.Code128))
-            {
-                // Enable checksum validation (required for Code128)
-                reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
-
-                bool anyFound = false;
-
-                // Iterate through all detected barcodes (should be only one in this demo)
-                foreach (BarCodeResult result in reader.ReadBarCodes())
-                {
-                    anyFound = true;
-
-                    Console.WriteLine($"Code Type: {result.CodeTypeName}");
-                    Console.WriteLine($"Code Text: {result.CodeText}");
-
-                    // For Code128, checksum is obligatory; display it if available via extended parameters
-                    if (result.Extended?.OneD != null)
-                    {
-                        Console.WriteLine($"Checksum: {result.Extended.OneD.CheckSum}");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Checksum information not available via OneD extended parameters.");
-                    }
-
-                    Console.WriteLine(new string('-', 40));
-                }
-
-                if (!anyFound)
-                {
-                    Console.WriteLine("No Code128 barcode detected in the image.");
-                }
-            }
         }
-        catch (Exception ex)
-        {
-            // Output any unexpected errors
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-        finally
-        {
-            // ------------------------------------------------------------
-            // Clean up temporary files and folder
-            // ------------------------------------------------------------
-            try
-            {
-                if (Directory.Exists(tempFolder))
-                {
-                    Directory.Delete(tempFolder, true);
-                }
-            }
-            catch
-            {
-                // Suppress any exceptions that occur during cleanup
-            }
-        }
+
+        // No Code128 barcode was detected in the image
+        Console.WriteLine("No Code128 barcode detected in the image.");
     }
 }

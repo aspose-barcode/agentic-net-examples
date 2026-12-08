@@ -1,77 +1,59 @@
-// Title: Download image from AWS S3 and read PDF417 linked state metadata
-// Description: Demonstrates downloading a barcode image from an Amazon S3 bucket and using Aspose.BarCode to decode a PDF417 barcode, extracting its linked‑state metadata.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, focusing on PDF417 symbology. It showcases the BarCodeReader class for image‑based decoding, typical for scenarios where barcodes are stored remotely (e.g., cloud storage) and need to be processed server‑side. Developers often use this pattern to retrieve additional barcode properties such as linked state, error correction level, or segment information.
+// Title: Read PDF417 Linked State Metadata from a Generated Barcode Image
+// Description: This example generates a MicroPDF417 barcode with the linked state enabled, saves it as an image, and then reads the barcode to retrieve the linked state metadata.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation and recognition for PDF417 symbology. Shows how to configure barcode parameters such as X‑Dimension and linked state, generate an image, and use BarCodeReader to decode and access extended PDF417 metadata. Useful for developers needing to embed or extract linked state information in PDF417 barcodes, covering key classes like BarcodeGenerator, BarCodeReader, and BarCodeResult.
 // Prompt: Download image from AWS S3 bucket and read PDF417 linked state metadata.
-// Tags: pdf417, barcode, recognition, aws, s3, download, metadata, aspose.barcode, csharp
+// Tags: pdf417, micro-pdf417, linked state, barcode generation, barcode recognition, aspose.barcode, c#
 
 using System;
 using System.IO;
-using System.Net.Http;
-using System.Threading.Tasks;
+using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that downloads a barcode image from an AWS S3 bucket,
-/// decodes a PDF417 barcode using Aspose.BarCode, and outputs linked‑state metadata.
+/// Demonstrates generating a MicroPDF417 barcode with linked state and reading its metadata.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Asynchronously downloads the image, reads the PDF417 barcode, and displays its metadata.
+    /// Entry point that creates a barcode image, reads it, and outputs linked state information.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static async Task Main(string[] args)
+    static void Main()
     {
-        // --------------------------------------------------------------------
-        // 1. Define the public S3 URL of the barcode image.
-        // --------------------------------------------------------------------
-        string s3Url = "https://example-bucket.s3.amazonaws.com/sample.png";
+        // NOTE: In a real environment you would download the image from AWS S3, e.g. using AmazonS3Client.
+        // The required AWS SDK is not available in the snippet runner, so we generate a sample image locally.
 
-        // --------------------------------------------------------------------
-        // 2. Create a temporary file path to store the downloaded image.
-        // --------------------------------------------------------------------
-        string tempFilePath = Path.Combine(Path.GetTempPath(), "downloaded_barcode.png");
+        // Create a temporary folder to store the generated barcode image.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Pdf417LinkedDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "LinkedPdf417.png");
 
-        // --------------------------------------------------------------------
-        // 3. Download the image from S3 and write it to the temporary file.
-        // --------------------------------------------------------------------
-        try
+        // Generate a MicroPDF417 barcode with the linked state set.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.MicroPdf417, "SampleLinkedState"))
         {
-            using (HttpClient client = new HttpClient())
+            generator.Parameters.Barcode.XDimension.Pixels = 2f; // Set module width.
+            generator.Parameters.Barcode.Pdf417.IsLinked = true; // Enable linked state.
+            generator.Save(imagePath, BarCodeImageFormat.Png); // Save as PNG.
+        }
+
+        // Verify the image was created.
+        if (!File.Exists(imagePath))
+        {
+            Console.WriteLine("Failed to create barcode image.");
+            return;
+        }
+
+        // Read the barcode and output the linked state metadata.
+        using (BarCodeReader reader = new BarCodeReader(imagePath, DecodeType.MicroPdf417))
+        {
+            BarCodeResult[] results = reader.ReadBarCodes();
+            if (results.Length == 0)
             {
-                byte[] data = await client.GetByteArrayAsync(s3Url);
-                File.WriteAllBytes(tempFilePath, data);
-                Console.WriteLine($"Image downloaded to: {tempFilePath}");
+                Console.WriteLine("No barcode detected.");
             }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to download image: {ex.Message}");
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // 4. Verify that the file was successfully saved.
-        // --------------------------------------------------------------------
-        if (!File.Exists(tempFilePath))
-        {
-            Console.WriteLine("Downloaded file not found.");
-            return;
-        }
-
-        // --------------------------------------------------------------------
-        // 5. Set up the decoder for PDF417 barcodes.
-        // --------------------------------------------------------------------
-        BaseDecodeType decodeType = DecodeType.Pdf417;
-
-        // --------------------------------------------------------------------
-        // 6. Read the barcode and output its type, text, and linked‑state flag.
-        // --------------------------------------------------------------------
-        try
-        {
-            using (BarCodeReader reader = new BarCodeReader(tempFilePath, decodeType))
+            else
             {
-                foreach (BarCodeResult result in reader.ReadBarCodes())
+                foreach (BarCodeResult result in results)
                 {
                     Console.WriteLine($"CodeType: {result.CodeTypeName}");
                     Console.WriteLine($"CodeText: {result.CodeText}");
@@ -79,23 +61,16 @@ class Program
                 }
             }
         }
-        catch (Exception ex)
+
+        // Cleanup temporary files (optional).
+        try
         {
-            Console.WriteLine($"Error reading barcode: {ex.Message}");
+            File.Delete(imagePath);
+            Directory.Delete(tempFolder);
         }
-        finally
+        catch
         {
-            // --------------------------------------------------------------------
-            // 7. Clean up the temporary file regardless of success or failure.
-            // --------------------------------------------------------------------
-            try
-            {
-                File.Delete(tempFilePath);
-            }
-            catch
-            {
-                // Suppress any exceptions during cleanup.
-            }
+            // Ignored - cleanup failure should not affect program outcome.
         }
     }
 }

@@ -1,82 +1,72 @@
-// Title: Iterate over BarCodeResult collection and log barcode details
-// Description: Demonstrates generating a QR code, reading it back, and iterating over the BarCodeResult collection to output each barcode's type, text, and region.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for detecting them. Developers commonly need to generate barcodes for labeling, then read and process them in applications such as inventory management, ticketing, or data capture. The key API classes used are BarcodeGenerator, BarCodeReader, BarCodeResult, and related parameter classes.
+// Title: Iterate over BarCodeResult collection to log barcode details
+// Description: Demonstrates generating barcode images, reading them with Aspose.BarCode, and logging each barcode's type, text, and region information.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes, BarCodeReader to decode them, and BarCodeResult to access decoded data such as symbology, text, and geometric region. Typical scenarios include batch barcode processing, automated verification, and extracting positional data for downstream workflows. Developers working with barcode creation and scanning often need to combine these APIs to validate and log barcode content programmatically.
 // Prompt: Iterate over BarCodeResult collection to log each barcode's type, text, and region.
-// Tags: barcode symbology, generation, recognition, qr, result iteration, console output, aspose.barcode, csharp
+// Tags: barcode symbology, generation, recognition, logging, aspose.barcode, csharp
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that creates a QR barcode, reads it, and logs each detected barcode's details.
+/// Sample program that generates a set of barcodes, reads them back, and logs detailed information
+/// about each detected barcode, including its type, decoded text, and region coordinates.
 /// </summary>
 class Program
 {
     /// <summary>
     /// Entry point of the application.
-    /// Generates a QR code, reads it back, iterates over the results, and outputs type, text, and region information.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // ------------------------------------------------------------
-        // Prepare a temporary folder and file path for the barcode image
-        // ------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
+        // Create a dedicated temporary folder for the generated barcode images.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
 
-        // ------------------------------------------------------------
-        // Generate a sample QR barcode and save it as a PNG file
-        // ------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample Text"))
+        // Define a collection of sample barcodes to generate (symbology, text, output file name).
+        var samples = new List<(BaseEncodeType encode, string text, string fileName)>
         {
-            // Set the module (pixel) size for the QR code
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
+            (EncodeTypes.QR, "Sample QR", "qr.png"),
+            (EncodeTypes.Code128, "CODE128", "code128.png"),
+            (EncodeTypes.DataMatrix, "DM12345", "datamatrix.png")
+        };
 
-        // ------------------------------------------------------------
-        // Verify that the barcode image was created successfully
-        // ------------------------------------------------------------
-        if (!File.Exists(barcodePath))
+        // Generate barcode images and save them to the temporary folder.
+        foreach (var sample in samples)
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // ------------------------------------------------------------
-        // Read all supported barcodes from the generated image
-        // ------------------------------------------------------------
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
-        {
-            BarCodeResult[] results = reader.ReadBarCodes();
-
-            // Iterate over each detection result and log its details
-            foreach (BarCodeResult result in results)
+            string filePath = Path.Combine(tempFolder, sample.fileName);
+            using (var generator = new BarcodeGenerator(sample.encode, sample.text))
             {
-                var rect = result.Region.Rectangle;
-                Console.WriteLine($"Type: {result.CodeTypeName}");
-                Console.WriteLine($"Text: {result.CodeText}");
-                Console.WriteLine($"Region: X={rect.X}, Y={rect.Y}, Width={rect.Width}, Height={rect.Height}, Angle={result.Region.Angle}");
-                Console.WriteLine("---");
+                generator.Save(filePath, BarCodeImageFormat.Png);
             }
         }
 
-        // ------------------------------------------------------------
-        // Clean up temporary files and directories
-        // ------------------------------------------------------------
-        try
+        // Iterate over each generated image, decode all supported barcodes, and log their details.
+        foreach (string filePath in Directory.GetFiles(tempFolder))
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
+            {
+                BarCodeResult[] results = reader.ReadBarCodes();
+
+                // Log information for every barcode detected in the current image.
+                foreach (BarCodeResult result in results)
+                {
+                    var rect = result.Region.Rectangle;
+                    Console.WriteLine($"File: {Path.GetFileName(filePath)}");
+                    Console.WriteLine($"Type: {result.CodeTypeName}");
+                    Console.WriteLine($"Text: {result.CodeText}");
+                    Console.WriteLine($"Region: X={rect.X}, Y={rect.Y}, Width={rect.Width}, Height={rect.Height}, Angle={result.Region.Angle}");
+                    Console.WriteLine();
+                }
+            }
         }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program outcome
-        }
+
+        // Optional cleanup (commented out to allow inspection of generated files).
+        // Directory.Delete(tempFolder, true);
     }
 }
