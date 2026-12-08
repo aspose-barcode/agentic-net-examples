@@ -1,69 +1,89 @@
-// Title: Batch generation of GS1 Code 128 barcodes and ZIP compression
-// Description: Demonstrates creating multiple GS1 Code 128 barcode images, saving them as PNG files, and packaging them into a single ZIP archive for easy distribution.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator with EncodeTypes.GS1Code128, configure barcode parameters, export images via BarCodeImageFormat, and combine output files using System.IO.Compression. Typical use cases include bulk barcode creation for inventory, shipping labels, or product catalogs where developers need to automate image generation and deliver assets in a compressed package.
-// Prompt: Batch generate GS1 Code 128 barcodes, compress PNG outputs into a single ZIP archive for distribution.
-// Tags: gs1,code128,barcode,generation,png,zip,compression,aspose.barcode,aspose.drawing
+// Title: Batch generate GS1 Code 128 barcodes and zip PNG files
+// Description: Demonstrates generating multiple GS1 Code 128 barcodes as PNG images and compressing them into a single ZIP archive for distribution.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator with EncodeTypes.GS1Code128, configure barcode parameters, save images in PNG format, and package them using System.IO.Compression. Typical use cases include bulk creation of product barcodes for inventory systems and preparing downloadable archives for partners. Developers often need to automate barcode creation, customize appearance, and bundle outputs for easy distribution.
+/// Prompt: Batch generate GS1 Code 128 barcodes, compress PNG outputs into a single ZIP archive for distribution.
+/// Tags: gs1, code128, barcode, generation, png, zip, aspose.barcode, aspose.barcode.generation
 
 using System;
 using System.IO;
 using System.IO.Compression;
-using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch generation of GS1 Code 128 barcodes and compressing the resulting PNG images into a ZIP archive.
+/// Generates a batch of GS1 Code 128 barcodes, saves them as PNG files,
+/// and compresses all images into a single ZIP archive.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a temporary folder, generates barcodes, saves PNGs, and creates a ZIP file.
+    /// Entry point of the example. Creates temporary PNG barcodes and a ZIP archive.
     /// </summary>
     static void Main()
     {
         // Create a unique temporary folder for barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        string tempFolder = Path.Combine(Path.GetTempPath(), "GS1Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Sample GS1 Code 128 codetext with valid GTIN-14 (AI 01)
-        string gs1CodeText = "(01)01234567890128";
-
-        // List to hold generated file paths
-        List<string> barcodeFiles = new List<string>();
-
-        // Generate a batch of 5 barcodes
-        for (int i = 0; i < 5; i++)
+        // Sample GS1 Code 128 code texts (each must contain a valid (01) AI with 14 digits)
+        string[] codeTexts = new string[]
         {
-            // Define the output file path for each barcode image
-            string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
+            "(01)00123456789012(21)ABC123",
+            "(01)12345678901231(10)LOT001",
+            "(01)00012345678905(17)230101",
+            "(01)98765432109876(21)XYZ789",
+            "(01)55555555555555(30)9999"
+        };
 
-            // Initialize the barcode generator with GS1 Code 128 symbology and the sample text
-            using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, gs1CodeText))
+        // Generate PNG files for each code text
+        foreach (string codeText in codeTexts)
+        {
+            try
             {
-                // Set the X-dimension (module width) to 2 pixels for better readability
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.GS1Code128, codeText))
+                {
+                    // Optional: set module width (X-dimension) to improve readability
+                    generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-                // Save the generated barcode as a PNG image
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                    // Build a unique file name and save the barcode as PNG
+                    string fileName = $"GS1Code128_{Guid.NewGuid().ToString("N")}.png";
+                    string filePath = Path.Combine(tempFolder, fileName);
+                    generator.Save(filePath, BarCodeImageFormat.Png);
+                }
             }
-
-            // Add the generated file path to the collection for later zipping
-            barcodeFiles.Add(filePath);
-        }
-
-        // Create ZIP archive containing the PNG files
-        string zipPath = Path.Combine(tempFolder, "Barcodes.zip");
-        using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
-        {
-            foreach (string file in barcodeFiles)
+            catch (Exception ex)
             {
-                // Add each PNG file to the ZIP archive using its file name
-                zip.CreateEntryFromFile(file, Path.GetFileName(file));
+                Console.WriteLine($"Failed to generate barcode for '{codeText}': {ex.Message}");
             }
         }
 
-        // Output the result location
-        Console.WriteLine($"Generated {barcodeFiles.Count} barcodes and compressed into: {zipPath}");
+        // Create ZIP archive containing all generated PNGs
+        string zipPath = Path.Combine(Directory.GetCurrentDirectory(), "GS1Code128_Batch.zip");
+        try
+        {
+            using (ZipArchive zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                foreach (string file in Directory.GetFiles(tempFolder, "*.png"))
+                {
+                    zip.CreateEntryFromFile(file, Path.GetFileName(file));
+                }
+            }
+
+            Console.WriteLine($"ZIP archive created at: {zipPath}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create ZIP archive: {ex.Message}");
+        }
+
+        // Clean up temporary folder
+        try
+        {
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Ignore cleanup errors
+        }
     }
 }

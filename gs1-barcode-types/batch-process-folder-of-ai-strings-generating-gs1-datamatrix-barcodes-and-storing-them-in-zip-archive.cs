@@ -1,107 +1,88 @@
-// Title: Batch generate GS1 DataMatrix barcodes from AI strings and archive them as PNGs in a ZIP file
-// Description: Demonstrates how to read GS1 Application Identifier strings from text files, create GS1 DataMatrix barcodes, and package the resulting PNG images into a ZIP archive.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on batch processing and file output. It showcases the BarcodeGenerator class with EncodeTypes.GS1DataMatrix, configuring XDimension, and saving images using BarCodeImageFormat. Typical use cases include automating label creation, inventory tagging, and bulk barcode production where input data is stored in files.
+// Title: Batch generate GS1 DataMatrix barcodes and package them into a ZIP archive
+// Description: Demonstrates generating multiple GS1 DataMatrix barcodes from AI strings, saving each as a PNG image, and compressing the results into a single ZIP file.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing the use of BarcodeGenerator with EncodeTypes.GS1DataMatrix. It illustrates typical batch‑processing scenarios where developers need to create many barcodes programmatically, customize parameters such as module size, and export the images for downstream distribution or archival. Common use cases include inventory labeling, logistics, and compliance with GS1 standards.
 // Prompt: Batch process a folder of AI strings, generating GS1 DataMatrix barcodes and storing them in a ZIP archive.
-// Tags: gs1datamatrix, batch-processing, zip-archive, png, barcode-generation, aspose.barcode, aspnet
+// Tags: gs1, datamatrix, barcode, generation, batch, zip, aspose.barcode, png, encode
 
 using System;
 using System.IO;
 using System.IO.Compression;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates batch creation of GS1 DataMatrix barcodes from AI string files
-/// and packaging the resulting PNG images into a ZIP archive.
+/// Provides a console application that creates GS1 DataMatrix barcodes from a set of AI strings,
+/// saves each barcode as a PNG file in a temporary folder, and bundles all images into a ZIP archive.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates sample AI string files, creates barcodes,
-    /// and stores them in a ZIP archive.
+    /// Entry point of the application. Executes the batch barcode generation and ZIP packaging workflow.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the batch process
-        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(batchFolder);
+        // --------------------------------------------------------------------
+        // 1. Prepare a unique temporary directory for the generated barcode images.
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "GS1DataMatrixBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Create sample AI string files (5 items)
-        int sampleCount = 5;
-        var inputFiles = new string[sampleCount];
-        for (int i = 0; i < sampleCount; i++)
+        // --------------------------------------------------------------------
+        // 2. Build a collection of sample GS1 AI strings.
+        //    Each string contains a GTIN‑14 (AI 01) and a unique serial number (AI 21).
+        // --------------------------------------------------------------------
+        List<string> aiStrings = new List<string>();
+        string gtin = "(01)01234567890128"; // valid GTIN‑14
+        for (int i = 1; i <= 5; i++)
         {
-            string filePath = Path.Combine(batchFolder, $"Item{i + 1}.txt");
-            // Example GS1 DataMatrix code text: GTIN (01) + serial (21)
-            string codeText = $"(01)1234567890123{i}(21)ITEM{i + 1}";
-            File.WriteAllText(filePath, codeText);
-            inputFiles[i] = filePath;
+            // Append a serial number AI (21) to make each code unique.
+            string serial = $"(21)SN{i:D3}";
+            aiStrings.Add(gtin + serial);
         }
 
-        // Path for the output ZIP archive
-        string zipPath = Path.Combine(batchFolder, "Barcodes.zip");
-
-        // Create ZIP archive and process each input file
-        using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+        // --------------------------------------------------------------------
+        // 3. Generate a PNG barcode image for each AI string.
+        // --------------------------------------------------------------------
+        List<string> generatedFiles = new List<string>();
+        foreach (string codeText in aiStrings)
         {
-            foreach (string inputFile in inputFiles)
+            // Create a unique file name for the barcode image.
+            string fileName = $"Barcode_{Guid.NewGuid().ToString("N")}.png";
+            string filePath = Path.Combine(tempFolder, fileName);
+
+            // Use Aspose.BarCode to generate a GS1 DataMatrix barcode.
+            using (var generator = new BarcodeGenerator(EncodeTypes.GS1DataMatrix, codeText))
             {
-                if (!File.Exists(inputFile))
-                {
-                    Console.WriteLine($"Warning: File not found - {inputFile}");
-                    continue;
-                }
+                // Optional: set the module (X) dimension to 2 points for better readability.
+                generator.Parameters.Barcode.XDimension.Point = 2f;
 
-                string codeText;
-                try
-                {
-                    // Read and trim the AI string from the file
-                    codeText = File.ReadAllText(inputFile).Trim();
-                    if (string.IsNullOrEmpty(codeText))
-                    {
-                        Console.WriteLine($"Warning: Empty code text in file - {inputFile}");
-                        continue;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Failed to read file {inputFile}: {ex.Message}");
-                    continue;
-                }
+                // Save the generated barcode as a PNG file.
+                generator.Save(filePath, BarCodeImageFormat.Png);
+            }
 
-                try
-                {
-                    // Initialize the barcode generator for GS1 DataMatrix
-                    using (var generator = new BarcodeGenerator(EncodeTypes.GS1DataMatrix, codeText))
-                    {
-                        // Set module size (XDimension) – using pixels as float
-                        generator.Parameters.Barcode.XDimension.Pixels = 8f;
+            generatedFiles.Add(filePath);
+        }
 
-                        using (var ms = new MemoryStream())
-                        {
-                            // Save barcode image to memory stream in PNG format
-                            generator.Save(ms, BarCodeImageFormat.Png);
-                            ms.Position = 0;
-
-                            // Create entry in ZIP archive with the same base name as the input file
-                            string entryName = Path.GetFileNameWithoutExtension(inputFile) + ".png";
-                            var entry = zip.CreateEntry(entryName);
-                            using (var entryStream = entry.Open())
-                            {
-                                ms.CopyTo(entryStream);
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Failed to generate barcode for file {inputFile}: {ex.Message}");
-                }
+        // --------------------------------------------------------------------
+        // 4. Create a ZIP archive that contains all generated barcode images.
+        // --------------------------------------------------------------------
+        string zipPath = Path.Combine(tempFolder, "GS1DataMatrixBarcodes.zip");
+        using (var zipStream = new FileStream(zipPath, FileMode.Create))
+        using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
+        {
+            foreach (string file in generatedFiles)
+            {
+                // Add each PNG file to the archive using its file name as the entry name.
+                string entryName = Path.GetFileName(file);
+                archive.CreateEntryFromFile(file, entryName);
             }
         }
 
-        Console.WriteLine($"Barcode ZIP archive created at: {zipPath}");
+        // --------------------------------------------------------------------
+        // 5. Output the location of the created ZIP archive.
+        // --------------------------------------------------------------------
+        Console.WriteLine("Generated ZIP archive:");
+        Console.WriteLine(zipPath);
     }
 }

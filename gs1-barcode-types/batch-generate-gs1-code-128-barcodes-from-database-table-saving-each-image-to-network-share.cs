@@ -1,71 +1,92 @@
-// Title: Batch generate GS1 Code 128 barcodes and save to a network share
-// Description: Demonstrates generating GS1 Code 128 barcodes for a set of records and saving each image as PNG to a network share folder.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator with EncodeTypes.GS1Code128. Typical use cases include batch barcode creation from database rows, exporting images for inventory or shipping labels, and storing results on shared storage. Developers often need to adjust barcode parameters, handle file I/O, and integrate with data sources.
+// Title: Batch generate GS1 Code 128 barcodes from database records
+// Description: Demonstrates generating GS1 Code 128 barcodes for each record in a collection and saving the images to a network share or local folder.
+// Category-Description: This example belongs to the barcode generation category of Aspose.BarCode for .NET. It shows how to use the BarcodeGenerator class with EncodeTypes.GS1Code128 to create barcode images, configure parameters, and save them in PNG format. Developers often need to batch‑process data from databases or other sources to produce barcodes for labeling, inventory, or shipping.
 // Prompt: Batch generate GS1 Code 128 barcodes from a database table, saving each image to a network share.
-// Tags: gs1code128, barcode generation, batch processing, png output, aspose.barcode, file saving, network share
+// Tags: gs1,code128,barcode,generation,batch,output,image,network share,aspose.barcode
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates GS1 Code 128 barcodes for a collection of records
-/// and saves each barcode image to a network share folder.
+/// Provides a console application that batch‑generates GS1 Code 128 barcodes from sample records
+/// and saves each image to a network share or a temporary local folder.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Simulates database records, generates barcodes, and writes PNG files.
+    /// Entry point of the application. Iterates over sample barcode records, creates a barcode image
+    /// for each using Aspose.BarCode, and writes the files to the target directory.
     /// </summary>
     static void Main()
     {
-        // Simulated database rows: each tuple contains an ID and GS1 Code128 text.
-        var records = new List<(int Id, string CodeText)>
+        // Simulated database records – replace with real DB access in production.
+        var records = GetSampleRecords();
+
+        // Destination folder (replace with actual network share UNC path if available).
+        string networkSharePath = @"\\localhost\share\Barcodes";
+
+        // Verify the network share exists; otherwise fall back to a temporary local folder.
+        if (!Directory.Exists(networkSharePath))
         {
-            (1, "(01)00123456789012(21)ABC123"),
-            (2, "(01)00123456789013(21)DEF456"),
-            (3, "(01)00123456789014(21)GHI789"),
-            (4, "(01)00123456789015(21)JKL012"),
-            (5, "(01)00123456789016(21)MNO345")
-        };
+            networkSharePath = Path.Combine(Path.GetTempPath(), "Gs1Code128Barcodes");
+        }
 
-        // Create a unique destination folder (simulating a network share).
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        Console.WriteLine($"Saving barcodes to: {outputFolder}");
+        // Ensure the output directory exists.
+        Directory.CreateDirectory(networkSharePath);
 
-        // Iterate through each record and generate a barcode image.
+        // Process each record and generate a barcode image.
         foreach (var record in records)
         {
             string fileName = $"Barcode_{record.Id}.png";
-            string filePath = Path.Combine(outputFolder, fileName);
+            string outputPath = Path.Combine(networkSharePath, fileName);
 
             try
             {
-                // Initialize the barcode generator with GS1 Code 128 symbology and the record's text.
+                // Create a generator for GS1 Code 128 with the record's code text.
                 using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, record.CodeText))
                 {
                     // Optional: adjust X dimension for better readability.
                     generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-                    // Save the generated barcode as a PNG file.
-                    generator.Save(filePath, BarCodeImageFormat.Png);
+                    // Prevent exceptions for invalid code text; generate best‑effort barcode.
+                    generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
+
+                    // Save the barcode image as PNG.
+                    generator.Save(outputPath, BarCodeImageFormat.Png);
                 }
 
-                Console.WriteLine($"Generated barcode for ID {record.Id} at {filePath}");
+                Console.WriteLine($"Generated barcode for record {record.Id} at: {outputPath}");
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during barcode generation or file saving.
-                Console.WriteLine($"Failed to generate barcode for ID {record.Id}: {ex.Message}");
+                Console.WriteLine($"Failed to generate barcode for record {record.Id}: {ex.Message}");
             }
         }
 
-        // Note: In a real scenario, replace the simulated 'records' list with a database query,
-        // e.g., using SqlConnection and SqlCommand to read Id and CodeText columns.
-        // The rest of the barcode generation logic would remain the same.
+        Console.WriteLine("Batch generation completed.");
+    }
+
+    // Returns a small set of sample records representing rows from a database table.
+    // In a real application, replace this with actual database access logic.
+    private static List<BarcodeRecord> GetSampleRecords()
+    {
+        return new List<BarcodeRecord>
+        {
+            new BarcodeRecord { Id = 1, CodeText = "(01)12345678901231" },
+            new BarcodeRecord { Id = 2, CodeText = "(01)00123456789012" },
+            new BarcodeRecord { Id = 3, CodeText = "(01)00012345678901" },
+            new BarcodeRecord { Id = 4, CodeText = "(01)12345678901234" },
+            new BarcodeRecord { Id = 5, CodeText = "(01)98765432109876" }
+        };
+    }
+
+    // Simple data model for a barcode record.
+    private class BarcodeRecord
+    {
+        public int Id { get; set; }
+        public string CodeText { get; set; }
     }
 }

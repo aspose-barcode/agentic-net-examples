@@ -1,63 +1,56 @@
-// Title: Create GS1 DataMatrix barcode with grayscale filter and save as TIFF
-// Description: Demonstrates generating a GS1 DataMatrix barcode, converting the image to grayscale, and saving it as a TIFF file.
-// Category-Description: This example belongs to the Aspose.BarCode image processing category, illustrating how to use BarcodeGenerator to create GS1 DataMatrix symbols, manipulate the resulting Bitmap with Aspose.Drawing, and export the image in a specific format. Developers often need to generate barcodes, apply visual effects, and store them in formats like TIFF for printing or archival purposes.
+// Title: Generate a GS1 DataMatrix barcode, convert to grayscale, and export as TIFF
+// Description: Demonstrates how to create a GS1 DataMatrix barcode with Aspose.BarCode, apply a simple grayscale filter, and save the image as a TIFF file.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and image processing category. It showcases the use of BarcodeGenerator (EncodeTypes.GS1DataMatrix) and Aspose.Drawing to manipulate bitmap pixels, a common task when customizing barcode appearance before saving in formats like TIFF, PNG, or JPEG.
 // Prompt: Create a GS1 DataMatrix barcode, apply a grayscale filter, and save the result as a TIFF image.
-// Tags: datamatrix, gs1, grayscale, tiff, aspose.barcode, imageprocessing, bitmap
+// Tags: gs1, datamatrix, barcode, grayscale, tiff, aspose.barcode, aspose.drawing, generation
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates a GS1 DataMatrix barcode, applies a grayscale filter, and saves the result as a TIFF image.
+/// Demonstrates creating a GS1 DataMatrix barcode, applying a grayscale filter, and saving it as a TIFF image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the barcode, processes the image, and writes the output file.
+    /// Entry point of the example. Generates the barcode, processes the image, and writes the output file path to the console.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the current working directory.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "GS1DataMatrix_Grayscale.tif");
+        // Define the full path for the output TIFF file
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "gs1_datamatrix.tiff");
 
-        // GS1 DataMatrix barcode text containing a valid GTIN-14 Application Identifier (01).
-        string gs1CodeText = "(01)00123456789012";
-
-        // Initialize the barcode generator for GS1 DataMatrix with the specified text.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.GS1DataMatrix, gs1CodeText))
+        // Initialize the barcode generator for GS1 DataMatrix with sample data
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.GS1DataMatrix, "(01)12345678901231"))
         {
-            // Generate the barcode image as a Bitmap.
+            // Optional: set the module (pixel) size for higher resolution
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+            // Generate the barcode as a bitmap image
             using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Iterate over each pixel to convert the image to grayscale.
+                // Apply a manual grayscale filter by iterating over each pixel
                 for (int y = 0; y < bitmap.Height; y++)
                 {
                     for (int x = 0; x < bitmap.Width; x++)
                     {
-                        // Retrieve the original pixel color.
-                        Color original = bitmap.GetPixel(x, y);
-
-                        // Compute the luminance using standard NTSC coefficients.
-                        int gray = (int)(original.R * 0.3f + original.G * 0.59f + original.B * 0.11f);
-
-                        // Create a new grayscale color preserving the original alpha channel.
-                        Color grayColor = Color.FromArgb(original.A, gray, gray, gray);
-
-                        // Set the pixel to the new grayscale color.
+                        Color pixel = bitmap.GetPixel(x, y);
+                        int gray = (pixel.R + pixel.G + pixel.B) / 3;
+                        Color grayColor = Color.FromArgb(pixel.A, gray, gray, gray);
                         bitmap.SetPixel(x, y, grayColor);
                     }
                 }
 
-                // Save the processed bitmap as a TIFF image to the defined path.
+                // Save the processed bitmap as a TIFF image
                 bitmap.Save(outputPath, ImageFormat.Tiff);
             }
         }
 
-        // Inform the user where the file has been saved.
-        Console.WriteLine($"GS1 DataMatrix barcode saved as grayscale TIFF at: {outputPath}");
+        // Inform the user where the file was saved
+        Console.WriteLine($"GS1 DataMatrix barcode saved to: {outputPath}");
     }
 }

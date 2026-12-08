@@ -1,38 +1,47 @@
-// Title: Generate GS1 Code 128 barcode with anti-aliasing and 24-bit BMP output
-// Description: Demonstrates creating a GS1 Code 128 barcode, enabling anti‑aliasing for smoother rendering, and saving it as a 24‑bit BMP image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.GS1Code128. Typical use cases include producing high‑quality barcodes for packaging, labeling, and inventory systems where GS1 standards are required. Developers often need to configure rendering options such as anti‑aliasing and specify image formats and color depth.
+// Title: Generate GS1 Code 128 Barcode with Anti-Aliasing and 24‑bit BMP Output
+// Description: Creates a GS1 Code 128 barcode, applies anti‑aliasing, and saves it as a 24‑bit BMP image.
+// Category-Description: This example demonstrates basic barcode generation using Aspose.BarCode. It showcases the BarcodeGenerator class with EncodeTypes, setting rendering parameters such as anti‑aliasing and colors, and exporting the result with BarCodeImageFormat. Developers frequently use these APIs to create GS1‑compliant barcodes for product labeling, inventory, and logistics applications.
 // Prompt: Produce a GS1 Code 128 barcode, apply anti‑aliasing, and save the image with 24‑bit color depth.
-// Tags: gs1code128, barcode generation, anti-aliasing, bmp, 24-bit, aspose.barcode, csharp
+// Tags: gs1 code128, barcode generation, anti-aliasing, bmp, 24-bit, aspose.barcode, c#
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a GS1 Code 128 barcode with anti‑aliasing and saving it as a 24‑bit BMP image.
+/// Demonstrates how to generate a GS1 Code 128 barcode, enable anti‑aliasing,
+/// and save the result as a 24‑bit BMP image using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, configures rendering, and writes the file path to console.
+    /// Entry point of the example. Generates the barcode and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Determine the output file path in the current working directory
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "gs1code128.bmp");
+        // Determine the full path for the output BMP file.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "GS1Code128.bmp");
 
-        // Initialize the barcode generator with GS1 Code 128 symbology and the required data string
-        using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, "(01)12345678901231"))
+        // GS1 Code 128 requires GS1‑formatted code text, e.g., (01)GTIN‑14.
+        string gs1CodeText = "(01)01234567890128";
+
+        // Create a barcode generator for GS1 Code 128 with the specified text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, gs1CodeText))
         {
-            // Enable anti‑aliasing to produce a smoother barcode image
+            // Enable anti‑aliasing to improve visual quality.
             generator.Parameters.UseAntiAlias = true;
 
-            // Save the barcode as a BMP image (default 24‑bit color depth)
+            // Optional: set explicit colors for the barcode and background.
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+
+            // Save the barcode as a BMP image with 24‑bit color depth.
             generator.Save(outputPath, BarCodeImageFormat.Bmp);
         }
 
-        // Inform the user where the barcode image has been saved
+        // Inform the user where the barcode image was saved.
         Console.WriteLine($"GS1 Code 128 barcode saved to: {outputPath}");
     }
 }

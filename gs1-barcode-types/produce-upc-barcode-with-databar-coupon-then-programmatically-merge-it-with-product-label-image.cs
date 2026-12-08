@@ -1,8 +1,8 @@
-// Title: Generate UPC‑A DataBar Coupon and merge with product label image
-// Description: Demonstrates creating a UPC‑A barcode with a GS1 DataBar coupon symbology and combining it with a simple product label graphic.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and image manipulation category. It showcases the BarcodeGenerator class for UPC‑A DataBar coupons, the use of Aspose.Drawing to create and compose bitmap images, and typical scenarios where developers need to embed barcodes onto product labels or packaging designs. Ideal for developers integrating barcode printing into label workflows.
+// Title: Generate UPC‑A DataBar Coupon and Merge with Product Label
+// Description: Demonstrates creating a UPC‑A barcode with a GS1 DataBar coupon, then compositing it onto a product label image.
+// Category-Description: This example belongs to the Aspose.BarCode generation and image manipulation category. It showcases the use of BarcodeGenerator (EncodeTypes.UpcaGs1DatabarCoupon) to produce a barcode, and Aspose.Drawing to create a blank label, draw text, and merge the barcode image. Typical scenarios include adding barcodes to product packaging, receipts, or promotional materials where developers need to combine generated barcodes with custom graphics.
 // Prompt: Produce a UPC‑A barcode with a DataBar coupon, then programmatically merge it with a product label image.
-// Tags: upc-a, databar, coupon, barcode generation, image merge, aspose.barcode, aspose.drawing, png
+// Tags: upc-a, databar, barcode generation, image merging, aspose.barcode, png, c#
 
 using System;
 using System.IO;
@@ -12,105 +12,69 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a UPC‑A GS1 DataBar coupon barcode and merging it with a product label image.
+/// Example program that creates a UPC‑A GS1 DataBar coupon barcode and merges it with a product label image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates output directory, generates the merged image, and reports the result.
+    /// Entry point. Generates the barcode, creates a label, merges them, and saves the results.
     /// </summary>
     static void Main()
     {
-        try
+        // Prepare output directory
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
+        if (!Directory.Exists(outputDir))
         {
-            // Determine output folder path and ensure it exists
-            string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-            if (!Directory.Exists(outputDir))
-            {
-                Directory.CreateDirectory(outputDir);
-            }
-
-            // Full path for the merged image file
-            string mergedPath = Path.Combine(outputDir, "MergedBarcodeLabel.png");
-
-            // Generate barcode, create label, merge them, and save to file
-            GenerateUpcAWithDataBarCouponAndMerge(mergedPath);
-
-            Console.WriteLine($"Merged image saved to: {mergedPath}");
+            Directory.CreateDirectory(outputDir);
         }
-        catch (Exception ex)
+
+        // Paths for intermediate and final images
+        string barcodePath = Path.Combine(outputDir, "upc_a_databar_coupon.png");
+        string finalLabelPath = Path.Combine(outputDir, "product_label_with_barcode.png");
+
+        // 1. Generate UPC-A barcode with DataBar coupon
+        using (var generator = new BarcodeGenerator(EncodeTypes.UpcaGs1DatabarCoupon, "123456789012(8110)ASPOSE"))
         {
-            // Output any errors that occur during processing
-            Console.WriteLine($"Error: {ex.Message}");
-        }
-    }
+            // Set barcode module size (X-dimension) in pixels
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-    /// <summary>
-    /// Generates a UPC‑A GS1 DataBar coupon barcode, creates a placeholder product label,
-    /// merges both images vertically, and saves the result to the specified path.
-    /// </summary>
-    /// <param name="outputPath">File path where the merged PNG image will be saved.</param>
-    static void GenerateUpcAWithDataBarCouponAndMerge(string outputPath)
-    {
-        // Generate UPC‑A DataBar coupon barcode into a memory stream
-        using (var barcodeStream = new MemoryStream())
-        {
-            using (var generator = new BarcodeGenerator(EncodeTypes.UpcaGs1DatabarCoupon, "123456789012(8110)ASPOSE"))
+            // Save barcode to file (optional, also keep in memory)
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
+
+            // 2. Create product label image (blank white background with product name)
+            int labelWidth = 400;
+            int labelHeight = 200;
+            using (var labelBitmap = new Bitmap(labelWidth, labelHeight))
             {
-                // Set barcode module (X) size to 2 pixels for better readability
-                generator.Parameters.Barcode.XDimension.Pixels = 2;
-
-                // Save barcode image as PNG into the stream
-                generator.Save(barcodeStream, BarCodeImageFormat.Png);
-            }
-
-            // Reset stream position for reading
-            barcodeStream.Position = 0;
-
-            // Load the generated barcode image from the stream
-            using (var barcodeBitmap = new Bitmap(barcodeStream))
-            {
-                // Create a simple product label bitmap (placeholder text)
-                int labelWidth = barcodeBitmap.Width;
-                int labelHeight = 100;
-                using (var labelBitmap = new Bitmap(labelWidth, labelHeight))
+                using (var graphics = Graphics.FromImage(labelBitmap))
                 {
-                    using (var gLabel = Graphics.FromImage(labelBitmap))
-                    {
-                        // Fill background with white
-                        gLabel.Clear(Color.White);
+                    // Fill background with white color
+                    graphics.Clear(Color.White);
 
-                        // Draw placeholder label text
-                        gLabel.DrawString(
-                            "Product Label",
-                            new Font("Arial", 24f),
-                            new SolidBrush(Color.Black),
-                            new PointF(10f, 30f));
+                    // Draw product name text
+                    using (var font = new Font("Helvetica", 12f))
+                    using (var brush = new SolidBrush(Color.Black))
+                    {
+                        graphics.DrawString("Sample Product", font, brush, new PointF(10f, 10f));
                     }
 
-                    // Determine dimensions for the merged image (barcode on top, label below)
-                    int mergedWidth = Math.Max(barcodeBitmap.Width, labelBitmap.Width);
-                    int mergedHeight = barcodeBitmap.Height + labelBitmap.Height;
-
-                    using (var mergedBitmap = new Bitmap(mergedWidth, mergedHeight))
+                    // 3. Generate barcode image in memory
+                    using (var barcodeBitmap = generator.GenerateBarCodeImage())
                     {
-                        using (var gMerged = Graphics.FromImage(mergedBitmap))
-                        {
-                            // Fill merged canvas with white background
-                            gMerged.Clear(Color.White);
-
-                            // Draw barcode at the top
-                            gMerged.DrawImage(barcodeBitmap, 0, 0);
-
-                            // Draw label directly beneath the barcode
-                            gMerged.DrawImage(labelBitmap, 0, barcodeBitmap.Height);
-                        }
-
-                        // Save the final merged image as PNG
-                        mergedBitmap.Save(outputPath, ImageFormat.Png);
+                        // Draw barcode onto label at desired position
+                        int barcodeX = 10;
+                        int barcodeY = 50;
+                        graphics.DrawImage(barcodeBitmap, new Rectangle(barcodeX, barcodeY, barcodeBitmap.Width, barcodeBitmap.Height));
                     }
                 }
+
+                // Save the merged label image
+                labelBitmap.Save(finalLabelPath, ImageFormat.Png);
             }
         }
+
+        // Output file locations
+        Console.WriteLine("Barcode generated at: " + barcodePath);
+        Console.WriteLine("Merged product label saved at: " + finalLabelPath);
     }
 }

@@ -1,8 +1,8 @@
-// Title: Generate UPC‑A DataBar Coupon barcode with embedded logo
-// Description: Demonstrates creating a UPC‑A barcode that includes a GS1 DataBar coupon, then overlaying a custom logo using System.Drawing graphics, and saving the result as a PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on combining generated barcodes with custom graphics. It showcases the BarcodeGenerator class for UPC‑A/GS1 DataBar coupon symbology, the use of XDimension settings, and integration with Aspose.Drawing to composite images such as logos. Developers often need to brand barcodes or add promotional graphics, and this pattern illustrates how to merge barcode images with additional visual elements before exporting to common image formats.
+// Title: Generate UPC-A DataBar Coupon barcode and overlay logo
+// Description: Demonstrates creating a UPC‑A barcode with a GS1 DataBar coupon symbology, saving it, and then compositing a simple logo onto the barcode using System.Drawing.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and image manipulation category. It shows how to use the BarcodeGenerator class with EncodeTypes.UpcaGs1DatabarCoupon, adjust barcode parameters, and combine the generated bitmap with custom graphics via Aspose.Drawing. Developers often need to embed branding or logos into barcodes for marketing or product packaging, and this snippet illustrates the typical workflow of generating a barcode image, drawing additional graphics, and saving the final result.
 // Prompt: Generate a UPC‑A barcode with a DataBar coupon, then combine it with a logo using System.Drawing graphics.
-// Tags: upc-a, databar, coupon, logo overlay, png, aspose.barcode, aspose.drawing, barcode generation
+// Tags: upc-a, databar, coupon, barcode generation, logo overlay, aspose.barcode, aspose.drawing, png
 
 using System;
 using System.IO;
@@ -12,61 +12,64 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a UPC‑A GS1 DataBar coupon barcode,
-/// overlays a simple logo, and saves the combined image as PNG.
+/// Demonstrates generating a UPC‑A DataBar coupon barcode and overlaying a logo.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, composites the logo, and writes the output file.
+    /// Entry point. Generates the barcode, creates a logo, composites them, and saves the images.
     /// </summary>
     static void Main()
     {
-        // Prepare output directory
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
-        if (!Directory.Exists(outputDir))
+        // Define file paths for the intermediate barcode image and the final image with logo
+        string barcodePath = "upc_a_databar_coupon.png";
+        string finalPath = "upc_a_databar_coupon_with_logo.png";
+
+        // Create a BarcodeGenerator for UPC-A GS1 DataBar Coupon with sample data
+        using (var generator = new BarcodeGenerator(EncodeTypes.UpcaGs1DatabarCoupon, "123456789012(8110)ASPOSE"))
         {
-            Directory.CreateDirectory(outputDir);
-        }
+            // Set the X-dimension (module width) to 2 pixels for better readability
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-        // Create a simple logo bitmap (red circle on white background)
-        using (Bitmap logoBmp = new Bitmap(100, 100))
-        {
-            using (Graphics logoGraphics = Graphics.FromImage(logoBmp))
+            // Generate the barcode bitmap
+            using (Bitmap barcodeBmp = generator.GenerateBarCodeImage())
             {
-                // Fill background with white
-                logoGraphics.Clear(Color.White);
-                // Draw a red circle
-                using (SolidBrush brush = new SolidBrush(Color.Red))
-                {
-                    logoGraphics.FillEllipse(brush, 10, 10, 80, 80);
-                }
-            }
+                // Save the raw barcode image (optional step for inspection)
+                barcodeBmp.Save(barcodePath, ImageFormat.Png);
 
-            // Generate UPC‑A barcode with DataBar coupon
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.UpcaGs1DatabarCoupon, "123456789012(8110)ASPOSE"))
-            {
-                // Set barcode module size (X‑dimension) to 2 pixels
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-
-                using (Bitmap barcodeBmp = generator.GenerateBarCodeImage())
+                // Create a simple logo bitmap (100x100 red square with white "LOGO" text)
+                using (Bitmap logoBmp = new Bitmap(100, 100))
                 {
-                    // Calculate position to center the logo on the barcode
+                    // Draw the logo graphics onto the logo bitmap
+                    using (Graphics logoGraphics = Graphics.FromImage(logoBmp))
+                    {
+                        // Fill background with red
+                        logoGraphics.Clear(Color.Red);
+                        // Draw white "LOGO" text centered vertically
+                        using (Font font = new Font("Arial", 12f, FontStyle.Bold))
+                        {
+                            logoGraphics.DrawString("LOGO", font, Brushes.White, new PointF(10f, 40f));
+                        }
+                    }
+
+                    // Calculate position to center the logo on the barcode image
                     int x = (barcodeBmp.Width - logoBmp.Width) / 2;
                     int y = (barcodeBmp.Height - logoBmp.Height) / 2;
 
-                    // Composite logo onto barcode
+                    // Composite the logo onto the barcode bitmap
                     using (Graphics graphics = Graphics.FromImage(barcodeBmp))
                     {
                         graphics.DrawImage(logoBmp, x, y, logoBmp.Width, logoBmp.Height);
                     }
 
-                    // Save final image as PNG
-                    string outPath = Path.Combine(outputDir, "UpcA_With_Logo.png");
-                    barcodeBmp.Save(outPath, ImageFormat.Png);
-                    Console.WriteLine($"Barcode with logo saved to: {outPath}");
+                    // Save the final image that includes the logo
+                    barcodeBmp.Save(finalPath, ImageFormat.Png);
                 }
             }
         }
+
+        // Output the full paths of the generated files
+        Console.WriteLine($"Barcode saved to: {Path.GetFullPath(barcodePath)}");
+        Console.WriteLine($"Barcode with logo saved to: {Path.GetFullPath(finalPath)}");
     }
 }

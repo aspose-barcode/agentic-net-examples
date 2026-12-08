@@ -1,58 +1,46 @@
-// Title: Generate GS1 Code 128 Barcode and Return as Base64 API Response
-// Description: Demonstrates creating a GS1 Code 128 barcode, writing the PNG image to a MemoryStream, and outputting the image as a Base64 string suitable for an API response.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.GS1Code128 to produce a barcode image. Typical use cases include creating product identifiers for e‑commerce, inventory, or logistics systems where a GS1‑compliant barcode is required. Developers often need to render the barcode to a stream, adjust visual parameters, and return the image in a web API response.
+// Title: Generate GS1 Code 128 barcode and return as Base64 string
+// Description: This example creates a GS1 Code 128 barcode, saves it as a PNG image in a memory stream, and outputs the image bytes as a Base64 string, demonstrating how to return barcode images from an API.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation for GS1 Code 128 symbology using the BarcodeGenerator class. Typical scenarios include creating product identifiers (GTIN) for e‑commerce or inventory systems, where developers need to generate barcode images on‑the‑fly and send them over HTTP. The example shows configuring barcode parameters, saving to a MemoryStream, and converting to Base64 for API responses.
 // Prompt: Produce a GS1 Code 128 barcode, write image bytes to a MemoryStream, and return as an API response.
-// Tags: gs1,code128,barcode,generation,memory stream,base64,api response,aspose.barcode,aspose.drawing
+// Tags: gs1,code128,barcode,generation,memorystream,api,base64,png,aspose.barcode
 
 using System;
 using System.IO;
-using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a GS1 Code 128 barcode,
-/// writes the PNG image to a memory stream, and outputs a Base64
-/// representation suitable for an API response.
+/// Demonstrates generating a GS1 Code 128 barcode and returning it as a Base64 string.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, encodes the image,
-    /// and writes HTTP‑style headers followed by the Base64 image data to the console.
+    /// Entry point. Generates the barcode, writes it to a memory stream, and prints the Base64 representation.
     /// </summary>
     static void Main()
     {
-        // Sample GS1 Code 128 data: Application Identifier (01) with a 14‑digit GTIN
-        string gs1CodeText = "(01)12345678901231";
+        // Sample GS1 Code 128 data (AI (01) with 14‑digit GTIN)
+        string codeText = "(01)12345678901231";
 
-        // Create a memory stream to hold the generated barcode image
-        using (var memoryStream = new MemoryStream())
+        // Initialize the barcode generator with GS1 Code 128 symbology and the data
+        using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, codeText))
         {
-            // Initialize the barcode generator with GS1 Code 128 symbology and the data string
-            using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, gs1CodeText))
+            // Optional: adjust the module (X) size for higher resolution
+            generator.Parameters.Barcode.XDimension.Pixels = 2;
+
+            // Create a memory stream to hold the generated PNG image
+            using (var ms = new MemoryStream())
             {
-                // Optional: adjust the module (X) size for better readability
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                // Save the barcode image into the memory stream in PNG format
+                generator.Save(ms, BarCodeImageFormat.Png);
 
-                // Save the barcode image as PNG into the memory stream
-                generator.Save(memoryStream, BarCodeImageFormat.Png);
+                // Retrieve the raw image bytes from the stream
+                byte[] imageBytes = ms.ToArray();
+
+                // Convert the image bytes to a Base64 string to simulate an API response payload
+                string base64 = Convert.ToBase64String(imageBytes);
+                Console.WriteLine(base64);
             }
-
-            // Reset stream position before reading
-            memoryStream.Position = 0;
-
-            // Convert the image bytes to a Base64 string for transmission
-            byte[] imageBytes = memoryStream.ToArray();
-            string base64Image = Convert.ToBase64String(imageBytes);
-
-            // Simulated API response: write HTTP headers and the Base64 payload
-            Console.WriteLine("Content-Type: image/png");
-            Console.WriteLine("Content-Transfer-Encoding: base64");
-            Console.WriteLine();
-            Console.WriteLine(base64Image);
         }
     }
 }

@@ -1,68 +1,74 @@
-// Title: Create UPC‑A barcode with DataBar coupon and overlay QR code
-// Description: Demonstrates generating a UPC‑A barcode with a GS1 DataBar coupon and overlaying a QR code using Aspose.BarCode and Aspose.Drawing.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing how to combine multiple symbologies in a single image. It uses the BarcodeGenerator class to create UPC‑A (with GS1 DataBar coupon) and QR code barcodes, then employs Aspose.Drawing's Bitmap and Graphics classes to composite the images. Developers often need such combined barcodes for packaging, coupons, or marketing materials where a product identifier and a scannable link are required together.
+// Title: Create UPC-A DataBar Coupon barcode with QR overlay
+// Description: Demonstrates generating a UPC‑A barcode that includes a GS1 DataBar coupon and overlaying a QR code on it using Aspose.BarCode and Aspose.Drawing.
+// Category-Description: This example belongs to the Aspose.BarCode image generation category, showing how to combine multiple symbologies into a single image. It uses BarcodeGenerator, EncodeTypes, and graphics classes (Bitmap, Graphics) to compose barcodes, a common task when creating promotional labels that need both product and coupon information. Developers often need to merge barcodes for packaging, marketing, or inventory applications.
 // Prompt: Create a UPC‑A barcode with a DataBar coupon, then overlay a QR code using a graphics library.
-// Tags: upc-a, databar, qr, overlay, aspose.barcode, aspose.drawing, png, barcode-generation
+// Tags: upc-a, databar, coupon, qr, barcode generation, image composition, aspose.barcode, aspose.drawing, png
 
 using System;
 using System.IO;
-using Aspose.BarCode.Generation;
 using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates a UPC‑A barcode with a GS1 DataBar coupon and overlays a QR code on it.
+/// Demonstrates generating a UPC‑A barcode with a GS1 DataBar coupon and overlaying a QR code,
+/// then saving the combined image as PNG.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the combined barcode image and saves it as PNG.
+    /// Entry point of the example. Generates the barcodes, composes them, and writes the result to disk.
     /// </summary>
     static void Main()
     {
-        // Prepare the output directory where the final image will be saved
+        // Prepare the output directory and file path
         string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        Directory.CreateDirectory(outputDir);
+        string outputPath = Path.Combine(outputDir, "CombinedBarcode.png");
 
-        // Create a UPC‑A barcode that includes a GS1 DataBar coupon payload
+        // Generate the UPC-A barcode that includes a DataBar coupon
         using (var upcGenerator = new BarcodeGenerator(EncodeTypes.UpcaGs1DatabarCoupon, "123456789012(8110)ASPOSE"))
         {
             // Set the X-dimension (module width) for better readability
             upcGenerator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Generate the UPC‑A barcode as a bitmap image
             using (Bitmap upcBitmap = upcGenerator.GenerateBarCodeImage())
             {
-                // Create a QR code that will be overlaid on the UPC image
-                using (var qrGenerator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
+                // Generate a QR code to be overlaid on the UPC-A barcode
+                using (var qrGenerator = new BarcodeGenerator(EncodeTypes.QR, "Sample QR Text"))
                 {
                     // Configure QR code size and error correction level
-                    qrGenerator.Parameters.Barcode.XDimension.Pixels = 3f;
+                    qrGenerator.Parameters.Barcode.XDimension.Pixels = 2f;
                     qrGenerator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
-                    // Generate the QR code bitmap
                     using (Bitmap qrBitmap = qrGenerator.GenerateBarCodeImage())
                     {
-                        // Draw the QR code onto the UPC bitmap using graphics context
-                        using (Graphics graphics = Graphics.FromImage(upcBitmap))
+                        // Create a new bitmap that will hold the combined image
+                        using (Bitmap combinedBitmap = new Bitmap(upcBitmap.Width, upcBitmap.Height))
                         {
-                            int offset = 10; // Margin from the edges
-                            int x = upcBitmap.Width - qrBitmap.Width - offset;
-                            int y = upcBitmap.Height - qrBitmap.Height - offset;
-                            graphics.DrawImage(qrBitmap, x, y, qrBitmap.Width, qrBitmap.Height);
-                        }
+                            using (Graphics graphics = Graphics.FromImage(combinedBitmap))
+                            {
+                                // Draw the UPC-A barcode as the background
+                                graphics.DrawImage(upcBitmap, 0, 0);
 
-                        // Save the combined barcode image as PNG
-                        string outputPath = Path.Combine(outputDir, "CombinedBarcode.png");
-                        upcBitmap.Save(outputPath, ImageFormat.Png);
-                        Console.WriteLine($"Combined barcode saved to: {outputPath}");
+                                // Calculate position for the QR code at the bottom‑right corner with a margin
+                                int margin = 10;
+                                int qrX = upcBitmap.Width - qrBitmap.Width - margin;
+                                int qrY = upcBitmap.Height - qrBitmap.Height - margin;
+
+                                // Overlay the QR code onto the background image
+                                graphics.DrawImage(qrBitmap, qrX, qrY);
+                            }
+
+                            // Save the combined image as a PNG file
+                            combinedBitmap.Save(outputPath, ImageFormat.Png);
+                        }
                     }
                 }
             }
         }
+
+        Console.WriteLine($"Combined barcode saved to: {outputPath}");
     }
 }

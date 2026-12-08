@@ -1,45 +1,49 @@
 // Title: Generate GS1 Code 128 barcode with AI data and save as PNG
-// Description: Demonstrates creating a GS1 Code 128 barcode that includes Application Identifiers (AI) for GTIN‑14 and serial number, then saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class with EncodeTypes.GS1Code128 to embed AI data. Typical use cases include product labeling, inventory tracking, and compliance with GS1 standards. Developers often need to configure barcode dimensions and export the image in common formats such as PNG.
+// Description: Demonstrates creating a GS1 Code 128 barcode containing Application Identifier (AI) data and saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing the use of BarcodeGenerator with EncodeTypes.GS1Code128. Developers often need to encode GS1 AI data for product identification, inventory, and logistics; the key API classes include BarcodeGenerator, EncodeTypes, and BarCodeImageFormat. The snippet illustrates setting barcode dimensions and exporting the result to a common image format.
 // Prompt: Generate a GS1 Code 128 barcode with AI data and save as a PNG image file.
-// Tags: gs1,code128,barcode,generation,png,aspose.barcode
+// Tags: gs1,code128,barcode,generation,png,image,aspose.barcode,barcodegenerator
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a GS1 Code 128 barcode containing AI data and saves it as a PNG file.
+/// Demonstrates generating a GS1 Code 128 barcode with AI data and saving it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Creates output folder, generates the barcode, and writes the result path to the console.
+    /// Entry point. Creates the barcode and writes it to the file system.
     /// </summary>
     static void Main()
     {
-        // Determine the output directory relative to the current working directory.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        // Ensure the output directory exists.
-        Directory.CreateDirectory(outputDir);
-        // Full path for the resulting PNG image.
-        string outPath = Path.Combine(outputDir, "GS1Code128.png");
+        // Determine output file path in the current directory
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "GS1Code128.png");
 
-        // GS1 Code 128 barcode text with AI (01) GTIN‑14 and AI (21) Serial Number.
-        string codeText = "(01)12345678901231(21)ASPOSE";
+        // Example GS1 AI data: (01) GTIN-14 and (21) serial number
+        string codeText = "(01)12345678901231(21)ABC123";
 
-        // Initialize the barcode generator with GS1 Code 128 symbology and the specified code text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, codeText))
+        try
         {
-            // Set the X-dimension (module width) to 2 pixels for better readability.
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-            // Save the generated barcode as a PNG image.
-            generator.Save(outPath, BarCodeImageFormat.Png);
-        }
+            // Initialize generator with GS1 Code 128 symbology and the AI data
+            using (var generator = new BarcodeGenerator(EncodeTypes.GS1Code128, codeText))
+            {
+                // Set X-dimension (module width) to 2 pixels for better readability
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-        // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"GS1 Code 128 barcode saved to: {outPath}");
+                // Save the generated barcode as a PNG image
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+            }
+
+            // Inform the user where the file was saved
+            Console.WriteLine($"Barcode saved to: {outputPath}");
+        }
+        catch (Exception ex)
+        {
+            // Output any errors that occur during generation
+            Console.WriteLine($"Error generating barcode: {ex.Message}");
+        }
     }
 }
