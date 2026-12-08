@@ -1,8 +1,8 @@
-// Title: Generate barcode with hidden main text and visible top caption
-// Description: Demonstrates creating a Code128 barcode where the encoded value is hidden and a supplemental caption is displayed above the barcode.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize barcode appearance using BarcodeGenerator, CodeTextParameters, and Caption settings. Typical scenarios include adding descriptive text, branding, or additional information without showing the raw barcode data. Developers often need to hide the main code text while providing a readable caption for end‑users.
+// Title: Generate Code128 barcode with hidden main text and top caption
+// Description: This example shows how to create a Code128 barcode, hide its main text, and display a supplemental caption above the barcode.
+// Category-Description: Demonstrates Aspose.BarCode generation features such as BarcodeGenerator, EncodeTypes, CodeLocation, and CaptionAbove. Common scenarios include adding supplemental information, branding, or instructions without cluttering the barcode itself. Developers use these APIs to customize barcode appearance for print and digital media.
 // Prompt: Generate barcodes with hidden main text and visible top caption to display supplemental information only.
-// Tags: code128, caption, hidden text, png, aspose.barcode, generation, barcodeimageformat, codetextparameters
+// Tags: code128, barcode, hidden text, caption, png, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -11,41 +11,36 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a barcode with hidden main text and a visible top caption.
+/// Example program that creates a Code128 barcode with hidden main text and a visible top caption.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates output folder, configures the barcode, and saves it as PNG.
+    /// Entry point. Generates the barcode, configures text visibility, and saves the image.
     /// </summary>
     static void Main()
     {
-        // Determine output directory path
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        // Ensure the directory exists
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Define output directory and ensure it exists
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Full path for the resulting image file
-        string outputPath = Path.Combine(outputDir, "BarcodeWithCaption.png");
+        // Full path for the resulting PNG image
+        string outputPath = Path.Combine(outputDir, "barcode.png");
 
-        // Initialize barcode generator with Code128 symbology and data "123456"
+        // Initialize the barcode generator for Code128 with the desired data
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            // Hide the main barcode text (code value)
+            // Hide the main barcode text (the encoded value)
             generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None;
 
             // Configure the caption that appears above the barcode
             generator.Parameters.CaptionAbove.Visible = true;
-            generator.Parameters.CaptionAbove.Text = "Supplemental Information";
+            generator.Parameters.CaptionAbove.Text = "Supplemental Info";
             generator.Parameters.CaptionAbove.Font.FamilyName = "Arial";
-            generator.Parameters.CaptionAbove.Font.Size.Point = 14f;
-            generator.Parameters.CaptionAbove.Alignment = TextAlignment.Center;
-            generator.Parameters.CaptionAbove.TextColor = Color.Black;
+            generator.Parameters.CaptionAbove.Font.Size.Point = 12f;
+            generator.Parameters.CaptionAbove.TextColor = Aspose.Drawing.Color.Blue;
 
-            // Save the generated barcode image as PNG
+            // Save the generated barcode as a PNG file
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 

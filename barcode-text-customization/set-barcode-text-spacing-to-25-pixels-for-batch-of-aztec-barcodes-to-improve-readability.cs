@@ -1,23 +1,23 @@
-// Title: Set text spacing for Aztec barcodes in batch
-// Description: Demonstrates how to generate multiple Aztec barcodes with a custom text spacing of 2.5 pixels, improving readability of the encoded text.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and CodeTextParameters to customize barcode appearance. Typical use cases include batch creation of barcodes with consistent visual settings for printing or display. Developers often need to adjust text spacing, dimensions, and image formats when generating barcodes programmatically.
+// Title: Batch generation of Aztec barcodes with custom text spacing
+// Description: Demonstrates how to generate multiple Aztec barcodes and set the human‑readable text spacing to 2.5 pixels, improving readability.
+// Category-Description: Shows Aspose.BarCode barcode generation for batch processing, focusing on the BarcodeGenerator class and its Parameters.Barcode.CodeTextParameters settings. Typical use cases include creating sets of barcodes with consistent visual layout, adjusting text position and spacing, and exporting to image formats such as PNG. Developers working with barcode rendering often need to fine‑tune text appearance for better scanning and user experience.
 // Prompt: Set barcode text spacing to 2.5 pixels for a batch of Aztec barcodes to improve readability.
-// Tags: aztec, barcode, text spacing, batch generation, png, aspose.barcode, csharp
+// Tags: aztec, barcode, text-spacing, batch, png, generation, code-text-parameters, aspose.barcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Generates a batch of Aztec barcodes with a specific text spacing setting.
+/// Generates a batch of Aztec barcodes, applying a custom text spacing of 2.5 pixels.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary folder, generates Aztec barcodes with 2.5‑pixel text spacing, and outputs the file paths.
+    /// Entry point of the example. Creates a temporary folder, generates barcodes for a list of sample texts,
+    /// configures text spacing, and saves each barcode as a PNG image.
     /// </summary>
     static void Main()
     {
@@ -25,42 +25,36 @@ class Program
         string batchFolder = Path.Combine(Path.GetTempPath(), "AztecBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(batchFolder);
 
-        // Define sample texts to encode in the Aztec barcodes
-        List<string> codeTexts = new List<string>
+        // Sample data for the batch
+        List<string> texts = new List<string>
         {
-            "Sample1",
-            "HelloWorld",
-            "Aspose.BarCode",
-            "Aztec12345",
-            "BarcodeDemo"
+            "Sample 1",
+            "Example 2",
+            "Test 3",
+            "Demo 4",
+            "Aztec 5"
         };
 
-        // Collect the paths of generated barcode images
-        List<string> generatedFiles = new List<string>();
-
-        // Generate a barcode for each text entry
-        foreach (string text in codeTexts)
+        // Generate Aztec barcodes with text spacing set to 2.5 pixels
+        foreach (string txt in texts)
         {
-            string filePath = Path.Combine(batchFolder, $"Aztec_{text}.png");
-            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Aztec, text))
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Aztec, txt))
             {
-                // Set text spacing to 2.5 pixels to improve readability
+                // Set spacing between barcode and human‑readable text (in pixels)
                 generator.Parameters.Barcode.CodeTextParameters.Space.Pixels = 2.5f;
 
-                // Optional: set a reasonable XDimension for visibility
-                generator.Parameters.Barcode.XDimension.Pixels = 4;
+                // Optional: place text below the barcode
+                generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
+
+                // Build the output file path, replacing spaces with underscores for a valid filename
+                string filePath = Path.Combine(batchFolder, $"Aztec_{txt.Replace(' ', '_')}.png");
 
                 // Save the barcode image in PNG format
                 generator.Save(filePath, BarCodeImageFormat.Png);
+                Console.WriteLine($"Generated: {filePath}");
             }
-            generatedFiles.Add(filePath);
         }
 
-        // Output the list of generated barcode files
-        Console.WriteLine("Generated Aztec barcodes with 2.5‑pixel text spacing:");
-        foreach (string file in generatedFiles)
-        {
-            Console.WriteLine(file);
-        }
+        Console.WriteLine("Batch generation completed.");
     }
 }

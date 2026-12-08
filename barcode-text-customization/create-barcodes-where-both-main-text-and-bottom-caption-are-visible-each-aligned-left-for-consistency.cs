@@ -1,49 +1,51 @@
 // Title: Generate Code128 barcode with left-aligned main text and bottom caption
-// Description: Demonstrates how to create a Code128 barcode where both the primary code text and a custom bottom caption are visible and left‑aligned.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, CodeTextParameters, and CaptionBelow settings. Developers often need to customize barcode text placement and alignment for branding or labeling requirements. The snippet shows typical steps for configuring text visibility, alignment, and saving the image.
+// Description: Demonstrates how to create a Code128 barcode where both the barcode's own text and a custom bottom caption are visible and left‑aligned.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on text and caption formatting. It showcases the use of BarcodeGenerator, CodeTextParameters, and CaptionBelow settings to control visibility, alignment, and styling of barcode text. Developers often need these APIs to produce readable barcodes with additional descriptive captions for labeling, packaging, or inventory systems.
 // Prompt: Create barcodes where both main text and bottom caption are visible, each aligned left for consistency.
-// Tags: code128, barcode, caption, text alignment, png, aspose.barcode, generation
+// Tags: code128, barcode, caption, text-alignment, png, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode with visible main text and a left‑aligned bottom caption.
+/// Demonstrates generating a Code128 barcode with visible, left‑aligned main text and a custom bottom caption.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode image and saves it to a temporary folder.
+    /// Entry point that creates the barcode, configures text and caption alignment, saves the image, and writes the output path.
     /// </summary>
     static void Main()
     {
-        // Define output directory in the system temporary folder and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodesDemo");
+        // Create a unique temporary directory for the output image
+        string outputDir = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Full path for the resulting PNG image
-        string outputPath = Path.Combine(outputDir, "BarcodeWithCaption.png");
+        // Define the full path for the generated barcode image
+        string barcodePath = Path.Combine(outputDir, "BarcodeWithCaption.png");
 
-        // Create a barcode generator for Code128 with the specified data
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // Initialize the barcode generator with Code128 symbology and the data to encode
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
         {
-            // Ensure main text is displayed below the barcode and aligned left
+            // Ensure the main barcode text appears below the bars and is left‑aligned
             generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
             generator.Parameters.Barcode.CodeTextParameters.Alignment = TextAlignment.Left;
 
-            // Configure bottom caption: make it visible and left aligned
+            // Configure the bottom caption: make it visible, set its text, and align it left
             generator.Parameters.CaptionBelow.Visible = true;
             generator.Parameters.CaptionBelow.Text = "Bottom Caption";
             generator.Parameters.CaptionBelow.Alignment = TextAlignment.Left;
 
+            // Optional: increase the caption font size for better readability
+            generator.Parameters.CaptionBelow.Font.Size.Point = 12f;
+
             // Save the barcode image as PNG
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Output the location of the saved barcode image
+        Console.WriteLine($"Barcode saved to: {barcodePath}");
     }
 }

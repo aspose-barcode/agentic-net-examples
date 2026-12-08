@@ -1,57 +1,50 @@
 // Title: Export Code39 barcode with custom text to SVG
-// Description: This example generates a Code39 barcode, applies custom human‑readable text, and saves it as an SVG file, preserving vector quality for scalable rendering.
-// Category-Description: Demonstrates Aspose.BarCode generation and export capabilities, focusing on customizing barcode text and saving to a vector format. Key classes include BarcodeGenerator, EncodeTypes, BarCodeImageFormat, and CodeTextParameters. Typical scenarios involve creating printable or web‑ready barcodes with tailored appearance while retaining scalability.
+// Description: Demonstrates generating a Code39 barcode, customizing its human‑readable text, and saving it as an SVG file for scalable vector rendering.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to create barcodes with tailored appearance. Developers often need to produce vector‑based barcodes for web or print, adjust text placement, font, and alignment, and export to formats like SVG. The snippet serves as a reference for common barcode creation tasks in .NET applications.
 // Prompt: Export barcodes with customized text to SVG format to retain vector‑based alignment for scalable rendering.
-// Tags: code39, barcode, export, svg, custom-text, aspose.barcode, generation
+// Tags: code39, barcode, svg, custom text, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Provides an entry point that generates a Code39 barcode with custom text and saves it as an SVG file.
+/// Demonstrates exporting a Code39 barcode with customized human‑readable text to an SVG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates the barcode, customizes its appearance, and writes the result to an SVG file.
+    /// Entry point. Generates the barcode, applies text formatting, and saves the result as SVG.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory and SVG file path
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSvgDemo");
+        // Define a temporary output directory and ensure it exists
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeSvgDemo");
         Directory.CreateDirectory(outputDir);
-        string svgPath = Path.Combine(outputDir, "CustomTextBarcode.svg");
 
-        // Initialize the barcode generator for Code39 (supported for SVG in evaluation mode)
+        // Full path for the resulting SVG file
+        string outputPath = Path.Combine(outputDir, "custom_text_barcode.svg");
+
+        // Initialize the barcode generator with Code39 symbology and the data to encode
         using (var generator = new BarcodeGenerator(EncodeTypes.Code39, "12345"))
         {
-            // Set custom displayed text (different from the encoded value if needed)
-            generator.SetCodeText("12345", System.Text.Encoding.UTF8);
+            // Customize the appearance of the human‑readable text
+            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;          // Place text below the barcode
+            generator.Parameters.Barcode.CodeTextParameters.Alignment = TextAlignment.Center;    // Center align the text
+            generator.Parameters.Barcode.CodeTextParameters.Space.Point = 5f;                     // Set spacing between barcode and text
+            generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Helvetica";       // Choose font family
+            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 14f;               // Set font size
 
-            // Customize human‑readable text appearance
-            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
-            generator.Parameters.Barcode.CodeTextParameters.Alignment = TextAlignment.Center;
-            generator.Parameters.Barcode.CodeTextParameters.Space.Point = 5f;
-            generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Helvetica";
-            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 12f;
-
-            // Optional visual tweaks: module size and colors
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Parameters.Barcode.BarColor = Color.Black;
-            generator.Parameters.BackColor = Color.White;
-
-            // Save the barcode as SVG; handle potential evaluation license restrictions
+            // Attempt to save the barcode as an SVG file (vector format)
             try
             {
-                generator.Save(svgPath, BarCodeImageFormat.Svg);
-                Console.WriteLine($"Barcode saved to SVG: {svgPath}");
+                generator.Save(outputPath, BarCodeImageFormat.Svg);
+                Console.WriteLine($"Barcode saved to: {outputPath}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error saving SVG: {ex.Message}");
+                Console.WriteLine($"Failed to save SVG: {ex.Message}");
             }
         }
     }

@@ -1,57 +1,45 @@
-// Title: Generate PDF417 barcode with automatic font sizing using FontMode.Auto
-// Description: This example shows how to enable FontMode.Auto so Aspose.BarCode automatically determines the optimal font size for each barcode symbol.
-// Category-Description: Demonstrates Aspose.BarCode generation features, focusing on the CodeTextParameters.FontMode property. Typical use cases include creating barcodes with readable text where the library adjusts font size to fit the symbol dimensions. Developers working with PDF417, QR, or other symbologies often need to control text appearance without manual size calculations.
+// Title: Demonstrate Automatic Font Sizing with FontMode.Auto in Aspose.BarCode
+// Description: Shows how to enable FontMode.Auto so the library automatically determines the optimal font size for barcode text, using a PDF417 barcode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode text appearance. It focuses on the BarcodeGenerator class and its Parameters.Barcode.CodeTextParameters.FontMode property, which developers use to control font sizing for various symbologies. Typical use cases include creating readable barcodes without manually calculating font dimensions, especially when generating barcodes dynamically for labels, tickets, or documents.
 // Prompt: Apply FontMode.Auto to barcode text so the library automatically calculates optimal font size for each symbol.
-// Tags: pdf417, fontmode, auto, barcode, generation, png, aspose.barcode
+// Tags: pdf417, fontmode, automatic font sizing, barcode generation, aspose.barcode, png output
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a PDF417 barcode with automatic font sizing using FontMode.Auto.
+/// Provides an entry point that generates a PDF417 barcode with automatic font sizing.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates output folder, configures barcode generator, and saves the image.
+    /// Generates a PDF417 barcode using FontMode.Auto and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Determine the output directory relative to the current working folder.
+        // Define the output directory and ensure it exists
         string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        Directory.CreateDirectory(outputDir);
 
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputDir))
+        // Build the full path for the resulting image file
+        string outputPath = Path.Combine(outputDir, "BarcodeFontModeAuto.png");
+
+        // Create a BarcodeGenerator for PDF417 with sample text
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Pdf417, "Sample Text for Auto Font"))
         {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Full path for the generated barcode image.
-        string outputPath = Path.Combine(outputDir, "FontModeAuto.png");
-
-        // Initialize the barcode generator for PDF417 with sample text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "Sample Text for Auto Font"))
-        {
-            // Configure PDF417 specific parameters.
-            generator.Parameters.Barcode.Pdf417.Rows = 12;
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
-
-            // Enable automatic font sizing for the code text.
+            // Enable automatic font mode so the library calculates the optimal font size
             generator.Parameters.Barcode.CodeTextParameters.FontMode = FontMode.Auto;
 
-            // Set additional font properties (family, style, and a base size).
-            generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Lucida Handwriting";
-            generator.Parameters.Barcode.CodeTextParameters.Font.Style = FontStyle.Underline;
-            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 10f;
+            // Optional: adjust XDimension to influence the font size calculation
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-            // Save the barcode image as PNG.
+            // Save the generated barcode image as PNG
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
-        Console.WriteLine($"Barcode saved to {outputPath}");
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

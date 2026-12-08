@@ -1,8 +1,8 @@
-// Title: Serialize and Reload Barcode Settings with JSON
-// Description: Demonstrates how to serialize barcode text and caption settings to JSON, then recreate the same barcode from the saved settings.
-// Category-Description: This example belongs to the Aspose.BarCode configuration management category, illustrating how to persist and restore barcode generation parameters. It uses the BarcodeGenerator class along with its Parameters and CaptionAbove properties to capture visual settings, a common need when storing barcode templates or sharing configurations across applications. Developers often need to serialize settings for version control, dynamic generation, or reproducing identical barcodes in different environments.
+// Title: Serialize and Recreate Barcode Captions via JSON
+// Description: Demonstrates how to capture barcode text and caption settings, serialize them to JSON, and reload the settings to generate an identical barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode generation and customization category. It shows how to use BarcodeGenerator, EncodeTypes, and caption parameters to create barcodes, persist their visual configuration with System.Text.Json, and reconstruct the same appearance later. Developers working with dynamic barcode creation, configuration persistence, or automated testing often need to serialize settings for reuse or version control.
 // Prompt: Serialize barcode text and caption settings to JSON, then reload them to recreate identical barcode appearances.
-// Tags: barcode, serialization, json, caption, aspose.barcode, pdf417, png, settings
+// Tags: barcode, json, serialization, caption, aspose.barcode, pdf417, image
 
 using System;
 using System.IO;
@@ -10,74 +10,112 @@ using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Represents a subset of barcode generation settings that can be serialized to JSON.
+/// Simple DTO that mirrors the properties of a barcode caption used by Aspose.BarCode.
 /// </summary>
-class BarcodeSettings
+public class CaptionSettings
 {
-    public string CodeText { get; set; }
-    public bool CaptionAboveVisible { get; set; }
-    public string CaptionAboveText { get; set; }
-    public string CaptionAboveFontFamily { get; set; }
-    public float CaptionAboveFontSizePoint { get; set; }
-    public int CaptionAboveTextColor { get; set; }
-    public float CaptionAbovePaddingLeft { get; set; }
-    public float CaptionAbovePaddingTop { get; set; }
-    public float CaptionAbovePaddingRight { get; set; }
-    public float CaptionAbovePaddingBottom { get; set; }
+    public bool Visible { get; set; }
+    public string Text { get; set; }
+    public string FontFamily { get; set; }
+    public float FontSizePoint { get; set; }
+    public int TextColorArgb { get; set; }
+    public float PaddingLeft { get; set; }
+    public float PaddingTop { get; set; }
+    public float PaddingRight { get; set; }
+    public float PaddingBottom { get; set; }
 }
 
 /// <summary>
-/// Demonstrates creating a barcode, saving its visual settings to JSON, and recreating the barcode from those settings.
+/// DTO that captures the essential barcode generation settings, including caption configurations.
+/// </summary>
+public class BarcodeSettings
+{
+    public string CodeText { get; set; }
+    public string Symbology { get; set; }
+    public CaptionSettings CaptionAbove { get; set; }
+    public CaptionSettings CaptionBelow { get; set; }
+}
+
+/// <summary>
+/// Demonstrates serialization of barcode text and caption settings to JSON and recreation of the barcode from those settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates two identical barcodes using persisted settings.
+    /// Entry point. Generates a barcode with captions, saves its settings to JSON, then rebuilds the same barcode from the JSON file.
     /// </summary>
     static void Main()
     {
-        // Prepare output directory and file paths
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeJsonDemo");
+        // Prepare output directory
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
         Directory.CreateDirectory(outputDir);
-        string imgPath1 = Path.Combine(outputDir, "barcode1.png");
-        string jsonPath = Path.Combine(outputDir, "settings.json");
-        string imgPath2 = Path.Combine(outputDir, "barcode2.png");
 
-        // --------------------------------------------------------------------
-        // Create the initial barcode and serialize its settings to JSON
-        // --------------------------------------------------------------------
+        // Define file paths
+        string originalImagePath = Path.Combine(outputDir, "original.png");
+        string recreatedImagePath = Path.Combine(outputDir, "recreated.png");
+        string jsonPath = Path.Combine(outputDir, "settings.json");
+
+        // -----------------------------------------------------------------
+        // Create initial barcode with captions
+        // -----------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "Sample123"))
         {
-            // Configure caption appearance
+            // Configure caption placed above the barcode
             generator.Parameters.CaptionAbove.Visible = true;
             generator.Parameters.CaptionAbove.Text = "Top Caption";
             generator.Parameters.CaptionAbove.Font.FamilyName = "Arial";
             generator.Parameters.CaptionAbove.Font.Size.Point = 14f;
             generator.Parameters.CaptionAbove.TextColor = Color.Green;
-            generator.Parameters.CaptionAbove.Padding.Left.Pixels = 5;
-            generator.Parameters.CaptionAbove.Padding.Top.Pixels = 5;
-            generator.Parameters.CaptionAbove.Padding.Right.Pixels = 5;
-            generator.Parameters.CaptionAbove.Padding.Bottom.Pixels = 5;
+            generator.Parameters.CaptionAbove.Padding.Left.Point = 5f;
+            generator.Parameters.CaptionAbove.Padding.Top.Point = 5f;
+            generator.Parameters.CaptionAbove.Padding.Right.Point = 5f;
+            generator.Parameters.CaptionAbove.Padding.Bottom.Point = 5f;
 
-            // Save the first barcode image
-            generator.Save(imgPath1, BarCodeImageFormat.Png);
+            // Configure caption placed below the barcode
+            generator.Parameters.CaptionBelow.Visible = true;
+            generator.Parameters.CaptionBelow.Text = "Bottom Caption";
+            generator.Parameters.CaptionBelow.Font.FamilyName = "Times New Roman";
+            generator.Parameters.CaptionBelow.Font.Size.Point = 12f;
+            generator.Parameters.CaptionBelow.TextColor = Color.Blue;
+            generator.Parameters.CaptionBelow.Padding.Left.Point = 3f;
+            generator.Parameters.CaptionBelow.Padding.Top.Point = 3f;
+            generator.Parameters.CaptionBelow.Padding.Right.Point = 3f;
+            generator.Parameters.CaptionBelow.Padding.Bottom.Point = 3f;
 
-            // Capture the relevant settings into a serializable object
+            // Save the original barcode image
+            generator.Save(originalImagePath, BarCodeImageFormat.Png);
+
+            // Extract current settings into DTOs for serialization
             var settings = new BarcodeSettings
             {
                 CodeText = "Sample123",
-                CaptionAboveVisible = generator.Parameters.CaptionAbove.Visible,
-                CaptionAboveText = generator.Parameters.CaptionAbove.Text,
-                CaptionAboveFontFamily = generator.Parameters.CaptionAbove.Font.FamilyName,
-                CaptionAboveFontSizePoint = generator.Parameters.CaptionAbove.Font.Size.Point,
-                CaptionAboveTextColor = generator.Parameters.CaptionAbove.TextColor.ToArgb(),
-                CaptionAbovePaddingLeft = generator.Parameters.CaptionAbove.Padding.Left.Pixels,
-                CaptionAbovePaddingTop = generator.Parameters.CaptionAbove.Padding.Top.Pixels,
-                CaptionAbovePaddingRight = generator.Parameters.CaptionAbove.Padding.Right.Pixels,
-                CaptionAbovePaddingBottom = generator.Parameters.CaptionAbove.Padding.Bottom.Pixels
+                Symbology = "Pdf417",
+                CaptionAbove = new CaptionSettings
+                {
+                    Visible = generator.Parameters.CaptionAbove.Visible,
+                    Text = generator.Parameters.CaptionAbove.Text,
+                    FontFamily = generator.Parameters.CaptionAbove.Font.FamilyName,
+                    FontSizePoint = generator.Parameters.CaptionAbove.Font.Size.Point,
+                    TextColorArgb = generator.Parameters.CaptionAbove.TextColor.ToArgb(),
+                    PaddingLeft = generator.Parameters.CaptionAbove.Padding.Left.Point,
+                    PaddingTop = generator.Parameters.CaptionAbove.Padding.Top.Point,
+                    PaddingRight = generator.Parameters.CaptionAbove.Padding.Right.Point,
+                    PaddingBottom = generator.Parameters.CaptionAbove.Padding.Bottom.Point
+                },
+                CaptionBelow = new CaptionSettings
+                {
+                    Visible = generator.Parameters.CaptionBelow.Visible,
+                    Text = generator.Parameters.CaptionBelow.Text,
+                    FontFamily = generator.Parameters.CaptionBelow.Font.FamilyName,
+                    FontSizePoint = generator.Parameters.CaptionBelow.Font.Size.Point,
+                    TextColorArgb = generator.Parameters.CaptionBelow.TextColor.ToArgb(),
+                    PaddingLeft = generator.Parameters.CaptionBelow.Padding.Left.Point,
+                    PaddingTop = generator.Parameters.CaptionBelow.Padding.Top.Point,
+                    PaddingRight = generator.Parameters.CaptionBelow.Padding.Right.Point,
+                    PaddingBottom = generator.Parameters.CaptionBelow.Padding.Bottom.Point
+                }
             };
 
             // Serialize settings to a formatted JSON file
@@ -85,30 +123,55 @@ class Program
             File.WriteAllText(jsonPath, json);
         }
 
-        // --------------------------------------------------------------------
-        // Load settings from JSON and recreate an identical barcode
-        // --------------------------------------------------------------------
-        string jsonRead = File.ReadAllText(jsonPath);
-        var loadedSettings = JsonSerializer.Deserialize<BarcodeSettings>(jsonRead);
-        using (var generator2 = new BarcodeGenerator(EncodeTypes.Pdf417, loadedSettings.CodeText))
+        // -----------------------------------------------------------------
+        // Load settings from JSON and recreate the barcode
+        // -----------------------------------------------------------------
+        string loadedJson = File.ReadAllText(jsonPath);
+        var loadedSettings = JsonSerializer.Deserialize<BarcodeSettings>(loadedJson);
+
+        // Resolve the symbology enum value from its string name
+        var field = typeof(EncodeTypes).GetField(loadedSettings.Symbology);
+        if (field == null)
         {
-            // Apply the deserialized settings
-            generator2.Parameters.CaptionAbove.Visible = loadedSettings.CaptionAboveVisible;
-            generator2.Parameters.CaptionAbove.Text = loadedSettings.CaptionAboveText;
-            generator2.Parameters.CaptionAbove.Font.FamilyName = loadedSettings.CaptionAboveFontFamily;
-            generator2.Parameters.CaptionAbove.Font.Size.Point = loadedSettings.CaptionAboveFontSizePoint;
-            generator2.Parameters.CaptionAbove.TextColor = Color.FromArgb(loadedSettings.CaptionAboveTextColor);
-            generator2.Parameters.CaptionAbove.Padding.Left.Pixels = loadedSettings.CaptionAbovePaddingLeft;
-            generator2.Parameters.CaptionAbove.Padding.Top.Pixels = loadedSettings.CaptionAbovePaddingTop;
-            generator2.Parameters.CaptionAbove.Padding.Right.Pixels = loadedSettings.CaptionAbovePaddingRight;
-            generator2.Parameters.CaptionAbove.Padding.Bottom.Pixels = loadedSettings.CaptionAbovePaddingBottom;
+            Console.WriteLine($"Unknown symbology: {loadedSettings.Symbology}");
+            return;
+        }
+        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+
+        // Recreate barcode using the deserialized settings
+        using (var generator = new BarcodeGenerator(encodeType, loadedSettings.CodeText))
+        {
+            // Apply caption above settings
+            var ca = loadedSettings.CaptionAbove;
+            generator.Parameters.CaptionAbove.Visible = ca.Visible;
+            generator.Parameters.CaptionAbove.Text = ca.Text;
+            generator.Parameters.CaptionAbove.Font.FamilyName = ca.FontFamily;
+            generator.Parameters.CaptionAbove.Font.Size.Point = ca.FontSizePoint;
+            generator.Parameters.CaptionAbove.TextColor = Color.FromArgb(ca.TextColorArgb);
+            generator.Parameters.CaptionAbove.Padding.Left.Point = ca.PaddingLeft;
+            generator.Parameters.CaptionAbove.Padding.Top.Point = ca.PaddingTop;
+            generator.Parameters.CaptionAbove.Padding.Right.Point = ca.PaddingRight;
+            generator.Parameters.CaptionAbove.Padding.Bottom.Point = ca.PaddingBottom;
+
+            // Apply caption below settings
+            var cb = loadedSettings.CaptionBelow;
+            generator.Parameters.CaptionBelow.Visible = cb.Visible;
+            generator.Parameters.CaptionBelow.Text = cb.Text;
+            generator.Parameters.CaptionBelow.Font.FamilyName = cb.FontFamily;
+            generator.Parameters.CaptionBelow.Font.Size.Point = cb.FontSizePoint;
+            generator.Parameters.CaptionBelow.TextColor = Color.FromArgb(cb.TextColorArgb);
+            generator.Parameters.CaptionBelow.Padding.Left.Point = cb.PaddingLeft;
+            generator.Parameters.CaptionBelow.Padding.Top.Point = cb.PaddingTop;
+            generator.Parameters.CaptionBelow.Padding.Right.Point = cb.PaddingRight;
+            generator.Parameters.CaptionBelow.Padding.Bottom.Point = cb.PaddingBottom;
 
             // Save the recreated barcode image
-            generator2.Save(imgPath2, BarCodeImageFormat.Png);
+            generator.Save(recreatedImagePath, BarCodeImageFormat.Png);
         }
 
-        // Output the locations of generated files
-        Console.WriteLine($"Generated images: {imgPath1}, {imgPath2}");
-        Console.WriteLine($"Settings JSON: {jsonPath}");
+        // Output file locations for verification
+        Console.WriteLine($"Original barcode saved to: {originalImagePath}");
+        Console.WriteLine($"Settings JSON saved to: {jsonPath}");
+        Console.WriteLine($"Recreated barcode saved to: {recreatedImagePath}");
     }
 }

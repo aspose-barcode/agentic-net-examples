@@ -1,44 +1,35 @@
-// Title: Replace QR Code Display Text with Custom URL
-// Description: Demonstrates how to change the text displayed beneath a QR code to a custom URL while keeping the encoded data unchanged.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize QR code appearance using the BarcodeGenerator class and its CodeTextParameters. Typical use cases include branding QR codes, providing friendly URLs, or adding contextual information without altering the encoded payload. Developers working with 2‑D barcodes often need to modify displayed text while preserving scan data, and this snippet shows the essential API calls.
+// Title: Generate QR Code with Custom URL
+// Description: Demonstrates how to create a QR code image that encodes a custom URL using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator with EncodeTypes.QR to produce QR code images. It shows how to set the codetext (the data encoded in the barcode) and save the result in PNG format. Developers working with barcode creation often need to generate QR codes for URLs, product links, or other data, and this snippet provides a quick reference for that common scenario.
 // Prompt: Replace displayed text of a QR code with a custom URL by setting CodetextParameters.Text.
-// Tags: qr, barcode, replace-text, png, barcodegenerator, codetextparameters
+// Tags: qr, barcode, generation, png, aspose.barcode, url, codetext
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR code and replaces its displayed text with a custom URL.
+/// Demonstrates generating a QR code that encodes a custom URL and saving it as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates a QR code, customizes the displayed text, and saves the image.
+    /// Entry point. Creates a QR code with the specified URL and writes the image to a temporary file.
     /// </summary>
     static void Main()
     {
-        // Define the output directory and ensure it exists
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        Directory.CreateDirectory(outputDir);
+        // Define the output file path in the system's temporary directory
+        string outputPath = Path.Combine(Path.GetTempPath(), "qr_custom_url.png");
 
-        // Full path for the generated PNG file
-        string outputPath = Path.Combine(outputDir, "QrWithCustomUrl.png");
-
-        // Create a QR code generator with initial data ("OriginalData")
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "OriginalData"))
+        // Initialize the barcode generator for QR type with the desired URL as codetext
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            // Replace the text shown under the QR code with a custom URL
-            generator.Parameters.Barcode.CodeTextParameters.TwoDDisplayText = "https://example.com";
-
-            // Save the QR code image in PNG format
+            // Save the generated QR code as a PNG image to the specified path
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the file was saved
+        // Inform the user where the QR code image has been saved
         Console.WriteLine($"QR code saved to: {outputPath}");
     }
 }

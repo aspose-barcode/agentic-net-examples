@@ -1,6 +1,6 @@
 // Title: Place Text Above DataMatrix Barcode
 // Description: Demonstrates how to position human‑readable text above a DataMatrix barcode using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and CodeTextParameters to customize barcode appearance. Typical scenarios include creating printable labels where the text must appear above the symbol for better readability. Developers often need to adjust text location, spacing, and output format when integrating barcodes into documents or packaging.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to customize CodeTextParameters for barcode symbols. It highlights the use of BarcodeGenerator, EncodeTypes, and CodeLocation to control text placement, a common requirement when creating printable labels or reports that need readable identifiers above the symbol.
 // Prompt: Place barcode text above DataMatrix symbols by assigning CodetextParameters.Location = TextLocation.Above.
 // Tags: datamatrix, text-above, barcode-generation, png, aspose.barcode
 
@@ -10,36 +10,40 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a DataMatrix barcode with the human‑readable text placed above the symbol.
+/// Generates a DataMatrix barcode with the human‑readable text positioned above the symbol
+/// and saves it as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates the barcode, saves it as PNG, and writes the output path to the console.
+    /// Entry point of the example. Creates the output directory, configures the barcode,
+    /// and writes the resulting image to disk.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "DataMatrixAboveText");
-        Directory.CreateDirectory(outputDir);
+        // Determine the output folder relative to the current working directory
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
 
-        // Full path for the resulting PNG file
-        string outputPath = Path.Combine(outputDir, "DataMatrix_Above.png");
+        // Ensure the output directory exists
+        if (!Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
 
-        // Create a BarcodeGenerator for DataMatrix with initial code text
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "Sample Text"))
+        // Full path for the generated PNG file
+        string outputPath = Path.Combine(outputDir, "DataMatrixAbove.png");
+
+        // Initialize the barcode generator for a DataMatrix symbol with sample text
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "Sample DataMatrix"))
         {
             // Position the human‑readable text above the DataMatrix symbol
             generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Above;
 
-            // Optionally adjust the spacing between text and symbol (5 points in this case)
-            generator.Parameters.Barcode.CodeTextParameters.Space.Point = 5f;
-
-            // Save the generated barcode image as PNG
+            // Save the barcode image in PNG format
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved
+        // Inform the user where the file was saved
         Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }
