@@ -1,23 +1,22 @@
-// Title: Barcode generation, recognition, and state logging example
-// Description: Demonstrates generating a QR barcode, reading it, exporting both generation and recognition states to XML, and logging the image path with the XML data.
-// Category-Description: This example belongs to the Aspose.BarCode operations category covering barcode generation, recognition, and state export. It showcases the use of BarcodeGenerator, BarCodeReader, and their ExportToXml methods, common tasks for developers who need to persist barcode processing state or integrate with external systems. Typical use cases include audit logging, debugging, and data exchange where the barcode image path and its processing details must be recorded.
+// Title: Generate QR barcode, export recognition state to XML, and log file paths
+// Description: This example creates a QR barcode image, reads it using Aspose.BarCode, exports the reader's state to an XML file, and logs the involved file paths.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation, recognition, and state export operations. It showcases the use of BarcodeGenerator, BarCodeReader, and ExportToXml for QR codes, a common scenario when developers need to persist recognition results and trace processing steps. Ideal for tutorials on barcode image handling, XML state management, and simple logging in .NET applications.
 // Prompt: Design a logging mechanism that records the file path used in SetBarCodeImage alongside the exported XML state.
-// Tags: qr,barcode,generation,recognition,xml,logging,aspose.barcode,aspose.drawing
+// Tags: qr, barcode generation, barcode recognition, xml export, logging, aspose.barcode, png, console output
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation, recognition, XML export, and logging of processing details.
+/// Demonstrates barcode generation, recognition, XML state export, and logging of file paths.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR barcode, reads it, exports states to XML, and logs the image path with XML content.
+    /// Entry point of the example. Generates a QR barcode, reads it, exports the reader state to XML, and logs the file paths.
     /// </summary>
     static void Main()
     {
@@ -25,43 +24,44 @@ class Program
         string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeLogDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(workFolder);
 
-        // Define file paths for the barcode image, XML exports, and log file
+        // Define file paths for the barcode image, exported XML, and log file
         string barcodeImagePath = Path.Combine(workFolder, "barcode.png");
-        string generatorXmlPath = Path.Combine(workFolder, "generator.xml");
-        string readerXmlPath = Path.Combine(workFolder, "reader.xml");
+        string xmlStatePath = Path.Combine(workFolder, "readerState.xml");
         string logPath = Path.Combine(workFolder, "log.txt");
 
-        // Generate a QR barcode and export its generation state to XML
+        // Generate a sample QR barcode and save it as a PNG image
         using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Sample123"))
         {
             generator.Save(barcodeImagePath, BarCodeImageFormat.Png);
-            generator.ExportToXml(generatorXmlPath);
         }
 
-        // Initialize a BarCodeReader, set the barcode image source, and export its recognition state to XML
+        // Initialize a BarCodeReader, set the source image, specify decode type, and export its state to XML
         using (BarCodeReader reader = new BarCodeReader())
         {
+            // Set the source image for recognition
             reader.SetBarCodeImage(barcodeImagePath);
-            reader.ExportToXml(readerXmlPath);
+            // Specify that we are decoding a QR code
+            reader.SetBarCodeReadType(DecodeType.QR);
+
+            // Export the recognition state to an XML file
+            reader.ExportToXml(xmlStatePath);
         }
 
-        // Read the exported XML contents into strings
-        string generatorXml = File.ReadAllText(generatorXmlPath);
-        string readerXml = File.ReadAllText(readerXmlPath);
+        // Build a log entry containing the image path and the exported XML path
+        string logEntry = $"SetBarCodeImage Path: {barcodeImagePath}{Environment.NewLine}" +
+                          $"Exported XML Path: {xmlStatePath}{Environment.NewLine}" +
+                          $"Log generated at: {logPath}{Environment.NewLine}" +
+                          $"---{Environment.NewLine}";
 
-        // Log the image path used in SetBarCodeImage together with the exported XML states
-        using (StreamWriter logWriter = new StreamWriter(logPath, true))
-        {
-            logWriter.WriteLine($"SetBarCodeImage Path: {barcodeImagePath}");
-            logWriter.WriteLine("Generator XML State:");
-            logWriter.WriteLine(generatorXml);
-            logWriter.WriteLine("Reader XML State:");
-            logWriter.WriteLine(readerXml);
-            logWriter.WriteLine("----");
-        }
+        // Append the log entry to the log file
+        File.AppendAllText(logPath, logEntry);
 
-        // Inform the user where the log file is located
-        Console.WriteLine("Logging completed. Log file located at:");
+        // Output a summary of the generated files to the console
+        Console.WriteLine("Barcode image generated at:");
+        Console.WriteLine(barcodeImagePath);
+        Console.WriteLine("Recognition state exported to XML:");
+        Console.WriteLine(xmlStatePath);
+        Console.WriteLine("Log written to:");
         Console.WriteLine(logPath);
     }
 }

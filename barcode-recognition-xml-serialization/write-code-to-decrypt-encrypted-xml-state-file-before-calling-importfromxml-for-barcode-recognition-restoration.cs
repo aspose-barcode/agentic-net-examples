@@ -1,78 +1,93 @@
 // Title: Decrypt Encrypted XML State and Restore BarCodeReader
-// Description: Demonstrates how to encrypt a BarCodeReader state to XML, decrypt it, and import the state to continue barcode recognition.
-// Category-Description: This example belongs to the Aspose.BarCode state management category, showing how to export a BarCodeReader configuration to XML, secure it with AES encryption, and later restore it using ImportFromXml. It highlights key API classes such as BarcodeGenerator, BarCodeReader, QualitySettings, and cryptographic streams, useful for developers needing persistent, protected barcode processing settings.
+// Description: Demonstrates how to encrypt a BarCodeReader state to XML, decrypt it, and import the state for barcode recognition.
+// Category-Description: This example belongs to the Aspose.BarCode state management category, showing how to export a BarCodeReader configuration to XML, secure it with simple encryption, and later restore it using ImportFromXml. It highlights key API classes such as BarCodeReader, BarcodeGenerator, and the ExportToXml/ImportFromXml methods, which developers use for persisting and reusing barcode scanning settings across sessions.
 // Prompt: Write code to decrypt an encrypted XML state file before calling ImportFromXml for barcode recognition restoration.
-// Tags: qr, encryption, xml, import, export, aspose.barcode, barcodegeneration, barcoderecognition
+// Tags: qr, encryption, decryption, xml, import, export, barcode, barcodereader, aspose.barcode
 
 using System;
 using System.IO;
-using System.Security.Cryptography;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Sample program that generates a QR barcode, exports the BarCodeReader state to XML,
-/// encrypts the XML, decrypts it back into memory, and restores the reader state for
-/// barcode recognition.
+/// Demonstrates encrypting a BarCodeReader state to XML, decrypting it, and restoring the reader for QR code detection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo. Executes the full workflow from barcode generation to
-    /// encrypted state restoration and barcode reading.
+    /// Entry point that generates a QR barcode, exports reader state, encrypts/decrypts the XML, and reads the barcode using the restored state.
     /// </summary>
-    static void Main()
+    static void Main(string[] args)
     {
-        // Create a temporary working directory
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarCodeDemo_" + Guid.NewGuid().ToString("N"));
+        // Prepare a temporary working directory
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
 
-        // Define file paths for the barcode image, plain XML state, and encrypted XML
-        string barcodeImagePath = Path.Combine(tempDir, "sample.png");
-        string xmlPath = Path.Combine(tempDir, "state.xml");
-        string encryptedXmlPath = Path.Combine(tempDir, "state.enc");
-
-        // AES key/IV for demo encryption (256‑bit key, 128‑bit IV)
-        byte[] key = new byte[32];
-        byte[] iv = new byte[16];
-        for (int i = 0; i < key.Length; i++) key[i] = (byte)(i + 1);
-        for (int i = 0; i < iv.Length; i++) iv[i] = (byte)(i + 1);
+        // Define file paths for the barcode image, XML state, and encrypted XML
+        string barcodePath = Path.Combine(tempDir, "sample.png");
+        string xmlPath = Path.Combine(tempDir, "readerState.xml");
+        string encryptedPath = Path.Combine(tempDir, "readerState.enc");
 
         // 1. Generate a sample QR barcode image
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Demo"))
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "HelloWorld"))
         {
-            generator.Save(barcodeImagePath, BarCodeImageFormat.Png);
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // 2. Configure a BarCodeReader, export its state to XML
-        using (var reader = new BarCodeReader())
+        // 2. Create a BarCodeReader, configure it, and export its state to XML
+        using (BarCodeReader reader = new BarCodeReader())
         {
-            reader.SetBarCodeImage(barcodeImagePath);
+            reader.SetBarCodeImage(barcodePath);
             reader.SetBarCodeReadType(DecodeType.QR);
+            // Example setting: strip FNC characters from the result
             reader.BarcodeSettings.StripFNC = true;
-            reader.QualitySettings = QualitySettings.HighPerformance;
-
-            // Export the configured reader state to an XML file
             reader.ExportToXml(xmlPath);
         }
 
-        // 3. Encrypt the XML state file and delete the plain version
-        EncryptFile(xmlPath, encryptedXmlPath, key, iv);
-        File.Delete(xmlPath);
-
-        // 4. Decrypt the XML back into a memory stream and import the reader state
-        using (MemoryStream decryptedStream = DecryptToStream(encryptedXmlPath, key, iv))
+        // 3. Encrypt the exported XML file using a simple XOR algorithm
+        if (!File.Exists(xmlPath))
         {
-            using (var importedReader = BarCodeReader.ImportFromXml(decryptedStream))
+            Console.WriteLine("Exported XML file not found.");
+            return;
+        }
+
+        byte[] xmlBytes = File.ReadAllBytes(xmlPath);
+        byte xorKey = 0xAA;
+        for (int i = 0; i < xmlBytes.Length; i++)
+        {
+            xmlBytes[i] ^= xorKey;
+        }
+        File.WriteAllBytes(encryptedPath, xmlBytes);
+
+        // 4. Decrypt the encrypted XML back into a memory stream
+        if (!File.Exists(encryptedPath))
+        {
+            Console.WriteLine("Encrypted XML file not found.");
+            return;
+        }
+
+        byte[] encryptedBytes = File.ReadAllBytes(encryptedPath);
+        for (int i = 0; i < encryptedBytes.Length; i++)
+        {
+            encryptedBytes[i] ^= xorKey;
+        }
+
+        using (MemoryStream ms = new MemoryStream())
+        {
+            ms.Write(encryptedBytes, 0, encryptedBytes.Length);
+            ms.Position = 0; // Reset stream position for reading
+
+            // 5. Import the BarCodeReader state from the decrypted XML stream
+            using (BarCodeReader importedReader = BarCodeReader.ImportFromXml(ms))
             {
-                // Re‑apply image and read type (these are not stored in the XML)
-                importedReader.SetBarCodeImage(barcodeImagePath);
+                // Image and read type must be set again because they are not stored in the XML
+                importedReader.SetBarCodeImage(barcodePath);
                 importedReader.SetBarCodeReadType(DecodeType.QR);
 
-                // Perform barcode reading
+                // Read barcodes using the restored reader
                 BarCodeResult[] results = importedReader.ReadBarCodes();
-                Console.WriteLine($"Barcodes read: {results.Length}");
+                Console.WriteLine($"Barcodes read after import: {results.Length}");
                 foreach (BarCodeResult result in results)
                 {
                     Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
@@ -80,45 +95,14 @@ class Program
             }
         }
 
-        // Cleanup temporary files and directory
-        try { Directory.Delete(tempDir, true); } catch { /* ignore cleanup errors */ }
-    }
-
-    /// <summary>
-    /// Encrypts the input file using AES and writes the ciphertext to the output path.
-    /// </summary>
-    static void EncryptFile(string inputPath, string outputPath, byte[] key, byte[] iv)
-    {
-        using (FileStream inputFs = new FileStream(inputPath, FileMode.Open, FileAccess.Read))
-        using (FileStream outputFs = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
-        using (Aes aes = Aes.Create())
+        // Cleanup temporary files (optional)
+        try
         {
-            aes.Key = key;
-            aes.IV = iv;
-            using (CryptoStream cryptoStream = new CryptoStream(outputFs, aes.CreateEncryptor(), CryptoStreamMode.Write))
-            {
-                inputFs.CopyTo(cryptoStream);
-            }
+            Directory.Delete(tempDir, true);
         }
-    }
-
-    /// <summary>
-    /// Decrypts the encrypted file into a MemoryStream positioned at the beginning.
-    /// </summary>
-    static MemoryStream DecryptToStream(string encryptedPath, byte[] key, byte[] iv)
-    {
-        MemoryStream output = new MemoryStream();
-        using (FileStream encryptedFs = new FileStream(encryptedPath, FileMode.Open, FileAccess.Read))
-        using (Aes aes = Aes.Create())
+        catch
         {
-            aes.Key = key;
-            aes.IV = iv;
-            using (CryptoStream cryptoStream = new CryptoStream(encryptedFs, aes.CreateDecryptor(), CryptoStreamMode.Read))
-            {
-                cryptoStream.CopyTo(output);
-            }
+            // Ignore any cleanup errors
         }
-        output.Position = 0;
-        return output;
     }
 }

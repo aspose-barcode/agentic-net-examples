@@ -1,69 +1,73 @@
-// Title: Demonstrate checkpoint/restart of barcode detection using state export/import
-// Description: This example generates a PDF417 barcode, exports the BarCodeReader state to XML, closes the reader, reopens it, and continues detection on the saved image.
-// Category-Description: Shows how to use Aspose.BarCode's checkpoint feature for barcode recognition. It covers BarCodeGenerator for creating barcodes, BarCodeReader for configuring settings, ExportToXml and ImportFromXml for persisting reader state, and DecodeType for specifying symbology. Useful for scenarios where long-running scans need to be paused and resumed, such as batch processing or fault‑tolerant pipelines.
+// Title: Barcode Checkpoint/Restart Demo with State Export and Import
+// Description: Demonstrates exporting a BarCodeReader's state to XML, closing it, reopening, and continuing barcode detection on an image.
+// Category-Description: This example belongs to the Aspose.BarCode operations category covering barcode generation, recognition, and state management. It showcases key API classes such as BarcodeGenerator, BarCodeReader, and related settings. Typical use cases include long-running scanning processes where checkpointing is required to resume detection after interruptions. Developers often need to export reader configuration, persist it, and later import it to continue processing without reinitializing settings.
 // Prompt: Create a demo that shows checkpoint/restart by exporting state, closing the reader, reopening, and continuing detection.
-// Tags: pdf417, checkpoint, restart, xml, barcode generation, barcode recognition
+// Tags: barcode symbology, generation, recognition, state export, checkpoint, restart, aspose.barcode, code128, xml
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates exporting a BarCodeReader state, closing it, and later importing the state to continue detection.
+/// Demonstrates checkpoint/restart functionality by exporting a BarCodeReader's state,
+/// closing the reader, reopening it, and continuing barcode detection.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo. Generates a barcode, checkpoints the reader state, and resumes detection.
+    /// Entry point of the demo. Generates a barcode, exports reader state, imports it,
+    /// and reads the barcode from the generated image.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for all demo files.
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Prepare a temporary working folder for generated files
+        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // Paths for the generated barcode image and the checkpoint XML file.
-        string barcodePath = Path.Combine(tempFolder, "sample.png");
-        string checkpointPath = Path.Combine(tempFolder, "readerState.xml");
+        // Define file paths for the barcode image and the exported reader state
+        string barcodePath = Path.Combine(workFolder, "sample.png");
+        string statePath = Path.Combine(workFolder, "readerState.xml");
 
-        // ------------------------------------------------------------
-        // 1. Generate a sample PDF417 barcode and save it as PNG.
-        // ------------------------------------------------------------
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Pdf417, "DemoCheckpoint"))
+        // 1. Generate a Code128 barcode image and save it as PNG
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 2;
-            generator.Parameters.Barcode.Pdf417.Columns = 5;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // 2. Initialise a BarCodeReader without an image, configure settings,
-        //    and export its state to an XML checkpoint file.
-        // ------------------------------------------------------------
-        using (BarCodeReader reader = new BarCodeReader())
+        // Verify that the barcode image was successfully created
+        if (!File.Exists(barcodePath))
         {
-            reader.BarcodeSettings.StripFNC = true;
-            reader.QualitySettings.XDimension = XDimensionMode.Small;
-            reader.ExportToXml(checkpointPath);
+            Console.WriteLine("Failed to create barcode image.");
+            return;
         }
 
-        // ------------------------------------------------------------
-        // 3. Import the previously saved reader state, assign the barcode image,
-        //    specify the decode type, and continue detection.
-        // ------------------------------------------------------------
-        using (BarCodeReader reader = BarCodeReader.ImportFromXml(checkpointPath))
+        // 2. Create a BarCodeReader, configure its settings, and export its state to XML
+        using (BarCodeReader writer = new BarCodeReader())
         {
-            if (!File.Exists(barcodePath))
-            {
-                Console.WriteLine("Barcode image not found.");
-                return;
-            }
+            writer.BarcodeSettings.StripFNC = true;
+            writer.QualitySettings.XDimension = XDimensionMode.Small;
+            writer.ExportToXml(statePath);
+        }
 
+        // Verify that the state file was successfully exported
+        if (!File.Exists(statePath))
+        {
+            Console.WriteLine("Failed to export reader state.");
+            return;
+        }
+
+        // 3. Import the saved state, assign the image and decode type, then read barcodes
+        using (BarCodeReader reader = BarCodeReader.ImportFromXml(statePath))
+        {
+            // Image path and decode type are not stored in the XML; set them explicitly
             reader.SetBarCodeImage(barcodePath);
-            reader.SetBarCodeReadType(DecodeType.Pdf417);
+            reader.SetBarCodeReadType(DecodeType.Code128);
 
+            // Perform barcode detection
             BarCodeResult[] results = reader.ReadBarCodes();
+
             Console.WriteLine($"Barcodes read: {results.Length}");
             foreach (BarCodeResult result in results)
             {
@@ -71,18 +75,14 @@ class Program
             }
         }
 
-        // ------------------------------------------------------------
-        // 4. Clean up temporary files and folder.
-        // ------------------------------------------------------------
+        // Optional cleanup of the temporary working folder
         try
         {
-            if (File.Exists(barcodePath)) File.Delete(barcodePath);
-            if (File.Exists(checkpointPath)) File.Delete(checkpointPath);
-            Directory.Delete(tempFolder, true);
+            Directory.Delete(workFolder, true);
         }
         catch
         {
-            // Suppress any cleanup errors to avoid breaking the demo flow.
+            // Ignore any errors during cleanup
         }
     }
 }

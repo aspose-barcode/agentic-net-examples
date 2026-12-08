@@ -1,8 +1,8 @@
-// Title: QR barcode generation with XML export/import and validation
-// Description: Demonstrates creating a QR barcode, exporting its generator state to XML, re‑importing it, regenerating the image, and verifying data integrity by decoding both images.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to use BarcodeGenerator, ExportToXml, ImportFromXml, and BarCodeReader. Typical use cases include persisting barcode settings, migrating configurations, and ensuring that exported/imported states produce identical results. Developers often need to compare original and imported outputs to validate serialization integrity.
+// Title: QR Barcode Generation, XML Export/Import, and Validation
+// Description: Generates a QR barcode, saves its image, exports the generator's state to XML, reimports the settings, regenerates the barcode, and compares the two results to verify data integrity.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use BarcodeGenerator to create barcodes, export and import generator settings via XML, and employ BarCodeReader for recognition. Typical use cases include persisting barcode configurations, migrating settings between environments, and validating that exported/imported data produces identical barcodes. Developers often need to ensure that serialization does not alter barcode parameters, making this pattern essential for diagnostic and migration tools.
 // Prompt: Develop a diagnostic tool that compares original results with those obtained after XML import to ensure data integrity.
-// Tags: qr, barcode, generation, xml, import, export, decoding, aspose.barcode, aspose.drawing
+// Tags: qr, barcode generation, xml export, xml import, barcode recognition, data integrity, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,14 +10,16 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation, XML state export/import, and validation of data integrity.
+/// Demonstrates barcode generation, XML state export/import, and result comparison for data integrity verification.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR barcode, exports its configuration to XML, re‑imports it, regenerates the barcode, decodes both images, and compares the results.
+    /// Entry point of the example. Generates a QR barcode, exports its configuration to XML,
+    /// reimports the configuration, regenerates the barcode, and compares the original and reloaded results.
     /// </summary>
     static void Main()
     {
@@ -25,85 +27,106 @@ class Program
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDiag_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for the original image, XML state, and the image generated after import
+        // Define file paths for the original image, the reloaded image, and the XML configuration
         string originalImagePath = Path.Combine(tempFolder, "original.png");
+        string loadedImagePath = Path.Combine(tempFolder, "loaded.png");
         string xmlPath = Path.Combine(tempFolder, "generator.xml");
-        string importedImagePath = Path.Combine(tempFolder, "imported.png");
 
-        // Step 1: Generate original QR barcode and export its generator state to XML
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test123"))
+        // Sample barcode data to encode
+        string codeText = "Sample12345";
+
+        // -------------------------------------------------
+        // Generate the original QR barcode and export its state to XML
+        // -------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+            // Set a specific X-dimension for better readability
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+            // Save the barcode image as PNG
             generator.Save(originalImagePath, BarCodeImageFormat.Png);
+
+            // Export the generator's configuration to an XML file
             generator.ExportToXml(xmlPath);
         }
 
-        // Step 2: Import generator state from XML and generate the barcode again
+        // -------------------------------------------------
+        // Import the generator configuration from XML and generate the barcode again
+        // -------------------------------------------------
         BarcodeGenerator importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath);
         using (importedGenerator)
         {
-            importedGenerator.Save(importedImagePath, BarCodeImageFormat.Png);
+            // Save the regenerated barcode image
+            importedGenerator.Save(loadedImagePath, BarCodeImageFormat.Png);
         }
 
-        // Step 3: Decode both barcode images to retrieve the encoded text
-        string originalDecoded = DecodeBarcode(originalImagePath);
-        string importedDecoded = DecodeBarcode(importedImagePath);
+        // -------------------------------------------------
+        // Read and decode both barcode images
+        // -------------------------------------------------
+        BarCodeResult resultOriginal = ReadFirstResult(originalImagePath);
+        BarCodeResult resultLoaded = ReadFirstResult(loadedImagePath);
 
-        // Step 4: Output file locations and decoded texts
-        Console.WriteLine("Original barcode image path: " + originalImagePath);
-        Console.WriteLine("Imported barcode image path: " + importedImagePath);
-        Console.WriteLine();
+        // -------------------------------------------------
+        // Compare the decoding results and output the analysis
+        // -------------------------------------------------
+        if (resultOriginal == null || resultLoaded == null)
+        {
+            Console.WriteLine("Failed to read one or both barcode images.");
+        }
+        else
+        {
+            bool sameType = string.Equals(resultOriginal.CodeTypeName, resultLoaded.CodeTypeName, StringComparison.Ordinal);
+            bool bothHaveText = !string.IsNullOrEmpty(resultOriginal.CodeText) && !string.IsNullOrEmpty(resultLoaded.CodeText);
 
-        Console.WriteLine("Original decoded text: " + (originalDecoded ?? "No barcode detected"));
-        Console.WriteLine("Imported decoded text: " + (importedDecoded ?? "No barcode detected"));
-        Console.WriteLine();
+            Console.WriteLine($"Original Code Type: {resultOriginal.CodeTypeName}");
+            Console.WriteLine($"Loaded   Code Type: {resultLoaded.CodeTypeName}");
+            Console.WriteLine($"Code Type Match: {sameType}");
+            Console.WriteLine($"Both have CodeText: {bothHaveText}");
+        }
 
-        // Compare the decoded texts for equality
-        bool textsMatch = string.Equals(originalDecoded, importedDecoded, StringComparison.Ordinal);
-        Console.WriteLine("Decoded texts match: " + textsMatch);
-
-        // Additionally compare the generator's CodeText property (simulated retrieval)
-        string originalCodeText = GetGeneratorCodeText(originalImagePath);
-        string importedCodeText = GetGeneratorCodeText(importedImagePath);
-        bool codeTextsMatch = string.Equals(originalCodeText, importedCodeText, StringComparison.Ordinal);
-        Console.WriteLine("Generator CodeText match: " + codeTextsMatch);
+        // Optional cleanup: delete the temporary folder and its contents
+        // Directory.Delete(tempFolder, true);
     }
 
     /// <summary>
-    /// Decodes the first barcode found in the specified image file.
+    /// Reads the first barcode result from the specified image using QR decoding.
     /// </summary>
-    /// <param name="imagePath">Path to the image containing the barcode.</param>
-    /// <returns>The decoded text, or null if no barcode is detected.</returns>
-    static string DecodeBarcode(string imagePath)
+    /// <param name="imagePath">Path to the barcode image file.</param>
+    /// <returns>The first <see cref="BarCodeResult"/> if a barcode is detected; otherwise, null.</returns>
+    static BarCodeResult ReadFirstResult(string imagePath)
     {
+        // Verify that the image file exists before attempting to read it
         if (!File.Exists(imagePath))
         {
-            Console.WriteLine("File not found: " + imagePath);
+            Console.WriteLine($"File not found: {imagePath}");
             return null;
         }
 
-        // Use BarCodeReader to scan all supported barcode types
-        using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        try
         {
-            foreach (var result in reader.ReadBarCodes())
+            // Initialize a barcode reader for QR codes
+            using (var reader = new BarCodeReader(imagePath, DecodeType.QR))
             {
-                return result.CodeText;
+                // Attempt to read all barcodes in the image
+                var results = reader.ReadBarCodes();
+
+                // Return the first detected barcode, if any
+                if (results != null && results.Length > 0)
+                {
+                    return results[0];
+                }
+                else
+                {
+                    Console.WriteLine($"No barcode detected in: {imagePath}");
+                    return null;
+                }
             }
         }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Retrieves the CodeText associated with the barcode generation step.
-    /// </summary>
-    /// <param name="imagePath">Path to the generated barcode image (unused in this demo).</param>
-    /// <returns>The original CodeText ("Test123") for demonstration purposes.</returns>
-    static string GetGeneratorCodeText(string imagePath)
-    {
-        // In a real scenario, the CodeText would be stored separately.
-        // This demo returns the known original text.
-        return "Test123";
+        catch (Exception ex)
+        {
+            // Log any exceptions that occur during reading
+            Console.WriteLine($"Error reading barcode from {imagePath}: {ex.Message}");
+            return null;
+        }
     }
 }

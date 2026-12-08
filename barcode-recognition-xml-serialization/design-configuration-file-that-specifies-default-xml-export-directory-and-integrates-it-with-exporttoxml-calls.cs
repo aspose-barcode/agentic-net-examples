@@ -1,84 +1,84 @@
-// Title: Export Barcode Generation State to XML Using Configurable Directory
-// Description: Demonstrates generating a Code128 barcode with Aspose.BarCode, exporting its generation state to an XML file, and storing the file in a directory defined by a JSON configuration.
-// Category-Description: This example belongs to the Aspose.BarCode configuration and export category. It shows how to work with the BarcodeGenerator class, configure visual properties, and use ExportToXml to persist generation settings. Typical use cases include saving barcode setup for later reuse, auditing, or integration with downstream systems. Developers often need to externalize settings via configuration files and programmatically manage export locations.
+// Title: Export Barcode Generator Configuration to XML Using Aspose.BarCode
+// Description: Demonstrates creating a QR barcode, exporting its generator settings to an XML file, and re‑importing the configuration to generate a barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode configuration management category, showcasing how to persist and reuse barcode generator settings via XML. It uses key API classes such as BarcodeGenerator, ExportToXml, and ImportFromXml. Typical use cases include saving generator parameters for later reuse, batch processing, and sharing configurations across applications. Developers often need to store settings in a configurable location, read them at runtime, and apply them to generate barcodes consistently.
 // Prompt: Design a configuration file that specifies the default XML export directory and integrates it with ExportToXml calls.
-// Tags: barcode symbology, export, xml, configuration, aspose.barcode, generation
+// Tags: barcode symbology, export, xml, configuration, aspose.barcode, generation, import
 
 using System;
 using System.IO;
-using System.Text.Json;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Provides an example of generating a barcode, exporting its configuration to XML,
-/// and using a JSON configuration file to specify the export directory.
+/// Example program that creates a QR barcode, exports its generator configuration to XML,
+/// and then imports the configuration to generate a barcode image.
 /// </summary>
 class Program
 {
-    // Name of the JSON configuration file.
-    const string ConfigFileName = "config.json";
-
     /// <summary>
-    /// Simple POCO representing the configuration settings.
-    /// </summary>
-    class Config
-    {
-        public string ExportDirectory { get; set; }
-    }
-
-    /// <summary>
-    /// Loads the configuration from <c>config.json</c> or creates a default one if the file does not exist.
-    /// </summary>
-    /// <returns>An instance of <see cref="Config"/> containing the export directory.</returns>
-    static Config LoadOrCreateConfig()
-    {
-        // If the config file is missing, create a default configuration.
-        if (!File.Exists(ConfigFileName))
-        {
-            var defaultDir = Path.Combine(Path.GetTempPath(), "AsposeBarCodeExport");
-            var defaultConfig = new Config { ExportDirectory = defaultDir };
-            var json = JsonSerializer.Serialize(defaultConfig, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(ConfigFileName, json);
-            return defaultConfig;
-        }
-
-        // Read existing configuration.
-        var content = File.ReadAllText(ConfigFileName);
-        return JsonSerializer.Deserialize<Config>(content);
-    }
-
-    /// <summary>
-    /// Entry point of the program. Generates a barcode, ensures the export directory exists,
-    /// and writes the generator state to an XML file.
+    /// Entry point of the example. Handles configuration file creation, barcode generation,
+    /// XML export/import, and image saving.
     /// </summary>
     static void Main()
     {
-        // Load configuration (or create a default one).
-        Config config = LoadOrCreateConfig();
+        // Define the path to the simple text configuration file.
+        string configPath = Path.Combine(Directory.GetCurrentDirectory(), "barcodeConfig.txt");
 
-        // Ensure the configured export directory exists.
-        if (!Directory.Exists(config.ExportDirectory))
+        // Create a default configuration file if it does not already exist.
+        if (!File.Exists(configPath))
         {
-            Directory.CreateDirectory(config.ExportDirectory);
+            string defaultExportDir = Path.Combine(Directory.GetCurrentDirectory(), "ExportXml");
+            File.WriteAllText(configPath, $"ExportDirectory={defaultExportDir}");
         }
 
-        // Generate a Code128 barcode with sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        // Read the ExportDirectory value from the configuration file.
+        string exportDir = null;
+        foreach (string line in File.ReadAllLines(configPath))
         {
-            // Set visual appearance (optional).
-            generator.Parameters.Barcode.BarColor = Color.Black;
-            generator.Parameters.BackColor = Color.White;
+            if (line.StartsWith("ExportDirectory=", StringComparison.OrdinalIgnoreCase))
+            {
+                exportDir = line.Substring("ExportDirectory=".Length);
+                break;
+            }
+        }
 
-            // Build the full path for the XML export file.
-            string xmlPath = Path.Combine(config.ExportDirectory, "barcodeConfig.xml");
+        // Validate that the export directory was defined.
+        if (string.IsNullOrEmpty(exportDir))
+        {
+            Console.WriteLine("ExportDirectory not defined in configuration.");
+            return;
+        }
 
-            // Export the generator's state to XML.
-            generator.ExportToXml(xmlPath);
+        // Ensure the export directory exists on disk.
+        if (!Directory.Exists(exportDir))
+        {
+            Directory.CreateDirectory(exportDir);
+        }
 
-            // Inform the user where the file was saved.
-            Console.WriteLine($"Barcode generation state exported to: {xmlPath}");
+        // Path for the exported XML configuration file.
+        string xmlFilePath = Path.Combine(exportDir, "generatorConfig.xml");
+
+        // Generate a QR barcode and export its generator state to XML.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "HelloWorld"))
+        {
+            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            generator.ExportToXml(xmlFilePath);
+            Console.WriteLine($"Generator state exported to: {xmlFilePath}");
+        }
+
+        // Import the generator state from the XML file and create a barcode image.
+        if (File.Exists(xmlFilePath))
+        {
+            using (var importedGenerator = BarcodeGenerator.ImportFromXml(xmlFilePath))
+            {
+                string imagePath = Path.Combine(exportDir, "generated.png");
+                importedGenerator.Save(imagePath, BarCodeImageFormat.Png);
+                Console.WriteLine($"Barcode image generated at: {imagePath}");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Exported XML file not found for import.");
         }
     }
 }

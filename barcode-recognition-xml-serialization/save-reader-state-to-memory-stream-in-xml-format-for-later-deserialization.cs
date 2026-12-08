@@ -1,60 +1,94 @@
-// Title: Save BarCodeReader state to XML in memory stream
-// Description: Demonstrates exporting a BarCodeReader configuration to an XML representation stored in a MemoryStream and then importing it back, showing how to persist and restore reader settings.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition configuration management category. It showcases the use of BarCodeReader, its BarcodeSettings and QualitySettings, and the ExportToXml / ImportFromXml APIs to serialize and deserialize reader state. Developers often need to persist barcode reader configurations across sessions or share them between services, and this pattern provides a quick way to achieve that using in‑memory XML streams.
+// Title: Export and Import BarCodeReader Settings via XML MemoryStream
+// Description: Demonstrates exporting a BarCodeReader's configuration to an XML-formatted memory stream, then importing it to decode a QR barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to persist and restore BarCodeReader settings using ExportToXml and ImportFromXml. It highlights key API classes such as BarcodeGenerator, BarCodeReader, and related settings objects. Developers often need to save reader configurations for later reuse, especially in scenarios involving dynamic image sources or distributed processing pipelines.
 // Prompt: Save the reader state to a memory stream in XML format for later deserialization.
-// Tags: barcode, serialization, xml, memorystream, barcodereader, exporttoxml, importfromxml, configuration
+// Tags: qr, export, import, xml, memorystream, barcodegenerator, barcodereader, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that exports a BarCodeReader's configuration to XML,
-/// stores it in a memory stream, and then imports it back to verify the settings.
+/// Demonstrates exporting a BarCodeReader's configuration to an XML memory stream,
+/// then importing it to read a QR code image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that performs the export, display, and import of the reader state.
+    /// Entry point of the example. Generates a QR barcode, exports reader settings to XML,
+    /// imports them back, and reads the barcode from the generated image.
     /// </summary>
     static void Main()
     {
-        // Create a memory stream to hold the XML representation of the reader state
-        using (MemoryStream memoryStream = new MemoryStream())
+        // --------------------------------------------------------------------
+        // Prepare a temporary folder for the generated barcode image.
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+
+        // Path for the generated barcode image file.
+        string barcodeImagePath = Path.Combine(tempFolder, "sample.png");
+
+        // --------------------------------------------------------------------
+        // Generate a simple QR barcode and save it as a PNG file.
+        // --------------------------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample"))
         {
-            // Initialize a BarCodeReader and configure its settings
-            using (BarCodeReader reader = new BarCodeReader())
+            generator.Save(barcodeImagePath, BarCodeImageFormat.Png);
+        }
+
+        // --------------------------------------------------------------------
+        // Export BarCodeReader settings to an XML-formatted MemoryStream.
+        // --------------------------------------------------------------------
+        using (var ms = new MemoryStream())
+        {
+            using (var reader = new BarCodeReader())
             {
-                // Enable stripping of FNC characters and set a small X-dimension for quality
+                // Configure reader settings that we want to persist.
                 reader.BarcodeSettings.StripFNC = true;
                 reader.QualitySettings.XDimension = XDimensionMode.Small;
 
-                // Export the configured reader state to the memory stream in XML format
-                reader.ExportToXml(memoryStream);
+                // Serialize the current reader state into the memory stream.
+                reader.ExportToXml(ms);
             }
 
-            // Reset the stream position to the beginning for reading the exported XML
-            memoryStream.Position = 0;
+            // Reset the stream position to the beginning for subsequent reading.
+            ms.Position = 0;
 
-            // Read and display the exported XML content
-            using (StreamReader sr = new StreamReader(memoryStream, leaveOpen: true))
+            // ----------------------------------------------------------------
+            // Import the previously saved reader state from the XML stream.
+            // ----------------------------------------------------------------
+            using (var importedReader = BarCodeReader.ImportFromXml(ms))
             {
-                string xml = sr.ReadToEnd();
-                Console.WriteLine("Exported BarCodeReader state (XML):");
-                Console.WriteLine(xml);
-            }
+                // The image path and decode type are not stored in the XML,
+                // so they must be set explicitly after import.
+                importedReader.SetBarCodeImage(barcodeImagePath);
+                importedReader.SetBarCodeReadType(DecodeType.QR);
 
-            // Reset the stream position again to prepare for deserialization
-            memoryStream.Position = 0;
-
-            // Import a new BarCodeReader instance from the XML stored in the memory stream
-            using (BarCodeReader importedReader = BarCodeReader.ImportFromXml(memoryStream))
-            {
-                // Verify that the settings were correctly restored after import
-                Console.WriteLine($"Imported StripFNC: {importedReader.BarcodeSettings.StripFNC}");
-                Console.WriteLine($"Imported XDimension: {importedReader.QualitySettings.XDimension}");
+                // Perform barcode detection and decoding.
+                var results = importedReader.ReadBarCodes();
+                Console.WriteLine($"Barcodes read: {results.Length}");
+                foreach (var result in results)
+                {
+                    Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+                }
             }
+        }
+
+        // --------------------------------------------------------------------
+        // Clean up temporary files and directories.
+        // --------------------------------------------------------------------
+        try
+        {
+            if (File.Exists(barcodeImagePath))
+                File.Delete(barcodeImagePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Ignored - cleanup failure should not affect program exit.
         }
     }
 }

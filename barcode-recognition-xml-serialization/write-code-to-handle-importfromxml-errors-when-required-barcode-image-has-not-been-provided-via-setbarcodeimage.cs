@@ -1,8 +1,8 @@
-// Title: Demonstrate handling ImportFromXml errors when barcode image is missing
-// Description: Shows how ImportFromXml throws an exception if SetBarCodeImage is not called, then resolves the issue by providing the image.
-// Category-Description: This example belongs to the Aspose.BarCode reading operations category. It illustrates exporting a BarCodeReader configuration to XML, importing it back, and the necessity of setting the barcode image before reading. Key API classes include BarCodeGenerator, BarCodeReader, EncodeTypes, DecodeType, and methods ExportToXml, ImportFromXml, SetBarCodeImage. Developers working with barcode scanning automation often need to persist and restore reader settings, and must handle missing image errors gracefully.
+// Title: Handling missing barcode image when importing BarCodeReader from XML
+// Description: Demonstrates how to catch the exception thrown by BarCodeReader.ImportFromXml when the barcode image has not been set, then correctly set the image and read again.
+// Category-Description: This example belongs to the Aspose.BarCode import/export operations category. It shows how to use BarCodeReader.ExportToXml and BarCodeReader.ImportFromXml, manage DecodeType settings, and handle missing image errors—common tasks when persisting and restoring barcode reader configurations in automated workflows.
 // Prompt: Write code to handle ImportFromXml errors when the required barcode image has not been provided via SetBarCodeImage.
-// Tags: barcode symbology, import, export, xml, error handling, aspose.barcode, code128, reader
+// Tags: barcode symbology, importfromxml, error handling, code128, aspose.barcode, barcode generation, barcode recognition
 
 using System;
 using System.IO;
@@ -11,14 +11,13 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that demonstrates error handling when importing a BarCodeReader from XML
-/// without first providing the barcode image, and then correctly reading after setting the image.
+/// Demonstrates generating a barcode, exporting reader state to XML, importing it without an image,
+/// handling the resulting error, and then correctly setting the image to read the barcode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, exports reader settings to XML,
-    /// attempts to read without an image (capturing the error), then sets the image and reads successfully.
+    /// Entry point of the example.
     /// </summary>
     static void Main()
     {
@@ -36,44 +35,52 @@ class Program
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Create a BarCodeReader, configure optional settings, and export its state to XML
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // Read the generated barcode and export the reader's state (without the image) to XML
+        using (var reader = new BarCodeReader(barcodePath))
         {
-            // Example optional setting: strip FNC characters from the result
-            reader.BarcodeSettings.StripFNC = true;
+            // Restrict decoding to Code128 type (optional)
+            reader.SetBarCodeReadType(DecodeType.Code128);
+
+            // Perform the initial read
+            var results = reader.ReadBarCodes();
+            Console.WriteLine($"Initial read count: {results.Length}");
+            foreach (var result in results)
+            {
+                Console.WriteLine($"[Initial] {result.CodeTypeName}: {result.CodeText}");
+            }
+
+            // Export the reader configuration to an XML file (image is not included)
             reader.ExportToXml(xmlPath);
         }
 
-        // Import the reader state from XML without setting the barcode image first
+        // Import the reader configuration from XML without setting the barcode image first
         using (var importedReader = BarCodeReader.ImportFromXml(xmlPath))
         {
-            Console.WriteLine("Attempting to read without setting barcode image...");
-
+            // Attempt to read; this should throw because the image is missing
             try
             {
-                // This call is expected to fail because no image has been provided
-                var results = importedReader.ReadBarCodes();
-                Console.WriteLine($"Unexpectedly read {results.Length} barcodes.");
+                var missingImageResults = importedReader.ReadBarCodes();
+                Console.WriteLine($"Read count without image: {missingImageResults.Length}");
             }
             catch (Exception ex)
             {
-                // Capture and display the error message for diagnostic purposes
-                Console.WriteLine($"Error: {ex.Message}");
+                Console.WriteLine($"Expected error when image not set: {ex.Message}");
             }
 
-            // Provide the barcode image and specify the decode type before reading again
+            // Provide the barcode image and reconfigure the decode type (not stored in XML)
             importedReader.SetBarCodeImage(barcodePath);
             importedReader.SetBarCodeReadType(DecodeType.Code128);
 
-            Console.WriteLine("Reading after setting barcode image:");
-            var barcodes = importedReader.ReadBarCodes();
-            foreach (var result in barcodes)
+            // Read again now that the image is set
+            var finalResults = importedReader.ReadBarCodes();
+            Console.WriteLine($"Read count after setting image: {finalResults.Length}");
+            foreach (var result in finalResults)
             {
-                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                Console.WriteLine($"[After Set] {result.CodeTypeName}: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files and directory; ignore any cleanup errors
+        // Clean up temporary files and folder
         try
         {
             if (File.Exists(barcodePath)) File.Delete(barcodePath);
@@ -82,7 +89,7 @@ class Program
         }
         catch
         {
-            // Cleanup failures are non‑critical; program can exit normally
+            // Ignored – cleanup failures should not affect program outcome
         }
     }
 }

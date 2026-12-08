@@ -1,91 +1,107 @@
 // Title: Validate barcode symbology from imported XML state
-// Description: Demonstrates how to generate a barcode, export its configuration to XML, import it back, and verify that the symbology matches the expected type before further processing.
-// Category-Description: This example belongs to the Aspose.BarCode XML serialization and symbology validation category. It shows how to use BarcodeGenerator, EncodeTypes, BaseEncodeType, and BarCodeImageFormat to generate a barcode, export its state to XML, import it, and compare the BarcodeType. Developers often need to ensure that imported barcode configurations retain the correct symbology when loading from persisted XML files.
+// Description: Demonstrates how to generate a QR barcode, export the reader state to XML, import it back, and verify that the detected symbology matches the expected type.
+// Category-Description: This example belongs to the Aspose.BarCode state management and validation category, showcasing the use of BarcodeGenerator, BarCodeReader, and XML state import/export. Developers often need to persist reader configurations, share them across services, and ensure that imported states contain the correct barcode symbology before processing results. Typical use cases include batch processing pipelines, automated quality checks, and integration testing where barcode type validation is required.
 // Prompt: Write code to validate that an imported XML state contains the expected barcode symbology before processing results.
-// Tags: barcode, symbology, validation, xml, import, export, aspose.barcode, generation
+// Tags: barcode symbology, validation, xml, aspose.barcode, generation, recognition, qr, csharp
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates barcode symbology validation using Aspose.BarCode XML import/export.
+/// Example program that generates a QR barcode, exports the reader state to XML,
+/// re-imports the state, and validates that the detected symbology matches the expected value.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR barcode, exports its state to XML, re-imports it, and validates the symbology.
-/// </summary>
+    /// Entry point of the example. Performs barcode generation, state export/import, and symbology validation.
+    /// </summary>
     static void Main()
     {
-        // -----------------------------------------------------------------
-        // Set up temporary working directory and file paths
-        // -----------------------------------------------------------------
-        string basePath = Path.Combine(Path.GetTempPath(), "SymbologyValidateDemo");
-        Directory.CreateDirectory(basePath);
-        string xmlPath = Path.Combine(basePath, "generator.xml");
-        string imagePath = Path.Combine(basePath, "barcode.png");
+        // Prepare a temporary working folder for generated files
+        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeValidate_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // -----------------------------------------------------------------
-        // Define the expected symbology name (as it appears in EncodeTypes)
-        // -----------------------------------------------------------------
-        string expectedSymbologyName = "QR";
+        // Define file paths for the barcode image and the exported XML state
+        string barcodePath = Path.Combine(workFolder, "sample.png");
+        string xmlPath = Path.Combine(workFolder, "readerState.xml");
+        string expectedSymbology = "QR";
 
-        // Resolve the corresponding BaseEncodeType value via reflection
-        FieldInfo expectedField = typeof(EncodeTypes).GetField(expectedSymbologyName);
-        if (expectedField == null)
+        // Generate a sample QR barcode and save it as a PNG image
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Test123"))
         {
-            Console.WriteLine($"Unknown symbology name: {expectedSymbologyName}");
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
+        }
+
+        // Verify that the barcode image was successfully created
+        if (!File.Exists(barcodePath))
+        {
+            Console.WriteLine("Failed to generate barcode image.");
             return;
         }
-        BaseEncodeType expectedEncodeType = (BaseEncodeType)expectedField.GetValue(null);
 
-        // -----------------------------------------------------------------
-        // Generate a barcode and export its configuration to XML
-        // -----------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test123"))
+        // Create a reader configured for QR codes and export its state to XML
+        BaseDecodeType decodeType = DecodeType.QR;
+        using (BarCodeReader reader = new BarCodeReader(barcodePath, decodeType))
         {
-            generator.Save(imagePath, BarCodeImageFormat.Png);
-            generator.ExportToXml(xmlPath);
+            reader.ExportToXml(xmlPath);
         }
 
-        // -----------------------------------------------------------------
-        // Ensure the XML file was created before attempting import
-        // -----------------------------------------------------------------
+        // Verify that the XML state file was successfully created
         if (!File.Exists(xmlPath))
         {
-            Console.WriteLine("Exported XML file not found.");
+            Console.WriteLine("Failed to export reader state to XML.");
             return;
         }
 
-        // -----------------------------------------------------------------
-        // Import the barcode generator from the XML and validate symbology
-        // -----------------------------------------------------------------
-        using (var importedGen = BarcodeGenerator.ImportFromXml(xmlPath))
+        // Import the reader state from XML, set the barcode image, and read barcodes
+        using (BarCodeReader importedReader = BarCodeReader.ImportFromXml(xmlPath))
         {
-            BaseEncodeType importedEncodeType = importedGen.BarcodeType;
-            if (importedEncodeType == null)
+            importedReader.SetBarCodeImage(barcodePath);
+            BarCodeResult[] results = importedReader.ReadBarCodes();
+
+            // Ensure that at least one barcode was detected
+            if (results == null || results.Length == 0)
             {
-                Console.WriteLine("Imported generator does not have a BarcodeType.");
+                Console.WriteLine("No barcodes were read.");
                 return;
             }
 
-            // Compare imported symbology with the expected one
-            if (importedEncodeType.Equals(expectedEncodeType))
+            // Check each detected barcode against the expected symbology
+            bool allMatch = true;
+            foreach (BarCodeResult result in results)
             {
-                Console.WriteLine($"Symbology validation succeeded: {expectedSymbologyName}");
+                Console.WriteLine($"Detected: {result.CodeTypeName} - {result.CodeText}");
+                if (!string.Equals(result.CodeTypeName, expectedSymbology, StringComparison.OrdinalIgnoreCase))
+                {
+                    allMatch = false;
+                }
+            }
 
-                // Optionally regenerate the barcode using the imported settings
-                string importedImagePath = Path.Combine(basePath, "barcode_imported.png");
-                importedGen.Save(importedImagePath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Barcode image saved to: {importedImagePath}");
+            // Output validation result
+            if (allMatch)
+            {
+                Console.WriteLine("Validation succeeded: all detected barcodes match the expected symbology.");
             }
             else
             {
-                Console.WriteLine($"Symbology validation failed. Expected: {expectedSymbologyName}, Found: {importedEncodeType}");
+                Console.WriteLine("Validation failed: one or more barcodes do not match the expected symbology.");
             }
+        }
+
+        // Cleanup temporary files (optional)
+        try
+        {
+            File.Delete(barcodePath);
+            File.Delete(xmlPath);
+            Directory.Delete(workFolder);
+        }
+        catch
+        {
+            // Ignored - cleanup not critical for demonstration
         }
     }
 }

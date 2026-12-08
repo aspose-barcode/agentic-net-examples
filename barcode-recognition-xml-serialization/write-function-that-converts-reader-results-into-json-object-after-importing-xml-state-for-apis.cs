@@ -1,109 +1,104 @@
-// Title: Convert BarCodeReader XML state to JSON output
-// Description: Demonstrates generating a QR barcode, exporting the BarCodeReader configuration to XML, importing it back, reading the barcode, and serializing the results to JSON.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showing how to use BarcodeGenerator, BarCodeReader, and related settings. Typical use cases include persisting reader configurations, reusing them across sessions, and converting recognition results into JSON for APIs. Developers often need to export/import reader state and format output for web services.
+// Title: Convert BarCodeReader results to JSON after importing XML state
+// Description: Demonstrates generating a QR barcode, exporting a BarCodeReader configuration to XML, importing that state, reading the barcode, and converting the recognition results into a JSON document.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to persist reader settings via XML (ExportToXml / ImportFromXml) and reuse them for barcode scanning. It highlights key API classes such as BarcodeGenerator, BarCodeReader, BarCodeResult, and demonstrates typical workflows like barcode creation, configuration export, image processing, and result serialization to JSON—common tasks for developers integrating barcode functionality into web services or batch processing pipelines.
 // Prompt: Write a function that converts reader results into a JSON object after importing the XML state for APIs.
-// Tags: barcode, qr, json, xml, import, export, aspose.barcode, generation, recognition
+// Tags: qr, generation, recognition, json, xml, aspose.barcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Text.Json;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation, reader state export/import, and JSON serialization of results.
+/// Sample program that generates a QR code, exports and imports BarCodeReader settings via XML,
+/// reads the barcode from an image, and outputs the results as JSON.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR code, exports reader settings to XML,
-    /// imports them back, reads the barcode, and outputs the results as JSON.
+    /// Entry point of the example. Executes the barcode generation, state export/import,
+    /// barcode reading, and JSON serialization steps.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary directory for demo files
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // ------------------------------------------------------------
+        // 1. Prepare a temporary working folder for generated files.
+        // ------------------------------------------------------------
+        string workFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // Define file paths for the generated barcode image and the exported reader state
-        string barcodePath = Path.Combine(tempDir, "sample.png");
-        string readerStatePath = Path.Combine(tempDir, "readerState.xml");
+        // Paths for the barcode image and the exported reader state.
+        string barcodePath = Path.Combine(workFolder, "sample.png");
+        string readerStatePath = Path.Combine(workFolder, "readerState.xml");
 
-        // 1. Generate a sample QR barcode and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello Aspose"))
+        // ------------------------------------------------------------
+        // 2. Generate a sample QR barcode image.
+        // ------------------------------------------------------------
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Sample123"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // 2. Create a BarCodeReader, configure its settings, and export its state to XML
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.AllSupportedTypes))
+        // ------------------------------------------------------------
+        // 3. Create a BarCodeReader, configure its settings, and export the state to XML.
+        // ------------------------------------------------------------
+        using (BarCodeReader writerReader = new BarCodeReader())
         {
-            reader.BarcodeSettings.StripFNC = true;
-            reader.QualitySettings.XDimension = XDimensionMode.Small;
-            reader.ExportToXml(readerStatePath);
+            // Example configuration: strip FNC characters and use a small X-dimension.
+            writerReader.BarcodeSettings.StripFNC = true;
+            writerReader.QualitySettings.XDimension = XDimensionMode.Small;
+            writerReader.ExportToXml(readerStatePath);
         }
 
-        // 3. Import the previously saved reader state, assign the image, and read barcodes
-        using (var importedReader = BarCodeReader.ImportFromXml(readerStatePath))
+        // ------------------------------------------------------------
+        // 4. Import the reader state from XML, assign the barcode image, and read barcodes.
+        // ------------------------------------------------------------
+        using (BarCodeReader reader = BarCodeReader.ImportFromXml(readerStatePath))
         {
-            importedReader.SetBarCodeImage(barcodePath);
-            importedReader.SetBarCodeReadType(DecodeType.QR);
-
-            // Perform barcode recognition
-            BarCodeResult[] results = importedReader.ReadBarCodes();
-
-            // Transform recognition results into DTO objects for JSON serialization
-            var dtoList = new List<BarcodeResultDto>();
-            foreach (var result in results)
+            if (!File.Exists(barcodePath))
             {
-                var rect = result.Region.Rectangle;
-                var dto = new BarcodeResultDto
-                {
-                    CodeTypeName = result.CodeTypeName,
-                    CodeText = result.CodeText,
-                    ReadingQuality = result.ReadingQuality,
-                    RegionX = rect.X,
-                    RegionY = rect.Y,
-                    RegionWidth = rect.Width,
-                    RegionHeight = rect.Height,
-                    RegionAngle = result.Region.Angle
-                };
-                dtoList.Add(dto);
+                Console.WriteLine("Barcode image not found.");
+                return;
             }
 
-            // Serialize DTO list to formatted JSON and write to console
-            string json = JsonSerializer.Serialize(dtoList, new JsonSerializerOptions { WriteIndented = true });
+            // Load the generated image into the reader.
+            reader.SetBarCodeImage(barcodePath);
+            BarCodeResult[] results = reader.ReadBarCodes();
+
+            // ------------------------------------------------------------
+            // 5. Convert each BarCodeResult into a simple, JSON‑friendly object.
+            // ------------------------------------------------------------
+            List<object> jsonResults = new List<object>();
+            foreach (BarCodeResult result in results)
+            {
+                var bounds = result.Region.Rectangle;
+                var obj = new
+                {
+                    CodeText = result.CodeText,
+                    CodeTypeName = result.CodeTypeName,
+                    ReadingQuality = result.ReadingQuality,
+                    X = bounds.X,
+                    Y = bounds.Y,
+                    Width = bounds.Width,
+                    Height = bounds.Height,
+                    Angle = result.Region.Angle
+                };
+                jsonResults.Add(obj);
+            }
+
+            // ------------------------------------------------------------
+            // 6. Serialize the collection to formatted JSON and write to console.
+            // ------------------------------------------------------------
+            string json = JsonSerializer.Serialize(jsonResults, new JsonSerializerOptions { WriteIndented = true });
             Console.WriteLine(json);
         }
 
-        // Cleanup temporary files and directory
-        try
-        {
-            if (File.Exists(barcodePath)) File.Delete(barcodePath);
-            if (File.Exists(readerStatePath)) File.Delete(readerStatePath);
-            Directory.Delete(tempDir, true);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program exit
-        }
+        // ------------------------------------------------------------
+        // 7. Cleanup temporary files and folder (optional).
+        // ------------------------------------------------------------
+        try { Directory.Delete(workFolder, true); } catch { }
     }
-}
-
-/// <summary>
-/// Data transfer object representing selected properties of a barcode recognition result.
-/// </summary>
-class BarcodeResultDto
-{
-    public string CodeTypeName { get; set; }
-    public string CodeText { get; set; }
-    public double ReadingQuality { get; set; }
-    public float RegionX { get; set; }
-    public float RegionY { get; set; }
-    public float RegionWidth { get; set; }
-    public float RegionHeight { get; set; }
-    public double RegionAngle { get; set; }
 }

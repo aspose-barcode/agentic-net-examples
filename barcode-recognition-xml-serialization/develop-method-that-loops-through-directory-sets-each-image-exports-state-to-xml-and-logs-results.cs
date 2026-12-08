@@ -1,8 +1,8 @@
-// Title: Batch barcode generation, recognition, and state export to XML
-// Description: Demonstrates creating multiple barcode images, reading them, exporting the recognition state to XML, and logging the process.
-// Category-Description: Shows a typical batch processing workflow using Aspose.BarCode. It covers image generation with BarcodeGenerator, barcode reading with BarCodeReader, exporting recognition state via ExportToXml, and logging. Developers working with bulk barcode operations, automated validation, or archival of recognition data will find this pattern useful.
+// Title: Batch QR Code Generation, Recognition, and XML Export
+// Description: Demonstrates generating multiple QR code images, reading them, exporting the recognition state to XML, and logging the results.
+// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing how to use BarcodeGenerator for image creation, BarCodeReader for decoding, and ExportToXml for persisting recognition state. Typical use cases include automated barcode validation pipelines, bulk scanning, and audit logging where developers need to generate, read, and archive barcode data programmatically.
 // Prompt: Develop a method that loops through a directory, sets each image, exports state to XML, and logs results.
-// Tags: barcode generation, barcode recognition, batch processing, xml export, aspose.barcode, code128, logging
+// Tags: qr, barcode generation, barcode recognition, xml export, aspose.barcode, barcodegenerator, barcodereader
 
 using System;
 using System.IO;
@@ -12,89 +12,83 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that generates sample Code128 barcodes, reads them,
-/// exports the recognition state to XML files, and logs the entire process.
+/// Demonstrates batch generation of QR codes, reading them, exporting recognition state to XML, and logging outcomes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Executes the batch barcode workflow.
+    /// Entry point that creates temporary QR code images, processes each with a reader, exports XML, and logs results.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Create a dedicated temporary folder for generated files and logs
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        // Create a dedicated temporary folder for generated barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images and collect their file paths
-        List<string> files = new List<string>();
-        for (int i = 1; i <= 5; i++)
+        // Sample data that will be encoded into QR codes
+        List<string> sampleTexts = new List<string> { "Sample1", "Sample2", "Sample3", "Sample4", "Sample5" };
+        List<string> generatedFiles = new List<string>();
+
+        // --------------------------------------------------------------------
+        // Generate QR barcode images and store their file paths
+        // --------------------------------------------------------------------
+        foreach (string text in sampleTexts)
         {
-            string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
-            BaseEncodeType encode = EncodeTypes.Code128;
-            using (BarcodeGenerator generator = new BarcodeGenerator(encode, $"Sample{i}"))
+            string imagePath = Path.Combine(tempFolder, $"{text}.png");
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, text))
             {
-                // Set barcode visual parameters
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
-                // Save the barcode image as PNG
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                // Set QR code module size (pixel dimension)
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                // Save the generated barcode as a PNG image
+                generator.Save(imagePath, BarCodeImageFormat.Png);
             }
-            files.Add(filePath);
+            generatedFiles.Add(imagePath);
         }
 
-        // Prepare a log file to record processing details
-        string logPath = Path.Combine(tempFolder, "process_log.txt");
-        File.WriteAllText(logPath, $"Processing started at {DateTime.Now}{Environment.NewLine}");
-
-        // Process each generated barcode image
-        int index = 0;
-        foreach (string file in files)
+        // --------------------------------------------------------------------
+        // Process each generated image: read barcodes, export state to XML, and log results
+        // --------------------------------------------------------------------
+        foreach (string filePath in generatedFiles)
         {
-            index++;
-            if (!File.Exists(file))
+            if (!File.Exists(filePath))
             {
-                // Log missing file and continue with the next one
-                File.AppendAllText(logPath, $"File not found: {file}{Environment.NewLine}");
+                Console.WriteLine($"File not found: {filePath}");
                 continue;
             }
 
             try
             {
-                // Initialize a reader for Code128 barcodes
-                BaseDecodeType decode = DecodeType.Code128;
-                using (BarCodeReader reader = new BarCodeReader(file, decode))
+                using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
                 {
-                    // Read all barcodes from the image
-                    var results = reader.ReadBarCodes();
-                    File.AppendAllText(logPath, $"File {index}: {Path.GetFileName(file)} - Barcodes read: {results.Length}{Environment.NewLine}");
+                    // Optional: configure reader to ignore FNC characters
+                    reader.BarcodeSettings.StripFNC = true;
 
-                    // Log details of each detected barcode
-                    foreach (var result in results)
-                    {
-                        File.AppendAllText(logPath, $"   Type: {result.CodeTypeName}, Text: {result.CodeText}{Environment.NewLine}");
-                    }
+                    // Perform barcode detection and decoding
+                    BarCodeResult[] results = reader.ReadBarCodes();
 
-                    // Export the recognition state to an XML file for later analysis
-                    string xmlPath = Path.Combine(tempFolder, $"state_{index}.xml");
+                    // Export the full recognition state to an XML file alongside the image
+                    string xmlPath = Path.ChangeExtension(filePath, ".xml");
                     reader.ExportToXml(xmlPath);
-                    File.AppendAllText(logPath, $"   Exported state to {xmlPath}{Environment.NewLine}");
+
+                    // Log processing summary and detailed results
+                    Console.WriteLine($"Processed '{Path.GetFileName(filePath)}': {results.Length} barcode(s) found. XML saved as '{Path.GetFileName(xmlPath)}'.");
+                    foreach (BarCodeResult result in results)
+                    {
+                        Console.WriteLine($"  Type: {result.CodeTypeName}, Text: {result.CodeText}");
+                    }
                 }
             }
             catch (ArgumentException ex)
             {
-                // Log argument errors (e.g., unsupported format)
-                File.AppendAllText(logPath, $"ArgumentException for file {file}: {ex.Message}{Environment.NewLine}");
-            }
-            catch (Exception ex)
-            {
-                // Log any other unexpected errors
-                File.AppendAllText(logPath, $"Exception for file {file}: {ex.Message}{Environment.NewLine}");
+                // Handles image loading failures or unsupported formats
+                Console.WriteLine($"Warning: Skipping file '{Path.GetFileName(filePath)}' due to error: {ex.Message}");
             }
         }
 
-        // Finalize the log with a completion timestamp
-        File.AppendAllText(logPath, $"Processing completed at {DateTime.Now}{Environment.NewLine}");
-        Console.WriteLine($"Log written to: {logPath}");
+        // --------------------------------------------------------------------
+        // Cleanup (optional): delete temporary files and folder
+        // --------------------------------------------------------------------
+        // foreach (string file in Directory.GetFiles(tempFolder)) File.Delete(file);
+        // Directory.Delete(tempFolder);
     }
 }

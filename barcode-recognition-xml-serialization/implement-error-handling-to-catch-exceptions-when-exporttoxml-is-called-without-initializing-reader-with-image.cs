@@ -1,51 +1,52 @@
-// Title: Error handling for ExportToXml without initializing an image
-// Description: Demonstrates how to catch exceptions when calling ExportToXml on a BarCodeReader that has not been provided with an image.
-// Category-Description: This example belongs to the Aspose.BarCode recognition category, showcasing state export operations. It uses the BarCodeReader class to illustrate typical use cases such as exporting recognition state to XML, handling missing image initialization, and implementing robust error handling. Developers working with barcode scanning, state persistence, or integration testing will find this pattern useful.
+// Title: Error handling for ExportToXml without initializing BarCodeReader image
+// Description: Demonstrates catching the exception thrown when ExportToXml is invoked on a BarCodeReader that has not been provided an image.
+// Category-Description: This example belongs to the Aspose.BarCode recognition category, illustrating how to work with BarCodeReader, configure BarcodeSettings and QualitySettings, and handle runtime errors during export operations such as ExportToXml. Developers often need to export recognition state to XML for logging or further processing and must guard against missing image initialization.
 // Prompt: Implement error handling to catch exceptions when ExportToXml is called without initializing the reader with an image.
-// Tags: barcode, error-handling, export, xml, barcodereader, aspose.barcode
+// Tags: barcode, error-handling, xml, export, barcodereader, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that attempts to export the internal state of a <see cref="BarCodeReader"/> to XML
-/// without first loading an image, demonstrating proper exception handling.
+/// Demonstrates error handling when exporting recognition data to XML without an image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Prepares a temporary file path, creates a reader without an image,
-    /// and safely calls <c>ExportToXml</c> while handling the expected exception.
+    /// Entry point. Creates a BarCodeReader without an image, configures settings, and attempts to export to XML while handling the expected exception.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary file path for the XML export
+        // Determine temporary directory and output XML file path
         string tempDir = Path.GetTempPath();
-        string xmlPath = Path.Combine(tempDir, "BarCodeReaderState.xml");
+        string xmlPath = Path.Combine(tempDir, "reader_without_image.xml");
 
-        // Ensure the temporary directory exists before proceeding
+        // Verify that the temporary directory exists
         if (!Directory.Exists(tempDir))
         {
-            Console.WriteLine($"Temporary directory does not exist: {tempDir}");
+            Console.WriteLine("Temporary directory does not exist.");
             return;
         }
 
-        // Initialize BarCodeReader without loading an image
+        // Instantiate BarCodeReader without providing an image
         using (BarCodeReader reader = new BarCodeReader())
         {
-            // Optional setting: strip function characters from the decoded value
+            // Example configuration: enable stripping of FNC characters
             reader.BarcodeSettings.StripFNC = true;
+
+            // Set quality dimension mode to Small
+            reader.QualitySettings.XDimension = XDimensionMode.Small;
 
             try
             {
-                // Attempt to export the recognition state to an XML file
+                // Attempt to export the current recognition state to an XML file
                 reader.ExportToXml(xmlPath);
                 Console.WriteLine($"Export succeeded: {xmlPath}");
             }
             catch (Exception ex)
             {
-                // Handle the expected exception when no image has been set
+                // Handle the expected exception caused by missing image initialization
                 Console.WriteLine("Error during ExportToXml:");
                 Console.WriteLine(ex.Message);
             }
