@@ -1,96 +1,115 @@
-// Title: Demonstrate setting barcode image width with unit handling and error handling
-// Description: Shows how to set the barcode image width using different measurement units and handles unsupported units by throwing a descriptive exception. The example saves a barcode image and illustrates error handling.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on image dimension configuration. It demonstrates using BarcodeGenerator, its Parameters, and ImageWidth properties to control output size. Developers often need to specify barcode dimensions in various units (pixels, millimeters, points, inches, document) and require robust validation for unsupported units.
+// Title: Setting Barcode Image Width with Unit Validation
+// Description: Demonstrates how to set the barcode image width using different measurement units and validates input values.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure image dimensions via the BarcodeGenerator.Parameters.ImageWidth property. It covers typical use cases such as adjusting barcode size for different output media, handling supported units (Pixels, Points, Millimeters, Inches), and implementing robust error handling for invalid inputs. Developers working with barcode rendering often need to control image size precisely, making this pattern essential for creating scalable, high‑quality barcodes.
 // Prompt: Implement error handling for unsupported unit values when setting BarCodeWidth, throwing descriptive exception.
-// Tags: barcode, code128, image width, unit conversion, error handling, aspnet, aspose.barcode, generation
+// Tags: barcode, image width, unit validation, aspose.barcode, generation, png
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates setting barcode image width with unit handling and error handling.
+/// Example program that generates a Code128 barcode and demonstrates
+/// setting the image width with unit validation and error handling.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a barcode, sets its width using supported units, saves it,
-    /// then attempts to use an unsupported unit to show error handling.
+    /// Entry point of the example. Generates barcodes with valid and invalid width settings,
+    /// showcasing exception handling for unsupported units and invalid values.
     /// </summary>
     static void Main()
     {
-        // Determine the output file path for the generated barcode image.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
+        // Sample barcode text to encode
+        string codeText = "Sample123";
 
-        try
+        // Create a barcode generator for Code128 symbology
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Create a barcode generator with Code128 symbology and sample text.
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample"))
-            {
-                // Enable automatic sizing based on the nearest supported size.
-                generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
+            // Enable automatic image width handling based on the nearest size
+            generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
 
-                // Set the image width using a supported unit (Pixels) and save the barcode.
-                SetBarcodeImageWidth(generator, "Pixels", 300f);
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Barcode saved to {outputPath} with width set in Pixels.");
+            // ------------------------------------------------------------
+            // Valid width setting using Pixels unit
+            // ------------------------------------------------------------
+            try
+            {
+                SetBarcodeWidth(generator, 300f, "Pixels");
+                generator.Save("valid_width.png", BarCodeImageFormat.Png);
+                Console.WriteLine("Barcode saved with valid width.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error (valid case): {ex.Message}");
             }
 
-            // Attempt to set the image width using an unsupported unit to trigger error handling.
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample"))
+            // ------------------------------------------------------------
+            // Invalid unit example – should trigger ArgumentException
+            // ------------------------------------------------------------
+            try
             {
-                generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
-                SetBarcodeImageWidth(generator, "Centimeters", 100f);
+                SetBarcodeWidth(generator, 200f, "Centimeters");
+                generator.Save("invalid_unit.png", BarCodeImageFormat.Png);
             }
-        }
-        catch (ArgumentException ex)
-        {
-            // Handle argument-related errors, such as unsupported units.
-            Console.WriteLine($"Argument error: {ex.Message}");
-        }
-        catch (Exception ex)
-        {
-            // Handle any unexpected errors.
-            Console.WriteLine($"Unexpected error: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Caught expected exception: {ex.Message}");
+            }
+
+            // ------------------------------------------------------------
+            // Invalid value example – should trigger ArgumentOutOfRangeException
+            // ------------------------------------------------------------
+            try
+            {
+                SetBarcodeWidth(generator, -50f, "Points");
+                generator.Save("invalid_value.png", BarCodeImageFormat.Png);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Caught expected exception: {ex.Message}");
+            }
         }
     }
 
     /// <summary>
-    /// Sets the barcode image width based on the specified unit and value.
-    /// Throws an <see cref="ArgumentException"/> if the unit is unsupported.
+    /// Sets the barcode image width using the specified measurement unit.
+    /// Validates the width value and unit, throwing descriptive exceptions for invalid inputs.
     /// </summary>
-    /// <param name="generator">The <see cref="BarcodeGenerator"/> instance.</param>
-    /// <param name="unit">The measurement unit (e.g., Pixels, Millimeters, Point, Inches, Document).</param>
-    /// <param name="value">The width value in the specified unit.</param>
-    static void SetBarcodeImageWidth(BarcodeGenerator generator, string unit, float value)
+    /// <param name="generator">The BarcodeGenerator instance to configure.</param>
+    /// <param name="value">The width value; must be greater than zero.</param>
+    /// <param name="unit">The measurement unit (Pixels, Points, Millimeters, Inches).</param>
+    static void SetBarcodeWidth(BarcodeGenerator generator, float value, string unit)
     {
-        // Validate input parameters.
-        if (generator == null) throw new ArgumentNullException(nameof(generator));
-        if (string.IsNullOrWhiteSpace(unit)) throw new ArgumentException("Unit must be provided.", nameof(unit));
-
-        // Normalize the unit string for case‑insensitive comparison.
-        switch (unit.Trim().ToLowerInvariant())
+        // Ensure the width value is positive
+        if (value <= 0f)
         {
-            case "pixels":
-                generator.Parameters.ImageWidth.Pixels = value;
-                break;
-            case "millimeters":
-                generator.Parameters.ImageWidth.Millimeters = value;
-                break;
-            case "point":
-                generator.Parameters.ImageWidth.Point = value;
-                break;
-            case "inches":
-                generator.Parameters.ImageWidth.Inches = value;
-                break;
-            case "document":
-                generator.Parameters.ImageWidth.Document = value;
-                break;
-            default:
-                // Throw a descriptive exception for unsupported units.
-                throw new ArgumentException($"Unsupported unit '{unit}'. Supported units are Pixels, Millimeters, Point, Inches, Document.", nameof(unit));
+            throw new ArgumentOutOfRangeException(nameof(value), "Width value must be greater than zero.");
+        }
+
+        // Apply the width based on the specified unit
+        if (string.Equals(unit, "Pixels", StringComparison.OrdinalIgnoreCase))
+        {
+            generator.Parameters.ImageWidth.Pixels = value;
+        }
+        else if (string.Equals(unit, "Points", StringComparison.OrdinalIgnoreCase))
+        {
+            generator.Parameters.ImageWidth.Point = value;
+        }
+        else if (string.Equals(unit, "Millimeters", StringComparison.OrdinalIgnoreCase))
+        {
+            generator.Parameters.ImageWidth.Millimeters = value;
+        }
+        else if (string.Equals(unit, "Inches", StringComparison.OrdinalIgnoreCase))
+        {
+            generator.Parameters.ImageWidth.Inches = value;
+        }
+        else
+        {
+            // Throw a clear exception for unsupported units
+            throw new ArgumentException(
+                $"Unsupported unit '{unit}'. Supported units are Pixels, Points, Millimeters, Inches.",
+                nameof(unit));
         }
     }
 }

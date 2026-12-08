@@ -1,103 +1,143 @@
-// Title: Barcode Generation with Logging of Measurement Unit, Dimensions, and DPI
-// Description: This example generates Code128 barcodes with different measurement units, saves them as PNG images, and logs each barcode's configured unit, XDimension, resolution (DPI), and resulting image size.
-// Category-Description: Demonstrates Aspose.BarCode generation features, including setting XDimension in pixels or millimeters, configuring image resolution, and saving images. Typical use cases involve creating barcodes for print or digital media where precise sizing and DPI are required. Developers often need to log these settings for quality control or auditing across multiple barcode outputs.
-// Prompt: Develop logging mechanism recording configured measurement unit, dimensions, and DPI for each generated barcode image.
-// Tags: barcode, code128, generation, logging, measurement unit, resolution, dpi, png, aspose.barcode
-
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
-/// <summary>
-/// Program that generates barcodes with various measurement units and logs their configuration and image details.
-/// </summary>
 class Program
 {
-    /// <summary>
-    /// Entry point. Generates barcodes, saves images, and writes a log file with unit, dimension, DPI, and image size.
-    /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for barcode images and the log file
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeLog_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        string logFile = Path.Combine(outputFolder, "barcode_log.txt");
+        // Prepare output folder
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeLog_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Define barcode configurations: text, symbology, measurement unit, and a configuration action
-        var configs = new List<(string CodeText, BaseEncodeType EncodeType, string UnitName, Action<BarcodeGenerator> Configure)>
+        // Define barcode configurations
+        var configs = new List<BarcodeConfig>
         {
-            ("ABC123", EncodeTypes.Code128, "Pixels", gen =>
+            new BarcodeConfig
             {
-                gen.Parameters.Barcode.XDimension.Pixels = 3f;
-                gen.Parameters.Resolution = 96f;
-            }),
-            ("XYZ789", EncodeTypes.Code128, "Millimeters", gen =>
+                CodeText = "Sample1",
+                EncodeType = EncodeTypes.Code128,
+                XDimensionPixels = 3f,
+                ResolutionDpi = 96f,
+                ImageWidthPixels = 300f,
+                ImageHeightPixels = 150f
+            },
+            new BarcodeConfig
             {
-                gen.Parameters.Barcode.XDimension.Millimeters = 2f;
-                gen.Parameters.Resolution = 300f;
-            }),
-            ("LMN456", EncodeTypes.Code128, "Pixels", gen =>
+                CodeText = "Sample2",
+                EncodeType = EncodeTypes.DataMatrix,
+                XDimensionMillimeters = 2f,
+                ResolutionDpi = 300f,
+                ImageWidthMillimeters = 50f,
+                ImageHeightMillimeters = 30f
+            },
+            new BarcodeConfig
             {
-                gen.Parameters.Barcode.XDimension.Pixels = 5f;
-                gen.Parameters.Resolution = 200f;
-            })
+                CodeText = "Sample3",
+                EncodeType = EncodeTypes.QR,
+                XDimensionInches = 0.05f,
+                ResolutionDpi = 200f,
+                ImageWidthInches = 2f,
+                ImageHeightInches = 2f
+            }
         };
 
-        int index = 1;
         foreach (var cfg in configs)
         {
-            // Build the file path for the current barcode image
-            string filePath = Path.Combine(outputFolder, $"barcode_{index}.png");
+            string filePath = Path.Combine(outputDir, $"{cfg.CodeText}_{Guid.NewGuid().ToString("N")}.png");
 
-            // Generate the barcode with the specified configuration and save it as PNG
             using (var generator = new BarcodeGenerator(cfg.EncodeType, cfg.CodeText))
             {
-                cfg.Configure(generator);
+                // Set XDimension based on provided unit
+                if (cfg.XDimensionPixels.HasValue) generator.Parameters.Barcode.XDimension.Pixels = cfg.XDimensionPixels.Value;
+                if (cfg.XDimensionMillimeters.HasValue) generator.Parameters.Barcode.XDimension.Millimeters = cfg.XDimensionMillimeters.Value;
+                if (cfg.XDimensionInches.HasValue) generator.Parameters.Barcode.XDimension.Inches = cfg.XDimensionInches.Value;
+                if (cfg.XDimensionPoints.HasValue) generator.Parameters.Barcode.XDimension.Point = cfg.XDimensionPoints.Value;
+                if (cfg.XDimensionDocument.HasValue) generator.Parameters.Barcode.XDimension.Document = cfg.XDimensionDocument.Value;
+
+                // Set resolution (DPI)
+                generator.Parameters.Resolution = cfg.ResolutionDpi;
+
+                // Set image size if specified
+                if (cfg.ImageWidthPixels.HasValue) generator.Parameters.ImageWidth.Pixels = cfg.ImageWidthPixels.Value;
+                if (cfg.ImageWidthMillimeters.HasValue) generator.Parameters.ImageWidth.Millimeters = cfg.ImageWidthMillimeters.Value;
+                if (cfg.ImageWidthInches.HasValue) generator.Parameters.ImageWidth.Inches = cfg.ImageWidthInches.Value;
+                if (cfg.ImageWidthPoints.HasValue) generator.Parameters.ImageWidth.Point = cfg.ImageWidthPoints.Value;
+                if (cfg.ImageWidthDocument.HasValue) generator.Parameters.ImageWidth.Document = cfg.ImageWidthDocument.Value;
+
+                if (cfg.ImageHeightPixels.HasValue) generator.Parameters.ImageHeight.Pixels = cfg.ImageHeightPixels.Value;
+                if (cfg.ImageHeightMillimeters.HasValue) generator.Parameters.ImageHeight.Millimeters = cfg.ImageHeightMillimeters.Value;
+                if (cfg.ImageHeightInches.HasValue) generator.Parameters.ImageHeight.Inches = cfg.ImageHeightInches.Value;
+                if (cfg.ImageHeightPoints.HasValue) generator.Parameters.ImageHeight.Point = cfg.ImageHeightPoints.Value;
+                if (cfg.ImageHeightDocument.HasValue) generator.Parameters.ImageHeight.Document = cfg.ImageHeightDocument.Value;
+
+                // Save barcode image
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
 
-            // Retrieve the dimensions of the saved image
-            int imgWidth, imgHeight;
-            using (Image img = Image.FromFile(filePath))
-            {
-                imgWidth = img.Width;
-                imgHeight = img.Height;
-            }
-
-            // Build a log entry containing unit, XDimension, resolution, image size, and file path
-            string logLine = $"Barcode {index}: Unit={cfg.UnitName}, XDimension={GetXDimensionValue(cfg.UnitName, cfg.Configure)}{cfg.UnitName}, Resolution={GetResolution(cfg.Configure)} DPI, ImageSize={imgWidth}x{imgHeight} pixels, File={filePath}";
-
-            // Output the log line to console and append it to the log file
-            Console.WriteLine(logLine);
-            File.AppendAllText(logFile, logLine + Environment.NewLine);
-            index++;
+            // Log configuration details
+            Console.WriteLine("Generated barcode: {0}", cfg.CodeText);
+            Console.WriteLine("File: {0}", filePath);
+            Console.WriteLine("Resolution (DPI): {0}", cfg.ResolutionDpi);
+            Console.WriteLine("XDimension: {0}", GetUnitInfo(cfg));
+            Console.WriteLine("Image Width: {0}", GetSizeInfo(
+                cfg.ImageWidthPixels, cfg.ImageWidthMillimeters, cfg.ImageWidthInches,
+                cfg.ImageWidthPoints, cfg.ImageWidthDocument));
+            Console.WriteLine("Image Height: {0}", GetSizeInfo(
+                cfg.ImageHeightPixels, cfg.ImageHeightMillimeters, cfg.ImageHeightInches,
+                cfg.ImageHeightPoints, cfg.ImageHeightDocument));
+            Console.WriteLine(new string('-', 40));
         }
 
-        // Inform the user where the log file is located
-        Console.WriteLine($"Log written to: {logFile}");
+        Console.WriteLine("All barcodes generated in: " + outputDir);
     }
 
-    // Helper to extract XDimension value from the configuration action (re-evaluates the action)
-    static float GetXDimensionValue(string unitName, Action<BarcodeGenerator> configure)
+    static string GetUnitInfo(BarcodeConfig cfg)
     {
-        using (var gen = new BarcodeGenerator(EncodeTypes.Code128, "temp"))
-        {
-            configure(gen);
-            return unitName == "Pixels" ? gen.Parameters.Barcode.XDimension.Pixels : gen.Parameters.Barcode.XDimension.Millimeters;
-        }
+        if (cfg.XDimensionPixels.HasValue) return $"{cfg.XDimensionPixels.Value} Pixels";
+        if (cfg.XDimensionMillimeters.HasValue) return $"{cfg.XDimensionMillimeters.Value} Millimeters";
+        if (cfg.XDimensionInches.HasValue) return $"{cfg.XDimensionInches.Value} Inches";
+        if (cfg.XDimensionPoints.HasValue) return $"{cfg.XDimensionPoints.Value} Points";
+        if (cfg.XDimensionDocument.HasValue) return $"{cfg.XDimensionDocument.Value} Document";
+        return "Default (Millimeters)";
     }
 
-    // Helper to extract Resolution (DPI) from the configuration action
-    static float GetResolution(Action<BarcodeGenerator> configure)
+    static string GetSizeInfo(float? pixels, float? millimeters, float? inches, float? points, float? document)
     {
-        using (var gen = new BarcodeGenerator(EncodeTypes.Code128, "temp"))
-        {
-            configure(gen);
-            return gen.Parameters.Resolution;
-        }
+        if (pixels.HasValue) return $"{pixels.Value} Pixels";
+        if (millimeters.HasValue) return $"{millimeters.Value} Millimeters";
+        if (inches.HasValue) return $"{inches.Value} Inches";
+        if (points.HasValue) return $"{points.Value} Points";
+        if (document.HasValue) return $"{document.Value} Document";
+        return "Default";
     }
+}
+
+class BarcodeConfig
+{
+    public string CodeText { get; set; }
+    public BaseEncodeType EncodeType { get; set; }
+
+    public float? XDimensionPixels { get; set; }
+    public float? XDimensionMillimeters { get; set; }
+    public float? XDimensionInches { get; set; }
+    public float? XDimensionPoints { get; set; }
+    public float? XDimensionDocument { get; set; }
+
+    public float ResolutionDpi { get; set; }
+
+    public float? ImageWidthPixels { get; set; }
+    public float? ImageWidthMillimeters { get; set; }
+    public float? ImageWidthInches { get; set; }
+    public float? ImageWidthPoints { get; set; }
+    public float? ImageWidthDocument { get; set; }
+
+    public float? ImageHeightPixels { get; set; }
+    public float? ImageHeightMillimeters { get; set; }
+    public float? ImageHeightInches { get; set; }
+    public float? ImageHeightPoints { get; set; }
+    public float? ImageHeightDocument { get; set; }
 }

@@ -1,50 +1,58 @@
-// Title: Generate 600 dpi PNG barcode with caption using Document unit for font size
-// Description: Demonstrates creating a Code128 barcode, setting a 600 dpi resolution, and applying a caption whose font size is specified in Document units, then saving as a high‑resolution PNG file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode resolution, caption visibility, and font sizing using the FontUnit.Document property. It showcases key API classes such as BarcodeGenerator, EncodeTypes, and BarCodeImageFormat, which developers commonly use to produce printable, high‑quality barcodes for packaging, inventory, and labeling solutions.
+// Title: Generate a high‑resolution 600 dpi Code128 barcode with caption using Document font units
+// Description: Demonstrates creating a Code128 barcode, setting a 600 dpi resolution, and adding a caption whose font size is specified in Document units (1/300 inch). The barcode is saved as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode parameters such as resolution, X‑dimension, and caption styling. It showcases key API classes like BarcodeGenerator, EncodeTypes, and BarCodeImageFormat, which developers commonly use to produce high‑quality barcodes for printing, labeling, and digital media.
 // Prompt: Use Unit.Document for FontUnit of barcode caption, then produce high‑resolution 600 dpi PNG output.
-// Tags: barcode, code128, generation, high-resolution, png, caption, fontunit, document, aspose.barcode
+// Tags: code128, barcode generation, png, high resolution, fontunit, caption
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that creates a Code128 barcode with a caption,
-/// sets the resolution to 600 dpi, and saves the result as a PNG image.
+/// Generates a Code128 barcode with a caption, using Document units for the caption font size,
+/// and saves the result as a high‑resolution 600 dpi PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode and writes the output path to the console.
+    /// Entry point of the example. Creates the output directory, configures the barcode,
+    /// and writes the PNG file to disk.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the system temporary folder.
-        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_600dpi.png");
+        // Determine the full path for the output PNG file
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode_600dpi.png");
+        string dir = Path.GetDirectoryName(outputPath);
 
-        // Initialize the barcode generator with Code128 symbology and sample data.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        // Ensure the output directory exists
+        if (!Directory.Exists(dir))
         {
-            // Set the image resolution to 600 dots per inch for high‑quality output.
+            Directory.CreateDirectory(dir);
+        }
+
+        // Initialize the barcode generator with Code128 symbology and the desired data
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        {
+            // Set the image resolution to 600 dots per inch for high‑quality output
             generator.Parameters.Resolution = 600f;
 
-            // Enable and configure the caption that appears above the barcode.
+            // Enable and configure the caption displayed above the barcode
             generator.Parameters.CaptionAbove.Visible = true;
-            generator.Parameters.CaptionAbove.Text = "Caption Above";
-
-            // Set the caption font family.
+            generator.Parameters.CaptionAbove.Text = "Sample Caption";
             generator.Parameters.CaptionAbove.Font.FamilyName = "Helvetica";
 
-            // Specify the font size using Document units (1/300 inch per unit).
-            generator.Parameters.CaptionAbove.Font.Size.Document = 12f; // 12 document units
+            // Specify the font size using Document units (1/300 inch). 12 Document units = 12/300 inch.
+            generator.Parameters.CaptionAbove.Font.Size.Document = 12f;
 
-            // Save the generated barcode as a PNG file with the specified resolution.
+            // Optionally adjust the X dimension (module width) of the barcode in millimeters
+            generator.Parameters.Barcode.XDimension.Millimeters = 0.5f;
+
+            // Save the generated barcode as a PNG image with the configured resolution
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the barcode image was saved.
+        // Inform the user where the barcode image was saved
         Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }
