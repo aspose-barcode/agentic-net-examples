@@ -1,8 +1,8 @@
-// Title: Independent Caption Colors for PDF417 Barcode
-// Description: Demonstrates how to set different text colors for the top and bottom captions of a PDF417 barcode and save it as a PNG image.
-// Category-Description: Shows Aspose.BarCode generation techniques for customizing barcode captions. This example belongs to the barcode appearance customization category, illustrating use of BarcodeGenerator, EncodeTypes, and caption parameters (CaptionAbove, CaptionBelow) to control visibility, text, and color. Developers often need to tailor caption styling for branding or UI requirements.
+// Title: Set Independent Colors for Top and Bottom Captions in a Barcode
+// Description: Demonstrates how to assign different text colors to the above and below captions of a barcode image using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing caption customization for barcodes. It uses the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create a barcode, set visibility, text, font size, and distinct colors for top and bottom captions. Developers working with barcode rendering often need to tailor caption appearance for branding or readability, making this pattern a common requirement.
 // Prompt: Change the caption color independently for top and bottom captions in the same barcode image.
-// Tags: pdf417, caption, color, barcode, generation, png, aspose.barcode
+// Tags: code128, caption, color, barcode, generation, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -11,42 +11,45 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Generates a PDF417 barcode with separate colors for the top and bottom captions,
-/// then saves the result as a PNG file.
+/// Example program that creates a Code128 barcode with independently colored top and bottom captions.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the barcode, configures caption colors,
-    /// and writes the image to disk.
+    /// Entry point that generates the barcode and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Determine the full path for the output image file.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "CaptionColor.png");
-
-        // Initialize the barcode generator with PDF417 symbology and sample data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, "SampleCode"))
+        // Define the output directory and ensure it exists.
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        if (!Directory.Exists(outputDir))
         {
-            // Optional: adjust barcode dimensions for better readability.
-            generator.Parameters.Barcode.Pdf417.Rows = 12;          // Set number of rows.
-            generator.Parameters.Barcode.XDimension.Pixels = 2;   // Set module size.
+            Directory.CreateDirectory(outputDir);
+        }
 
-            // Configure the top caption: make it visible, set text, and apply green color.
+        // Full path for the generated barcode image.
+        string outputPath = Path.Combine(outputDir, "CaptionColors.png");
+
+        // Initialize the barcode generator with Code128 symbology and the desired data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        {
+            // Configure the top (above) caption: make it visible, set text, color, and font size.
             generator.Parameters.CaptionAbove.Visible = true;
             generator.Parameters.CaptionAbove.Text = "Top Caption";
-            generator.Parameters.CaptionAbove.TextColor = Color.Green;
+            generator.Parameters.CaptionAbove.TextColor = Color.Blue;
+            generator.Parameters.CaptionAbove.Font.Size.Point = 12f;
 
-            // Configure the bottom caption: make it visible, set text, and apply blue color.
+            // Configure the bottom (below) caption: make it visible, set text, color, and font size.
             generator.Parameters.CaptionBelow.Visible = true;
             generator.Parameters.CaptionBelow.Text = "Bottom Caption";
-            generator.Parameters.CaptionBelow.TextColor = Color.Blue;
+            generator.Parameters.CaptionBelow.TextColor = Color.Red;
+            generator.Parameters.CaptionBelow.Font.Size.Point = 12f;
 
-            // Save the generated barcode image to the specified path in PNG format.
+            // Save the barcode image to the specified path in PNG format.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the image has been saved.
-        Console.WriteLine($"Barcode with independent caption colors saved to: {outputPath}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

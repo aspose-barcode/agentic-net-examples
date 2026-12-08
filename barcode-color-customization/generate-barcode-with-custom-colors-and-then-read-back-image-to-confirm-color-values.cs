@@ -1,8 +1,8 @@
-// Title: Generate barcode with custom colors and verify colors via image analysis
-// Description: This example creates a Code128 barcode with custom background, bar, border, and text colors, saves it as a PNG file, reads the barcode to confirm the encoded text, and inspects pixel colors to verify the applied colors.
-// Category-Description: Demonstrates Aspose.BarCode generation and recognition workflows. It uses BarcodeGenerator to customize visual appearance, BarCodeReader to decode the symbol, and Aspose.Drawing.Bitmap for pixel-level validation. Typical for developers who need to style barcodes for branding while ensuring the output remains readable. This example belongs to the “Barcode creation, customization, and validation” collection, useful for search queries about customizing barcode colors with Aspose.BarCode.
-/// Prompt: Generate a barcode with custom colors and then read back the image to confirm color values.
-// Tags: barcode, code128, custom colors, generation, recognition, png, aspose.barcode, aspose.drawing
+// Title: Generate a barcode with custom colors and verify colors via image analysis
+// Description: Demonstrates how to create a Code128 barcode with custom background, bar, border, and text colors, save it as PNG, and then read the image to confirm the applied colors.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for customizing visual appearance and BarCodeReader for decoding. Developers often need to brand barcodes with corporate colors or verify visual output in automated pipelines; the key API classes include BarcodeGenerator, BarCodeReader, and related parameter objects.
+// Prompt: Generate a barcode with custom colors and then read back the image to confirm color values.
+// Tags: barcode symbology, generation, recognition, custom colors, png, aspose.barcode, code128
 
 using System;
 using System.IO;
@@ -13,65 +13,91 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a barcode with custom colors, reading it back, and verifying pixel colors.
+/// Example program that creates a barcode with custom colors, saves it as an image,
+/// verifies the colors by sampling pixels, and optionally decodes the barcode text.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example.
+    /// Entry point of the example. Executes barcode generation, color verification, and decoding.
     /// </summary>
     static void Main()
     {
-        // Define output file path and barcode text
+        // --------------------------------------------------------------------
+        // Define barcode content and output location
+        // --------------------------------------------------------------------
+        string codeText = "Test123";
         string outputPath = Path.Combine(Path.GetTempPath(), "custom_color_barcode.png");
-        string codeText = "1234567890";
 
-        // ------------------------------------------------------------
-        // Generate barcode with custom colors
-        // ------------------------------------------------------------
+        // --------------------------------------------------------------------
+        // Define custom colors for various barcode elements
+        // --------------------------------------------------------------------
+        Color backgroundColor = Color.LightGray; // Image background
+        Color barColor = Color.Blue;             // Bars (modules)
+        Color borderColor = Color.Red;           // Barcode border
+        Color textColor = Color.Green;           // Human‑readable text
+
+        // --------------------------------------------------------------------
+        // Generate the barcode with the specified colors
+        // --------------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            // Set background, bar, border, and text colors
-            generator.Parameters.BackColor = Color.Yellow;
-            generator.Parameters.Barcode.BarColor = Color.Blue;
-            generator.Parameters.Border.Color = Color.Green;
-            generator.Parameters.Barcode.CodeTextParameters.Color = Color.Red;
+            // Apply background, bar, border, and text colors
+            generator.Parameters.BackColor = backgroundColor;
+            generator.Parameters.Barcode.BarColor = barColor;
+            generator.Parameters.Border.Color = borderColor;
+            generator.Parameters.Barcode.CodeTextParameters.Color = textColor;
+            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
 
-            // Save the barcode image as PNG
+            // Save the barcode as a PNG image
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // Read back the barcode and verify decoded text
-        // ------------------------------------------------------------
+        // --------------------------------------------------------------------
+        // Verify the applied colors by sampling pixels from the saved image
+        // --------------------------------------------------------------------
+        using (var bitmap = new Bitmap(outputPath))
+        {
+            // Sample the top‑left pixel, which should be the background color
+            Color sampledBackground = bitmap.GetPixel(0, 0);
+            bool backgroundMatches = sampledBackground.ToArgb() == backgroundColor.ToArgb();
+
+            // Locate the first pixel that differs from the background to sample a bar color
+            Color sampledBar = Color.Empty;
+            bool barFound = false;
+            for (int y = 0; y < bitmap.Height && !barFound; y++)
+            {
+                for (int x = 0; x < bitmap.Width && !barFound; x++)
+                {
+                    Color pixel = bitmap.GetPixel(x, y);
+                    if (pixel.ToArgb() != sampledBackground.ToArgb())
+                    {
+                        sampledBar = pixel;
+                        barFound = true;
+                    }
+                }
+            }
+            bool barMatches = barFound && sampledBar.ToArgb() == barColor.ToArgb();
+
+            // Output verification results to the console
+            Console.WriteLine($"Background color matches: {backgroundMatches}");
+            Console.WriteLine($"Bar color matches: {barMatches}");
+        }
+
+        // --------------------------------------------------------------------
+        // Optionally decode the barcode to confirm the encoded text
+        // --------------------------------------------------------------------
         using (var reader = new BarCodeReader(outputPath, DecodeType.Code128))
         {
             var results = reader.ReadBarCodes();
-            foreach (var result in results)
+            if (results.Length > 0)
             {
-                Console.WriteLine($"Decoded text: {result.CodeText}");
+                Console.WriteLine($"Decoded text: {results[0].CodeText}");
             }
-        }
-
-        // ------------------------------------------------------------
-        // Load the saved image and check pixel colors
-        // ------------------------------------------------------------
-        using (var bitmap = new Bitmap(outputPath))
-        {
-            // Sample background pixel (top-left corner)
-            Color bgPixel = bitmap.GetPixel(0, 0);
-            // Sample a pixel near the center (likely part of the bars)
-            Color barPixel = bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2);
-
-            Console.WriteLine($"Background pixel ARGB: 0x{bgPixel.ToArgb():X8}");
-            Console.WriteLine($"Center pixel ARGB:    0x{barPixel.ToArgb():X8}");
-
-            // Compare sampled colors with expected values
-            bool bgMatch = bgPixel.ToArgb() == Color.Yellow.ToArgb();
-            bool barMatch = barPixel.ToArgb() == Color.Blue.ToArgb();
-
-            Console.WriteLine($"Background color matches expected: {bgMatch}");
-            Console.WriteLine($"Bar color matches expected (approx): {barMatch}");
+            else
+            {
+                Console.WriteLine("No barcode detected.");
+            }
         }
     }
 }

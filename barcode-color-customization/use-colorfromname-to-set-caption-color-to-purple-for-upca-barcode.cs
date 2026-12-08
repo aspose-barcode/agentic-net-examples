@@ -1,50 +1,46 @@
-// Title: Generate UPC-A Barcode with Purple Caption Using Aspose.BarCode
-// Description: Demonstrates how to create a UPC-A barcode image and set the caption color to purple using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize barcode captions. It uses the BarcodeGenerator class with EncodeTypes, modifies CaptionAbove parameters, and saves the result as PNG. Developers often need to adjust caption visibility, text, and color when generating barcodes for product labeling or inventory systems.
+// Title: Set caption color to Purple for a UPC-A barcode using Aspose.BarCode
+// Description: Demonstrates generating a UPC-A barcode image and applying a purple color to the top caption via Color.FromName.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to customize barcode appearance. It uses the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create barcodes, adjust caption visibility, text, and styling—common tasks for developers needing branded or readable barcodes in applications.
 // Prompt: Use Color.FromName to set caption color to "Purple" for a UPC-A barcode.
-// Tags: upc-a, barcode, caption, color, generation, png, aspose.barcode, c#, aspnet
+// Tags: upc-a, barcode, caption, color, aspose.barcode, generation, png, csharp
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a UPC-A barcode with a purple caption using Aspose.BarCode.
+/// Generates a UPC-A barcode, enables a top caption, sets its text color to purple,
+/// and saves the result as a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Creates a temporary output folder, generates the barcode,
-    /// customizes the caption, saves the image, and writes the output path to the console.
+    /// Entry point of the example. Creates the barcode, customizes the caption,
+    /// and writes the output file path to the console.
     /// </summary>
     static void Main()
     {
-        // Define a temporary directory to store the generated barcode image.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Define the output file name.
+        string outputPath = "upc_a.png";
 
-        // Full file path for the resulting PNG image.
-        string outputPath = Path.Combine(outputDir, "upc_a_purple_caption.png");
-
-        // Initialize the barcode generator for UPC-A symbology with the specified data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.UPCA, "123456789012"))
+        // Create a BarcodeGenerator for UPC-A symbology with the specified data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.UPCA, "012345678905"))
         {
-            // Enable the caption above the barcode.
+            // Enable the caption that appears above the barcode.
             generator.Parameters.CaptionAbove.Visible = true;
 
             // Set the caption text.
-            generator.Parameters.CaptionAbove.Text = "Sample Caption";
+            generator.Parameters.CaptionAbove.Text = "UPC-A Caption";
 
-            // Set the caption text color to purple using Color.FromName.
+            // Apply a purple color to the caption text using Color.FromName.
             generator.Parameters.CaptionAbove.TextColor = Color.FromName("Purple");
 
-            // Save the barcode image as PNG to the specified path.
+            // Save the generated barcode as a PNG file.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
         // Inform the user where the barcode image was saved.
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        Console.WriteLine($"Barcode saved to {outputPath}");
     }
 }

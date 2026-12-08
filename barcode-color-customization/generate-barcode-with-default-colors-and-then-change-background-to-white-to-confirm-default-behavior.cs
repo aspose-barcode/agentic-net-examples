@@ -1,8 +1,8 @@
-// Title: Generate barcode with default colors and white background
-// Description: Demonstrates creating a Code128 barcode using Aspose.BarCode with default colors, then explicitly setting the background to white and saving both images.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class to produce barcodes, configure visual parameters such as background color, and export to PNG. Typical use cases include creating product labels, inventory tags, or any scenario where barcode images are needed. Developers often need to customize appearance while relying on default rendering for quick generation.
-// Prompt: Generate a barcode with default colors and then change background to white to confirm default behavior.
-// Tags: barcode, code128, background color, png, aspose.barcode, generation, image export
+// Title: Generate Code128 Barcode with Default and White Background Colors
+// Description: Demonstrates creating a Code128 barcode using Aspose.BarCode with default colors, then explicitly setting the background to white to verify default behavior.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class together with EncodeTypes and BarCodeImageFormat to produce PNG images. Typical use cases include creating barcodes for product labeling, inventory tracking, and point‑of‑sale systems. Developers often need to customize visual properties such as background and foreground colors while preserving default rendering behavior.
+/// Prompt: Generate a barcode with default colors and then change background to white to confirm default behavior.
+/// Tags: barcode, code128, background, color, generation, png, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
@@ -11,40 +11,41 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that creates a Code128 barcode with default colors
-/// and then with an explicitly set white background, saving both images to disk.
+/// Example program that generates a Code128 barcode with default colors
+/// and then with an explicitly set white background to illustrate default behavior.
 /// </summary>
 class Program
 {
     /// <summary>
     /// Entry point of the application.
-    /// Generates two barcode images and writes their file paths to the console.
+    /// Creates an output directory, generates two barcode images, and writes their paths to the console.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the output files
+        // Build a unique temporary folder for the output files
         string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // Define file paths for the default and white‑background barcodes
-        string defaultPath = Path.Combine(outputDir, "barcode_default.png");
-        string whiteBgPath = Path.Combine(outputDir, "barcode_whitebg.png");
+        // Define file paths for the two generated images
+        string defaultPath = Path.Combine(outputDir, "default.png");
+        string whiteBgPath = Path.Combine(outputDir, "white_background.png");
 
-        // Generate barcode with default colors (no visual parameters modified)
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        // Generate barcode with default colors (no explicit background setting)
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567"))
         {
             generator.Save(defaultPath, BarCodeImageFormat.Png);
         }
 
         // Generate barcode with background explicitly set to white
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567"))
         {
-            generator.Parameters.BackColor = Color.White;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
             generator.Save(whiteBgPath, BarCodeImageFormat.Png);
         }
 
-        // Output the locations of the generated images
-        Console.WriteLine($"Default barcode saved to: {defaultPath}");
-        Console.WriteLine($"White background barcode saved to: {whiteBgPath}");
+        // Output the locations of the generated barcode images
+        Console.WriteLine("Barcodes generated:");
+        Console.WriteLine(defaultPath);
+        Console.WriteLine(whiteBgPath);
     }
 }

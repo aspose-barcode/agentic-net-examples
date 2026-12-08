@@ -1,52 +1,43 @@
 // Title: Generate Code128 barcode with custom colors and caption
-// Description: Creates a Code128 barcode with blue bars, a white background, and a red caption above, then saves it as a PNG file.
-// Category-Description: This example demonstrates Aspose.BarCode barcode generation using the BarcodeGenerator class. It covers setting barcode symbology (EncodeTypes), customizing visual appearance (bar color, background, caption), and exporting to common image formats (BarCodeImageFormat). Developers creating product labels, inventory tags, or shipping documents often need to programmatically generate barcodes with brand‑specific colors and descriptive text.
+// Description: Demonstrates creating a Code128 barcode with blue bars, white background, and a red caption above, then saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to customize barcode appearance using the BarcodeGenerator class. It covers setting bar color, background color, and caption properties, which are common tasks when creating branded or readable barcodes for packaging, inventory, or labeling applications. Developers often need to adjust visual styles to match corporate branding or improve scan reliability.
 // Prompt: Generate a Code128 barcode with blue bars, white background, and red caption, saving to PNG.
-// Tags: code128, barcode, generation, png, color, caption, aspose.barcode, aspnet
+// Tags: code128, barcode, generation, png, aspose.barcode, aspose.drawing, color, caption
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates how to generate a Code128 barcode with custom colors and a caption,
-/// then save it as a PNG image using Aspose.BarCode.
+/// Example program that generates a Code128 barcode with customized colors and a caption,
+/// then saves the result as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode and writes the output path to the console.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Define the full path for the output PNG file.
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "code128.png");
+        // Initialize the barcode generator with Code128 symbology and the desired data.
+        var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456");
 
-        // Initialize the BarcodeGenerator with Code128 symbology and the desired data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
-        {
-            // Set the barcode bars to blue.
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Blue;
+        // Set the barcode bar color to blue.
+        generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Blue;
 
-            // Set the image background to white.
-            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+        // Set the background color of the image to white.
+        generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-            // Enable the caption above the barcode.
-            generator.Parameters.CaptionAbove.Visible = true;
+        // Enable the caption above the barcode, set its text, and color it red.
+        generator.Parameters.CaptionAbove.Visible = true;
+        generator.Parameters.CaptionAbove.Text = "Sample Caption";
+        generator.Parameters.CaptionAbove.TextColor = Aspose.Drawing.Color.Red;
 
-            // Set the caption text.
-            generator.Parameters.CaptionAbove.Text = "Sample Caption";
+        // Save the generated barcode as a PNG file.
+        generator.Save("code128.png", BarCodeImageFormat.Png);
 
-            // Set the caption text color to red.
-            generator.Parameters.CaptionAbove.TextColor = Aspose.Drawing.Color.Red;
-
-            // Save the generated barcode as a PNG file.
-            generator.Save(outputPath, BarCodeImageFormat.Png);
-        }
-
-        // Output the location of the saved barcode image.
-        Console.WriteLine($"Barcode saved to {outputPath}");
+        // Inform the user that the file has been saved.
+        Console.WriteLine("Barcode saved to code128.png");
     }
 }

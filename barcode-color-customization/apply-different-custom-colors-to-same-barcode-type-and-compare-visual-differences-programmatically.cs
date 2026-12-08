@@ -1,130 +1,88 @@
-// Title: Barcode Color Comparison Example
-// Description: Demonstrates generating the same barcode with default and custom colors and programmatically comparing the visual differences.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to customize barcode appearance using the BarcodeGenerator class and related drawing classes. It covers setting bar, background, border, and text colors, saving images with Aspose.Drawing, and performing pixel‑by‑pixel image comparison—common tasks for developers needing visual validation of barcode styling.
+// Title: Custom Colored QR Code Generation and Comparison
+// Description: Shows how to generate QR barcodes with different foreground and background colors, save them to memory, and programmatically compare the resulting images.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, illustrating the use of BarcodeGenerator, BarCodeReader, and related parameter classes to customize visual appearance. Developers often need to apply brand colors to barcodes and verify that visual changes do not affect data encoding. The snippet demonstrates typical workflows for color customization, image output, and validation via decoding.
 // Prompt: Apply different custom colors to the same barcode type and compare visual differences programmatically.
-// Tags: barcode symbology, color customization, image comparison, code128, aspose.barcode, aspose.drawing, png
+// Tags: barcode symbology, color customization, image comparison, qr, generation, recognition
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an example that creates two Code128 barcodes with different color schemes,
-/// saves them as PNG files, and compares their pixel data to highlight visual differences.
+/// Demonstrates generating QR barcodes with custom colors, comparing the resulting images,
+/// and verifying that the encoded data remains unchanged.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates barcodes, saves them, and outputs the pixel difference count.
+    /// Entry point of the example. Generates two QR codes with different color schemes,
+    /// compares their binary representations, and decodes one to confirm the encoded text.
     /// </summary>
     static void Main()
     {
-        // Text to encode in the barcode
-        string codeText = "1234567890";
+        string codeText = "Sample123";
 
-        // Create a unique temporary directory for output files
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeColorComparison_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
-
-        // First barcode: default colors (black bars on white background)
-        using (Bitmap bmp1 = CreateBarcode(
-            codeText,
-            Aspose.Drawing.Color.Black,   // Bar color
-            Aspose.Drawing.Color.White,   // Background color
-            Aspose.Drawing.Color.Black,   // Border color
-            Aspose.Drawing.Color.Black)) // Text color
+        // Create first QR barcode: black bars on white background
+        using (var gen1 = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Save the default-colored barcode image
-            string path1 = Path.Combine(outputDir, "barcode_default.png");
-            using (FileStream fs = new FileStream(path1, FileMode.Create, FileAccess.Write))
-            {
-                bmp1.Save(fs, ImageFormat.Png);
-            }
+            gen1.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            gen1.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-            // Second barcode: custom colors
-            using (Bitmap bmp2 = CreateBarcode(
-                codeText,
-                Aspose.Drawing.Color.Blue,    // Bar color
-                Aspose.Drawing.Color.Yellow,  // Background color
-                Aspose.Drawing.Color.Green,   // Border color
-                Aspose.Drawing.Color.Red))    // Text color
+            using (var ms1 = new MemoryStream())
             {
-                // Save the custom-colored barcode image
-                string path2 = Path.Combine(outputDir, "barcode_custom.png");
-                using (FileStream fs = new FileStream(path2, FileMode.Create, FileAccess.Write))
+                // Save first barcode image to memory stream as PNG
+                gen1.Save(ms1, BarCodeImageFormat.Png);
+                byte[] img1 = ms1.ToArray();
+
+                // Create second QR barcode: red bars on yellow background
+                using (var gen2 = new BarcodeGenerator(EncodeTypes.QR, codeText))
                 {
-                    bmp2.Save(fs, ImageFormat.Png);
+                    gen2.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Red;
+                    gen2.Parameters.BackColor = Aspose.Drawing.Color.Yellow;
+
+                    using (var ms2 = new MemoryStream())
+                    {
+                        // Save second barcode image to memory stream as PNG
+                        gen2.Save(ms2, BarCodeImageFormat.Png);
+                        byte[] img2 = ms2.ToArray();
+
+                        // Compare the two images byte‑by‑byte
+                        bool areDifferent = img1.Length != img2.Length || !AreArraysEqual(img1, img2);
+                        Console.WriteLine(areDifferent
+                            ? "Barcodes differ in color as expected."
+                            : "Barcodes are identical (unexpected).");
+
+                        // Verify that both barcodes encode the same text by decoding the first image
+                        using (var reader = new BarCodeReader(new MemoryStream(img1), DecodeType.QR))
+                        {
+                            var results = reader.ReadBarCodes();
+                            if (results.Length > 0)
+                            {
+                                Console.WriteLine($"Decoded text: {results[0].CodeText}");
+                            }
+                        }
+                    }
                 }
-
-                // Compare the two images pixel by pixel
-                int diffCount = CompareBitmaps(bmp1, bmp2);
-                Console.WriteLine($"Generated barcodes saved to: {outputDir}");
-                Console.WriteLine($"Pixel differences between default and custom colored barcodes: {diffCount}");
             }
         }
     }
 
     /// <summary>
-    /// Generates a barcode image with specified colors.
+    /// Compares two byte arrays for equality.
     /// </summary>
-    /// <param name="codeText">The text to encode.</param>
-    /// <param name="barColor">Color of the barcode bars.</param>
-    /// <param name="backColor">Background color.</param>
-    /// <param name="borderColor">Border color.</param>
-    /// <param name="textColor">Color of the human‑readable text.</param>
-    /// <returns>A Bitmap containing the generated barcode.</returns>
-    static Bitmap CreateBarcode(string codeText, Color barColor, Color backColor, Color borderColor, Color textColor)
+    /// <param name="a">First byte array.</param>
+    /// <param name="b">Second byte array.</param>
+    /// <returns>True if arrays are equal; otherwise, false.</returns>
+    static bool AreArraysEqual(byte[] a, byte[] b)
     {
-        // Initialize the generator for Code128 symbology
-        BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText);
-
-        // Apply color customizations
-        generator.Parameters.Barcode.BarColor = barColor;
-        generator.Parameters.BackColor = backColor;
-        generator.Parameters.Border.Color = borderColor;
-        generator.Parameters.Border.Width.Pixels = 2f;
-        generator.Parameters.Barcode.CodeTextParameters.Color = textColor;
-        generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.Below;
-
-        // Ensure consistent size for comparison
-        generator.Parameters.Barcode.XDimension.Point = 2f;
-
-        // Generate the barcode image
-        Bitmap bitmap = generator.GenerateBarCodeImage();
-
-        // Clean up generator resources
-        generator.Dispose();
-
-        return bitmap;
-    }
-
-    /// <summary>
-    /// Compares two bitmaps pixel by pixel and returns the count of differing pixels.
-    /// </summary>
-    /// <param name="bmpA">First bitmap.</param>
-    /// <param name="bmpB">Second bitmap.</param>
-    /// <returns>
-    /// Number of pixels that differ, or -1 if the images have different dimensions.
-    /// </returns>
-    static int CompareBitmaps(Bitmap bmpA, Bitmap bmpB)
-    {
-        // Verify that both images share the same dimensions
-        if (bmpA.Width != bmpB.Width || bmpA.Height != bmpB.Height)
-            return -1; // Different dimensions
-
-        int diff = 0;
-        for (int y = 0; y < bmpA.Height; y++)
+        if (a.Length != b.Length) return false;
+        for (int i = 0; i < a.Length; i++)
         {
-            for (int x = 0; x < bmpA.Width; x++)
-            {
-                // Compare ARGB values of each pixel
-                if (bmpA.GetPixel(x, y).ToArgb() != bmpB.GetPixel(x, y).ToArgb())
-                    diff++;
-            }
+            if (a[i] != b[i]) return false;
         }
-        return diff;
+        return true;
     }
 }

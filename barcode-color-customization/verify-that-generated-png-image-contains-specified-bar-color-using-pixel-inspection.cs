@@ -1,8 +1,8 @@
-// Title: Generate Code128 barcode PNG with custom bar color and verify via pixel inspection
-// Description: This example creates a Code128 barcode, sets the bar color to blue, saves it as a PNG, and checks that the image contains the specified color by scanning its pixels.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation and image analysis. It uses BarcodeGenerator, BarcodeParameters, and Aspose.Drawing.Bitmap to customize barcode appearance and perform pixel-level verification. Typical for developers needing to validate visual properties of generated barcodes, such as color, size, or format, across automated tests or CI pipelines.
+// Title: Generate Code128 Barcode with Custom Bar Color and Verify via Pixel Inspection
+// Description: This example creates a Code128 barcode PNG image with a specified bar color, saves it, and then inspects the image pixels to confirm the color is present.
+// Category-Description: Demonstrates Aspose.BarCode image generation and validation techniques. It uses BarcodeGenerator to set bar color, saves as PNG, and employs Aspose.Drawing Bitmap for pixel-level analysis. Typical for developers needing to programmatically verify barcode appearance, such as color compliance in branding or printing workflows.
 // Prompt: Verify that the generated PNG image contains the specified bar color using pixel inspection.
-// Tags: code128, barcode generation, color verification, png, aspose.barcode, aspose.drawing, pixel inspection
+// Tags: barcode, code128, color, verification, png, pixel-inspection, aspose.barcode, aspose.drawing, image-generation
 
 using System;
 using System.IO;
@@ -12,8 +12,8 @@ using Aspose.Drawing;
 
 /// <summary>
 /// Example program that generates a Code128 barcode with a custom bar color,
-/// saves it as a PNG file, and verifies the presence of the specified color
-/// by inspecting the image pixels.
+/// saves it as a PNG file, and verifies the presence of the specified color by
+/// inspecting the image pixels.
 /// </summary>
 class Program
 {
@@ -23,57 +23,56 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the temporary directory.
-        string outputPath = Path.Combine(Path.GetTempPath(), "barcode.png");
+        // Define temporary directory and output image path
+        string tempDir = Path.GetTempPath();
+        string imagePath = Path.Combine(tempDir, "barcode_test.png");
 
-        // Ensure the output directory exists.
-        string outputDir = Path.GetDirectoryName(outputPath);
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Barcode content and desired bar color.
+        // Barcode content and desired bar color
         string codeText = "12345678";
-        Aspose.Drawing.Color targetBarColor = Aspose.Drawing.Color.Blue;
+        Color targetBarColor = Color.Green;
 
-        // Generate the barcode with the custom bar color and save as PNG.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+        // Generate barcode with custom bar color and save as PNG
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
             generator.Parameters.Barcode.BarColor = targetBarColor;
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the generated PNG contains the specified bar color.
-        bool colorFound = false;
-        if (File.Exists(outputPath))
+        // Ensure the image file was created successfully
+        if (!File.Exists(imagePath))
         {
-            using (Aspose.Drawing.Bitmap bitmap = new Aspose.Drawing.Bitmap(outputPath))
-            {
-                int width = bitmap.Width;
-                int height = bitmap.Height;
+            Console.WriteLine($"Failed to create barcode image at '{imagePath}'.");
+            return;
+        }
 
-                // Scan each pixel until the target color is found.
-                for (int y = 0; y < height && !colorFound; y++)
+        // Scan the saved image pixel by pixel to find the target bar color
+        bool colorFound = false;
+        using (Bitmap bitmap = new Bitmap(imagePath))
+        {
+            int width = bitmap.Width;
+            int height = bitmap.Height;
+
+            for (int y = 0; y < height && !colorFound; y++)
+            {
+                for (int x = 0; x < width && !colorFound; x++)
                 {
-                    for (int x = 0; x < width && !colorFound; x++)
+                    Color pixelColor = bitmap.GetPixel(x, y);
+                    if (pixelColor.ToArgb() == targetBarColor.ToArgb())
                     {
-                        Aspose.Drawing.Color pixelColor = bitmap.GetPixel(x, y);
-                        if (pixelColor.ToArgb() == targetBarColor.ToArgb())
-                        {
-                            colorFound = true;
-                        }
+                        colorFound = true;
                     }
                 }
             }
         }
+
+        // Output verification result
+        if (colorFound)
+        {
+            Console.WriteLine("Verification succeeded: bar color found in the image.");
+        }
         else
         {
-            Console.WriteLine("Failed to generate barcode image.");
-            return;
+            Console.WriteLine("Verification failed: bar color not found in the image.");
         }
-
-        // Output the verification result.
-        Console.WriteLine($"Bar color verification result: {colorFound}");
     }
 }
