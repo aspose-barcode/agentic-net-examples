@@ -1,8 +1,8 @@
-// Title: HIBC Barcode Generation and Checksum Validation Example
-// Description: Demonstrates how to generate a HIBC Code 128 LIC barcode, save it as PNG, and verify its checksum using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows the use of ComplexBarcodeGenerator with HIBCLICPrimaryDataCodetext to create HIBC barcodes, and BarCodeReader with DecodeType.HIBCCode128LIC to validate the checksum. Developers working with healthcare product labeling often need to generate HIBC barcodes and ensure they meet specification requirements, making this pattern a common task.
+// Title: HIBC Code128LIC Barcode Generation and Checksum Validation
+// Description: Demonstrates generating a HIBC Code128LIC barcode with Aspose.BarCode, saving it to a memory stream, and verifying its checksum after decoding.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of ComplexBarcodeGenerator for HIBC primary data, BarCodeReader for decoding, and the ChecksumValidation setting to ensure data integrity. Developers working with healthcare or logistics barcodes often need to create HIBC-compliant symbols and validate them programmatically; this snippet provides a concise reference for those common tasks.
 // Prompt: Validate that the generated barcode complies with HIBC specifications by checking its checksum after creation.
-// Tags: hibc,barcode,generation,validation,checksum,aspose.barcode,complexbarcode,code128lic
+// Tags: hibc,code128lic,barcode generation,checksum validation,aspose.barcode
 
 using System;
 using System.IO;
@@ -14,21 +14,18 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generation of a HIBC Code 128 LIC barcode and validation of its checksum.
+/// Example program that generates a HIBC Code128LIC barcode, saves it to a memory stream,
+/// and validates its checksum using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a HIBC barcode, saves it to a temporary file, reads it back, and checks the checksum.
+    /// Entry point. Constructs HIBC primary data, creates the barcode, decodes it,
+    /// and checks that the decoded text matches the original and that the checksum is valid.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary folder and file path for the barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "HIBC_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "hibc.png");
-
-        // Create HIBC primary data codetext with required fields
+        // Construct HIBC primary data codetext
         var primaryCodetext = new HIBCLICPrimaryDataCodetext
         {
             BarcodeType = EncodeTypes.HIBCCode128LIC,
@@ -40,42 +37,36 @@ class Program
             }
         };
 
-        // Generate the barcode using ComplexBarcodeGenerator and save as PNG
+        // Generate barcode image and write it to a memory stream
         using (var generator = new ComplexBarcodeGenerator(primaryCodetext))
+        using (var ms = new MemoryStream())
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
+            generator.Save(ms, BarCodeImageFormat.Png);
+            ms.Position = 0; // Reset stream position for reading
 
-        // Read the generated barcode and verify checksum (default validation is enabled)
-        bool isValid = false;
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.HIBCCode128LIC))
-        {
-            // If a result is returned, the checksum validation succeeded
-            foreach (var result in reader.ReadBarCodes())
+            // Decode the barcode and enable checksum validation
+            using (var reader = new BarCodeReader(ms, DecodeType.HIBCCode128LIC))
             {
-                if (!string.IsNullOrEmpty(result.CodeText))
+                reader.BarcodeSettings.ChecksumValidation = ChecksumValidation.On;
+                bool isValid = false;
+
+                // Iterate through all detected barcodes (should be only one)
+                foreach (var result in reader.ReadBarCodes())
                 {
-                    isValid = true;
+                    // If we reach this point, the checksum passed
+                    string originalCodeText = primaryCodetext.GetConstructedCodetext();
+                    isValid = !string.IsNullOrEmpty(result.CodeText) && result.CodeText == originalCodeText;
+
                     Console.WriteLine($"Decoded CodeText: {result.CodeText}");
-                    Console.WriteLine($"Code Type: {result.CodeTypeName}");
+                    Console.WriteLine($"Checksum valid: {isValid}");
+                }
+
+                // Inform the user if no valid barcode was found or checksum mismatched
+                if (!isValid)
+                {
+                    Console.WriteLine("No valid barcode detected or checksum mismatch.");
                 }
             }
-        }
-
-        // Output the overall validation result
-        Console.WriteLine($"HIBC barcode checksum validation result: {(isValid ? "Valid" : "Invalid")}");
-
-        // Clean up temporary files and folder
-        try
-        {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            if (Directory.Exists(tempFolder))
-                Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program exit
         }
     }
 }

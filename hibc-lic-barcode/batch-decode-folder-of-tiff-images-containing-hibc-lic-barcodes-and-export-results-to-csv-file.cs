@@ -1,151 +1,115 @@
-// Title: Batch decode HIBC LIC barcodes from TIFF images to CSV
-// Description: Demonstrates how to generate sample HIBC LIC QR barcodes, save them as TIFF files, decode them in bulk, and export the extracted data to a CSV file.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation and recognition category. It showcases the use of ComplexBarcodeGenerator for creating HIBC LIC barcodes and BarCodeReader for batch decoding multiple images. Developers working with healthcare or logistics barcodes often need to automate extraction of detailed product information and export results for downstream processing.
+// Title: Batch decode HIBC QR‑LIC barcodes from TIFF images and export to CSV
+// Description: Demonstrates how to generate sample HIBC QR‑LIC barcode images, read them from a folder, decode each barcode, and write the extracted data to a CSV file.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of ComplexBarcodeGenerator for creating HIBC QR‑LIC barcodes, BarCodeReader for decoding, and the ComplexCodetextReader for parsing HIBC codetext. Developers working with healthcare barcodes often need to batch‑process image files, extract product information, and store results in a structured format such as CSV.
 // Prompt: Batch decode a folder of TIFF images containing HIBC LIC barcodes and export results to a CSV file.
-// Tags: hibc, lic, batch, decode, csv, aspose.barcode, complexbarcode, barcoderecognition, barcodegeneration
+// Tags: barcode,hibc,qr-lic,decode,recognition,csv,complexbarcode,aspose.barcode
 
 using System;
 using System.IO;
+using System.Text;
 using System.Collections.Generic;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Provides a sample that generates HIBC LIC QR barcodes, saves them as TIFF images,
-/// decodes all images in a folder, and writes the extracted data to a CSV file.
+/// Demonstrates batch generation, decoding, and CSV export of HIBC QR‑LIC barcodes stored as TIFF images.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the sample. Executes the generation, decoding, and CSV export workflow.
+    /// Entry point of the example. Generates sample images, decodes them, and writes results to a CSV file.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the sample
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BatchHIBCLIC_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        // Create a dedicated temporary folder for generated images and results
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // List to hold generated image file paths
+        // --------------------------------------------------------------
+        // Generate sample HIBC QR‑LIC barcode images and collect file paths
+        // --------------------------------------------------------------
         List<string> imageFiles = new List<string>();
-
-        // Generate sample HIBC LIC QR barcodes (primary data) and save as TIFF
         for (int i = 1; i <= 5; i++)
         {
-            // Prepare primary data codetext
-            HIBCLICPrimaryDataCodetext primaryCodetext = new HIBCLICPrimaryDataCodetext
+            string filePath = Path.Combine(tempFolder, $"HIBCLIC_{i}.tif");
+
+            HIBCLICPrimaryDataCodetext codetext = new HIBCLICPrimaryDataCodetext
             {
                 BarcodeType = EncodeTypes.HIBCQRLIC,
                 Data = new PrimaryData
                 {
-                    ProductOrCatalogNumber = "P" + i.ToString("D3"),
-                    LabelerIdentificationCode = "L" + i.ToString("D3"),
+                    ProductOrCatalogNumber = $"P{i:D4}",
+                    LabelerIdentificationCode = $"L{i:D3}",
                     UnitOfMeasureID = i
                 }
             };
 
-            // Generate barcode image
-            string filePath = Path.Combine(tempFolder, $"HIBCLIC_{i}.tiff");
-            using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(primaryCodetext))
+            using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(codetext))
             {
-                generator.Parameters.Barcode.XDimension.Pixels = 5f;
+                generator.Parameters.Barcode.XDimension.Pixels = 10f;
                 generator.Save(filePath, BarCodeImageFormat.Tiff);
             }
 
             imageFiles.Add(filePath);
         }
 
-        // Prepare CSV output file with header row
+        // -----------------------------------------
+        // Prepare CSV output with header row
+        // -----------------------------------------
         string csvPath = Path.Combine(tempFolder, "Results.csv");
-        string header = "FileName,CodeText,ProductOrCatalogNumber,LabelerIdentificationCode,UnitOfMeasureID,ExpiryDate,Quantity,LotNumber,SerialNumber,DateOfManufacture";
-        File.WriteAllText(csvPath, header + Environment.NewLine);
+        StringBuilder csvBuilder = new StringBuilder();
+        csvBuilder.AppendLine("FileName,ProductOrCatalogNumber,LabelerIdentificationCode,UnitOfMeasureID,CodeText");
 
-        // Decode each image using all supported barcode types
-        BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
-        foreach (string imagePath in imageFiles)
+        // -------------------------------------------------
+        // Decode each TIFF image and append results to CSV
+        // -------------------------------------------------
+        foreach (string imageFile in imageFiles)
         {
-            if (!File.Exists(imagePath))
+            if (!File.Exists(imageFile))
             {
-                Console.WriteLine($"File not found: {imagePath}");
+                Console.WriteLine($"File not found: {imageFile}");
                 continue;
             }
 
             try
             {
-                using (BarCodeReader reader = new BarCodeReader(imagePath, decodeType))
+                using (BarCodeReader reader = new BarCodeReader(imageFile, DecodeType.HIBCQRLIC))
                 {
                     BarCodeResult[] results = reader.ReadBarCodes();
                     if (results.Length == 0)
                     {
-                        Console.WriteLine($"No barcode detected in {Path.GetFileName(imagePath)}");
+                        Console.WriteLine($"No barcode detected in {Path.GetFileName(imageFile)}");
                         continue;
                     }
 
                     foreach (BarCodeResult result in results)
                     {
-                        // Attempt to decode HIBC LIC specific data
                         HIBCLICComplexCodetext complex = ComplexCodetextReader.TryDecodeHIBCLIC(result.CodeText);
-                        string product = "";
-                        string labeler = "";
-                        string unit = "";
-                        string expiry = "";
-                        string quantity = "";
-                        string lot = "";
-                        string serial = "";
-                        string manuf = "";
-
                         if (complex is HIBCLICPrimaryDataCodetext primary)
                         {
-                            product = primary.Data?.ProductOrCatalogNumber ?? "";
-                            labeler = primary.Data?.LabelerIdentificationCode ?? "";
-                            unit = primary.Data?.UnitOfMeasureID.ToString() ?? "";
+                            string line = $"{Path.GetFileName(imageFile)},{primary.Data.ProductOrCatalogNumber},{primary.Data.LabelerIdentificationCode},{primary.Data.UnitOfMeasureID},\"{result.CodeText}\"";
+                            csvBuilder.AppendLine(line);
                         }
-                        else if (complex is HIBCLICSecondaryAndAdditionalDataCodetext secondary)
+                        else
                         {
-                            expiry = secondary.Data?.ExpiryDate.ToString("yyyy-MM-dd") ?? "";
-                            quantity = secondary.Data?.Quantity.ToString() ?? "";
-                            lot = secondary.Data?.LotNumber ?? "";
-                            serial = secondary.Data?.SerialNumber ?? "";
-                            manuf = secondary.Data?.DateOfManufacture.ToString("yyyy-MM-dd") ?? "";
+                            Console.WriteLine($"Unsupported HIBC codetext in {Path.GetFileName(imageFile)}");
                         }
-                        else if (complex is HIBCLICCombinedCodetext combined)
-                        {
-                            product = combined.PrimaryData?.ProductOrCatalogNumber ?? "";
-                            labeler = combined.PrimaryData?.LabelerIdentificationCode ?? "";
-                            unit = combined.PrimaryData?.UnitOfMeasureID.ToString() ?? "";
-                            expiry = combined.SecondaryAndAdditionalData?.ExpiryDate.ToString("yyyy-MM-dd") ?? "";
-                            quantity = combined.SecondaryAndAdditionalData?.Quantity.ToString() ?? "";
-                            lot = combined.SecondaryAndAdditionalData?.LotNumber ?? "";
-                            serial = combined.SecondaryAndAdditionalData?.SerialNumber ?? "";
-                            manuf = combined.SecondaryAndAdditionalData?.DateOfManufacture.ToString("yyyy-MM-dd") ?? "";
-                        }
-
-                        // Build CSV line with proper escaping
-                        string csvLine = $"{Path.GetFileName(imagePath)},{EscapeCsv(result.CodeText)},{EscapeCsv(product)},{EscapeCsv(labeler)},{EscapeCsv(unit)},{EscapeCsv(expiry)},{EscapeCsv(quantity)},{EscapeCsv(lot)},{EscapeCsv(serial)},{EscapeCsv(manuf)}";
-                        File.AppendAllText(csvPath, csvLine + Environment.NewLine);
                     }
                 }
             }
             catch (ArgumentException ex)
             {
-                Console.WriteLine($"Error processing {Path.GetFileName(imagePath)}: {ex.Message}");
+                Console.WriteLine($"Error loading image {Path.GetFileName(imageFile)}: {ex.Message}");
             }
         }
 
-        Console.WriteLine($"Batch decoding completed. CSV saved to: {csvPath}");
-    }
-
-    // Simple CSV escaping for commas, quotes, and newlines
-    static string EscapeCsv(string field)
-    {
-        if (field == null)
-            return "";
-        if (field.Contains(",") || field.Contains("\"") || field.Contains("\n"))
-        {
-            string escaped = field.Replace("\"", "\"\"");
-            return $"\"{escaped}\"";
-        }
-        return field;
+        // -------------------------------
+        // Write accumulated data to CSV
+        // -------------------------------
+        File.WriteAllText(csvPath, csvBuilder.ToString());
+        Console.WriteLine($"Decoding completed. CSV saved to: {csvPath}");
     }
 }

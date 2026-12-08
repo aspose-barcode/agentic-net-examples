@@ -1,32 +1,35 @@
 // Title: Generate HIBC LIC Barcode and Embed in PDF
-// Description: Demonstrates creating a HIBC LIC barcode with primary data and inserting it into a PDF document using Aspose.BarCode and Aspose.Pdf.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on complex barcode creation (HIBC LIC) and embedding the resulting image into a PDF via Aspose.Pdf. It showcases the use of ComplexBarcodeGenerator, HIBCLICPrimaryDataCodetext, and PDF document manipulation—common tasks for developers needing to produce printable barcodes in documents.
+// Description: Demonstrates creating a HIBC LIC barcode with primary data using Aspose.BarCode, converting it to PNG, and embedding the image into a PDF document with Aspose.Pdf.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It shows how to use the ComplexBarcodeGenerator together with HIBCLICPrimaryDataCodetext to produce a HIBC LIC (License Information Code) barcode, then embed the resulting image into a PDF using Aspose.Pdf's Document and Image classes. Developers working with healthcare or logistics labeling often need to generate HIBC barcodes and combine them with PDF reports or forms, making this pattern a common requirement.
 // Prompt: Generate a HIBC LIC barcode with primary data and embed it into a PDF document.
-// Tags: hibc, lic, barcode generation, pdf, aspose.barcode, aspose.pdf, complex barcode
+// Tags: hibc, lic, barcode, pdf, aspose.barcode, aspose.pdf, complexbarcode, generation, csharp
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Pdf;
 
 /// <summary>
-/// Example program that creates a HIBC LIC barcode with primary data and embeds it into a PDF file.
+/// Example program that creates a HIBC LIC barcode with primary data,
+/// saves it as a PNG image in memory, and embeds the image into a PDF file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates the barcode, embeds it in a PDF, and saves the document.
+    /// Entry point of the example. Generates the barcode, embeds it in a PDF,
+    /// and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Define the output PDF file path
-        string outputPdfPath = "HIBCLICPrimary.pdf";
+        // Define output directory and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
+        Directory.CreateDirectory(outputDir);
+        string pdfPath = Path.Combine(outputDir, "HIBCLICPrimary.pdf");
 
-        // Create primary data codetext for HIBC LIC barcode
-        var primaryCodetext = new HIBCLICPrimaryDataCodetext
+        // Configure primary data for the HIBC LIC barcode
+        HIBCLICPrimaryDataCodetext primaryCodetext = new HIBCLICPrimaryDataCodetext
         {
             BarcodeType = EncodeTypes.HIBCQRLIC,
             Data = new PrimaryData
@@ -37,44 +40,43 @@ class Program
             }
         };
 
-        // Generate the barcode image and store it in a memory stream
-        using (var generator = new ComplexBarcodeGenerator(primaryCodetext))
+        // Generate the barcode image into a memory stream
+        using (MemoryStream barcodeStream = new MemoryStream())
         {
-            // Set barcode image resolution (X dimension) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 10f;
-
-            using (var ms = new MemoryStream())
+            using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(primaryCodetext))
             {
-                // Save the generated barcode as PNG into the memory stream
-                generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for reading
+                // Set X-dimension (module width) to 10 pixels for better readability
+                generator.Parameters.Barcode.XDimension.Pixels = 10;
+                generator.Save(barcodeStream, BarCodeImageFormat.Png);
+            }
 
-                // Create a new PDF document and add a page
-                using (var pdfDoc = new Document())
+            // Reset stream position before reading it for PDF embedding
+            barcodeStream.Position = 0;
+
+            // Create a new PDF document and add a page
+            using (Document pdfDoc = new Document())
+            {
+                var page = pdfDoc.Pages.Add();
+
+                // Create an image object that reads from the barcode stream
+                var pdfImage = new Aspose.Pdf.Image
                 {
-                    var page = pdfDoc.Pages.Add();
+                    ImageStream = barcodeStream,
+                    FixWidth = 200,
+                    FixHeight = 200,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
 
-                    // Create an Aspose.Pdf.Image object from the barcode stream
-                    var pdfImage = new Aspose.Pdf.Image
-                    {
-                        ImageStream = ms,
-                        FixWidth = 200.0,
-                        FixHeight = 200.0,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Margin = new MarginInfo { Top = 20 }
-                    };
+                // Add the image to the page's paragraph collection
+                page.Paragraphs.Add(pdfImage);
 
-                    // Add the image to the PDF page
-                    page.Paragraphs.Add(pdfImage);
-
-                    // Save the PDF document to the specified file
-                    pdfDoc.Save(outputPdfPath);
-                }
+                // Save the PDF to the specified path
+                pdfDoc.Save(pdfPath);
             }
         }
 
-        // Output the full path of the saved PDF file
-        Console.WriteLine($"PDF saved to {Path.GetFullPath(outputPdfPath)}");
+        // Inform the user where the PDF was saved
+        Console.WriteLine($"PDF with HIBC LIC barcode saved to: {pdfPath}");
     }
 }

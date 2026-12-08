@@ -1,8 +1,8 @@
-// Title: Web API Barcode Generation Example
-// Description: Demonstrates generating a barcode image from a JSON payload using Aspose.BarCode and returning it as a Base64 string.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create barcodes in server-side applications. Typical use cases include web services that accept barcode parameters via JSON, generate images on the fly, and deliver them to clients. Developers often need to map symbology names to EncodeTypes, configure image settings, and serialize the result for HTTP responses.
+// Title: Generate barcode image from JSON request in a console demo
+// Description: Demonstrates how to deserialize a JSON payload, resolve a barcode symbology, and generate a PNG barcode image using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and image output formats. Developers creating web APIs or services that need to produce barcodes on‑the‑fly can follow this pattern to parse request data, select the appropriate symbology, and return the generated image (commonly as Base64 or binary). Typical use cases include order processing, ticketing, and inventory systems where barcode images are generated dynamically.
 // Prompt: Integrate barcode generation into a web API endpoint that receives JSON payload and returns the barcode image.
-// Tags: barcode, symbology, generation, png, base64, aspnet, aspose.barcode, json, webapi
+// Tags: barcode generation, json, code128, png, base64, aspose.barcode, aspnet core
 
 using System;
 using System.IO;
@@ -13,35 +13,28 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Represents the JSON payload received by the web API containing barcode parameters.
-/// </summary>
-public class BarcodeRequest
-{
-    /// <summary>
-    /// Gets or sets the symbology name (e.g., "QR", "Code128").
-    /// </summary>
-    public string Symbology { get; set; }
-
-    /// <summary>
-    /// Gets or sets the text to encode in the barcode.
-    /// </summary>
-    public string CodeText { get; set; }
-}
-
-/// <summary>
-/// Demonstrates processing a JSON request, generating a barcode, and outputting the image as a Base64 string.
+/// Demonstrates barcode generation from a JSON payload using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the console application that simulates a web API barcode generation endpoint.
+    /// Simple DTO representing the expected JSON request body.
+    /// </summary>
+    class BarcodeRequest
+    {
+        public string Symbology { get; set; }
+        public string CodeText { get; set; }
+    }
+
+    /// <summary>
+    /// Entry point that parses a sample JSON request, creates a barcode, and outputs a Base64 PNG image.
     /// </summary>
     static void Main()
     {
-        // Simulated JSON payload received by a web API endpoint
-        string jsonPayload = "{\"symbology\":\"QR\",\"codeText\":\"Hello World\"}";
+        // Sample JSON payload representing a web API request
+        string jsonPayload = "{\"Symbology\":\"Code128\",\"CodeText\":\"HelloWorld\"}";
 
-        // Parse JSON into a request object
+        // Deserialize the JSON payload into a strongly‑typed object
         BarcodeRequest request = JsonSerializer.Deserialize<BarcodeRequest>(jsonPayload);
         if (request == null || string.IsNullOrWhiteSpace(request.Symbology) || string.IsNullOrWhiteSpace(request.CodeText))
         {
@@ -49,40 +42,41 @@ class Program
             return;
         }
 
-        // Resolve symbology name to a BaseEncodeType using reflection
+        // Resolve the symbology name to the corresponding EncodeTypes enum value using reflection
         FieldInfo field = typeof(EncodeTypes).GetField(request.Symbology);
         if (field == null)
         {
             Console.WriteLine($"Unknown symbology: {request.Symbology}");
             return;
         }
+
         BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-
-        // Generate the barcode and output as Base64 string
-        using (var memoryStream = new MemoryStream())
+        if (encodeType == null)
         {
-            using (var generator = new BarcodeGenerator(encodeType, request.CodeText))
-            {
-                // Example parameter customizations
-                generator.Parameters.Resolution = 300f;
-                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-
-                try
-                {
-                    // Save the generated barcode image to the memory stream in PNG format
-                    generator.Save(memoryStream, BarCodeImageFormat.Png);
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Barcode generation failed: {ex.Message}");
-                    return;
-                }
-            }
-
-            // Convert the image bytes to a Base64 string for transmission
-            string base64Image = Convert.ToBase64String(memoryStream.ToArray());
-            Console.WriteLine(base64Image);
+            Console.WriteLine($"Failed to obtain encode type for symbology: {request.Symbology}");
+            return;
         }
+
+        // Generate the barcode image with the resolved symbology and provided code text
+        using (var generator = new BarcodeGenerator(encodeType, request.CodeText))
+        {
+            // Optional: set image resolution (dots per inch)
+            generator.Parameters.Resolution = 300f;
+
+            using (var memoryStream = new MemoryStream())
+            {
+                // Save the barcode as PNG into the memory stream
+                generator.Save(memoryStream, BarCodeImageFormat.Png);
+                byte[] imageBytes = memoryStream.ToArray();
+
+                // Convert the PNG bytes to a Base64 string (simulating an API response)
+                string base64Image = Convert.ToBase64String(imageBytes);
+                Console.WriteLine(base64Image);
+            }
+        }
+
+        // Note: In a real web API, the Base64 string would be sent as the HTTP response body
+        // with the appropriate content‑type (e.g., image/png). This console example demonstrates
+        // the core barcode generation logic required.
     }
 }

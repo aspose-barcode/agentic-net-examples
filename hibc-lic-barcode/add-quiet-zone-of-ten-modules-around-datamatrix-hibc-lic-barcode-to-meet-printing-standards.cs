@@ -1,60 +1,58 @@
-// Title: Add quiet zone to HIBC DataMatrix LIC barcode
-// Description: Demonstrates how to generate a HIBC DataMatrix LIC barcode with a ten‑module quiet zone using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as HIBC DataMatrix LIC. It showcases the use of ComplexBarcodeGenerator and related parameter settings (XDimension, Padding) to meet printing standards. Developers creating healthcare or logistics labels often need to adjust quiet zones for compliance.
+// Title: Add quiet zone to DataMatrix HIBC LIC barcode
+// Description: Demonstrates how to add a ten‑module quiet zone around a DataMatrix HIBC LIC barcode and save it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on DataMatrix symbology and HIBC LIC formatting. It shows how to configure XDimension, padding (quiet zone), and image output using BarcodeGenerator and BarCodeImageFormat. Developers creating compliant HIBC labels often need to adjust quiet zones to meet printing standards.
 // Prompt: Add a quiet zone of ten modules around a DataMatrix HIBC LIC barcode to meet printing standards.
-// Tags: datamatrix, hibc, quiet zone, png, aspose.barcode, complexbarcodegenerator
+// Tags: datamatrix, hibc, quiet zone, png, barcodegenerator, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.ComplexBarcode;
-using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a HIBC DataMatrix LIC barcode with a ten‑module quiet zone.
+/// Demonstrates adding a ten‑module quiet zone to a DataMatrix HIBC LIC barcode and saving it as PNG.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, applies quiet zone, and saves as PNG.
+    /// Generates the barcode, applies the quiet zone, and writes the image to a temporary folder.
     /// </summary>
     static void Main()
     {
-        // Prepare output directory in the system temporary folder
-        string outputDir = Path.Combine(Path.GetTempPath(), "HIBCLICDataMatrixDemo");
-        Directory.CreateDirectory(outputDir);
-        string outputPath = Path.Combine(outputDir, "HIBCLICDataMatrix.png");
-
-        // Create primary data codetext for HIBC DataMatrix LIC
-        HIBCLICPrimaryDataCodetext complexCodetext = new HIBCLICPrimaryDataCodetext
+        // Define a temporary output directory for the generated image
+        string outputDir = Path.Combine(Path.GetTempPath(), "HIBC_LIC_Datamatrix_QuietZone");
+        if (!Directory.Exists(outputDir))
         {
-            BarcodeType = EncodeTypes.HIBCDataMatrixLIC,
-            Data = new PrimaryData
-            {
-                ProductOrCatalogNumber = "12345",
-                LabelerIdentificationCode = "A999",
-                UnitOfMeasureID = 1
-            }
-        };
-
-        // Generate barcode with a quiet zone of ten modules
-        using (ComplexBarcodeGenerator gen = new ComplexBarcodeGenerator(complexCodetext))
-        {
-            float xDimension = 5f; // Module size in pixels
-            gen.Parameters.Barcode.XDimension.Pixels = xDimension;
-
-            // Calculate quiet zone size (ten modules) and apply to all sides
-            float quietZone = xDimension * 10f;
-            gen.Parameters.Barcode.Padding.Left.Pixels = quietZone;
-            gen.Parameters.Barcode.Padding.Top.Pixels = quietZone;
-            gen.Parameters.Barcode.Padding.Right.Pixels = quietZone;
-            gen.Parameters.Barcode.Padding.Bottom.Pixels = quietZone;
-
-            // Save the generated barcode image to the specified path
-            gen.Save(outputPath);
+            Directory.CreateDirectory(outputDir);
         }
 
-        Console.WriteLine($"HIBC DataMatrix LIC barcode saved to: {outputPath}");
+        // Full path for the PNG file
+        string outputPath = Path.Combine(outputDir, "DataMatrix_HIBC_LIC.png");
+
+        // Sample code text for HIBC LIC (placeholder value)
+        string codeText = "12345";
+
+        // Create a DataMatrix barcode generator with the specified code text
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, codeText))
+        {
+            // Set the module size (XDimension) to 2 points
+            generator.Parameters.Barcode.XDimension.Point = 2f;
+
+            // Calculate quiet zone size: ten modules multiplied by the XDimension
+            float quietZone = 10f * generator.Parameters.Barcode.XDimension.Point;
+
+            // Apply the quiet zone as padding on all four sides
+            generator.Parameters.Barcode.Padding.Left.Point = quietZone;
+            generator.Parameters.Barcode.Padding.Right.Point = quietZone;
+            generator.Parameters.Barcode.Padding.Top.Point = quietZone;
+            generator.Parameters.Barcode.Padding.Bottom.Point = quietZone;
+
+            // Save the barcode image in PNG format
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+        }
+
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

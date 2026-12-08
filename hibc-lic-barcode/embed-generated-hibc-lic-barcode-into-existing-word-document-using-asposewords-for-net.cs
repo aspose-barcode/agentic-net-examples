@@ -1,8 +1,8 @@
-// Title: Embed HIBC LIC Barcode into a Word Document using Aspose
-// Description: Demonstrates generating a HIBC LIC barcode with Aspose.BarCode and inserting it into a Word document via Aspose.Words.
-// Category-Description: This example belongs to the Aspose.BarCode and Aspose.Words integration category, illustrating how to create complex barcodes (HIBC LIC) and embed them into Microsoft Word files. It showcases key API classes such as ComplexBarcodeGenerator, HIBCLICPrimaryDataCodetext, Document, and DocumentBuilder. Developers working on document automation, reporting, or labeling solutions often need to generate barcodes programmatically and place them into office documents for printing or distribution.
+// Title: Embed HIBC LIC Barcode into a Word Document using Aspose.Words
+// Description: Demonstrates generating a HIBC LIC barcode with Aspose.BarCode and inserting it into an existing Word document via Aspose.Words.
+// Category-Description: This example belongs to the Aspose.BarCode and Aspose.Words integration category, showcasing how to create complex barcodes (HIBC LIC) using ComplexBarcodeGenerator and embed the resulting image into a Word file. Typical use cases include labeling, packaging, and regulatory compliance where barcode data must appear in documentation. Developers often need to combine barcode generation (EncodeTypes, ComplexBarcodeGenerator) with document automation (Document, DocumentBuilder) to produce ready‑to‑print files.
 // Prompt: Embed a generated HIBC LIC barcode into an existing Word document using Aspose.Words for .NET.
-// Tags: barcode, hibc, lic, aspose.barcode, aspose.words, image, word, generation, embedding, .net
+// Tags: hibc, lic, barcode, embed, word, aspose.words, aspose.barcode, png, docx
 
 using System;
 using System.IO;
@@ -13,32 +13,34 @@ using Aspose.Words;
 using Aspose.Drawing;
 
 /// <summary>
-/// Generates a HIBC LIC barcode and embeds it into a Word document.
+/// Sample program that creates a HIBC LIC barcode and inserts it into a Word document.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a temporary Word file if needed,
-    /// generates a HIBC LIC barcode, and inserts the barcode image at the end of the document.
+    /// Entry point that generates the barcode, embeds it into a document, and saves the result.
     /// </summary>
     static void Main()
     {
-        const int resolution = 300; // DPI for high‑resolution barcode rendering
+        const int resolution = 300;
+        const string existingDocPath = "ExistingDocument.docx";
+        const string outputDocPath = "DocumentWithBarcode.docx";
 
-        // Define the path for the temporary Word document
-        string docPath = Path.Combine(Path.GetTempPath(), "HIBCLIC_Document.docx");
-
-        // Ensure the document exists; create a simple one if it does not
-        if (!File.Exists(docPath))
+        // Ensure an existing Word document is present; create a simple one if missing.
+        if (!File.Exists(existingDocPath))
         {
-            Document newDoc = new Document();
-            DocumentBuilder newBuilder = new DocumentBuilder(newDoc);
-            newBuilder.Writeln("Sample document with HIBC LIC barcode.");
-            newDoc.Save(docPath);
+            var newDoc = new Document();
+            var newBuilder = new DocumentBuilder(newDoc);
+            newBuilder.Writeln("This is a sample Word document.");
+            newDoc.Save(existingDocPath);
         }
 
-        // Configure primary data for the HIBC LIC barcode
-        HIBCLICPrimaryDataCodetext primaryCodetext = new HIBCLICPrimaryDataCodetext
+        // Load the existing document for modification.
+        var doc = new Document(existingDocPath);
+        var builder = new DocumentBuilder(doc);
+
+        // Prepare primary data for the HIBC LIC barcode.
+        var hibcPrimary = new HIBCLICPrimaryDataCodetext
         {
             BarcodeType = EncodeTypes.HIBCCode128LIC,
             Data = new PrimaryData
@@ -49,36 +51,30 @@ class Program
             }
         };
 
-        // Generate the barcode image and embed it into the existing Word document
-        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(primaryCodetext))
+        // Generate the barcode image using the complex barcode generator.
+        using (var generator = new ComplexBarcodeGenerator(hibcPrimary))
         {
-            // Generate a bitmap to obtain the image dimensions in pixels
-            using (Bitmap bitmap = generator.GenerateBarCodeImage())
+            generator.Parameters.Resolution = resolution;
+
+            using (var bitmap = generator.GenerateBarCodeImage())
+            using (var imageStream = new MemoryStream())
             {
-                // Save the barcode image to a memory stream in PNG format
-                using (MemoryStream imageStream = new MemoryStream())
-                {
-                    generator.Save(imageStream, BarCodeImageFormat.Png);
-                    byte[] imageBytes = imageStream.ToArray();
+                // Save the barcode image to a memory stream in PNG format.
+                generator.Save(imageStream, BarCodeImageFormat.Png);
 
-                    // Load the existing Word document
-                    Document doc = new Document(docPath);
-                    DocumentBuilder builder = new DocumentBuilder(doc);
+                // Convert pixel dimensions to points (Word uses points for sizing).
+                double widthPoints = (bitmap.Width * 72.0) / resolution;
+                double heightPoints = (bitmap.Height * 72.0) / resolution;
 
-                    // Move the cursor to the end of the document and insert the barcode
-                    builder.MoveToDocumentEnd();
-                    builder.Writeln("HIBC LIC Barcode:");
-                    builder.InsertImage(
-                        imageBytes,
-                        (bitmap.Width * 72) / resolution,   // Convert width from pixels to points
-                        (bitmap.Height * 72) / resolution); // Convert height from pixels to points
-
-                    // Save the updated document back to the same path
-                    doc.Save(docPath);
-                }
+                // Insert explanatory text and the barcode image into the document.
+                builder.Writeln("Before barcode:");
+                builder.InsertImage(imageStream.ToArray(), widthPoints, heightPoints);
+                builder.Writeln("After barcode.");
             }
         }
 
-        Console.WriteLine($"Barcode embedded successfully into: {docPath}");
+        // Save the modified document to the specified output path.
+        doc.Save(outputDocPath, Aspose.Words.SaveFormat.Docx);
+        Console.WriteLine("Barcode embedded and document saved to: " + outputDocPath);
     }
 }

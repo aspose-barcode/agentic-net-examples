@@ -1,55 +1,56 @@
-// Title: Rotate HIBC Code 128 LIC barcode and save as JPEG
-// Description: Demonstrates generating a HIBC Code 128 LIC barcode, rotating it 90° and saving the result as a JPEG image.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator with HIBCLICPrimaryDataCodetext to create HIBC‑based barcodes. Typical use cases include labeling medical devices or pharmaceutical products where HIBC standards apply. Developers often need to customize barcode appearance, such as rotation, size, and output format, using the Parameters and Save APIs.
+// Title: Rotate Code 128 HIBC LIC barcode and save as JPEG
+// Description: Demonstrates generating a HIBC‑LIC Code 128 barcode, rotating it 90° and exporting it as a JPEG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on ComplexBarcodeGenerator for HIBC symbologies. It shows how to configure secondary data, set rotation, adjust dimensions, and save the result in a raster format. Developers working with healthcare barcodes or custom barcode layouts often need these steps to produce compliant images.
 // Prompt: Rotate the generated Code 128 HIBC LIC barcode by 90 degrees and save it as a JPEG image.
-// Tags: code128, hibc, rotation, jpeg, complexbarcode, generation
+// Tags: code128, hibc, rotation, jpeg, complexbarcode, generator
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
+using Aspose.Drawing;
 
 /// <summary>
-/// Generates a HIBC Code 128 LIC barcode, rotates it 90 degrees, and saves it as a JPEG file.
+/// Demonstrates rotating a HIBC‑LIC Code 128 barcode and saving it as a JPEG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the barcode, applies rotation, and writes the image to disk.
+    /// Entry point. Generates the barcode, applies rotation, and writes the image to disk.
     /// </summary>
     static void Main()
     {
-        // Define the output file path
-        string outputFile = Path.Combine(Environment.CurrentDirectory, "HIBCLIC_Code128_90.jpg");
-        string outputDir = Path.GetDirectoryName(outputFile);
-
-        // Ensure the output directory exists
+        // Prepare the output directory where the image will be saved
+        string outputDir = Path.Combine(Environment.CurrentDirectory, "output");
         if (!Directory.Exists(outputDir))
         {
             Directory.CreateDirectory(outputDir);
         }
 
-        // Build the HIBC LIC primary data codetext
-        HIBCLICPrimaryDataCodetext complexCodetext = new HIBCLICPrimaryDataCodetext
+        // Create HIBC LIC secondary data codetext for Code128
+        var hibcCodetext = new HIBCLICSecondaryAndAdditionalDataCodetext
         {
             BarcodeType = EncodeTypes.HIBCCode128LIC,
-            Data = new PrimaryData
+            LinkCharacter = '+',
+            Data = new SecondaryAndAdditionalData
             {
-                ProductOrCatalogNumber = "12345",
-                LabelerIdentificationCode = "A999",
-                UnitOfMeasureID = 1
+                LotNumber = "LOT123"
             }
         };
 
-        // Generate the barcode with a 90‑degree rotation
-        using (ComplexBarcodeGenerator gen = new ComplexBarcodeGenerator(complexCodetext))
+        // Define the full path for the rotated JPEG image
+        string outputPath = Path.Combine(outputDir, "HIBCLIC_Code128_Rotated.jpg");
+
+        // Generate the barcode, set rotation to 90 degrees, adjust X‑dimension, and save as JPEG
+        using (var generator = new ComplexBarcodeGenerator(hibcCodetext))
         {
-            gen.Parameters.RotationAngle = 90f;               // Rotate the barcode
-            gen.Parameters.Barcode.XDimension.Pixels = 5;    // Set module size
-            gen.Save(outputFile, BarCodeImageFormat.Jpeg);   // Save as JPEG
+            generator.Parameters.RotationAngle = 90f;
+            generator.Parameters.Barcode.XDimension.Pixels = 5;
+            generator.Save(outputPath, BarCodeImageFormat.Jpeg);
         }
 
-        Console.WriteLine($"Barcode saved to: {outputFile}");
+        // Inform the user where the file was saved
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

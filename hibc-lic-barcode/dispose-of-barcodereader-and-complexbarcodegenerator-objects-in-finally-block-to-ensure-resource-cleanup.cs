@@ -1,84 +1,84 @@
-// Title: Generate and Read a Mailmark Complex Barcode
-// Description: Demonstrates creating a Mailmark complex barcode, saving it as a PNG image, and decoding it using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of ComplexBarcodeGenerator to produce a Mailmark barcode and BarCodeReader to decode it. Developers working with postal services, logistics, or any scenario requiring complex barcode creation and validation will find these APIs essential for generating compliant barcodes and extracting their data.
+// Title: Generate and Read HIBC Complex Barcode with Resource Cleanup
+// Description: Demonstrates creating a HIBC Code128LIC complex barcode, saving it as PNG, then reading it back while ensuring proper disposal of generator and reader objects.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on complex barcode handling. It showcases the use of ComplexBarcodeGenerator for creating HIBC complex barcodes and BarCodeReader for decoding them. Developers working with healthcare or logistics barcodes often need to generate, store, and later read such barcodes, making proper resource management essential.
 // Prompt: Dispose of BarCodeReader and ComplexBarcodeGenerator objects in a finally block to ensure resource cleanup.
-// Tags: mailmark, complexbarcode, generation, recognition, png, aspose.barcode
+// Tags: hibc, complex barcode, generation, recognition, png, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates generation of a Mailmark complex barcode, saving it to disk,
-/// and reading it back using Aspose.BarCode APIs.
+/// Example program that generates a HIBC complex barcode, saves it to a temporary PNG file,
+/// reads it back, and cleans up resources.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a Mailmark barcode, saves it as PNG,
-    /// then reads and prints the decoded text.
+    /// Entry point. Generates, reads, and deletes a temporary barcode image while disposing
+    /// generator and reader objects in finally blocks.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the demo files.
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "mailmark.png");
+        // Prepare a temporary file path for the generated barcode image
+        string tempPath = Path.Combine(Path.GetTempPath(), "hibc_complex.png");
 
-        // Define the Mailmark code text with required fields.
-        var mailmark = new MailmarkCodetext
+        // Create HIBCLIC primary data codetext
+        var complexCodetext = new HIBCLICPrimaryDataCodetext
         {
-            Format = 4,
-            VersionID = 1,
-            Class = "1",
-            SupplychainID = 384224,
-            ItemID = 16563762,
-            DestinationPostCodePlusDPS = "EF61AH8T "
+            BarcodeType = EncodeTypes.HIBCCode128LIC,
+            Data = new PrimaryData
+            {
+                ProductOrCatalogNumber = "12345",
+                LabelerIdentificationCode = "A999",
+                UnitOfMeasureID = 1
+            }
         };
 
-        ComplexBarcodeGenerator complexGenerator = null;
-        BarCodeReader reader = null;
-
+        // Generate the barcode and save to file, disposing the generator in finally
+        ComplexBarcodeGenerator generator = null;
         try
         {
-            // Generate the complex barcode and save it as a PNG image.
-            complexGenerator = new ComplexBarcodeGenerator(mailmark);
-            complexGenerator.Save(imagePath, BarCodeImageFormat.Png);
-            Console.WriteLine($"Barcode saved to {imagePath}");
+            generator = new ComplexBarcodeGenerator(complexCodetext);
+            generator.Save(tempPath, BarCodeImageFormat.Png);
+            Console.WriteLine($"Barcode image saved to: {tempPath}");
+        }
+        finally
+        {
+            // Ensure the generator releases any unmanaged resources
+            generator?.Dispose();
+        }
 
-            // Verify the image exists before attempting to read it.
-            if (File.Exists(imagePath))
+        // Read the barcode from the saved image, disposing the reader in finally
+        BarCodeReader reader = null;
+        try
+        {
+            reader = new BarCodeReader(tempPath, DecodeType.HIBCCode128LIC);
+            foreach (var result in reader.ReadBarCodes())
             {
-                // Initialize the reader for Mailmark decoding.
-                reader = new BarCodeReader(imagePath, DecodeType.Mailmark);
-                var results = reader.ReadBarCodes();
-
-                // Output each decoded result.
-                foreach (var result in results)
-                {
-                    Console.WriteLine($"Decoded: {result.CodeText}");
-                }
-            }
-            else
-            {
-                Console.WriteLine("Generated image not found.");
+                Console.WriteLine($"Decoded CodeText: {result.CodeText}");
+                Console.WriteLine($"Code Type Name: {result.CodeTypeName}");
             }
         }
         finally
         {
-            // Ensure the reader is disposed safely.
-            if (reader != null)
-            {
-                try { reader.Dispose(); } catch { }
-            }
+            // Ensure the reader releases any unmanaged resources
+            reader?.Dispose();
+        }
 
-            // Ensure the generator is disposed safely.
-            if (complexGenerator != null)
+        // Clean up the temporary image file
+        if (File.Exists(tempPath))
+        {
+            try
             {
-                try { complexGenerator.Dispose(); } catch { }
+                File.Delete(tempPath);
+                Console.WriteLine("Temporary barcode image deleted.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to delete temporary file: {ex.Message}");
             }
         }
     }
