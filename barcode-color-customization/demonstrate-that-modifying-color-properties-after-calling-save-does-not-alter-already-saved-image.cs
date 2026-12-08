@@ -1,8 +1,8 @@
-// Title: Demonstrate that saved barcode image colors remain unchanged after modifying generator properties
-// Description: This example generates a Code128 barcode, saves it, then changes the background and bar colors and saves a second image, proving the first file retains its original colors.
-// Category-Description: Aspose.BarCode Generation – This example belongs to the barcode creation and image export category, illustrating the use of BarcodeGenerator, its Parameters (BackColor, BarColor), and BarCodeImageFormat. Developers often need to generate multiple barcode images with varying visual styles while ensuring previously saved files stay unaffected. The snippet showcases typical workflows for temporary file handling, color customization, and pixel inspection using Aspose.Drawing.
+// Title: Demonstrate that modifying barcode colors after saving does not affect the saved image
+// Description: This example generates a Code128 barcode, saves it, then changes its color properties and saves a second image. It verifies that the first saved file retains its original colors while the second reflects the changes.
+// Category-Description: Aspose.BarCode generation examples that illustrate how to configure visual properties such as BarColor and BackColor, save barcodes to image formats, and understand the immutability of already saved files. Developers working with barcode rendering often need to adjust appearance dynamically; this snippet shows the correct workflow using BarcodeGenerator, BarCodeImageFormat, and Aspose.Drawing classes.
 // Prompt: Demonstrate that modifying color properties after calling Save does not alter the already saved image.
-// Tags: barcode, code128, color, save, png, aspose.barcode, generation, image, aspose.drawing
+// Tags: barcode, color, save, png, aspose.barcode, generation, image, csharp
 
 using System;
 using System.IO;
@@ -12,57 +12,61 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides a demonstration that changing barcode generator color settings after saving
-/// does not retroactively modify the already saved image file.
+/// Provides a demonstration of barcode color manipulation and image saving using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the demo. Generates two barcode images with different colors
-    /// and verifies that the first image retains its original colors.
+    /// Entry point of the example. Generates a barcode, saves it, changes colors, saves again,
+    /// and verifies that the first saved image retains its original background color.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the demo files
-        string demoFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(demoFolder);
+        // Create a unique temporary folder to store generated images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeColorDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
         // Define file paths for the two barcode images
-        string firstImagePath = Path.Combine(demoFolder, "barcode1.png");
-        string secondImagePath = Path.Combine(demoFolder, "barcode2.png");
+        string firstPath = Path.Combine(tempFolder, "barcode1.png");
+        string secondPath = Path.Combine(tempFolder, "barcode2.png");
 
-        // Initialize the barcode generator with Code128 symbology and sample data
-        BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678");
-
-        // Set initial colors: white background and black bars
-        generator.Parameters.BackColor = Color.White;
-        generator.Parameters.Barcode.BarColor = Color.Black;
-
-        // Save the first image using the initial color settings
-        generator.Save(firstImagePath, BarCodeImageFormat.Png);
-
-        // Change color properties after the first save operation
-        generator.Parameters.BackColor = Color.Yellow;
-        generator.Parameters.Barcode.BarColor = Color.Red;
-
-        // Save the second image with the new color settings
-        generator.Save(secondImagePath, BarCodeImageFormat.Png);
-
-        // Load the first image and read the color of the top-left pixel
-        using (Bitmap bmp1 = new Bitmap(firstImagePath))
+        // Generate a barcode with initial colors and save the first image
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
         {
-            var pixel1 = bmp1.GetPixel(0, 0);
-            Console.WriteLine($"First image pixel (0,0) ARGB: {pixel1.ToArgb():X8}");
+            // Set initial bar and background colors
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Red;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+
+            // Save the first image (colors: red bars on white background)
+            generator.Save(firstPath, BarCodeImageFormat.Png);
+
+            // Change colors after the first save
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Blue;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.Yellow;
+
+            // Save the second image (colors: blue bars on yellow background)
+            generator.Save(secondPath, BarCodeImageFormat.Png);
         }
 
-        // Load the second image and read the color of the top-left pixel
-        using (Bitmap bmp2 = new Bitmap(secondImagePath))
+        // Verify that the first image's background color remains white
+        bool firstBackgroundMatches;
+        using (var bmp1 = new Bitmap(firstPath))
         {
-            var pixel2 = bmp2.GetPixel(0, 0);
-            Console.WriteLine($"Second image pixel (0,0) ARGB: {pixel2.ToArgb():X8}");
+            var pixel = bmp1.GetPixel(0, 0);
+            firstBackgroundMatches = pixel.ToArgb() == Aspose.Drawing.Color.White.ToArgb();
         }
 
-        // Indicate completion of the demonstration
-        Console.WriteLine("Demonstration complete. The first image retained its original colors despite later modifications.");
+        // Verify that the second image's background color is yellow
+        bool secondBackgroundMatches;
+        using (var bmp2 = new Bitmap(secondPath))
+        {
+            var pixel = bmp2.GetPixel(0, 0);
+            secondBackgroundMatches = pixel.ToArgb() == Aspose.Drawing.Color.Yellow.ToArgb();
+        }
+
+        // Output verification results and the location of saved images
+        Console.WriteLine($"First image background unchanged (White): {firstBackgroundMatches}");
+        Console.WriteLine($"Second image background reflects change (Yellow): {secondBackgroundMatches}");
+        Console.WriteLine($"Images saved in: {tempFolder}");
     }
 }
