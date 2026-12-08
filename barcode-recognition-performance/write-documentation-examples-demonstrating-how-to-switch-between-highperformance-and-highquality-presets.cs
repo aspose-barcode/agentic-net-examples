@@ -1,8 +1,8 @@
-// Title: Switching between HighPerformance and HighQuality presets for barcode reading
-// Description: Demonstrates generating a Code128 barcode and reading it using Aspose.BarCode's HighPerformance and HighQuality quality settings.
-// Category-Description: This example belongs to the Aspose.BarCode barcode recognition category, showcasing how to adjust the QualitySettings preset on BarCodeReader. It highlights the use of BarcodeGenerator for creation, BarCodeReader for decoding, and the QualitySettings enum to toggle between performance‑oriented and quality‑oriented reading modes—common tasks for developers needing fast scans or maximum accuracy.
+// Title: Switching between HighPerformance and HighQuality barcode reading presets
+// Description: Demonstrates how to generate a Code128 barcode and read it using Aspose.BarCode's HighPerformance and HighQuality quality settings.
+// Category-Description: This example belongs to the Aspose.BarCode reading presets category. It showcases the use of BarcodeGenerator to create barcodes and BarCodeReader with QualitySettings to control decoding performance versus accuracy. Developers working with barcode recognition often need to balance speed and quality; the HighPerformance preset speeds up processing for large batches, while HighQuality maximizes detection reliability. The key API classes demonstrated are BarcodeGenerator, BarCodeReader, QualitySettings, and related enums.
 // Prompt: Write documentation examples demonstrating how to switch between HighPerformance and HighQuality presets.
-// Tags: barcode, code128, highperformance, highquality, qualitysettings, generation, recognition, aspose.barcode
+// Tags: barcode symbology, reading, preset, highperformance, highquality, aspose.barcode, csharp
 
 using System;
 using System.IO;
@@ -13,22 +13,22 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how to generate a barcode and read it using different quality presets (HighPerformance vs HighQuality).
+/// Demonstrates switching between HighPerformance and HighQuality quality presets when reading barcodes using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, reads it with two different quality settings, and cleans up temporary files.
+    /// Entry point of the example. Generates a barcode, reads it with two different quality presets, and outputs the results.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary directory for the demo files
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary directory for the sample barcode image
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodePresetDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
         string barcodePath = Path.Combine(tempDir, "sample.png");
 
         // Generate a simple Code128 barcode and save it as PNG
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "AsposeDemo"))
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
@@ -36,39 +36,49 @@ class Program
         // Verify that the barcode image was successfully created
         if (!File.Exists(barcodePath))
         {
-            Console.WriteLine("Failed to generate barcode image.");
+            Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Read the barcode using the HighPerformance preset (faster, lower accuracy)
-        // ------------------------------------------------------------
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // -------------------------------------------------
+        // Read the barcode using the HighPerformance preset
+        // -------------------------------------------------
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
         {
+            // Set the quality setting to prioritize speed
             reader.QualitySettings = QualitySettings.HighPerformance;
+
+            // Perform the read operation
             var results = reader.ReadBarCodes();
-            Console.WriteLine($"HighPerformance preset - Barcodes read: {results.Length}");
-            foreach (var result in results)
+
+            // Output the number of barcodes detected and their details
+            Console.WriteLine("HighPerformance preset - Barcodes read: " + results.Length);
+            foreach (BarCodeResult result in results)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
         }
 
-        // ------------------------------------------------------------
-        // Read the same barcode using the HighQuality preset (slower, higher accuracy)
-        // ------------------------------------------------------------
-        using (BarCodeReader reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // -------------------------------------------------
+        // Read the barcode using the HighQuality preset
+        // -------------------------------------------------
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
         {
+            // Set the quality setting to prioritize detection accuracy
             reader.QualitySettings = QualitySettings.HighQuality;
+
+            // Perform the read operation
             var results = reader.ReadBarCodes();
-            Console.WriteLine($"HighQuality preset - Barcodes read: {results.Length}");
-            foreach (var result in results)
+
+            // Output the number of barcodes detected and their details
+            Console.WriteLine("HighQuality preset - Barcodes read: " + results.Length);
+            foreach (BarCodeResult result in results)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files and directory
+        // Clean up temporary files
         try
         {
             File.Delete(barcodePath);

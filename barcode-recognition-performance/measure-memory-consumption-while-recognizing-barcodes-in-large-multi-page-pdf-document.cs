@@ -1,28 +1,30 @@
-// Title: Measure memory usage while recognizing barcodes in a PDF
-// Description: Demonstrates how to load a multi‑page PDF, render each page to an image, recognize barcodes, and report memory consumption before and after processing each page.
-// Category-Description: This example belongs to the Aspose.BarCode for .NET barcode recognition category. It shows how to combine Aspose.Pdf for PDF rendering with Aspose.BarCode.BarCodeRecognition to extract barcodes from PDF pages. Typical use cases include batch processing of scanned documents, auditing memory footprint of large PDF workloads, and optimizing server‑side barcode scanning pipelines. Developers often need to render PDF pages to bitmap streams, feed them to BarCodeReader, and monitor resource usage.
+// Title: Measure memory usage while recognizing barcodes in a multi‑page PDF
+// Description: Demonstrates loading a PDF, converting each page to an image, recognizing all supported barcodes, and measuring the memory consumed per page.
+// Category-Description: This example belongs to the Aspose.BarCode barcode‑recognition category. It shows how to use Aspose.Pdf to render PDF pages, Aspose.BarCode.BarCodeRecognition to detect barcodes, and .NET memory‑profiling APIs to assess resource usage. Typical scenarios include batch processing of large documents, performance tuning, and ensuring scalability of barcode‑scanning solutions.
 // Prompt: Measure memory consumption while recognizing barcodes in a large multi‑page PDF document.
-// Tags: barcode recognition, memory measurement, pdf, aspose.barcode, aspose.pdf, c#
+// Tags: barcode, recognition, memory, pdf, aspose.barcode, aspose.pdf, c#, console
 
 using System;
 using System.IO;
 using System.Diagnostics;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Pdf;
+using Aspose.Pdf.Facades;
 using Aspose.Pdf.Devices;
 
 /// <summary>
-/// Demonstrates measuring memory consumption while recognizing barcodes in a PDF document.
+/// Example program that converts each page of a PDF to an image, reads all supported barcodes,
+/// and reports the memory used for the recognition of each page.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Processes a PDF, renders pages to PNG, reads barcodes, and logs memory usage.
+    /// Entry point. Accepts an optional PDF file path argument; otherwise uses "sample.pdf".
     /// </summary>
-    /// <param name="args">Command‑line arguments; first argument is optional PDF path.</param>
+    /// <param name="args">Command‑line arguments.</param>
     static void Main(string[] args)
     {
-        // Determine PDF path: use first argument if provided, otherwise default to "sample.pdf"
+        // Determine PDF file path (first argument or default)
         string pdfPath = args.Length > 0 ? args[0] : "sample.pdf";
 
         // Verify that the PDF file exists before proceeding
@@ -32,50 +34,51 @@ class Program
             return;
         }
 
-        // Capture process memory usage before any processing
-        long processMemoryBefore = Process.GetCurrentProcess().PrivateMemorySize64;
-        Console.WriteLine($"Process memory before processing: {processMemoryBefore} bytes");
-
-        // Load the PDF document using Aspose.Pdf
-        using (Aspose.Pdf.Document pdfDoc = new Aspose.Pdf.Document(pdfPath))
+        // Open the PDF document using Aspose.Pdf
+        using (Document pdfDoc = new Document(pdfPath))
         {
-            // Set up a PNG device to render pages at 300 DPI
-            Aspose.Pdf.Devices.PngDevice pngDevice = new Aspose.Pdf.Devices.PngDevice(new Aspose.Pdf.Devices.Resolution(300));
+            // Set up a PDF converter to render pages as images
+            PdfConverter pdfConverter = new PdfConverter(pdfDoc);
+            pdfConverter.RenderingOptions.BarcodeOptimization = true; // Optimize rendering for barcode detection
+            pdfConverter.Resolution = new Resolution(300);            // High‑resolution rendering
+            pdfConverter.StartPage = 1;
+            pdfConverter.EndPage = pdfDoc.Pages.Count;
 
-            // Limit processing to the first 4 pages in evaluation mode
-            int pageCount = Math.Min(pdfDoc.Pages.Count, 4);
+            // Perform the conversion; images will be retrieved one by one
+            pdfConverter.DoConvert();
 
-            // Iterate through each page to render and recognize barcodes
-            for (int i = 1; i <= pageCount; i++)
+            int pageNumber = 1;
+            // Iterate through all rendered page images
+            while (pdfConverter.HasNextImage())
             {
-                using (MemoryStream ms = new MemoryStream())
+                using (MemoryStream pageStream = new MemoryStream())
                 {
-                    // Render the current PDF page to a PNG image stored in memory
-                    pngDevice.Process(pdfDoc.Pages[i], ms);
-                    ms.Position = 0; // Reset stream position for reading
+                    // Render the current page into the memory stream (default image format)
+                    pdfConverter.GetNextImage(pageStream);
+                    pageStream.Position = 0; // Reset stream position for reading
 
-                    // Record managed heap memory before barcode recognition
-                    long memBefore = GC.GetTotalMemory(true);
+                    // Capture memory usage before barcode recognition
+                    long memoryBefore = GC.GetTotalMemory(true);
 
-                    // Perform barcode recognition on the rendered image
-                    using (BarCodeReader reader = new BarCodeReader(ms))
+                    // Recognize all supported barcode types on the page image
+                    using (BarCodeReader reader = new BarCodeReader(pageStream, DecodeType.AllSupportedTypes))
                     {
                         foreach (var result in reader.ReadBarCodes())
                         {
-                            Console.WriteLine($"Page {i}: Type={result.CodeTypeName}, Data={result.CodeText}");
+                            Console.WriteLine($"Page {pageNumber}: Type={result.CodeTypeName}, Text={result.CodeText}");
                         }
                     }
 
-                    // Record managed heap memory after barcode recognition
-                    long memAfter = GC.GetTotalMemory(true);
-                    Console.WriteLine($"Page {i} memory before: {memBefore} bytes, after: {memAfter} bytes, diff: {memAfter - memBefore} bytes");
+                    // Capture memory usage after recognition and report the delta
+                    long memoryAfter = GC.GetTotalMemory(true);
+                    Console.WriteLine($"Memory used for page {pageNumber}: {memoryAfter - memoryBefore} bytes");
                 }
-            }
-        }
 
-        // Capture process memory usage after processing
-        long processMemoryAfter = Process.GetCurrentProcess().PrivateMemorySize64;
-        Console.WriteLine($"Process memory after processing: {processMemoryAfter} bytes");
-        Console.WriteLine($"Total process memory change: {processMemoryAfter - processMemoryBefore} bytes");
+                pageNumber++;
+            }
+
+            // Clean up the converter resources
+            pdfConverter.Close();
+        }
     }
 }

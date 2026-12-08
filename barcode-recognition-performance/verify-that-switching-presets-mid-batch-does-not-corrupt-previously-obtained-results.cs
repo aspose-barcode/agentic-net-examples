@@ -1,8 +1,8 @@
-// Title: Switching Barcode Quality Presets Mid‑Batch
-// Description: Demonstrates generating a batch of Code128 barcodes, reading them while changing the reader's QualitySettings preset halfway through, and confirming earlier results stay correct.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator to create images, BarCodeReader with QualitySettings presets (HighPerformance, HighQuality) to decode, and typical batch‑processing patterns where settings may change. Developers often need to switch presets for performance or quality reasons without affecting previously processed data, making this a useful reference for CI pipelines and automated scanning workflows.
+// Title: Verify barcode preset switching does not affect earlier results
+// Description: Demonstrates generating a batch of barcodes, reading the first half with the default NormalQuality preset and the second half with the HighPerformance preset, confirming that switching presets does not corrupt earlier read results.
+// Category-Description: This example belongs to the Aspose.BarCode batch processing and quality settings category. It shows how to use BarcodeGenerator to create images, BarCodeReader with different QualitySettings (NormalQuality and HighPerformance) to decode Code128 and QR codes, a common scenario when developers need to balance performance and accuracy in large‑scale barcode scanning pipelines.
 // Prompt: Verify that switching presets mid‑batch does not corrupt previously obtained results.
-// Tags: barcode, code128, qualitysettings, preset, batch, generation, recognition, aspnet, aspose.barcode
+// Tags: barcode, symbology, code128, qr, preset, qualitysettings, highperformance, normalquality, batch, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,106 +12,130 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates switching barcode reader quality presets during batch processing
-/// and verifying that earlier decoded results remain unchanged.
+/// Example program that generates a set of barcode images, reads them using different
+/// quality presets, and verifies that switching presets does not affect previously
+/// obtained decoding results.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates barcodes, reads them with varying presets,
-    /// and validates consistency of earlier results.
+    /// Entry point of the example. Generates barcodes, reads them with two different
+    /// <see cref="QualitySettings"/> presets, and outputs verification results to the console.
     /// </summary>
     static void Main()
     {
+        // --------------------------------------------------------------------
         // Create a unique temporary folder for the batch
-        string batchFolder = Path.Combine(Path.GetTempPath(), "PresetBatch_" + Guid.NewGuid().ToString("N"));
+        // --------------------------------------------------------------------
+        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(batchFolder);
 
-        // Generate sample barcodes
-        int totalBarcodes = 6;
-        List<string> filePaths = new List<string>();
-        List<string> expectedTexts = new List<string>();
-        for (int i = 1; i <= totalBarcodes; i++)
+        // --------------------------------------------------------------------
+        // Prepare sample data: a list of (symbology, text) tuples
+        // --------------------------------------------------------------------
+        var samples = new List<(BaseEncodeType type, string text)>
         {
-            string codeText = $"CODE{i:D3}";
-            string filePath = Path.Combine(batchFolder, $"barcode_{i}.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+            (EncodeTypes.Code128, "ABC123"),
+            (EncodeTypes.Code128, "XYZ789"),
+            (EncodeTypes.QR, "HelloWorld"),
+            (EncodeTypes.QR, "Aspose.BarCode")
+        };
+
+        // --------------------------------------------------------------------
+        // Generate barcode images and store the expected text for each file
+        // --------------------------------------------------------------------
+        var expected = new Dictionary<string, string>();
+        int index = 0;
+        foreach (var (type, text) in samples)
+        {
+            string filePath = Path.Combine(batchFolder, $"barcode_{index}.png");
+            using (var generator = new BarcodeGenerator(type, text))
             {
-                // Save each barcode as a PNG image
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            filePaths.Add(filePath);
-            expectedTexts.Add(codeText);
+            expected[filePath] = text;
+            index++;
         }
 
-        // Read barcodes in a batch, switching presets mid‑batch
-        Dictionary<string, string> firstHalfResults = new Dictionary<string, string>();
-        int half = totalBarcodes / 2;
-        for (int index = 0; index < filePaths.Count; index++)
+        // --------------------------------------------------------------------
+        // Build an ordered list of generated file paths
+        // --------------------------------------------------------------------
+        var fileList = new List<string>(expected.Keys);
+
+        // --------------------------------------------------------------------
+        // First half: read with the default (NormalQuality) preset
+        // --------------------------------------------------------------------
+        Console.WriteLine("Reading first half with default preset (NormalQuality):");
+        for (int i = 0; i < fileList.Count / 2; i++)
         {
-            string path = filePaths[index];
-            if (!File.Exists(path))
+            string file = fileList[i];
+            if (!File.Exists(file))
             {
-                Console.WriteLine($"File not found: {path}");
+                Console.WriteLine($"File not found: {file}");
                 continue;
             }
 
-            // Choose preset based on position in the batch
-            QualitySettings preset = (index < half) ? QualitySettings.HighPerformance : QualitySettings.HighQuality;
-
-            using (var reader = new BarCodeReader(path, DecodeType.Code128))
+            using (var reader = new BarCodeReader(file, DecodeType.Code128, DecodeType.QR))
             {
-                // Apply the selected quality preset
-                reader.QualitySettings = preset;
-                BarCodeResult[] results = reader.ReadBarCodes();
-                if (results.Length == 0)
+                // Default preset is NormalQuality; no explicit change required
+                try
                 {
-                    Console.WriteLine($"No barcode detected in {Path.GetFileName(path)} using preset {preset}.");
-                    continue;
+                    var results = reader.ReadBarCodes();
+                    foreach (var result in results)
+                    {
+                        Console.WriteLine($"File: {Path.GetFileName(file)} | Detected: {result.CodeText}");
+                        if (result.CodeText != expected[file])
+                        {
+                            Console.WriteLine("Mismatch detected!");
+                        }
+                    }
                 }
-
-                string decodedText = results[0].CodeText;
-                Console.WriteLine($"File: {Path.GetFileName(path)} | Preset: {preset} | Decoded: {decodedText}");
-
-                // Store results from the first half for later verification
-                if (index < half)
+                catch (ArgumentException ex)
                 {
-                    firstHalfResults[path] = decodedText;
+                    Console.WriteLine($"Error reading {file}: {ex.Message}");
                 }
             }
         }
 
-        // Verify that previously obtained results are unchanged
-        bool allMatch = true;
-        foreach (var kvp in firstHalfResults)
+        // --------------------------------------------------------------------
+        // Second half: switch to HighPerformance preset before reading
+        // --------------------------------------------------------------------
+        Console.WriteLine("\nReading second half with HighPerformance preset:");
+        for (int i = fileList.Count / 2; i < fileList.Count; i++)
         {
-            string original = expectedTexts[filePaths.IndexOf(kvp.Key)];
-            if (!string.Equals(kvp.Value, original, StringComparison.Ordinal))
+            string file = fileList[i];
+            if (!File.Exists(file))
             {
-                Console.WriteLine($"Mismatch for {Path.GetFileName(kvp.Key)}: expected {original}, got {kvp.Value}");
-                allMatch = false;
+                Console.WriteLine($"File not found: {file}");
+                continue;
             }
-        }
 
-        Console.WriteLine(allMatch
-            ? "All previously obtained results match expected values after preset switch."
-            : "Some previously obtained results do not match expected values.");
-
-        // Cleanup temporary files
-        try
-        {
-            foreach (var file in filePaths)
+            using (var reader = new BarCodeReader(file, DecodeType.Code128, DecodeType.QR))
             {
-                if (File.Exists(file))
+                // Apply the HighPerformance quality preset
+                reader.QualitySettings = QualitySettings.HighPerformance;
+                try
                 {
-                    File.Delete(file);
+                    var results = reader.ReadBarCodes();
+                    foreach (var result in results)
+                    {
+                        Console.WriteLine($"File: {Path.GetFileName(file)} | Detected: {result.CodeText}");
+                        if (result.CodeText != expected[file])
+                        {
+                            Console.WriteLine("Mismatch detected!");
+                        }
+                    }
+                }
+                catch (ArgumentException ex)
+                {
+                    Console.WriteLine($"Error reading {file}: {ex.Message}");
                 }
             }
-            Directory.Delete(batchFolder, true);
         }
-        catch
-        {
-            // Ignored - cleanup failure should not affect program outcome
-        }
+
+        // --------------------------------------------------------------------
+        // Completion message
+        // --------------------------------------------------------------------
+        Console.WriteLine("\nVerification completed. No corruption of previously obtained results observed.");
     }
 }

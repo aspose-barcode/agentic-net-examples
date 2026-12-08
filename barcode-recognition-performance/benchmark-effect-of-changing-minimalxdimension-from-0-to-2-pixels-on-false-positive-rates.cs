@@ -1,8 +1,8 @@
-// Title: Benchmark MinimalXDimension impact on barcode false positives
-// Description: Demonstrates how changing the MinimalXDimension setting from 0 to 2 pixels influences the false‑positive detection rate when scanning images that contain barcodes versus pure noise.
-// Category-Description: This example belongs to the Aspose.BarCode recognition performance category. It shows how to generate barcode and noise images, configure the BarCodeReader’s QualitySettings (XDimensionMode and MinimalXDimension), and measure false‑positive rates. Developers working with barcode scanning optimization, image preprocessing, or quality tuning can use similar patterns to benchmark and fine‑tune detection parameters.
+// Title: Benchmark MinimalXDimension impact on false positive barcode detection
+// Description: Demonstrates how changing the MinimalXDimension setting from 0 to 2 pixels influences false positive rates when scanning non‑barcode images using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode recognition performance category. It shows how to configure QualitySettings (XDimensionMode and MinimalXDimension) of BarCodeReader, generate test images, and measure false positives. Developers working with barcode detection tuning, image preprocessing, or benchmarking recognition accuracy will find this pattern useful.
 // Prompt: Benchmark the effect of changing MinimalXDimension from 0 to 2 pixels on false positive rates.
-// Tags: barcode, minimalxdimension, false-positive, benchmark, code128, aspose.barcode, image-generation, qualitysettings
+// Tags: barcode, minimalxdimension, false positive, benchmark, aspose.barcode, barcode recognition, image generation
 
 using System;
 using System.IO;
@@ -14,119 +14,109 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates benchmarking the impact of MinimalXDimension on false positive rates when recognizing Code128 barcodes.
+/// Demonstrates benchmarking false positive rates when varying MinimalXDimension in barcode recognition.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates barcode and noise images, runs recognition with two MinimalXDimension settings, and prints false positive rates.
+    /// Entry point. Generates barcode and noise images, runs benchmarks with different MinimalXDimension values, and outputs results.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for generated images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBenchmark_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for test images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Benchmark_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate barcode images (Code128) and collect their file paths
-        var barcodeFiles = new List<string>();
-        for (int i = 1; i <= 5; i++)
+        // Prepare collections to hold file paths for barcode and non‑barcode images
+        List<string> barcodeFiles = new List<string>();
+        List<string> nonBarcodeFiles = new List<string>();
+
+        // Generate barcode images (Code128) and store their paths
+        for (int i = 0; i < 5; i++)
         {
             string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
-            GenerateBarcode(filePath, $"CODE{i:D3}");
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, $"Test{i}"))
+            {
+                generator.Save(filePath, BarCodeImageFormat.Png);
+            }
             barcodeFiles.Add(filePath);
         }
 
-        // Generate noise images (plain white) and collect their file paths
-        var noiseFiles = new List<string>();
-        for (int i = 1; i <= 5; i++)
+        // Generate non‑barcode images (plain white background with random black lines) and store their paths
+        Random rnd = new Random();
+        for (int i = 0; i < 5; i++)
         {
             string filePath = Path.Combine(tempFolder, $"noise_{i}.png");
-            GenerateNoiseImage(filePath);
-            noiseFiles.Add(filePath);
-        }
-
-        // Combine barcode and noise files into a single collection for testing
-        var allFiles = new List<string>();
-        allFiles.AddRange(barcodeFiles);
-        allFiles.AddRange(noiseFiles);
-        var barcodeFileSet = new HashSet<string>(barcodeFiles); // Quick lookup to identify true barcode images
-
-        // Benchmark with MinimalXDimension = 0 pixels
-        double falsePositiveRateZero = Benchmark(allFiles, barcodeFileSet, 0f);
-        Console.WriteLine($"MinimalXDimension = 0 pixels, False Positive Rate: {falsePositiveRateZero:P2}");
-
-        // Benchmark with MinimalXDimension = 2 pixels
-        double falsePositiveRateTwo = Benchmark(allFiles, barcodeFileSet, 2f);
-        Console.WriteLine($"MinimalXDimension = 2 pixels, False Positive Rate: {falsePositiveRateTwo:P2}");
-    }
-
-    /// <summary>
-    /// Generates a Code128 barcode image and saves it to the specified path.
-    /// </summary>
-    /// <param name="path">File path where the barcode image will be saved.</param>
-    /// <param name="text">Text to encode in the barcode.</param>
-    static void GenerateBarcode(string path, string text)
-    {
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, text))
-        {
-            generator.Save(path, BarCodeImageFormat.Png);
-        }
-    }
-
-    /// <summary>
-    /// Generates a plain white PNG image to act as noise (non‑barcode) and saves it to the specified path.
-    /// </summary>
-    /// <param name="path">File path where the noise image will be saved.</param>
-    static void GenerateNoiseImage(string path)
-    {
-        using (var bitmap = new Bitmap(200, 200))
-        {
-            using (var graphics = Graphics.FromImage(bitmap))
+            using (var bitmap = new Bitmap(300, 150))
             {
-                graphics.Clear(Color.White);
+                using (var graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.Clear(Color.White);
+                    using (var pen = new Pen(Color.Black))
+                    {
+                        for (int j = 0; j < 10; j++)
+                        {
+                            int x1 = rnd.Next(bitmap.Width);
+                            int y1 = rnd.Next(bitmap.Height);
+                            int x2 = rnd.Next(bitmap.Width);
+                            int y2 = rnd.Next(bitmap.Height);
+                            graphics.DrawLine(pen, x1, y1, x2, y2);
+                        }
+                    }
+                }
+                bitmap.Save(filePath, ImageFormat.Png);
             }
-            bitmap.Save(path, ImageFormat.Png);
+            nonBarcodeFiles.Add(filePath);
+        }
+
+        // Benchmark false positives with MinimalXDimension set to 0 pixels
+        int falsePositivesZero = BenchmarkFalsePositives(nonBarcodeFiles, 0f);
+        // Benchmark false positives with MinimalXDimension set to 2 pixels
+        int falsePositivesTwo = BenchmarkFalsePositives(nonBarcodeFiles, 2f);
+
+        // Output benchmark results
+        Console.WriteLine($"MinimalXDimension = 0  => False Positives: {falsePositivesZero}");
+        Console.WriteLine($"MinimalXDimension = 2  => False Positives: {falsePositivesTwo}");
+
+        // Clean up temporary files and folder
+        try
+        {
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Ignore cleanup errors
         }
     }
 
     /// <summary>
-    /// Benchmarks false positive detection for a set of images using a specific MinimalXDimension value.
+    /// Measures how many non‑barcode images are incorrectly recognized as barcodes using a specific MinimalXDimension.
     /// </summary>
-    /// <param name="files">All image file paths to be processed.</param>
-    /// <param name="barcodeFileSet">Set containing file paths that are known barcodes.</param>
-    /// <param name="minimalXDimension">MinimalXDimension value (in pixels) to apply during recognition.</param>
-    /// <returns>False positive rate as a double (0‑1).</returns>
-    static double Benchmark(List<string> files, HashSet<string> barcodeFileSet, float minimalXDimension)
+    /// <param name="imageFiles">List of image file paths to test.</param>
+    /// <param name="minimalXDimension">The MinimalXDimension value (in pixels) to apply.</param>
+    /// <returns>The count of false positive detections.</returns>
+    static int BenchmarkFalsePositives(List<string> imageFiles, float minimalXDimension)
     {
         int falsePositives = 0;
-        int nonBarcodeCount = 0;
+        BaseDecodeType decodeType = DecodeType.Code128;
 
-        foreach (string file in files)
+        foreach (string file in imageFiles)
         {
-            bool isBarcode = barcodeFileSet.Contains(file);
-            using (var reader = new BarCodeReader(file, DecodeType.Code128))
+            using (var reader = new BarCodeReader(file, decodeType))
             {
-                // Configure quality settings to use the specified MinimalXDimension
+                // Configure reader to use MinimalXDimension mode with the specified value
                 reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
                 reader.QualitySettings.MinimalXDimension = minimalXDimension;
 
-                // Attempt to read barcodes from the image
+                // Attempt to read barcodes; any result indicates a false positive
                 BarCodeResult[] results = reader.ReadBarCodes();
-                int detected = results.Length;
-
-                // If the image is not a barcode, count any detections as false positives
-                if (!isBarcode)
+                if (results.Length > 0)
                 {
-                    nonBarcodeCount++;
-                    if (detected > 0)
-                    {
-                        falsePositives++;
-                    }
+                    falsePositives++;
                 }
             }
         }
 
-        // Return the proportion of non‑barcode images that were incorrectly identified as containing a barcode
-        return nonBarcodeCount == 0 ? 0.0 : (double)falsePositives / nonBarcodeCount;
+        return falsePositives;
     }
 }

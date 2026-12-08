@@ -1,100 +1,97 @@
-// Title: Evaluate recognition success rate for rotated DataMatrix barcodes
-// Description: Generates DataMatrix barcodes rotated at 0°, 45°, and 90°, then measures how often Aspose.BarCode can correctly recognize them.
-// Category-Description: This example demonstrates the combined use of Aspose.BarCode.Generation and Aspose.BarCode.BarCodeRecognition APIs to create and read barcodes. It is part of a series showing how to generate barcodes with specific visual properties (e.g., rotation) and evaluate recognition performance—common tasks for developers building automated scanning solutions, quality‑control tests, or image‑processing pipelines.
+// Title: DataMatrix Rotation Recognition Success Rate Evaluation
+// Description: Demonstrates generating DataMatrix barcodes rotated at 0°, 45°, and 90°, then measuring the recognition success rate using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating rotated DataMatrix symbols and BarCodeReader for decoding them. Typical use cases include testing scanner robustness, validating image preprocessing pipelines, and benchmarking recognition algorithms across different orientations. Developers working with barcode imaging often need to generate test assets, apply transformations, and programmatically assess decoding performance using key API classes such as BarcodeGenerator, BarCodeReader, EncodeTypes, and DecodeType.
 // Prompt: Evaluate recognition success rate for rotated DataMatrix codes at 0°, 45°, and 90° angles.
-// Tags: datamatrix, rotation, recognition, barcode, generation, aspose.barcode
+// Tags: datamatrix, rotation, recognition, barcode, generation, aspose.barcode, image, png
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates how to generate rotated DataMatrix barcodes, recognize them,
-/// and calculate the recognition success rate for each rotation angle.
+/// Generates rotated DataMatrix barcodes, decodes them, and reports the recognition success rate for each rotation angle.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates barcodes at multiple angles,
-    /// attempts to read them, and reports the success percentages.
+    /// Entry point of the example. Creates temporary images, runs recognition, and outputs success statistics.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for generated images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "DataMatrixRotated_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary folder for generated images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "DataMatrixRotationTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define rotation angles to test and number of samples per angle
-        float[] angles = { 0f, 45f, 90f };
-        int samplesPerAngle = 5;
-        var successCounts = new Dictionary<float, int>();
+        // Define rotation angles to test
+        float[] angles = new float[] { 0f, 45f, 90f };
+        // Number of barcodes to generate per angle
+        int barcodesPerAngle = 5;
 
-        // Iterate over each rotation angle
+        // Store generated file paths grouped by rotation angle
+        var filesByAngle = new Dictionary<float, List<string>>();
+
+        // ------------------------------------------------------------
+        // Barcode generation loop
+        // ------------------------------------------------------------
         foreach (float angle in angles)
         {
-            successCounts[angle] = 0;
-
-            // Generate and test a set of samples for the current angle
-            for (int i = 0; i < samplesPerAngle; i++)
+            var fileList = new List<string>();
+            for (int i = 0; i < barcodesPerAngle; i++)
             {
-                string filePath = Path.Combine(tempFolder, $"dm_{angle}_{i}.png");
+                // Unique text for each barcode instance
+                string codeText = $"DM{angle}_{i}";
+                // Target file path for the PNG image
+                string filePath = Path.Combine(tempFolder, $"DataMatrix_{angle}_{i}.png");
 
-                // -------------------- Barcode Generation --------------------
-                try
+                // Generate the DataMatrix barcode with the specified rotation
+                using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, codeText))
                 {
-                    using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "ASPOSE"))
-                    {
-                        // Apply the desired rotation to the generated barcode
-                        generator.Parameters.RotationAngle = angle;
-                        generator.Save(filePath, BarCodeImageFormat.Png);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Generation error (angle {angle}, sample {i}): {ex.Message}");
-                    continue; // Skip to next sample if generation fails
+                    generator.Parameters.RotationAngle = angle;
+                    generator.Save(filePath, BarCodeImageFormat.Png);
                 }
 
-                // -------------------- Barcode Recognition --------------------
-                try
+                fileList.Add(filePath);
+            }
+            filesByAngle[angle] = fileList;
+        }
+
+        // ------------------------------------------------------------
+        // Recognition and success-rate evaluation
+        // ------------------------------------------------------------
+        Console.WriteLine("Recognition Success Rate for Rotated DataMatrix Codes:");
+        foreach (float angle in angles)
+        {
+            int successCount = 0;
+            var fileList = filesByAngle[angle];
+
+            foreach (string file in fileList)
+            {
+                if (!File.Exists(file))
                 {
-                    BaseDecodeType decodeType = DecodeType.DataMatrix;
-                    using (var reader = new BarCodeReader(filePath, decodeType))
-                    {
-                        BarCodeResult[] results = reader.ReadBarCodes();
-                        if (results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText))
-                        {
-                            // Increment success count when a valid code is read
-                            successCounts[angle]++;
-                        }
-                    }
+                    Console.WriteLine($"File not found: {file}");
+                    continue;
                 }
-                catch (Exception ex)
+
+                // Use DataMatrix decode type for reading
+                BaseDecodeType decodeType = DecodeType.DataMatrix;
+                using (var reader = new BarCodeReader(file, decodeType))
                 {
-                    Console.WriteLine($"Recognition error (angle {angle}, sample {i}): {ex.Message}");
+                    BarCodeResult[] results = reader.ReadBarCodes();
+                    bool success = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
+                    if (success) successCount++;
                 }
             }
+
+            double successRate = (double)successCount / barcodesPerAngle * 100.0;
+            Console.WriteLine($"Angle {angle}°: {successCount}/{barcodesPerAngle} ({successRate:F1}%)");
         }
 
-        // -------------------- Output Success Rates --------------------
-        Console.WriteLine("Recognition success rates for rotated DataMatrix codes:");
-        foreach (float angle in angles)
-        {
-            int success = successCounts[angle];
-            double rate = (double)success / samplesPerAngle * 100.0;
-            Console.WriteLine($"Angle {angle}°: {success}/{samplesPerAngle} ({rate:F2}%)");
-        }
-
-        // -------------------- Cleanup Temporary Files --------------------
-        try
-        {
-            Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignore cleanup errors
-        }
+        // Optional cleanup: delete the temporary folder and its contents
+        // Directory.Delete(tempFolder, true);
     }
 }

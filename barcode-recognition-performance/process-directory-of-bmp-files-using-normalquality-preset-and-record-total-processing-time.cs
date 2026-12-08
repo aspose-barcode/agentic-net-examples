@@ -1,54 +1,63 @@
-// Title: Process BMP barcode images with NormalQuality preset and measure execution time
-// Description: Demonstrates generating sample BMP barcode files, reading them using Aspose.BarCode with the NormalQuality preset, and reporting the total processing duration.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes, BarCodeReader to decode them, and QualitySettings to control decoding performance. Typical scenarios include batch processing of image files, performance benchmarking, and automated barcode validation in .NET applications. Developers often need to generate test images, apply specific quality presets, and measure processing time for optimization.
+// Title: Process BMP barcode files with NormalQuality preset and measure total time
+// Description: Demonstrates generating BMP barcode images, reading them using Aspose.BarCode with the NormalQuality preset, and recording the overall processing duration.
+// Category-Description: This example belongs to the Aspose.BarCode image processing and recognition category. It shows how to generate barcode images, configure quality settings, and use BarCodeReader to decode multiple symbologies. Developers working with batch barcode scanning, performance measurement, or image quality presets will find this pattern useful for automating bulk operations.
 // Prompt: Process a directory of BMP files using NormalQuality preset and record total processing time.
-// Tags: barcode, symbology, generation, recognition, bmp, normalquality, performance, aspose.barcode, csharp
+// Tags: barcode generation, barcode recognition, bmp, normalquality, performance, aspose.barcode, batch processing
 
 using System;
 using System.IO;
 using System.Diagnostics;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Example program that creates BMP barcode images, reads them with a NormalQuality preset,
-/// and reports the total time taken for processing.
+/// Demonstrates batch generation of BMP barcode images, reading them with a NormalQuality preset,
+/// and measuring the total processing time using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the example. Generates sample barcodes, processes them, and reports performance.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
         // Create a unique temporary folder for generated BMP files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BmpProcess_" + Guid.NewGuid().ToString("N"));
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BmpBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample BMP barcode images (Code128) for demonstration
-        int sampleCount = 5;
-        for (int i = 1; i <= sampleCount; i++)
+        // Define sample barcode data (type and text) to be generated
+        var samples = new List<(BaseEncodeType encodeType, string text)>
         {
-            string text = $"Sample{i}";
-            string filePath = Path.Combine(tempFolder, $"barcode{i}.bmp");
-            BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, text);
-            generator.Save(filePath, BarCodeImageFormat.Bmp);
+            (EncodeTypes.Code128, "Sample123"),
+            (EncodeTypes.QR, "https://example.com"),
+            (EncodeTypes.DataMatrix, "DM12345"),
+            (EncodeTypes.Aztec, "AztecCode"),
+            (EncodeTypes.Pdf417, "PDF417Sample")
+        };
+
+        var generatedFiles = new List<string>();
+
+        // Generate BMP barcode images and store their file paths
+        for (int i = 0; i < samples.Count; i++)
+        {
+            var (encodeType, text) = samples[i];
+            string filePath = Path.Combine(tempFolder, $"barcode_{i}.bmp");
+            using (var generator = new BarcodeGenerator(encodeType, text))
+            {
+                generator.Save(filePath, BarCodeImageFormat.Bmp);
+            }
+            generatedFiles.Add(filePath);
         }
 
-        // Collect the file paths of the generated BMP images
-        string[] bmpFiles = new string[sampleCount];
-        for (int i = 1; i <= sampleCount; i++)
-        {
-            bmpFiles[i - 1] = Path.Combine(tempFolder, $"barcode{i}.bmp");
-        }
+        // Start timing the batch reading operation
+        var stopwatch = new Stopwatch();
+        stopwatch.Start();
 
-        // Start measuring total processing time
-        Stopwatch sw = new Stopwatch();
-        sw.Start();
-
-        // Process each BMP file using BarCodeReader with NormalQuality preset
-        foreach (string file in bmpFiles)
+        // Process each generated BMP file with NormalQuality preset
+        foreach (string file in generatedFiles)
         {
             if (!File.Exists(file))
             {
@@ -56,31 +65,50 @@ class Program
                 continue;
             }
 
-            try
+            using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
             {
-                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.Code128))
+                // Apply the NormalQuality preset for balanced speed and accuracy
+                reader.QualitySettings = QualitySettings.NormalQuality;
+
+                BarCodeResult[] results;
+                try
                 {
-                    // Apply the NormalQuality preset to balance speed and accuracy
-                    reader.QualitySettings = QualitySettings.NormalQuality;
-
-                    // Read all barcodes from the image
-                    BarCodeResult[] results = reader.ReadBarCodes();
-
-                    // Output each decoded result
-                    foreach (BarCodeResult result in results)
-                    {
-                        Console.WriteLine($"{Path.GetFileName(file)}: {result.CodeTypeName} - {result.CodeText}");
-                    }
+                    // Attempt to read all barcodes from the image
+                    results = reader.ReadBarCodes();
                 }
-            }
-            catch (ArgumentException ex)
-            {
-                Console.WriteLine($"Failed to read '{Path.GetFileName(file)}': {ex.Message}");
+                catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+                {
+                    Console.WriteLine($"Unable to load image: {file}");
+                    continue;
+                }
+
+                // Output each detected barcode's details
+                foreach (BarCodeResult result in results)
+                {
+                    Console.WriteLine($"File: {Path.GetFileName(file)} | Type: {result.CodeTypeName} | Text: {result.CodeText} | Quality: {result.ReadingQuality}");
+                }
             }
         }
 
-        // Stop timing and display the total elapsed time
-        sw.Stop();
-        Console.WriteLine($"Total processing time: {sw.Elapsed.TotalSeconds:F3} seconds");
+        // Stop timing and report total elapsed time
+        stopwatch.Stop();
+        Console.WriteLine($"Total processing time: {stopwatch.Elapsed.TotalSeconds:F3} seconds");
+
+        // Clean up temporary files and folder
+        try
+        {
+            foreach (string file in generatedFiles)
+            {
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                }
+            }
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Ignored - cleanup failures should not affect program exit
+        }
     }
 }

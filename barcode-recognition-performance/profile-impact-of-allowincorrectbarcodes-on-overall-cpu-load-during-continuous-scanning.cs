@@ -1,112 +1,141 @@
-// Title: Profile CPU Impact of AllowIncorrectBarcodes During Barcode Scanning
-// Description: Demonstrates how to measure CPU usage when reading barcodes with the AllowIncorrectBarcodes setting toggled, using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode performance profiling category. It shows how to generate sample Code128 barcodes, read them repeatedly with BarCodeReader, and capture wall‑clock and processor time. Developers working on high‑throughput scanning solutions often need to evaluate the effect of QualitySettings.AllowIncorrectBarcodes on CPU load, making this pattern useful for benchmarking and optimization.
+// Title: Profiling AllowIncorrectBarcodes Impact on Scanning Performance
+// Description: Generates a set of Code128 barcodes, creates corrupted copies, and measures the time required to read them with AllowIncorrectBarcodes set to true and false.
+// Category-Description: This example belongs to the Aspose.BarCode scanning performance category. It showcases the use of BarCodeReader, QualitySettings, and the AllowIncorrectBarcodes flag to evaluate how tolerant scanning affects CPU load and throughput. Developers working with high‑volume barcode capture often need to balance accuracy against speed, making this pattern useful for benchmarking and tuning.
 // Prompt: Profile the impact of AllowIncorrectBarcodes on overall CPU load during continuous scanning.
-// Tags: barcode, performance, profiling, allowincorrectbarcodes, code128, aspose.barcode, cpu, benchmarking
+// Tags: barcode, code128, scanning, performance, allowincorrectbarcodes, qualitysettings, aspose.barcode
 
 using System;
-using System.IO;
 using System.Collections.Generic;
 using System.Diagnostics;
-using Aspose.BarCode;
+using System.IO;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates sample barcodes, reads them repeatedly with different AllowIncorrectBarcodes settings,
-/// and reports wall‑clock and CPU time to help profile performance impact.
+/// Demonstrates profiling the effect of the AllowIncorrectBarcodes setting on barcode scanning performance.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates temporary barcode images, profiles reading with both false and true
-    /// AllowIncorrectBarcodes values, and cleans up generated files.
+    /// Entry point. Generates barcodes, corrupts them, scans with different AllowIncorrectBarcodes settings, and reports timing.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for generated barcode images
+        // Create a temporary folder for sample barcodes
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeProfile_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate a set of sample Code128 barcode images
-        List<string> barcodeFiles = new List<string>();
+        // Generate original barcodes
+        List<string> originalFiles = new List<string>();
         for (int i = 0; i < 5; i++)
         {
-            string codeText = "Sample" + i + DateTime.Now.Ticks;
+            string text = "CODE" + i.ToString("D3");
             string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
-            {
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
-            barcodeFiles.Add(filePath);
+            GenerateBarcode(filePath, text);
+            originalFiles.Add(filePath);
         }
 
-        // Number of read iterations per image (controls total workload)
-        int readIterations = 20;
-
-        // Profile reading with AllowIncorrectBarcodes set to false
-        ProfileReading(barcodeFiles, readIterations, false);
-
-        // Profile reading with AllowIncorrectBarcodes set to true
-        ProfileReading(barcodeFiles, readIterations, true);
-
-        // Clean up generated files and temporary folder
-        foreach (var file in barcodeFiles)
+        // Create corrupted versions of the generated barcodes
+        List<string> corruptedFiles = new List<string>();
+        foreach (string original in originalFiles)
         {
-            if (File.Exists(file))
-                File.Delete(file);
+            string corruptedPath = Path.Combine(tempFolder, Path.GetFileNameWithoutExtension(original) + "_corrupt.png");
+            CorruptImage(original, corruptedPath);
+            corruptedFiles.Add(corruptedPath);
         }
-        Directory.Delete(tempFolder, true);
+
+        // Scan corrupted images without allowing incorrect barcodes
+        var resultFalse = ScanImages(corruptedFiles, false);
+        Console.WriteLine($"AllowIncorrectBarcodes: false | Time: {resultFalse.ElapsedMilliseconds} ms | Barcodes read: {resultFalse.TotalBarcodes}");
+
+        // Scan corrupted images while allowing incorrect barcodes
+        var resultTrue = ScanImages(corruptedFiles, true);
+        Console.WriteLine($"AllowIncorrectBarcodes: true  | Time: {resultTrue.ElapsedMilliseconds} ms | Barcodes read: {resultTrue.TotalBarcodes}");
+
+        // Cleanup temporary files and folder
+        try
+        {
+            Directory.Delete(tempFolder, true);
+        }
+        catch
+        {
+            // Ignore cleanup errors
+        }
     }
 
     /// <summary>
-    /// Reads each barcode file repeatedly, measuring wall‑clock and CPU time.
+    /// Generates a Code128 barcode image and saves it to the specified path.
     /// </summary>
-    /// <param name="files">List of barcode image file paths.</param>
-    /// <param name="iterations">How many times to loop over the file list.</param>
-    /// <param name="allowIncorrect">Value to assign to QualitySettings.AllowIncorrectBarcodes.</param>
-    static void ProfileReading(List<string> files, int iterations, bool allowIncorrect)
+    /// <param name="path">File path where the barcode image will be saved.</param>
+    /// <param name="codeText">Text to encode in the barcode.</param>
+    static void GenerateBarcode(string path, string codeText)
     {
-        // Display current profiling mode
-        string mode = allowIncorrect ? "AllowIncorrectBarcodes: true" : "AllowIncorrectBarcodes: false";
-        Console.WriteLine(mode);
-
-        // Capture initial CPU time and start a wall‑clock timer
-        Process proc = Process.GetCurrentProcess();
-        TimeSpan cpuStart = proc.TotalProcessorTime;
-        Stopwatch sw = Stopwatch.StartNew();
-
-        int totalBarcodesRead = 0;
-
-        // Perform the reading loop
-        for (int iter = 0; iter < iterations; iter++)
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
         {
-            foreach (var path in files)
-            {
-                if (!File.Exists(path))
-                    continue;
+            // Minimal configuration: set X-dimension for readability
+            generator.Parameters.Barcode.XDimension.Point = 2f;
+            generator.Save(path, BarCodeImageFormat.Png);
+        }
+    }
 
-                using (var reader = new BarCodeReader(path, DecodeType.Code128))
-                {
-                    // Apply the AllowIncorrectBarcodes setting for this run
-                    reader.QualitySettings.AllowIncorrectBarcodes = allowIncorrect;
-                    BarCodeResult[] results = reader.ReadBarCodes();
-                    totalBarcodesRead += results.Length;
-                }
+    /// <summary>
+    /// Corrupts an existing barcode image by drawing a black rectangle over a portion of it.
+    /// </summary>
+    /// <param name="sourcePath">Path to the original barcode image.</param>
+    /// <param name="destPath">Path where the corrupted image will be saved.</param>
+    static void CorruptImage(string sourcePath, string destPath)
+    {
+        using (var bitmap = new Bitmap(sourcePath))
+        {
+            using (var graphics = Graphics.FromImage(bitmap))
+            {
+                // Draw a black rectangle covering part of the barcode to simulate damage
+                var rect = new Rectangle(0, 0, bitmap.Width / 4, bitmap.Height / 4);
+                graphics.FillRectangle(Brushes.Black, rect);
+            }
+            bitmap.Save(destPath, ImageFormat.Png);
+        }
+    }
+
+    /// <summary>
+    /// Holds the result of a scanning operation: elapsed time and total barcodes detected.
+    /// </summary>
+    struct ScanResult
+    {
+        public long ElapsedMilliseconds;
+        public int TotalBarcodes;
+    }
+
+    /// <summary>
+    /// Scans a collection of image files and measures the time taken.
+    /// </summary>
+    /// <param name="files">List of image file paths to scan.</param>
+    /// <param name="allowIncorrect">If true, the reader will accept barcodes that do not fully meet specification checks.</param>
+    /// <returns>A <see cref="ScanResult"/> containing elapsed milliseconds and total barcodes read.</returns>
+    static ScanResult ScanImages(List<string> files, bool allowIncorrect)
+    {
+        int totalBarcodes = 0;
+        var stopwatch = Stopwatch.StartNew();
+
+        foreach (string file in files)
+        {
+            if (!File.Exists(file))
+                continue;
+
+            using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+            {
+                // Use a high‑performance preset for baseline speed
+                reader.QualitySettings = QualitySettings.HighPerformance;
+                reader.QualitySettings.AllowIncorrectBarcodes = allowIncorrect;
+
+                BarCodeResult[] results = reader.ReadBarCodes();
+                totalBarcodes += results.Length;
             }
         }
 
-        // Stop timers and calculate elapsed times
-        sw.Stop();
-        TimeSpan cpuEnd = proc.TotalProcessorTime;
-        TimeSpan cpuUsed = cpuEnd - cpuStart;
-
-        // Output profiling results
-        Console.WriteLine($"Total reads performed: {files.Count * iterations}");
-        Console.WriteLine($"Barcodes recognized: {totalBarcodesRead}");
-        Console.WriteLine($"Elapsed wall time: {sw.Elapsed.TotalSeconds:F2} s");
-        Console.WriteLine($"CPU time used: {cpuUsed.TotalSeconds:F2} s");
-        Console.WriteLine();
+        stopwatch.Stop();
+        return new ScanResult { ElapsedMilliseconds = stopwatch.ElapsedMilliseconds, TotalBarcodes = totalBarcodes };
     }
 }

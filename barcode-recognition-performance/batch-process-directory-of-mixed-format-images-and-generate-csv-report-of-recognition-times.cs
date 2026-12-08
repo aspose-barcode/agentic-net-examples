@@ -1,113 +1,108 @@
 // Title: Batch barcode image processing with CSV timing report
-// Description: Demonstrates generating several barcode images, scanning them, measuring recognition time, and exporting results to a CSV file.
-// Category-Description: Shows how to use Aspose.BarCode Generation and Recognition APIs for batch processing of mixed‑format barcode images. Typical use cases include performance benchmarking, bulk scanning, and automated reporting. Developers often work with BarcodeGenerator, BarCodeReader, and related parameter classes to create, read, and analyze barcodes in various image formats.
+// Description: Demonstrates generating barcode images of various formats, recognizing them, and creating a CSV file that records the time taken for each recognition.
+// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing how to use BarcodeGenerator, BarCodeReader, and related classes to handle multiple image formats, measure performance, and produce structured reports. Typical use cases include bulk barcode validation, performance benchmarking, and automated reporting in inventory or logistics systems. Developers often need to generate sample barcodes, read them from files, and export results for analysis.
 // Prompt: Batch process a directory of mixed‑format images and generate a CSV report of recognition times.
-// Tags: barcode symbology, batch processing, csv output, performance measurement, aspose.barcode, generation, recognition
+// Tags: barcode, symbology, batch processing, csv, recognition, performance, aspose.barcode, generation, reading
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Diagnostics;
-using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that creates sample barcode images, reads them back,
-/// measures recognition time for each image, and writes a CSV report.
+/// Demonstrates batch generation of barcode images, recognition of each image,
+/// and creation of a CSV report containing recognition times.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point of the example. Generates sample barcodes, reads them,
+    /// measures recognition duration, and writes a CSV summary.
     /// </summary>
     static void Main()
     {
         // --------------------------------------------------------------------
-        // Create a unique temporary folder for the batch processing run.
+        // 1. Create a unique temporary folder for generated images and report.
         // --------------------------------------------------------------------
-        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(batchFolder);
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // --------------------------------------------------------------------
-        // Generate sample barcode images of various symbologies.
-        // --------------------------------------------------------------------
-        var barcodeFiles = new System.Collections.Generic.List<string>();
-
-        // Local helper to generate a barcode image and store its path.
-        void GenerateBarcode(BaseEncodeType encodeType, string codeText, string fileName)
+        // ---------------------------------------------------------------
+        // 2. Define sample barcodes to generate (different symbologies/formats).
+        // ---------------------------------------------------------------
+        var samples = new List<(BaseEncodeType Encode, string CodeText, BarCodeImageFormat Format, string Extension)>
         {
-            string filePath = Path.Combine(batchFolder, fileName);
-            using (BarcodeGenerator generator = new BarcodeGenerator(encodeType))
+            (EncodeTypes.Code128, "Sample123", BarCodeImageFormat.Png, ".png"),
+            (EncodeTypes.QR, "Sample123", BarCodeImageFormat.Jpeg, ".jpg"),
+            (EncodeTypes.DataMatrix, "Sample123", BarCodeImageFormat.Bmp, ".bmp"),
+            (EncodeTypes.Aztec, "Sample123", BarCodeImageFormat.Gif, ".gif")
+        };
+
+        var generatedFiles = new List<string>();
+
+        // -------------------------------------------------
+        // 3. Generate barcode images and store their paths.
+        // -------------------------------------------------
+        foreach (var (encode, codeText, format, ext) in samples)
+        {
+            string filePath = Path.Combine(
+                tempFolder,
+                $"barcode_{encode.GetType().Name}_{Guid.NewGuid().ToString("N")}{ext}");
+
+            using (var generator = new BarcodeGenerator(encode, codeText))
             {
-                generator.CodeText = codeText;
-                // Optional visual settings for better readability.
-                generator.Parameters.Barcode.XDimension.Point = 2.0f;
-                generator.Parameters.Barcode.FilledBars = false;
-                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                generator.Save(filePath, format);
             }
-            barcodeFiles.Add(filePath);
+
+            generatedFiles.Add(filePath);
         }
 
-        // Generate a set of barcodes covering common symbologies.
-        GenerateBarcode(EncodeTypes.QR, "Sample QR", "qr.png");
-        GenerateBarcode(EncodeTypes.Code128, "CODE128", "code128.png");
-        GenerateBarcode(EncodeTypes.DataMatrix, "DM12345", "datamatrix.png");
-        GenerateBarcode(EncodeTypes.Aztec, "AztecText", "aztec.png");
-        GenerateBarcode(EncodeTypes.Pdf417, "Pdf417Sample", "pdf417.png");
+        // -------------------------------------------------
+        // 4. Prepare CSV header line for the report file.
+        // -------------------------------------------------
+        string csvPath = Path.Combine(tempFolder, "report.csv");
+        var csvLines = new List<string> { "FileName,Symbology,RecognitionTimeMs" };
 
-        // --------------------------------------------------------------------
-        // Prepare a CSV builder with a header row.
-        // --------------------------------------------------------------------
-        var csvBuilder = new StringBuilder();
-        csvBuilder.AppendLine("FileName,RecognitionTimeMs,BarcodesFound");
-
-        // --------------------------------------------------------------------
-        // Process each generated image: read barcodes, measure time, and log results.
-        // --------------------------------------------------------------------
-        foreach (string filePath in barcodeFiles)
+        // -------------------------------------------------
+        // 5. Process each generated image, measure recognition time.
+        // -------------------------------------------------
+        foreach (string file in generatedFiles)
         {
-            if (!File.Exists(filePath))
+            if (!File.Exists(file))
             {
-                Console.WriteLine($"File not found: {filePath}");
+                Console.WriteLine($"File not found: {file}");
                 continue;
             }
 
+            Stopwatch sw = new Stopwatch();
+
             try
             {
-                var stopwatch = new Stopwatch();
-                stopwatch.Start();
-
-                using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
+                using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
                 {
+                    sw.Start();
                     BarCodeResult[] results = reader.ReadBarCodes();
-                    stopwatch.Stop();
+                    sw.Stop();
 
-                    int foundCount = results?.Length ?? 0;
-                    string line = $"{Path.GetFileName(filePath)},{stopwatch.ElapsedMilliseconds},{foundCount}";
-                    csvBuilder.AppendLine(line);
-
-                    // Output processing details to the console for quick feedback.
-                    Console.WriteLine($"Processed {Path.GetFileName(filePath)} - Time: {stopwatch.ElapsedMilliseconds} ms, Found: {foundCount}");
+                    string symbology = results.Length > 0 ? results[0].CodeTypeName : "None";
+                    csvLines.Add($"{Path.GetFileName(file)},{symbology},{sw.ElapsedMilliseconds}");
                 }
             }
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            catch (ArgumentException ex)
             {
-                Console.WriteLine($"Skipping unsupported file: {filePath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing {filePath}: {ex.Message}");
+                // Image loading failed or format unsupported – log and record error.
+                Console.WriteLine($"Skipping file due to error: {file}. Message: {ex.Message}");
+                csvLines.Add($"{Path.GetFileName(file)},Error,{sw.ElapsedMilliseconds}");
             }
         }
 
-        // --------------------------------------------------------------------
-        // Write the accumulated CSV report to the batch folder.
-        // --------------------------------------------------------------------
-        string reportPath = Path.Combine(batchFolder, "RecognitionReport.csv");
-        File.WriteAllText(reportPath, csvBuilder.ToString(), Encoding.UTF8);
-        Console.WriteLine($"CSV report written to: {reportPath}");
+        // -------------------------------------------------
+        // 6. Write the accumulated CSV lines to the report file.
+        // -------------------------------------------------
+        File.WriteAllLines(csvPath, csvLines);
+        Console.WriteLine($"CSV report generated at: {csvPath}");
     }
 }

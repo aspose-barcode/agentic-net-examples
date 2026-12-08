@@ -1,87 +1,91 @@
-// Title: Barcode Scanning Benchmark for Animated GIF Frames
-// Description: Demonstrates generating sample barcode images (simulating GIF frames) and measuring CPU usage while scanning them with Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode performance testing category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for recognition, and ProcessorSettings for multithreaded execution. Developers often need to benchmark scanning speed and CPU consumption when processing large image sequences such as animated GIF frames.
+// Title: Barcode scanning performance benchmark for animated GIF frames
+// Description: Demonstrates how to benchmark CPU usage while scanning barcode images that represent frames of an animated GIF using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode performance testing category. It showcases the use of BarcodeGenerator to create sample QR code images, BarCodeReader for barcode recognition, and .NET Process metrics to measure CPU consumption. Developers working on high‑throughput scanning or real‑time image processing often need to evaluate CPU load and optimize multithreading settings; this snippet provides a reusable pattern for such scenarios.
 // Prompt: Create a performance benchmark that records CPU usage during barcode scanning of animated GIF frames.
-// Tags: barcode symbology, performance benchmark, cpu usage, animated gif, multithreading, aspose.barcode, generation, recognition
+// Tags: barcode symbology, performance benchmark, cpu usage, gif frames, aspose.barcode, barcode recognition, barcode generation
 
 using System;
-using System.IO;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates sample barcode images, treats them as frames of an animated GIF,
-/// and benchmarks CPU usage while scanning the frames using Aspose.BarCode.
+/// Provides a console application that generates sample barcode images,
+/// treats them as frames of an animated GIF, and measures CPU time spent
+/// scanning each frame using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
     /// Entry point of the benchmark application.
+    /// Generates QR code frames, configures multithreaded scanning,
+    /// and reports CPU usage per frame.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder to store generated barcode frame images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeFrames_" + Guid.NewGuid().ToString("N"));
+        // Create a temporary folder for generated barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeGifBenchmark_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images (simulating animated GIF frames)
+        // Number of frames to simulate in the animated GIF
         int frameCount = 5;
+        List<string> imagePaths = new List<string>();
+
+        // Generate sample barcode images (QR codes) to simulate GIF frames
         for (int i = 0; i < frameCount; i++)
         {
-            string codeText = $"Frame{i + 1}";
-            using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+            string codeText = "Test" + i;
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
             {
-                string filePath = Path.Combine(tempFolder, $"frame_{i + 1}.png");
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                string imagePath = Path.Combine(tempFolder, $"frame{i}.png");
+                generator.Save(imagePath, BarCodeImageFormat.Png);
+                imagePaths.Add(imagePath);
             }
         }
 
-        // Configure multithreaded reading to use all available CPU cores
+        // Configure multithreaded processing (optional)
         BarCodeReader.ProcessorSettings.UseAllCores = true;
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = 0; // 0 = let the library decide
-        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = 0;
+        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
+        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
 
-        // Record CPU time before processing starts
+        // Prepare for CPU usage measurement
+        BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
         Process currentProcess = Process.GetCurrentProcess();
-        TimeSpan cpuStart = currentProcess.TotalProcessorTime;
-        Stopwatch wallClock = Stopwatch.StartNew();
 
-        // Scan each generated frame for barcodes
-        string[] files = Directory.GetFiles(tempFolder, "*.png");
-        foreach (string file in files)
+        // Benchmark CPU usage for scanning each frame
+        for (int i = 0; i < imagePaths.Count; i++)
         {
-            using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+            string path = imagePaths[i];
+
+            // Record CPU time before processing the frame
+            TimeSpan cpuBefore = currentProcess.TotalProcessorTime;
+
+            using (BarCodeReader reader = new BarCodeReader(path, decodeType))
             {
-                // Read all barcodes in the current image
-                foreach (var result in reader.ReadBarCodes())
+                foreach (BarCodeResult result in reader.ReadBarCodes())
                 {
-                    // Output result for demonstration (can be omitted in a real benchmark)
-                    Console.WriteLine($"{Path.GetFileName(file)}: {result.CodeTypeName} -> {result.CodeText}");
+                    // Output detection result to ensure the barcode is actually processed
+                    Console.WriteLine($"Frame {i}: Detected {result.CodeTypeName} - {result.CodeText}");
                 }
             }
+
+            // Record CPU time after processing the frame
+            TimeSpan cpuAfter = currentProcess.TotalProcessorTime;
+            TimeSpan cpuUsed = cpuAfter - cpuBefore;
+
+            // Report CPU time consumed for this frame
+            Console.WriteLine($"Frame {i}: CPU time used {cpuUsed.TotalMilliseconds} ms");
         }
 
-        // Stop timing and calculate CPU usage
-        wallClock.Stop();
-        TimeSpan cpuEnd = currentProcess.TotalProcessorTime;
-        TimeSpan cpuUsed = cpuEnd - cpuStart;
-
-        // Display benchmark results
-        Console.WriteLine();
-        Console.WriteLine("Benchmark Results:");
-        Console.WriteLine($"Processed {files.Length} frames.");
-        Console.WriteLine($"Wall-clock time: {wallClock.Elapsed.TotalMilliseconds} ms");
-        Console.WriteLine($"CPU time used: {cpuUsed.TotalMilliseconds} ms");
-
-        // Clean up temporary files and folder
+        // Clean up temporary files
         try
         {
-            foreach (string file in files)
-            {
-                File.Delete(file);
-            }
-            Directory.Delete(tempFolder);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {

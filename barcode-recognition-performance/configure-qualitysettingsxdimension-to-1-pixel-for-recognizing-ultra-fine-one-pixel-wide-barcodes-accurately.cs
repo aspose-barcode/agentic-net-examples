@@ -1,75 +1,67 @@
-// Title: Ultra‑fine 1‑pixel barcode generation and recognition using Aspose.BarCode
-// Description: Demonstrates how to generate a Code128 barcode with a 1‑pixel XDimension and configure the reader to recognize such ultra‑fine barcodes accurately.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to use BarcodeGenerator, BarCodeReader, and QualitySettings to control module size (XDimension) for both creating and decoding barcodes. Developers working with high‑density or low‑resolution barcodes often need to adjust XDimension to ensure reliable detection, especially when dealing with one‑pixel wide modules.
+// Title: Ultra‑fine One‑Pixel Barcode Generation and Recognition
+// Description: Demonstrates how to generate a Code128 barcode with a 1‑pixel XDimension and configure the reader to recognize ultra‑fine barcodes accurately.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes with specific XDimension settings and BarCodeReader with QualitySettings to fine‑tune detection of minimal‑width barcodes. Developers working with high‑density or low‑resolution barcodes often need to adjust XDimension and minimal XDimension parameters to ensure reliable scanning.
 // Prompt: Configure QualitySettings.XDimension to 1 pixel for recognizing ultra‑fine one‑pixel wide barcodes accurately.
-// Tags: code128, xdimension, barcode generation, barcode recognition, qualitysettings, ultra‑fine, aspose.barcode
+// Tags: code128, barcode generation, barcode recognition, xdimension, qualitysettings, png, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample program that creates a Code128 barcode with a 1‑pixel XDimension
-/// and then reads it back using minimal XDimension settings.
+/// Demonstrates generating a 1‑pixel wide Code128 barcode and recognizing it using ultra‑fine XDimension settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
-    /// Generates a barcode, reads it, and cleans up temporary files.
+    /// Entry point of the sample. Generates a barcode, reads it, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for sample files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeSample_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a temporary directory for the sample files
+        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeSample_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Path for the generated barcode image
-        string barcodePath = Path.Combine(tempFolder, "barcode.png");
+        // Define the full path for the generated barcode image
+        string imagePath = Path.Combine(tempDir, "barcode.png");
 
-        // Generate a Code128 barcode with XDimension set to 1 pixel (ultra‑fine modules)
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "123456"))
+        // Generate a Code128 barcode with XDimension set to 1 pixel
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 1f; // ultra‑fine 1‑pixel modules
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            // Set the XDimension (module width) to 1 point (approximately 1 pixel)
+            generator.Parameters.Barcode.XDimension.Point = 1f;
+            // Save the barcode as a PNG image
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was created successfully
-        if (!File.Exists(barcodePath))
+        // Read the barcode using ultra‑fine XDimension settings
+        using (var reader = new BarCodeReader(imagePath, DecodeType.Code128))
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
-
-        // Read the barcode using minimal XDimension settings
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
-        {
-            // Configure recognition to treat minimal element size as 1 pixel
+            // Instruct the reader to use minimal XDimension mode
             reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
+            // Specify the minimal XDimension value (1 pixel) for detection
             reader.QualitySettings.MinimalXDimension = 1f;
 
-            // Perform the recognition
+            // Perform barcode detection
             BarCodeResult[] results = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes detected: {results.Length}");
-            foreach (BarCodeResult result in results)
+            foreach (var result in results)
             {
-                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}, Quality: {result.ReadingQuality}");
+                // Output the detected barcode text to the console
+                Console.WriteLine($"Detected code text: {result.CodeText}");
             }
         }
 
-        // Clean up temporary files
+        // Clean up temporary files and directory
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            File.Delete(imagePath);
+            Directory.Delete(tempDir);
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program outcome
+            // Ignore any cleanup errors
         }
     }
 }

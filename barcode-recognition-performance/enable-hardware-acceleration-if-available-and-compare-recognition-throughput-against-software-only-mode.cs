@@ -1,97 +1,126 @@
 // Title: Barcode Recognition Throughput Benchmark with Hardware Acceleration
-// Description: Demonstrates generating sample Code128 barcodes, then measuring recognition speed using Aspose.BarCode in software‑only and hardware‑accelerated modes.
-// Category-Description: This example belongs to the Aspose.BarCode performance benchmarking category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader with ProcessorSettings to control multithreading and hardware acceleration. Developers often need to compare throughput of different recognition configurations to optimize processing pipelines for large volumes of images.
+// Description: Demonstrates how to enable hardware‑accelerated processing in Aspose.BarCode and compares its barcode recognition throughput against a software‑only single‑core configuration.
+// Category-Description: This example belongs to the Aspose.BarCode performance tuning category, showcasing the use of BarCodeReader.ProcessorSettings to control core utilization and threading. Developers often need to evaluate hardware acceleration for high‑volume scanning scenarios, measuring throughput for different processor configurations. The snippet illustrates generating sample barcodes, configuring processor settings, and benchmarking recognition speed.
 // Prompt: Enable hardware acceleration if available and compare recognition throughput against software‑only mode.
-// Tags: barcode, performance, benchmark, hardware acceleration, multithreading, code128, generation, recognition, aspose.barcode
+// Tags: barcode, code128, performance, throughput, hardware-acceleration, software-only, barcodereader, processor-settings, aspose.barcode
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Diagnostics;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates barcode generation and recognition throughput comparison between software-only and hardware‑accelerated modes.
+/// Demonstrates hardware‑accelerated barcode recognition throughput benchmarking using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates sample barcodes, runs benchmarks, and outputs timing results.
+    /// Entry point. Generates sample barcodes, runs software‑only and hardware‑accelerated benchmarks, and outputs throughput comparison.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the sample barcodes
+        // Create a dedicated temporary folder for generated barcode images
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBenchmark_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images
-        const int sampleCount = 5;
-        for (int i = 0; i < sampleCount; i++)
+        // Generate sample barcode images (Code128) and collect their file paths
+        List<string> barcodeFiles = new List<string>();
+        for (int i = 0; i < 5; i++)
         {
-            string codeText = $"Sample{i}";
+            string codeText = "Sample" + i;
             string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                // Set barcode color to black
-                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                // Save as PNG image
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
+            barcodeFiles.Add(filePath);
         }
 
-        // Benchmark software‑only (single‑thread) mode
-        long softwareTime = BenchmarkReading(tempFolder, useMultithread: false, out int softwareCount);
-        Console.WriteLine($"Software‑only mode: {softwareCount} barcodes read in {softwareTime} ms");
+        // Benchmark software‑only (single‑core) mode
+        ConfigureProcessorSettings(useAllCores: false, cores: 1, maxThreads: 1);
+        double softwareThroughput = BenchmarkReading(barcodeFiles, "Software‑Only");
 
-        // Benchmark hardware‑accelerated (multithread) mode
-        long hardwareTime = BenchmarkReading(tempFolder, useMultithread: true, out int hardwareCount);
-        Console.WriteLine($"Hardware‑accelerated mode: {hardwareCount} barcodes read in {hardwareTime} ms");
+        // Benchmark hardware‑accelerated (multicore) mode
+        int coreCount = Environment.ProcessorCount;
+        ConfigureProcessorSettings(useAllCores: true, cores: coreCount, maxThreads: coreCount * 2);
+        double hardwareThroughput = BenchmarkReading(barcodeFiles, "Hardware‑Accelerated");
 
-        // Clean up temporary files
-        try
+        // Output comparison of throughput results
+        Console.WriteLine();
+        Console.WriteLine($"Throughput (barcodes/second):");
+        Console.WriteLine($"  Software‑Only      : {softwareThroughput:F2}");
+        Console.WriteLine($"  Hardware‑Accelerated: {hardwareThroughput:F2}");
+
+        // Clean up temporary files and folder
+        foreach (var file in barcodeFiles)
         {
-            Directory.Delete(tempFolder, true);
+            try { File.Delete(file); } catch { }
         }
-        catch
-        {
-            // Ignore any cleanup errors
-        }
+        try { Directory.Delete(tempFolder, true); } catch { }
     }
 
     /// <summary>
-    /// Measures the time required to read all barcodes in a folder using specified threading settings.
+    /// Configures the processor settings used by BarCodeReader for threading and core utilization.
     /// </summary>
-    /// <param name="folderPath">Path to the folder containing barcode images.</param>
-    /// <param name="useMultithread">If true, enables multithreading (hardware acceleration); otherwise, single‑threaded.</param>
-    /// <param name="totalBarcodes">Outputs the total number of barcodes decoded.</param>
-    /// <returns>Elapsed time in milliseconds.</returns>
-    static long BenchmarkReading(string folderPath, bool useMultithread, out int totalBarcodes)
+    /// <param name="useAllCores">If true, allows the reader to use all available cores.</param>
+    /// <param name="cores">Number of cores to restrict the reader to when <paramref name="useAllCores"/> is false.</param>
+    /// <param name="maxThreads">Maximum number of additional threads the reader may spawn.</param>
+    static void ConfigureProcessorSettings(bool useAllCores, int cores, int maxThreads)
     {
-        // Configure multithreading settings based on the benchmark mode
-        BarCodeReader.ProcessorSettings.UseAllCores = useMultithread;
-        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = useMultithread ? Environment.ProcessorCount : 1;
-        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = useMultithread ? Environment.ProcessorCount * 2 : 0;
+        BarCodeReader.ProcessorSettings.UseAllCores = useAllCores;
+        BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = cores;
+        BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = maxThreads;
+    }
 
-        totalBarcodes = 0;
-        var stopwatch = new Stopwatch();
-        stopwatch.Start();
+    /// <summary>
+    /// Benchmarks barcode reading for a collection of image files and returns the processing throughput.
+    /// </summary>
+    /// <param name="files">List of barcode image file paths to process.</param>
+    /// <param name="modeName">Descriptive name of the current benchmark mode (e.g., "Software‑Only").</param>
+    /// <returns>Throughput measured in barcodes per second.</returns>
+    static double BenchmarkReading(List<string> files, string modeName)
+    {
+        Stopwatch sw = new Stopwatch();
+        sw.Start();
 
-        // Read each generated barcode image
-        foreach (string file in Directory.GetFiles(folderPath, "*.png"))
+        foreach (string file in files)
         {
-            using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+            if (!File.Exists(file))
             {
-                foreach (var result in reader.ReadBarCodes())
+                Console.WriteLine($"File not found: {file}");
+                continue;
+            }
+
+            try
+            {
+                // Initialize reader for all supported barcode types
+                using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
                 {
-                    totalBarcodes++;
-                    // For demonstration, output the decoded text (optional)
-                    Console.WriteLine($"Decoded: {result.CodeText}");
+                    // Iterate through all detected barcodes to ensure full processing
+                    foreach (var result in reader.ReadBarCodes())
+                    {
+                        string text = result.CodeText;
+                        string type = result.CodeTypeName;
+                        // Optional: output each result (commented out to keep benchmark clean)
+                        // Console.WriteLine($"{type}: {text}");
+                    }
                 }
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"Failed to load image '{file}': {ex.Message}");
             }
         }
 
-        stopwatch.Stop();
-        return stopwatch.ElapsedMilliseconds;
+        sw.Stop();
+        double seconds = sw.Elapsed.TotalSeconds;
+        double throughput = files.Count / (seconds > 0 ? seconds : 1);
+        Console.WriteLine($"{modeName} mode: Processed {files.Count} barcodes in {seconds:F2} seconds.");
+        return throughput;
     }
 }

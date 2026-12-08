@@ -1,149 +1,124 @@
-// Title: Barcode generation and recognition with timing and CPU usage logging
-// Description: Demonstrates creating QR, Code128, and PDF417 barcodes, then recognizing them while logging wall‑clock time and CPU time for each image.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for encoding, BarCodeReader for decoding, and System.Diagnostics for performance measurement. Developers often need to benchmark barcode processing, track CPU consumption, and log detailed results for diagnostics or optimization.
+// Title: Barcode Generation, Recognition, and Performance Logging Example
+// Description: Demonstrates generating various barcode types, recognizing them, and logging both recognition elapsed time and CPU usage for each image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and System.Diagnostics tools for measuring performance. Developers often need to batch‑process images, capture timing metrics, and monitor CPU consumption when integrating barcode scanning into applications.
 // Prompt: Write a wrapper that logs both recognition time and CPU usage for each processed image.
-// Tags: barcode, generation, recognition, performance, timing, cpu, aspose.barcode, qr, code128, pdf417
+// Tags: barcode, generation, recognition, performance, cpu, timing, aspose.barcode, qr, code128, pdf417, datamatrix, aztec
 
 using System;
 using System.IO;
 using System.Diagnostics;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Sample program that generates several barcode images, reads them back,
-/// and logs both elapsed wall‑clock time and CPU time for each recognition operation.
+/// Generates sample barcodes, reads them back, and logs recognition time and CPU usage for each image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates barcodes, processes each image,
-    /// and outputs timing and recognition details to the console.
+    /// Entry point of the example. Creates temporary barcode images, processes each image,
+    /// measures performance metrics, and cleans up resources.
     /// </summary>
     static void Main()
     {
         // Create a unique temporary folder for sample barcodes
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // List to hold generated file paths (populated via BarcodeFileTracker)
-        List<string> barcodeFiles = new List<string>();
-
-        // Generate sample barcode images
-        GenerateBarcode(Path.Combine(tempFolder, "qr.png"), EncodeTypes.QR, "Sample QR");
-        GenerateBarcode(Path.Combine(tempFolder, "code128.png"), EncodeTypes.Code128, "1234567890");
-        GenerateBarcode(Path.Combine(tempFolder, "pdf417.png"), EncodeTypes.Pdf417, "PDF417 Sample");
-
-        // Retrieve tracked file paths
-        barcodeFiles.AddRange(BarcodeFileTracker.Files);
-
-        // Process each image: measure wall time and CPU time
-        foreach (string filePath in barcodeFiles)
+        // Define a list of barcode symbologies and associated text to encode
+        var symbologies = new List<(BaseEncodeType encode, string text)>
         {
-            if (!File.Exists(filePath))
+            (EncodeTypes.QR, "Sample QR"),
+            (EncodeTypes.Code128, "CODE128123"),
+            (EncodeTypes.Pdf417, "PDF417 Sample"),
+            (EncodeTypes.DataMatrix, "DM12345"),
+            (EncodeTypes.Aztec, "AztecDemo")
+        };
+
+        // Generate barcode images and collect file paths
+        var files = new List<string>();
+        foreach (var (encode, text) in symbologies)
+        {
+            string filePath = Path.Combine(tempFolder, $"{encode}_{Guid.NewGuid().ToString("N")}.png");
+            using (var generator = new BarcodeGenerator(encode, text))
             {
-                Console.WriteLine($"File not found: {filePath}");
+                // Save the generated barcode as a PNG image
+                generator.Save(filePath, BarCodeImageFormat.Png);
+            }
+            files.Add(filePath);
+        }
+
+        // Process each image: measure recognition time and CPU usage
+        Console.WriteLine("Recognition results:");
+        foreach (string file in files)
+        {
+            if (!File.Exists(file))
+            {
+                Console.WriteLine($"File not found: {file}");
                 continue;
             }
 
-            // Capture CPU time before recognition
-            Process currentProcess = Process.GetCurrentProcess();
-            TimeSpan cpuStart = currentProcess.TotalProcessorTime;
-
-            // Start wall‑clock timer
-            Stopwatch sw = Stopwatch.StartNew();
-
+            // Use all supported decode types for maximum compatibility
+            BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
             try
             {
-                // Initialize barcode reader for all supported types
-                using (BarCodeReader reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
+                using (var reader = new BarCodeReader(file, decodeType))
                 {
-                    // Perform recognition
-                    reader.ReadBarCodes();
+                    // Capture CPU time before recognition
+                    var process = Process.GetCurrentProcess();
+                    TimeSpan cpuBefore = process.TotalProcessorTime;
 
-                    // Stop timers
+                    // Start stopwatch to measure elapsed (wall‑clock) time
+                    Stopwatch sw = Stopwatch.StartNew();
+
+                    try
+                    {
+                        // Perform barcode recognition
+                        reader.ReadBarCodes();
+                    }
+                    catch (RecognitionAbortedException ex)
+                    {
+                        Console.WriteLine($"Recognition aborted for {Path.GetFileName(file)}: {ex.Message}");
+                        continue;
+                    }
+
+                    // Stop timing
                     sw.Stop();
-                    TimeSpan cpuEnd = currentProcess.TotalProcessorTime;
+                    TimeSpan cpuAfter = process.TotalProcessorTime;
 
-                    // Output results
-                    Console.WriteLine($"File: {Path.GetFileName(filePath)}");
-                    Console.WriteLine($"Recognition time: {sw.ElapsedMilliseconds} ms");
-                    Console.WriteLine($"CPU time used: {(cpuEnd - cpuStart).TotalMilliseconds} ms");
-                    Console.WriteLine($"Barcodes found: {reader.FoundCount}");
+                    // Calculate CPU and elapsed times in milliseconds
+                    double cpuMs = (cpuAfter - cpuBefore).TotalMilliseconds;
+                    double elapsedMs = sw.Elapsed.TotalMilliseconds;
 
-                    // List each detected barcode
+                    // Output summary of results
+                    int found = reader.FoundCount;
+                    Console.WriteLine($"File: {Path.GetFileName(file)}, Found: {found}, RecognitionTime: {elapsedMs:F2} ms, CPUTime: {cpuMs:F2} ms");
+
+                    // List each decoded barcode
                     foreach (BarCodeResult result in reader.FoundBarCodes)
                     {
-                        Console.WriteLine($"  Type: {result.CodeTypeName}, Text: {result.CodeText}, Quality: {result.ReadingQuality}");
+                        Console.WriteLine($"  {result.CodeTypeName}: {result.CodeText}");
                     }
                 }
             }
-            catch (ArgumentException ex) when (ex.Message.Contains("Image loading failed"))
+            catch (ArgumentException)
             {
-                Console.WriteLine($"Failed to load image {filePath}: {ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error processing {filePath}: {ex.Message}");
+                Console.WriteLine($"Unable to load image: {Path.GetFileName(file)} (Image loading failed)");
             }
         }
 
-        // Clean up temporary files
+        // Cleanup temporary folder and its contents
         try
         {
             Directory.Delete(tempFolder, true);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Failed to delete temporary folder: {ex.Message}");
+            // Ignore cleanup errors (e.g., files still in use)
         }
-    }
-
-    /// <summary>
-    /// Generates a barcode image using the specified encoding type and text,
-    /// saves it to the given file path, and tracks the file for later processing.
-    /// </summary>
-    /// <param name="filePath">Full path where the barcode image will be saved.</param>
-    /// <param name="encodeType">The barcode symbology to encode.</param>
-    /// <param name="text">The text or data to encode in the barcode.</param>
-    static void GenerateBarcode(string filePath, BaseEncodeType encodeType, string text)
-    {
-        // Create and configure the barcode generator
-        using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, text))
-        {
-            // Save the generated barcode as a PNG image
-            generator.Save(filePath, BarCodeImageFormat.Png);
-        }
-
-        // Track the generated file path for later processing
-        BarcodeFileTracker.Add(filePath);
-    }
-}
-
-// Helper static class to track generated file paths
-static class BarcodeFileTracker
-{
-    private static readonly List<string> _files = new List<string>();
-    public static void Add(string path) => _files.Add(path);
-    public static IReadOnlyList<string> Files => _files;
-}
-
-// Extension to expose the tracked files to Main (placeholder for future use)
-static class ProgramExtensions
-{
-    public static List<string> GetBarcodeFiles(this Program p)
-    {
-        // Not used; placeholder to satisfy compiler if needed
-        return new List<string>();
-    }
-}
-
-// Helper class for potential future initialization (currently empty)
-static class ProgramHelper
-{
-    static ProgramHelper()
-    {
-        // No initialization needed
     }
 }

@@ -1,94 +1,93 @@
-// Title: Demonstrate effect of QualitySettings on barcode decoding performance
-// Description: This example generates a QR code, then measures decoding time using high‑quality and default quality settings, showing how resetting QualitySettings can reduce CPU usage.
-// Category-Description: Shows how to work with Aspose.BarCode decoding performance settings. It uses BarcodeGenerator to create a barcode, BarCodeReader with QualitySettings presets, and Stopwatch to benchmark. Developers often need to balance decoding accuracy against CPU consumption, and this example illustrates typical use cases for adjusting QualitySettings in QR code recognition scenarios.
+// Title: Demonstrate resetting QualitySettings to default and measuring CPU impact
+// Description: This example generates a Code128 barcode, processes it with high-quality settings, then resets to normal quality to compare processing times and CPU usage.
+// Category-Description: Shows how to use Aspose.BarCode's QualitySettings with BarcodeGenerator and BarCodeReader. Typical for developers optimizing barcode scanning performance, illustrating the effect of HighQuality vs NormalQuality presets on CPU consumption. Useful for performance tuning in image processing pipelines.
 // Prompt: Validate that resetting QualitySettings to defaults restores original CPU consumption patterns during processing.
-// Tags: qr, barcode, qualitysettings, performance, decoding, aspose.barcode, benchmark
+// Tags: code128, quality-settings, png, barcodegenerator, barcodereader
 
 using System;
-using System.IO;
 using System.Diagnostics;
-using Aspose.BarCode;
+using System.IO;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates measuring barcode decoding performance with different QualitySettings presets.
+/// Example program that measures the impact of different QualitySettings on barcode processing time.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a QR code, measures decoding times with high and normal quality settings,
-    /// and reports the impact on CPU consumption.
+    /// Entry point of the application. Generates a barcode, processes it with different quality presets,
+    /// and outputs timing results to demonstrate CPU consumption differences.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the test files
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeQualityTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "barcode.png");
-
-        // Generate a QR code image and save it as PNG
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Test123"))
+        // Generate a sample Code128 barcode image in memory (PNG format)
+        byte[] barcodeImage;
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
         {
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
-
-        // Measure decoding time with the HighQuality preset
-        double highQualityTime = MeasureReadingTime(barcodePath, DecodeType.QR, QualitySettings.HighQuality);
-        // Measure decoding time with the NormalQuality (default) preset
-        double defaultTime = MeasureReadingTime(barcodePath, DecodeType.QR, QualitySettings.NormalQuality);
-
-        // Output the measured times
-        Console.WriteLine($"Reading time with HighQuality preset: {highQualityTime} ms");
-        Console.WriteLine($"Reading time with NormalQuality (default) preset: {defaultTime} ms");
-
-        // Compare results to determine CPU consumption impact
-        if (highQualityTime > defaultTime)
-        {
-            Console.WriteLine("Resetting QualitySettings to defaults reduces CPU consumption (faster).");
-        }
-        else
-        {
-            Console.WriteLine("No significant CPU consumption change observed after resetting QualitySettings.");
-        }
-
-        // Clean up temporary files and directory
-        try { File.Delete(barcodePath); } catch { }
-        try { Directory.Delete(tempDir, true); } catch { }
-    }
-
-    /// <summary>
-    /// Measures the time required to read barcodes from an image using a specified QualitySettings preset.
-    /// </summary>
-    /// <param name="imagePath">Path to the barcode image file.</param>
-    /// <param name="decodeType">The type of barcode to decode.</param>
-    /// <param name="preset">QualitySettings preset to apply during decoding.</param>
-    /// <returns>Elapsed time in milliseconds.</returns>
-    static double MeasureReadingTime(string imagePath, BaseDecodeType decodeType, QualitySettings preset)
-    {
-        var stopwatch = new Stopwatch();
-
-        // Initialize the reader with the image and desired decode type
-        using (var reader = new BarCodeReader(imagePath, decodeType))
-        {
-            // Apply the specified quality settings
-            reader.QualitySettings = preset;
-
-            // Start timing, read barcodes, then stop timing
-            stopwatch.Start();
-            var results = reader.ReadBarCodes();
-            stopwatch.Stop();
-
-            // Output each decoded result for verification
-            foreach (var result in results)
+            using (var ms = new MemoryStream())
             {
-                Console.WriteLine($"Decoded: {result.CodeText} ({result.CodeTypeName})");
+                generator.Save(ms, BarCodeImageFormat.Png);
+                barcodeImage = ms.ToArray();
             }
         }
 
-        // Return the total elapsed time in milliseconds
-        return stopwatch.Elapsed.TotalMilliseconds;
+        // Define the decode type that matches the generated barcode symbology
+        BaseDecodeType decodeType = DecodeType.Code128;
+
+        // Process the image using the HighQuality preset and record elapsed time
+        long highQualityTime = ProcessImage(barcodeImage, decodeType, QualitySettings.HighQuality);
+        Console.WriteLine($"HighQuality processing time: {highQualityTime} ms");
+
+        // Reset to the default NormalQuality preset and process the image again
+        long normalQualityTime = ProcessImage(barcodeImage, decodeType, QualitySettings.NormalQuality);
+        Console.WriteLine($"NormalQuality (default) processing time: {normalQualityTime} ms");
+
+        // Simple validation output comparing the two processing times
+        if (normalQualityTime < highQualityTime)
+        {
+            Console.WriteLine("Resetting QualitySettings to defaults reduced CPU consumption as expected.");
+        }
+        else
+        {
+            Console.WriteLine("CPU consumption pattern did not change as expected.");
+        }
+    }
+
+    /// <summary>
+    /// Processes a barcode image using the specified decode type and quality preset,
+    /// returning the elapsed time in milliseconds.
+    /// </summary>
+    /// <param name="imageBytes">Byte array containing the barcode image.</param>
+    /// <param name="decodeType">The barcode symbology to decode.</param>
+    /// <param name="preset">QualitySettings preset to apply during decoding.</param>
+    /// <returns>Elapsed time in milliseconds for the decoding operation.</returns>
+    static long ProcessImage(byte[] imageBytes, BaseDecodeType decodeType, QualitySettings preset)
+    {
+        // Create a memory stream from the image bytes for the reader
+        using (var ms = new MemoryStream(imageBytes))
+        {
+            // Initialize the barcode reader with the specified decode type
+            using (var reader = new BarCodeReader(ms, decodeType))
+            {
+                // Apply the desired quality settings preset
+                reader.QualitySettings = preset;
+
+                // Start timing the decoding operation
+                var stopwatch = Stopwatch.StartNew();
+
+                // Perform barcode detection
+                var results = reader.ReadBarCodes();
+
+                // Stop timing
+                stopwatch.Stop();
+
+                // Output the number of detected barcodes and the preset used
+                Console.WriteLine($"Detected {results.Length} barcode(s) with preset {preset}.");
+
+                // Return the elapsed time in milliseconds
+                return stopwatch.ElapsedMilliseconds;
+            }
+        }
     }
 }

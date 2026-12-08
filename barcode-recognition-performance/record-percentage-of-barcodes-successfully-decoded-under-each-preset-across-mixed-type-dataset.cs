@@ -1,8 +1,8 @@
-// Title: Barcode decoding success rate across quality presets
-// Description: Generates a set of sample barcodes, decodes them using different quality settings, and reports the percentage of barcodes successfully decoded for each preset.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use BarcodeGenerator to create barcodes, BarCodeReader with QualitySettings to recognize them, and how to evaluate recognition performance. Developers working with barcode scanning, image quality optimization, or batch processing can use these APIs to benchmark and select appropriate quality presets.
+// Title: Barcode Generation and Decoding with Quality Presets
+// Description: This example creates barcode images of several symbologies and evaluates the decoding success rate using different Aspose.BarCode quality presets.
+// Category-Description: Demonstrates Aspose.BarCode generation and recognition APIs, focusing on the QualitySettings class to balance performance and accuracy. Typical scenarios include batch processing of mixed‑type barcodes where developers need to benchmark preset configurations for optimal decoding rates. This example belongs to the barcode generation and recognition category, useful for performance testing and quality tuning.
 // Prompt: Record the percentage of barcodes successfully decoded under each preset across a mixed‑type dataset.
-// Tags: barcode symbology, decoding, quality settings, aspose.barcode, generation, recognition, csharp
+// Tags: barcode, generation, recognition, qualitysettings, aspose.barcode, png, decode, preset
 
 using System;
 using System.IO;
@@ -10,65 +10,69 @@ using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing.Imaging;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates recording the percentage of barcodes successfully decoded under each quality preset across a mixed‑type dataset.
+/// Demonstrates how to generate a set of barcodes, decode them with various
+/// quality presets, and report the success percentage for each preset.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, decodes them with various quality settings, and outputs success rates.
+    /// Entry point of the example. Generates barcodes, decodes them using
+    /// different <see cref="QualitySettings"/> presets, and prints the
+    /// decoding success rates.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for generated barcode images
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary folder for generated barcode images.
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define sample barcodes (symbology, code text)
-        var samples = new List<(BaseEncodeType encodeType, string codeText)>
+        // Define the barcode specifications to be generated.
+        var barcodeSpecs = new List<(BaseEncodeType encode, string text, string fileName)>
         {
-            (EncodeTypes.Code128, "CODE128TEST"),
-            (EncodeTypes.QR, "https://example.com"),
-            (EncodeTypes.DataMatrix, "DM12345"),
-            (EncodeTypes.Aztec, "AZTEC123"),
-            (EncodeTypes.Pdf417, "PDF417_SAMPLE")
+            (EncodeTypes.Code128, "CODE128TEST", "code128.png"),
+            (EncodeTypes.QR, "QRTEST123", "qr.png"),
+            (EncodeTypes.DataMatrix, "DMTEST456", "datamatrix.png"),
+            (EncodeTypes.Aztec, "AZTECTEST789", "aztec.png"),
+            (EncodeTypes.Pdf417, "PDF417TEST", "pdf417.png")
         };
 
-        // Generate barcode images and collect file paths
-        var barcodeFiles = new List<string>();
-        foreach (var (encodeType, codeText) in samples)
+        // Generate barcode images and collect their file paths.
+        var generatedFiles = new List<string>();
+        foreach (var spec in barcodeSpecs)
         {
-            string filePath = Path.Combine(tempFolder, $"{encodeType.TypeName}_{Guid.NewGuid().ToString("N")}.png");
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            string filePath = Path.Combine(tempFolder, spec.fileName);
+            using (var generator = new BarcodeGenerator(spec.encode, spec.text))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            barcodeFiles.Add(filePath);
+            generatedFiles.Add(filePath);
         }
 
-        // Define recognition quality presets to test
-        var presets = new Dictionary<string, QualitySettings>
+        // Define the recognition presets to be tested.
+        var presets = new List<(string name, QualitySettings preset, bool allowIncorrect)>
         {
-            { "HighPerformance", QualitySettings.HighPerformance },
-            { "NormalQuality", QualitySettings.NormalQuality },
-            { "HighQuality", QualitySettings.HighQuality },
-            { "MaxQuality", QualitySettings.MaxQuality }
+            ("HighPerformance", QualitySettings.HighPerformance, false),
+            ("NormalQuality", QualitySettings.NormalQuality, false),
+            ("HighQuality", QualitySettings.HighQuality, false),
+            ("MaxQuality", QualitySettings.MaxQuality, false),
+            ("MaxQuality_AllowIncorrect", QualitySettings.MaxQuality, true)
         };
 
-        int totalBarcodes = barcodeFiles.Count;
+        // Use a decode type that supports all symbologies generated above.
+        BaseDecodeType decodeAll = DecodeType.AllSupportedTypes;
 
-        // Evaluate each preset
-        foreach (var kvp in presets)
+        Console.WriteLine($"Total barcodes generated: {generatedFiles.Count}");
+        Console.WriteLine();
+
+        // Iterate over each preset, decode all generated barcodes, and count successes.
+        foreach (var presetInfo in presets)
         {
-            string presetName = kvp.Key;
-            QualitySettings preset = kvp.Value;
-
             int successCount = 0;
 
-            // Attempt to decode each generated barcode using the current preset
-            foreach (string file in barcodeFiles)
+            foreach (string file in generatedFiles)
             {
                 if (!File.Exists(file))
                 {
@@ -78,35 +82,47 @@ class Program
 
                 try
                 {
-                    using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
+                    using (var reader = new BarCodeReader(file, decodeAll))
                     {
-                        reader.QualitySettings = preset;
+                        // Apply the current quality preset.
+                        reader.QualitySettings = presetInfo.preset;
+
+                        // Optionally allow incorrect barcodes for the last preset.
+                        if (presetInfo.allowIncorrect)
+                        {
+                            reader.QualitySettings.AllowIncorrectBarcodes = true;
+                        }
+
+                        // Perform the decoding.
                         BarCodeResult[] results = reader.ReadBarCodes();
 
-                        // Count as success if at least one result with non‑empty text is returned
+                        // Count as success if at least one result with non‑empty text is returned.
                         if (results != null && results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText))
                         {
                             successCount++;
                         }
                     }
                 }
-                catch (ArgumentException ex)
+                catch (ArgumentException)
                 {
-                    // Image loading failed or unsupported file; skip and log warning
-                    Console.WriteLine($"Warning: {ex.Message}");
+                    // Image loading failed; report and skip this file.
+                    Console.WriteLine($"Warning: Unable to load image {file}");
                 }
             }
 
-            // Calculate and display success percentage for the current preset
-            double percentage = (double)successCount / totalBarcodes * 100.0;
-            Console.WriteLine($"{presetName}: {successCount}/{totalBarcodes} successfully decoded ({percentage:F2}%)");
+            // Calculate and display the success percentage for the current preset.
+            double percentage = (double)successCount / generatedFiles.Count * 100.0;
+            Console.WriteLine($"{presetInfo.name}: {successCount}/{generatedFiles.Count} successfully decoded ({percentage:F2}%)");
         }
 
-        // Cleanup generated files and folder
-        foreach (string file in barcodeFiles)
+        // Clean up the temporary folder containing generated images.
+        try
         {
-            try { File.Delete(file); } catch { }
+            Directory.Delete(tempFolder, true);
         }
-        try { Directory.Delete(tempFolder, true); } catch { }
+        catch
+        {
+            // Suppress any cleanup errors (e.g., file locks).
+        }
     }
 }

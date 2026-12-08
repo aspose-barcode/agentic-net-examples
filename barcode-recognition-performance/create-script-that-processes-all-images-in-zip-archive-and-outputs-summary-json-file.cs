@@ -1,8 +1,8 @@
-// Title: Process barcodes in zipped images and generate JSON summary
-// Description: Generates sample barcode images, archives them, scans each image for barcodes, and outputs a JSON file summarising the findings.
-// Category-Description: This example demonstrates batch barcode generation and recognition using Aspose.BarCode. It covers creating barcodes with BarcodeGenerator, packaging files with System.IO.Compression, reading barcodes via BarCodeReader, and serialising results to JSON. Developers working on bulk scanning, archive processing, or reporting will find the use of EncodeTypes, DecodeType, BarCodeImageFormat and related classes especially useful.
+// Title: Process images in ZIP and generate barcode summary JSON
+// Description: This example extracts image files from a ZIP archive, scans each image for barcodes using Aspose.BarCode, and writes a JSON summary of detected barcodes per image.
+// Category-Description: Demonstrates batch barcode recognition in Aspose.BarCode. It shows how to work with ZipArchive, read image streams, use BarCodeReader with DecodeType.AllSupportedTypes, and serialize results to JSON. Typical use cases include inventory processing, document scanning, or any scenario where multiple images need to be analyzed for barcodes. Developers often need to iterate over archives, handle various image formats, and produce structured output for downstream systems.
 // Prompt: Create a script that processes all images in a zip archive and outputs a summary JSON file.
-// Tags: barcode symbology, generation, recognition, zip, json, aspose.barcode, csharp
+// Tags: barcode, batch-processing, zip, json, aspose.barcode, barcode-recognition, image-processing
 
 using System;
 using System.IO;
@@ -10,135 +10,126 @@ using System.IO.Compression;
 using System.Collections.Generic;
 using System.Text.Json;
 using Aspose.BarCode;
-using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates creating barcode images, zipping them, scanning each image for barcodes,
-/// and writing a JSON summary of the detected codes.
+/// Entry point for the barcode batch processing example.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the full workflow from generation to JSON output.
+    /// Scans all supported image files inside a ZIP archive for barcodes and writes a JSON summary.
     /// </summary>
-    static void Main()
+    /// <param name="args">Optional command‑line argument specifying the path to the ZIP file.</param>
+    static void Main(string[] args)
     {
-        // --------------------------------------------------------------------
-        // 1. Create a temporary folder to store generated barcode images.
-        // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Determine the ZIP file path (use first argument or default to "sample.zip").
+        string zipPath = args.Length > 0 ? args[0] : "sample.zip";
 
-        // --------------------------------------------------------------------
-        // 2. Define sample barcodes to generate (type, text, file name).
-        // --------------------------------------------------------------------
-        var samples = new List<(BaseEncodeType type, string text, string fileName)>
-        {
-            (EncodeTypes.Code128, "CODE128_SAMPLE", "code128.png"),
-            (EncodeTypes.QR, "https://example.com", "qr.png"),
-            (EncodeTypes.DataMatrix, "DMATRIX", "datamatrix.png"),
-            (EncodeTypes.Pdf417, "PDF417_SAMPLE", "pdf417.png")
-        };
-
-        // --------------------------------------------------------------------
-        // 3. Generate each barcode image and save it as PNG.
-        // --------------------------------------------------------------------
-        foreach (var (type, text, fileName) in samples)
-        {
-            string filePath = Path.Combine(tempFolder, fileName);
-            var generator = new BarcodeGenerator(type, text);
-            generator.Save(filePath, BarCodeImageFormat.Png);
-        }
-
-        // --------------------------------------------------------------------
-        // 4. Archive the generated images into a ZIP file.
-        // --------------------------------------------------------------------
-        string zipPath = Path.Combine(Path.GetTempPath(), "BarcodesArchive_" + Guid.NewGuid().ToString("N") + ".zip");
-        ZipFile.CreateFromDirectory(tempFolder, zipPath);
-
-        // --------------------------------------------------------------------
-        // 5. Prepare a collection to hold barcode detection results.
-        // --------------------------------------------------------------------
-        var summary = new List<BarcodeInfo>();
-
-        // --------------------------------------------------------------------
-        // 6. Validate that the ZIP archive exists before processing.
-        // --------------------------------------------------------------------
+        // Verify that the ZIP file exists before proceeding.
         if (!File.Exists(zipPath))
         {
             Console.WriteLine($"Zip file not found: {zipPath}");
             return;
         }
 
-        // --------------------------------------------------------------------
-        // 7. Open the ZIP archive and iterate over each entry.
-        // --------------------------------------------------------------------
-        using (var zip = ZipFile.OpenRead(zipPath))
+        // Prepare a container for the final summary data.
+        var summary = new Summary();
+
+        // Open the ZIP archive for reading.
+        using (FileStream zipStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read))
+        using (ZipArchive archive = new ZipArchive(zipStream, ZipArchiveMode.Read))
         {
-            foreach (var entry in zip.Entries)
+            // Iterate over each entry in the archive.
+            foreach (ZipArchiveEntry entry in archive.Entries)
             {
-                // Filter out non‑image files based on common extensions.
-                string ext = Path.GetExtension(entry.FullName).ToLowerInvariant();
-                if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".bmp" && ext != ".gif" && ext != ".tiff")
+                // Skip directories or empty entries.
+                if (entry.Length == 0)
                     continue;
 
-                // ----------------------------------------------------------------
-                // 8. Load the image entry into memory for barcode recognition.
-                // ----------------------------------------------------------------
-                using (var entryStream = entry.Open())
-                using (var ms = new MemoryStream())
+                // Filter by supported image extensions.
+                string ext = Path.GetExtension(entry.FullName).ToLowerInvariant();
+                if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".bmp" && ext != ".gif" && ext != ".tif" && ext != ".tiff")
+                    continue;
+
+                // Create a result holder for the current image.
+                var imageResult = new ImageResult { FileName = entry.FullName };
+
+                // Extract the image data into a memory stream.
+                using (Stream entryStream = entry.Open())
+                using (MemoryStream ms = new MemoryStream())
                 {
                     entryStream.CopyTo(ms);
                     ms.Position = 0;
 
-                    // ----------------------------------------------------------------
-                    // 9. Recognise supported barcode types within the image.
-                    // ----------------------------------------------------------------
-                    using (var reader = new BarCodeReader(ms,
-                        DecodeType.QR,
-                        DecodeType.Code128,
-                        DecodeType.DataMatrix,
-                        DecodeType.Pdf417,
-                        DecodeType.Aztec,
-                        DecodeType.EAN13))
+                    try
                     {
-                        foreach (var result in reader.ReadBarCodes())
+                        // Initialize the barcode reader for all supported types.
+                        using (BarCodeReader reader = new BarCodeReader(ms, DecodeType.AllSupportedTypes))
                         {
-                            // Store each detected barcode's details.
-                            summary.Add(new BarcodeInfo
+                            // Read all barcodes found in the image.
+                            BarCodeResult[] results = reader.ReadBarCodes();
+                            if (results != null)
                             {
-                                FileName = entry.Name,
-                                CodeType = result.CodeTypeName,
-                                CodeText = result.CodeText
-                            });
+                                foreach (BarCodeResult result in results)
+                                {
+                                    // Capture barcode details.
+                                    var info = new BarcodeInfo
+                                    {
+                                        Type = result.CodeTypeName,
+                                        Text = result.CodeText,
+                                        ReadingQuality = result.ReadingQuality
+                                    };
+                                    imageResult.Barcodes.Add(info);
+                                }
+                            }
                         }
                     }
+                    catch (ArgumentException)
+                    {
+                        // Image loading failed (e.g., corrupted file); skip this entry.
+                        Console.WriteLine($"Skipping unsupported image: {entry.FullName}");
+                    }
                 }
+
+                // Add the processed image result to the summary.
+                summary.Images.Add(imageResult);
             }
         }
 
-        // --------------------------------------------------------------------
-        // 10. Serialise the summary list to a formatted JSON file.
-        // --------------------------------------------------------------------
-        string jsonOutputPath = Path.Combine(tempFolder, "summary.json");
-        var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-        string json = JsonSerializer.Serialize(summary, jsonOptions);
-        File.WriteAllText(jsonOutputPath, json);
+        // Serialize the summary object to formatted JSON.
+        string json = JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true });
 
-        // --------------------------------------------------------------------
-        // 11. Report the processing outcome.
-        // --------------------------------------------------------------------
-        Console.WriteLine($"Processed {summary.Count} barcode(s). Summary written to: {jsonOutputPath}");
+        // Write the JSON output to a file.
+        string outputPath = "summary.json";
+        File.WriteAllText(outputPath, json);
+        Console.WriteLine($"Summary written to {outputPath}");
     }
+}
 
-    /// <summary>
-    /// Simple DTO representing a detected barcode within an image file.
-    /// </summary>
-    class BarcodeInfo
-    {
-        public string FileName { get; set; }
-        public string CodeType { get; set; }
-        public string CodeText { get; set; }
-    }
+/// <summary>
+/// Represents the overall summary containing results for each processed image.
+/// </summary>
+class Summary
+{
+    public List<ImageResult> Images { get; set; } = new List<ImageResult>();
+}
+
+/// <summary>
+/// Holds barcode detection results for a single image file.
+/// </summary>
+class ImageResult
+{
+    public string FileName { get; set; }
+    public List<BarcodeInfo> Barcodes { get; set; } = new List<BarcodeInfo>();
+}
+
+/// <summary>
+/// Details of an individual barcode detected within an image.
+/// </summary>
+class BarcodeInfo
+{
+    public string Type { get; set; }
+    public string Text { get; set; }
+    public double ReadingQuality { get; set; }
 }

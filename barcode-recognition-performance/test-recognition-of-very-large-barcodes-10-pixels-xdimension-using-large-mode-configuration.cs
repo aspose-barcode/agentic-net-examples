@@ -1,8 +1,8 @@
 // Title: Large XDimension Barcode Generation and Recognition Example
-// Description: Demonstrates generating a Code128 barcode with an XDimension larger than 10 pixels and recognizing it using the Large XDimension mode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing how to work with high‑resolution barcodes. It uses key API classes such as BarcodeGenerator, BarCodeReader, QualitySettings, and XDimensionMode to create and decode barcodes that require a large XDimension. Developers often need this pattern for printing barcodes on large labels or for scenarios where increased module size improves scan reliability.
-/// Prompt: Test recognition of very large barcodes (>10 pixels XDimension) using Large mode configuration.
-/// Tags: barcode, code128, large-xdimension, generation, recognition, qualitysettings, aspose.barcode, png
+// Description: Demonstrates generating a Code128 barcode with an XDimension greater than 10 pixels and recognizing it using the Large XDimension mode.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating high‑resolution barcodes and BarCodeReader with QualitySettings.XDimension set to Large for accurate decoding. Developers working with oversized barcodes, custom printing requirements, or high‑density scanning scenarios commonly use these APIs.
+// Prompt: Test recognition of very large barcodes (>10 pixels XDimension) using Large mode configuration.
+// Tags: barcode, code128, large mode, xdimension, generation, recognition, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,70 +10,72 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a Code128 barcode with a large XDimension and then reads it using
-/// the Large XDimension mode to demonstrate handling of very large barcodes.
+/// Demonstrates creating a barcode with a large XDimension and reading it using the Large mode configuration.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode image, reads it back, and cleans up the temporary file.
+    /// Entry point of the example. Generates a barcode, saves it to a temporary file, reads it back,
+    /// and outputs the recognition results to the console.
     /// </summary>
     static void Main()
     {
-        // Define a temporary file path for the generated barcode image.
-        string tempPath = Path.Combine(Path.GetTempPath(), "largeBarcode.png");
+        // --------------------------------------------------------------------
+        // Prepare a unique temporary folder and file path for the barcode image
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "LargeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string barcodePath = Path.Combine(tempFolder, "large_barcode.png");
 
-        // ------------------------------------------------------------
-        // Generate a Code128 barcode with an XDimension greater than 10 pixels.
-        // ------------------------------------------------------------
+        // --------------------------------------------------------------
+        // Generate a Code128 barcode with an XDimension larger than 10px
+        // --------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "LargeXDimTest"))
         {
-            // Set the XDimension to 12 pixels (large module size).
-            generator.Parameters.Barcode.XDimension.Pixels = 12f;
-            // Save the barcode as a PNG image to the temporary location.
-            generator.Save(tempPath, BarCodeImageFormat.Png);
+            // Set the module width to 12 pixels (point unit)
+            generator.Parameters.Barcode.XDimension.Point = 12f;
+            // Save the barcode as a PNG image
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the barcode image was successfully created.
-        if (!File.Exists(tempPath))
+        // -------------------------------------------------
+        // Verify that the barcode image was successfully saved
+        // -------------------------------------------------
+        if (!File.Exists(barcodePath))
         {
             Console.WriteLine("Failed to create barcode image.");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Read the generated barcode using Large XDimension mode.
-        // ------------------------------------------------------------
-        BaseDecodeType decodeType = DecodeType.Code128;
-        using (var reader = new BarCodeReader(tempPath, decodeType))
+        // --------------------------------------------------------------
+        // Recognize the barcode using the Large XDimension mode setting
+        // --------------------------------------------------------------
+        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
         {
-            // Configure the reader to treat the barcode as having a large XDimension.
+            // Enable Large mode to correctly handle the oversized XDimension
             reader.QualitySettings.XDimension = XDimensionMode.Large;
-
-            // Perform the recognition.
             BarCodeResult[] results = reader.ReadBarCodes();
 
-            // Output the number of barcodes detected and their details.
-            Console.WriteLine($"Barcodes read: {results.Length}");
+            Console.WriteLine($"Barcodes read (Large mode): {results.Length}");
             foreach (BarCodeResult result in results)
             {
-                Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
+                Console.WriteLine($"Type: {result.CodeTypeName}, Text: {result.CodeText}, Quality: {result.ReadingQuality}");
             }
         }
 
-        // ------------------------------------------------------------
-        // Clean up the temporary barcode image file.
-        // ------------------------------------------------------------
+        // ------------------------------
+        // Clean up temporary files/folders
+        // ------------------------------
         try
         {
-            File.Delete(tempPath);
+            File.Delete(barcodePath);
+            Directory.Delete(tempFolder);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Could not delete temporary file: {ex.Message}");
+            // Suppress any cleanup exceptions
         }
     }
 }

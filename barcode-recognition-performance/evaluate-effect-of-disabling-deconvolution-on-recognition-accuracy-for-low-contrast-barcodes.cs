@@ -1,73 +1,81 @@
-// Title: Effect of Deconvolution Modes on Low‑Contrast Barcode Recognition
-// Description: Demonstrates how disabling deconvolution impacts the ability of Aspose.BarCode to read a low‑contrast Code128 barcode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and the QualitySettings.Deconvolution property to control deconvolution levels. Developers often need to adjust deconvolution when processing low‑contrast or noisy images to balance speed and accuracy.
+// Title: Effect of Deconvolution Mode on Low‑Contrast Barcode Recognition
+// Description: Demonstrates how disabling deconvolution (Fast mode) versus enabling it (Slow mode) impacts the recognition of a low‑contrast Code128 barcode. The example generates a barcode with similar foreground/background colors and compares detection counts.
+// Category-Description: This example belongs to the Aspose.BarCode recognition category, illustrating the use of BarCodeReader, QualitySettings, and DeconvolutionMode to tune image preprocessing. Developers working with low‑contrast or noisy barcodes often adjust deconvolution to improve accuracy, and this snippet shows typical API usage for evaluating such settings. Suitable for search queries about barcode deconvolution impact.
 // Prompt: Evaluate the effect of disabling deconvolution on recognition accuracy for low‑contrast barcodes.
-// Tags: low-contrast, deconvolution, barcode-recognition, code128, aspose-barcode, generation, quality-settings
+// Tags: code128, low-contrast, deconvolution, recognition, qualitysettings, aspose.barcode, barcodegeneration, barcodereader
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates the impact of different deconvolution settings on recognizing a low‑contrast barcode.
+/// Demonstrates the impact of deconvolution settings on recognizing low‑contrast barcodes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a low‑contrast barcode, reads it with various deconvolution modes, and reports results.
+    /// Entry point. Generates a low‑contrast barcode, reads it with different deconvolution modes,
+    /// and outputs the number of recognized barcodes for each mode.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for the sample barcode
-        string tempFolder = Path.Combine(Path.GetTempPath(), "DeconvTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "lowcontrast.png");
-
-        // Generate a low‑contrast Code128 barcode (black bars on a light‑gray background)
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
+        // ------------------------------------------------------------
+        // Generate a low‑contrast Code128 barcode image in memory
+        // ------------------------------------------------------------
+        byte[] barcodeBytes;
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            generator.Parameters.Barcode.BarColor = Color.Black;
-            generator.Parameters.BackColor = Color.FromArgb(200, 200, 200); // light gray background
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            // Use similar gray values for foreground and background to simulate low contrast
+            generator.Parameters.Barcode.BarColor = Color.FromArgb(100, 100, 100);
+            generator.Parameters.BackColor = Color.FromArgb(120, 120, 120);
+
+            // Save the barcode to a memory stream as PNG and capture the byte array
+            using (var ms = new MemoryStream())
+            {
+                generator.Save(ms, BarCodeImageFormat.Png);
+                barcodeBytes = ms.ToArray();
+            }
         }
 
-        // Read with deconvolution disabled (Fast mode)
-        ReadAndReport(barcodePath, DeconvolutionMode.Fast, "Deconvolution Fast (disabled)");
+        // ------------------------------------------------------------
+        // Recognize the barcode with deconvolution disabled (Fast mode)
+        // ------------------------------------------------------------
+        int countFast = ReadBarcode(barcodeBytes, DeconvolutionMode.Fast);
 
-        // Read with default deconvolution (Normal mode)
-        ReadAndReport(barcodePath, DeconvolutionMode.Normal, "Deconvolution Normal (enabled)");
+        // ------------------------------------------------------------
+        // Recognize the barcode with deconvolution enabled (Slow mode)
+        // ------------------------------------------------------------
+        int countSlow = ReadBarcode(barcodeBytes, DeconvolutionMode.Slow);
 
-        // Optional: read with heavy deconvolution (Slow mode) for comparison
-        ReadAndReport(barcodePath, DeconvolutionMode.Slow, "Deconvolution Slow (max)");
-
-        // Cleanup temporary files (optional)
-        try { Directory.Delete(tempFolder, true); } catch { }
+        // Output the results for comparison
+        Console.WriteLine($"Deconvolution Fast (minimal processing): recognized {countFast} barcode(s).");
+        Console.WriteLine($"Deconvolution Slow (heavy processing):   recognized {countSlow} barcode(s).");
     }
 
     /// <summary>
-    /// Reads a barcode image using the specified deconvolution mode and writes the results to the console.
+    /// Reads barcodes from an image byte array using the specified deconvolution mode.
     /// </summary>
-    /// <param name="imagePath">Path to the barcode image.</param>
-    /// <param name="deconvMode">Deconvolution mode to apply during recognition.</param>
-    /// <param name="label">Label used in console output to identify the test case.</param>
-    static void ReadAndReport(string imagePath, DeconvolutionMode deconvMode, string label)
+    /// <param name="imageData">The image data containing the barcode.</param>
+    /// <param name="mode">The deconvolution mode to apply (Fast or Slow).</param>
+    /// <returns>The number of barcodes detected.</returns>
+    static int ReadBarcode(byte[] imageData, DeconvolutionMode mode)
     {
-        using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
+        // Load the image from the byte array into a memory stream
+        using (var stream = new MemoryStream(imageData))
         {
-            // Simulate low‑quality conditions for the recognition engine
-            reader.QualitySettings.BarcodeQuality = BarcodeQualityMode.Low;
-            reader.QualitySettings.Deconvolution = deconvMode;
-
-            // Perform barcode detection
-            BarCodeResult[] results = reader.ReadBarCodes();
-            Console.WriteLine($"{label}: Detected {results.Length} barcode(s)");
-            foreach (var result in results)
+            // Initialize the reader for Code128 symbology
+            using (var reader = new BarCodeReader(stream, DecodeType.Code128))
             {
-                Console.WriteLine($"  CodeText: {result.CodeText}");
-                Console.WriteLine($"  Type: {result.CodeTypeName}");
-                Console.WriteLine($"  ReadingQuality: {result.ReadingQuality}");
+                // Apply the requested deconvolution setting
+                reader.QualitySettings.Deconvolution = mode;
+
+                // Perform recognition and return the count of results
+                BarCodeResult[] results = reader.ReadBarCodes();
+                return results.Length;
             }
         }
     }

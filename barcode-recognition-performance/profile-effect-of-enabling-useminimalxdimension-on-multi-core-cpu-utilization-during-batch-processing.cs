@@ -1,135 +1,110 @@
-// Title: Demonstrate barcode batch processing with and without UseMinimalXDimension
-// Description: This example generates a set of Code128 barcode images, then reads them in a multithreaded batch, comparing normal X‑dimension mode to the minimal X‑dimension mode.
-// Category-Description: Shows Aspose.BarCode batch recognition techniques, focusing on ProcessorSettings for multi‑core utilization and QualitySettings.XDimension options. Developers working with high‑volume barcode scanning can learn how to configure threading and X‑dimension modes to optimize performance and accuracy.
+// Title: Batch barcode reading performance with XDimension modes
+// Description: Demonstrates reading a batch of Code128 barcodes using normal XDimension and UseMinimalXDimension, measuring execution time for each scenario.
+// Category-Description: This example belongs to the Aspose.BarCode reading and performance tuning category. It showcases the use of BarCodeReader, ProcessorSettings, and QualitySettings to control multithreaded execution and XDimension handling. Typical use cases include high‑throughput barcode scanning, batch image processing, and profiling the impact of different quality settings on CPU utilization. Developers often need to benchmark and optimize barcode recognition pipelines for multi‑core environments.
 // Prompt: Profile the effect of enabling UseMinimalXDimension on multi‑core CPU utilization during batch processing.
-// Tags: barcode, code128, batch processing, multithreading, useminimalxdimension, qualitysettings, processorsettings, aspose.barcode
+// Tags: barcode, code128, reading, performance, multithreading, xdimension, aspose.barcode, qualitysettings
 
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Diagnostics;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Contains the entry point and helper methods for demonstrating batch barcode recognition
-/// with different X‑dimension settings.
+/// Demonstrates batch processing of barcode images with different XDimension settings
+/// and measures performance using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates sample barcode images, configures multithreaded processing, and runs
-    /// recognition twice—once with normal X‑dimension mode and once with minimal X‑dimension mode.
+    /// Generates sample barcode images, configures multithreaded processing,
+    /// reads the barcodes using normal and minimal XDimension modes,
+    /// and outputs timing results.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the batch
-        string batchFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(batchFolder);
+        // Create a dedicated temporary folder for generated barcode images
+        string tempFolder = Path.Combine(Path.GetTempPath(), "Batch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images
+        // Generate sample barcode images and collect their file paths
         List<string> barcodeFiles = new List<string>();
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i <= 5; i++)
         {
-            string filePath = Path.Combine(batchFolder, $"barcode_{i}.png");
-            string codeText = $"Test{i}";
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+            string codeText = $"Sample{i:D3}";
+            string filePath = Path.Combine(tempFolder, $"barcode_{i}.png");
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
-                // Save each barcode as a PNG file
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
             barcodeFiles.Add(filePath);
         }
 
-        // Ensure multithreaded processing is enabled
+        // Configure multithreaded processor settings to utilize all available cores
         BarCodeReader.ProcessorSettings.UseAllCores = true;
         BarCodeReader.ProcessorSettings.UseOnlyThisCoresCount = Environment.ProcessorCount;
         BarCodeReader.ProcessorSettings.MaxAdditionalAllowedThreads = Environment.ProcessorCount * 2;
 
-        // Process batch without UseMinimalXDimension (Normal mode)
-        Console.WriteLine("Processing batch with XDimensionMode.Normal");
-        ProcessBatch(barcodeFiles, useMinimalXDimension: false);
-
-        // Process batch with UseMinimalXDimension
-        Console.WriteLine("Processing batch with XDimensionMode.UseMinimalXDimension");
-        ProcessBatch(barcodeFiles, useMinimalXDimension: true);
-
-        // Cleanup temporary folder
-        try
+        // ------------------------------------------------------------
+        // Scenario 1: Default XDimension (Normal)
+        // ------------------------------------------------------------
+        Stopwatch swNormal = Stopwatch.StartNew();
+        int totalFoundNormal = 0;
+        foreach (string file in barcodeFiles)
         {
-            foreach (var file in barcodeFiles)
-            {
-                if (File.Exists(file))
-                {
-                    File.Delete(file);
-                }
-            }
-            Directory.Delete(batchFolder, true);
-        }
-        catch
-        {
-            // Ignore cleanup errors
-        }
-    }
-
-    /// <summary>
-    /// Reads a collection of barcode image files using the specified X‑dimension mode
-    /// and reports recognition results and timing.
-    /// </summary>
-    /// <param name="files">List of image file paths to process.</param>
-    /// <param name="useMinimalXDimension">If true, enables XDimensionMode.UseMinimalXDimension; otherwise uses Normal mode.</param>
-    static void ProcessBatch(List<string> files, bool useMinimalXDimension)
-    {
-        int totalBarcodes = 0;
-        Stopwatch watch = Stopwatch.StartNew();
-
-        foreach (string file in files)
-        {
-            if (!File.Exists(file))
-            {
-                Console.WriteLine($"File not found: {file}");
-                continue;
-            }
-
             try
             {
-                // Initialize reader for Code128 barcodes
-                using (var reader = new BarCodeReader(file, DecodeType.Code128))
+                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.Code128))
                 {
-                    // Configure X‑dimension mode based on the flag
-                    if (useMinimalXDimension)
-                    {
-                        reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
-                        reader.QualitySettings.MinimalXDimension = 1f;
-                    }
-                    else
-                    {
-                        reader.QualitySettings.XDimension = XDimensionMode.Normal;
-                    }
-
-                    // Perform recognition
+                    // Set XDimension mode to Normal for explicitness
+                    reader.QualitySettings.XDimension = XDimensionMode.Normal;
                     BarCodeResult[] results = reader.ReadBarCodes();
-                    totalBarcodes += results.Length;
-
-                    // Output each recognized barcode
-                    foreach (BarCodeResult result in results)
-                    {
-                        Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
-                    }
+                    totalFoundNormal += results.Length;
                 }
             }
             catch (ArgumentException ex)
             {
-                // Handle files that cannot be loaded as barcodes
-                Console.WriteLine($"Skipping file due to load error: {ex.Message}");
+                Console.WriteLine($"Failed to read {file}: {ex.Message}");
             }
         }
+        swNormal.Stop();
+        Console.WriteLine($"Normal XDimension - Barcodes read: {totalFoundNormal}, Time: {swNormal.ElapsedMilliseconds} ms");
 
-        watch.Stop();
-        Console.WriteLine($"Total barcodes read: {totalBarcodes}");
-        Console.WriteLine($"Recognition time: {watch.ElapsedMilliseconds} ms");
-        Console.WriteLine();
+        // ------------------------------------------------------------
+        // Scenario 2: UseMinimalXDimension
+        // ------------------------------------------------------------
+        Stopwatch swMinimal = Stopwatch.StartNew();
+        int totalFoundMinimal = 0;
+        foreach (string file in barcodeFiles)
+        {
+            try
+            {
+                using (BarCodeReader reader = new BarCodeReader(file, DecodeType.Code128))
+                {
+                    // Enable minimal XDimension mode and set a low threshold
+                    reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
+                    reader.QualitySettings.MinimalXDimension = 1f;
+                    BarCodeResult[] results = reader.ReadBarCodes();
+                    totalFoundMinimal += results.Length;
+                }
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"Failed to read {file}: {ex.Message}");
+            }
+        }
+        swMinimal.Stop();
+        Console.WriteLine($"UseMinimalXDimension - Barcodes read: {totalFoundMinimal}, Time: {swMinimal.ElapsedMilliseconds} ms");
+
+        // Cleanup temporary files and folder
+        foreach (string file in barcodeFiles)
+        {
+            try { File.Delete(file); } catch { }
+        }
+        try { Directory.Delete(tempFolder, true); } catch { }
     }
 }

@@ -1,78 +1,74 @@
-// Title: Adjust XDimension for 1D Barcode Generation and Recognition
-// Description: Demonstrates setting XDimension for a Code128 barcode and configuring reader quality settings to use a minimal element width of 3 pixels.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create a 1D barcode, and BarCodeReader with QualitySettings to fine‑tune detection parameters. Developers commonly need to control XDimension for accurate printing and reliable scanning, especially when matching industry‑standard element sizes.
+// Title: Adjust XDimension for Accurate 1D Barcode Reading
+// Description: Demonstrates generating a Code128 barcode and reading it with Aspose.BarCode while configuring QualitySettings to use a minimal XDimension of 3 pixels, matching typical 1D barcode element widths.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator to create barcodes, BarCodeReader to decode them, and QualitySettings to fine‑tune reading parameters such as XDimension. Developers working with 1D barcodes often need to adjust these settings to improve detection accuracy on low‑resolution images or custom scanning hardware.
 // Prompt: Adjust QualitySettings.XDimension to 3 pixels to match typical 1D barcode element widths.
-// Tags: barcode, code128, generation, recognition, xdimension, qualitysettings, png, aspose.barcode
+// Tags: barcode, code128, generation, recognition, qualitysettings, xdimension, png, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code128 barcode, adjusts XDimension settings,
-/// reads the barcode back, and cleans up temporary files.
+/// Sample program that creates a Code128 barcode image, then reads it back
+/// using Aspose.BarCode with customized QualitySettings to enforce a minimal
+/// XDimension of 3 pixels.
 /// </summary>
 class Program
 {
     /// <summary>
     /// Entry point of the application.
-    /// Generates a barcode, configures reader quality settings, outputs detection results,
-    /// and removes temporary artifacts.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the demo files
-        string tempDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string barcodePath = Path.Combine(tempDir, "sample.png");
+        // --------------------------------------------------------------------
+        // Create a temporary folder for the sample barcode image
+        // --------------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
+        string imagePath = Path.Combine(tempFolder, "code128.png");
 
-        // ------------------------------------------------------------
-        // Generate a simple Code128 barcode with a custom XDimension
-        // ------------------------------------------------------------
+        // --------------------------------------------------------------------
+        // Generate a simple Code128 barcode and save it to a PNG file
+        // --------------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ASPOSE"))
         {
-            // Set XDimension to 2 pixels (typical for 1D barcodes)
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-            // Save the generated barcode as a PNG image
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // Read the barcode using adjusted QualitySettings
-        // ------------------------------------------------------------
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
+        // --------------------------------------------------------------------
+        // Read the barcode with adjusted QualitySettings
+        // --------------------------------------------------------------------
+        using (var reader = new BarCodeReader(imagePath, DecodeType.AllSupportedTypes))
         {
             // Enable minimal XDimension mode and set the minimal element size to 3 pixels
             reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
             reader.QualitySettings.MinimalXDimension = 3f;
 
-            // Perform barcode detection
-            BarCodeResult[] results = reader.ReadBarCodes();
-            foreach (var result in results)
+            // Iterate through all detected barcodes and output their details
+            foreach (var result in reader.ReadBarCodes())
             {
-                Console.WriteLine($"Detected CodeText: {result.CodeText}");
-                Console.WriteLine($"Detected Symbology: {result.CodeTypeName}");
-                Console.WriteLine($"Reading Quality: {result.ReadingQuality}");
+                Console.WriteLine($"CodeText: {result.CodeText}");
+                Console.WriteLine($"CodeType: {result.CodeTypeName}");
+                Console.WriteLine($"ReadingQuality: {result.ReadingQuality}");
             }
         }
 
-        // ------------------------------------------------------------
+        // --------------------------------------------------------------------
         // Clean up temporary files and directories
-        // ------------------------------------------------------------
+        // --------------------------------------------------------------------
         try
         {
-            if (File.Exists(barcodePath))
-                File.Delete(barcodePath);
-            if (Directory.Exists(tempDir))
-                Directory.Delete(tempDir, true);
+            if (File.Exists(imagePath))
+                File.Delete(imagePath);
+            if (Directory.Exists(tempFolder))
+                Directory.Delete(tempFolder);
         }
         catch
         {
-            // Ignore any errors that occur during cleanup
+            // Ignore any cleanup errors
         }
     }
 }

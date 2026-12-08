@@ -1,27 +1,23 @@
-// Title: Performance graph of barcode recognition time vs XDimension values
-// Description: Demonstrates measuring recognition time for Code128 barcodes while varying XDimensionMode settings and outputs CSV data for graphing.
-// Category-Description: This example belongs to the Aspose.BarCode performance testing category. It shows how to generate barcodes, configure QualitySettings.XDimension, and use BarCodeReader to measure processing time. Developers often need to benchmark recognition speed across different XDimension modes for optimization and reporting.
+// Title: Performance Benchmark of Barcode Recognition Across XDimension Settings
+// Description: Demonstrates generating sample Code128 barcodes and measuring recognition time using different XDimension quality settings, outputting the results in CSV format.
+// Category-Description: This example belongs to the Aspose.BarCode performance testing category, showcasing the use of BarcodeGenerator for image creation and BarCodeReader with QualitySettings for recognition. Developers often need to evaluate how XDimension variations affect decoding speed, especially when optimizing scanning applications. The key API classes include BarcodeGenerator, BarCodeReader, XDimensionMode, and QualitySettings, which are commonly used for generating barcodes, configuring recognition parameters, and gathering performance metrics.
 // Prompt: Generate performance graphs comparing recognition time versus XDimension values for a sample dataset.
-// Tags: barcode, performance, xdimension, code128, aspose.barcode, benchmarking, csv
+// Tags: barcode symbology, performance, recognition, xdimension, aspose.barcode, code128, csv output
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
-using Aspose.BarCode;
+using System.Diagnostics;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates sample Code128 barcodes, measures recognition time
-/// for different XDimensionMode settings, and outputs CSV data suitable for performance graphs.
+/// Provides a sample that benchmarks barcode recognition time across different XDimension settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates temporary barcodes, runs recognition benchmarks, prints results, and cleans up.
+    /// Entry point of the application. Generates sample barcodes, runs recognition benchmarks,
+    /// outputs CSV data, and cleans up temporary files.
     /// </summary>
     static void Main()
     {
@@ -29,85 +25,84 @@ class Program
         string tempFolder = Path.Combine(Path.GetTempPath(), "Perf_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate a set of sample barcode images
-        List<string> barcodeFiles = new List<string>();
+        // Generate a set of sample barcode images (Code128)
         int sampleCount = 5;
-        for (int i = 1; i <= sampleCount; i++)
+        var barcodeFiles = new string[sampleCount];
+        for (int i = 0; i < sampleCount; i++)
         {
-            string codeText = $"Sample{i:D2}";
-            string filePath = Path.Combine(tempFolder, $"code{i:D2}.png");
+            string codeText = $"Sample{i + 1:D2}";
+            string filePath = Path.Combine(tempFolder, $"barcode_{i + 1}.png");
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
             {
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            barcodeFiles.Add(filePath);
+            barcodeFiles[i] = filePath;
         }
 
-        // Define the XDimension modes to be tested
-        var modes = new List<(XDimensionMode mode, string name, bool setMinimal)>
+        // Define the XDimension quality modes to be evaluated
+        var modes = new[]
         {
-            (XDimensionMode.Normal, "Normal", false),
-            (XDimensionMode.Small, "Small", false),
-            (XDimensionMode.UseMinimalXDimension, "UseMinimalXDimension", true)
+            XDimensionMode.Normal,
+            XDimensionMode.Small,
+            XDimensionMode.UseMinimalXDimension
         };
 
-        // Output CSV header
-        Console.WriteLine("XDimensionMode,TotalTimeMs,AvgTimeMs,TotalRecognized");
+        // Output CSV header for later analysis
+        Console.WriteLine("Mode,MinimalXDimension,TimeMs,BarcodesRead");
 
-        // Iterate over each mode and measure recognition performance
-        foreach (var (mode, name, setMinimal) in modes)
+        // Perform recognition benchmark for each XDimension mode
+        foreach (var mode in modes)
         {
-            Stopwatch sw = Stopwatch.StartNew();
-            int totalRecognized = 0;
+            Stopwatch sw = new Stopwatch();
+            int totalRead = 0;
+            sw.Start();
 
-            // Process each generated barcode file
-            foreach (string file in barcodeFiles)
+            // Recognize each generated barcode using the current mode
+            foreach (var file in barcodeFiles)
             {
-                if (!File.Exists(file))
+                BaseDecodeType decodeType = DecodeType.Code128;
+                using (var reader = new BarCodeReader(file, decodeType))
                 {
-                    Console.WriteLine($"Warning: file not found {file}");
-                    continue;
-                }
-
-                using (var reader = new BarCodeReader(file, DecodeType.Code128))
-                {
-                    // Apply the current XDimension mode
+                    // Apply the XDimension setting
                     reader.QualitySettings.XDimension = mode;
 
-                    // Optionally set a minimal XDimension value
-                    if (setMinimal)
+                    // If using minimal XDimension, set an explicit value
+                    if (mode == XDimensionMode.UseMinimalXDimension)
                     {
                         reader.QualitySettings.MinimalXDimension = 1;
                     }
 
-                    // Perform recognition and count results
-                    BarCodeResult[] results = reader.ReadBarCodes();
-                    totalRecognized += results?.Length ?? 0;
+                    // Read barcodes and accumulate count
+                    var results = reader.ReadBarCodes();
+                    totalRead += results.Length;
                 }
             }
 
             sw.Stop();
-            double avgTime = sw.Elapsed.TotalMilliseconds / barcodeFiles.Count;
-
-            // Output CSV line with aggregated results for this mode
-            Console.WriteLine($"{name},{sw.Elapsed.TotalMilliseconds:F2},{avgTime:F2},{totalRecognized}");
+            double elapsedMs = sw.Elapsed.TotalMilliseconds;
+            string modeName = mode.ToString();
+            string minimalX = mode == XDimensionMode.UseMinimalXDimension ? "1" : "";
+            Console.WriteLine($"{modeName},{minimalX},{elapsedMs:F2},{totalRead}");
         }
 
         // Clean up temporary files and folder
         try
         {
-            foreach (string file in barcodeFiles)
+            foreach (var file in barcodeFiles)
             {
                 if (File.Exists(file))
                 {
                     File.Delete(file);
                 }
             }
-            Directory.Delete(tempFolder, true);
+            if (Directory.Exists(tempFolder))
+            {
+                Directory.Delete(tempFolder, true);
+            }
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Cleanup warning: {ex.Message}");
+            // Ignore any cleanup errors
         }
     }
 }

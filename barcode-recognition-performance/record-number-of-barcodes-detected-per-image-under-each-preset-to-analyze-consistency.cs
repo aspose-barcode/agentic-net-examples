@@ -1,8 +1,8 @@
-// Title: Barcode detection count per image across quality presets
-// Description: Demonstrates generating sample barcodes, recognizing them with different quality settings, and recording how many barcodes are detected per image.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating images, BarCodeReader for decoding, and QualitySettings presets to control recognition performance and accuracy. Typical use cases include batch processing of scanned documents, quality analysis of barcode scanners, and automated testing of detection consistency across different settings.
+// Title: Barcode Detection Count per Image Across Quality Presets
+// Description: Demonstrates generating sample barcodes, applying different quality presets during recognition, and reporting the number of barcodes detected in each image.
+// Category-Description: Shows how to use Aspose.BarCode's BarcodeGenerator to create barcodes and BarCodeReader with QualitySettings presets to recognize them. Typical use cases include batch processing, performance tuning, and consistency checks across different recognition settings. Developers often need to compare detection results when adjusting quality levels for speed versus accuracy.
 // Prompt: Record the number of barcodes detected per image under each preset to analyze consistency.
-// Tags: barcode symbology, recognition, quality settings, aspose.barcode, generation, detection, csharp
+// Tags: barcode, detection, qualitysettings, batch, aspose.barcode, csharp, barcoderecognition, barcodegeneration
 
 using System;
 using System.IO;
@@ -10,133 +10,94 @@ using System.Collections.Generic;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating barcode images, recognizing them with various quality presets,
-/// and recording detection counts per image.
+/// Generates sample barcode images, reads them using various quality presets,
+/// and outputs the count of detected barcodes per image for each preset.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, runs recognition with different quality settings,
-    /// and outputs detection counts.
+    /// Entry point of the example. Creates temporary barcode images, iterates over
+    /// quality presets, reads each image, and prints detection counts.
     /// </summary>
     static void Main()
     {
-        // Create a temporary folder for generated barcode images
+        // Create a dedicated temporary folder for generated images
         string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Generate sample barcode images and collect their file paths
+        // List to hold paths of generated barcode images
         var imageFiles = new List<string>();
-        GenerateBarcodeImage(EncodeTypes.Code128, "CODE128_SAMPLE", Path.Combine(tempFolder, "code128.png"));
-        imageFiles.Add(Path.Combine(tempFolder, "code128.png"));
-        GenerateBarcodeImage(EncodeTypes.QR, "QR_SAMPLE_TEXT", Path.Combine(tempFolder, "qr.png"));
-        imageFiles.Add(Path.Combine(tempFolder, "qr.png"));
-        GenerateBarcodeImage(EncodeTypes.DataMatrix, "DM_SAMPLE", Path.Combine(tempFolder, "datamatrix.png"));
-        imageFiles.Add(Path.Combine(tempFolder, "datamatrix.png"));
 
-        // Define recognition quality presets to be tested
-        var presets = new Dictionary<string, QualitySettings>
+        // ---- Generate Code128 barcode ----
+        string code128Path = Path.Combine(tempFolder, "code128.png");
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "ABC123"))
         {
-            { "HighPerformance", QualitySettings.HighPerformance },
-            { "NormalQuality", QualitySettings.NormalQuality },
-            { "HighQuality", QualitySettings.HighQuality },
-            { "MaxQuality", QualitySettings.MaxQuality }
-        };
+            generator.Save(code128Path, BarCodeImageFormat.Png);
+        }
+        imageFiles.Add(code128Path);
 
-        // Store detection counts per image for each preset
-        var results = new Dictionary<string, Dictionary<string, int>>();
-
-        // Iterate over each quality preset
-        foreach (var presetEntry in presets)
+        // ---- Generate QR code ----
+        string qrPath = Path.Combine(tempFolder, "qr.png");
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            string presetName = presetEntry.Key;
-            QualitySettings preset = presetEntry.Value;
-            var countsPerImage = new Dictionary<string, int>();
+            generator.Save(qrPath, BarCodeImageFormat.Png);
+        }
+        imageFiles.Add(qrPath);
 
-            // Process each generated image with the current preset
+        // ---- Generate DataMatrix barcode ----
+        string dmPath = Path.Combine(tempFolder, "datamatrix.png");
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "DM-001"))
+        {
+            generator.Save(dmPath, BarCodeImageFormat.Png);
+        }
+        imageFiles.Add(dmPath);
+
+        // Define the quality presets to evaluate
+        string[] presetNames = { "HighPerformance", "NormalQuality", "HighQuality", "MaxQuality" };
+
+        // Process each preset and report detection counts per image
+        foreach (string presetName in presetNames)
+        {
+            Console.WriteLine($"Preset: {presetName}");
             foreach (string filePath in imageFiles)
             {
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine($"File not found: {filePath}");
-                    countsPerImage[Path.GetFileName(filePath)] = 0;
+                    Console.WriteLine($"  File not found: {Path.GetFileName(filePath)}");
                     continue;
                 }
 
-                try
+                // Initialize the reader for all supported barcode types
+                using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
                 {
-                    // Initialize the reader with all relevant symbologies
-                    using (var reader = new BarCodeReader(
-                        filePath,
-                        DecodeType.Code128,
-                        DecodeType.QR,
-                        DecodeType.DataMatrix,
-                        DecodeType.Aztec,
-                        DecodeType.Pdf417,
-                        DecodeType.Planet,
-                        DecodeType.MicroQR))
+                    // Apply the current quality preset
+                    switch (presetName)
                     {
-                        // Apply the current quality setting
-                        reader.QualitySettings = preset;
-
-                        // Perform recognition and count detected barcodes
-                        var barcodes = reader.ReadBarCodes();
-                        countsPerImage[Path.GetFileName(filePath)] = barcodes.Length;
+                        case "HighPerformance":
+                            reader.QualitySettings = QualitySettings.HighPerformance;
+                            break;
+                        case "NormalQuality":
+                            reader.QualitySettings = QualitySettings.NormalQuality;
+                            break;
+                        case "HighQuality":
+                            reader.QualitySettings = QualitySettings.HighQuality;
+                            break;
+                        case "MaxQuality":
+                            reader.QualitySettings = QualitySettings.MaxQuality;
+                            break;
                     }
+
+                    // Perform barcode detection
+                    BarCodeResult[] results = reader.ReadBarCodes();
+                    int count = results.Length;
+                    Console.WriteLine($"  {Path.GetFileName(filePath)}: {count} barcode(s) detected");
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error reading {filePath} with preset {presetName}: {ex.Message}");
-                    countsPerImage[Path.GetFileName(filePath)] = 0;
-                }
-            }
-
-            // Save the counts for this preset
-            results[presetName] = countsPerImage;
-        }
-
-        // Output the collected detection data
-        Console.WriteLine("Barcode detection counts per image under each quality preset:");
-        foreach (var presetResult in results)
-        {
-            Console.WriteLine($"Preset: {presetResult.Key}");
-            foreach (var imageCount in presetResult.Value)
-            {
-                Console.WriteLine($"  Image: {imageCount.Key} - Detected: {imageCount.Value}");
             }
         }
 
-        // Cleanup temporary files and folder
-        try
-        {
-            foreach (var file in imageFiles)
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-            }
-            Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // Ignore cleanup errors
-        }
-    }
-
-    /// <summary>
-    /// Generates a barcode image using the specified encoding type and text.
-    /// </summary>
-    /// <param name="encodeType">The barcode symbology to encode.</param>
-    /// <param name="codeText">The text or data to encode.</param>
-    /// <param name="outputPath">The file path where the image will be saved.</param>
-    static void GenerateBarcodeImage(BaseEncodeType encodeType, string codeText, string outputPath)
-    {
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
-        {
-            // No additional parameters needed; default sizing adapts to content
-            generator.Save(outputPath, BarCodeImageFormat.Png);
-        }
+        // Optional cleanup: delete the temporary folder and its contents
+        // Directory.Delete(tempFolder, true);
     }
 }

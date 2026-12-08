@@ -1,59 +1,51 @@
-// Title: Demonstrate toggling UseMinimalXDimension in barcode reading
-// Description: Shows how to enable UseMinimalXDimension for barcode reading, then reset to normal to restore default element size handling.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates using BarcodeGenerator to create a barcode image and BarCodeReader with QualitySettings to control X-dimension handling. Developers often need to adjust X-dimension for precise scanning or to revert to default behavior after custom processing. The key API classes shown are BarcodeGenerator, BarCodeReader, and QualitySettings, useful for creating, reading, and fine‑tuning barcode images.
+// Title: Demonstrate toggling UseMinimalXDimension for barcode reading
+// Description: Shows how to enable UseMinimalXDimension when reading a barcode and then deactivate it to revert to normal element size handling.
+// Category-Description: This example belongs to the Aspose.BarCode reading configuration category. It illustrates the use of BarCodeReader, QualitySettings, and XDimensionMode to control barcode element size detection. Developers often need to adjust X‑dimension handling for low‑resolution images or specific scanning requirements, and then restore default behavior for subsequent operations. This snippet serves as a reference for configuring and resetting X‑dimension modes in barcode recognition workflows.
 // Prompt: Deactivate UseMinimalXDimension after processing to restore default element size handling.
-// Tags: barcode, code128, generation, recognition, useminimalxdimension, png, aspose.barcode
+// Tags: barcode, xdimension, usedimensions, code128, reading, aspose.barcode, generation, recognition
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Code128 barcode, reads it with
-/// UseMinimalXDimension enabled, then deactivates the setting to
-/// restore normal X‑dimension handling.
+/// Demonstrates enabling and then disabling UseMinimalXDimension when reading a barcode using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes barcode generation,
-    /// reading with custom X‑dimension settings, and cleanup.
+    /// Entry point that generates a Code128 barcode, reads it with minimal X‑dimension mode, then resets to normal mode.
     /// </summary>
     static void Main()
     {
         // Create a unique temporary folder for the demo files
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        string tempFolder = Path.Combine(Path.GetTempPath(), "UseMinimalXDimDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
         // Define the full path for the generated barcode image
-        string barcodePath = Path.Combine(tempFolder, "code128.png");
+        string barcodePath = Path.Combine(tempFolder, "barcode.png");
 
-        // Generate a Code128 barcode and save it as a PNG file
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
+        // Generate a simple Code128 barcode and save it as PNG
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "AsposeDemo"))
         {
             generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
-
-        // Verify that the barcode image was successfully created
-        if (!File.Exists(barcodePath))
-        {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
         }
 
         // Read the barcode with UseMinimalXDimension enabled
         using (var reader = new BarCodeReader(barcodePath, DecodeType.Code128))
         {
-            // Enable minimal X‑dimension mode and set a custom minimal value
+            // Configure quality settings to use minimal X dimension
             reader.QualitySettings.XDimension = XDimensionMode.UseMinimalXDimension;
             reader.QualitySettings.MinimalXDimension = 1f;
 
-            // Perform the read operation under the custom setting
-            var resultsWithMinimal = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes read with UseMinimalXDimension: {resultsWithMinimal.Length}");
-            foreach (var result in resultsWithMinimal)
+            // Perform the read operation
+            BarCodeResult[] results = reader.ReadBarCodes();
+            Console.WriteLine($"Read with UseMinimalXDimension: {results.Length} barcode(s) found.");
+            foreach (var result in results)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
@@ -61,10 +53,10 @@ class Program
             // Deactivate UseMinimalXDimension by resetting to Normal mode
             reader.QualitySettings.XDimension = XDimensionMode.Normal;
 
-            // Perform the read operation again with default X‑dimension handling
-            var resultsAfterReset = reader.ReadBarCodes();
-            Console.WriteLine($"Barcodes read after deactivating UseMinimalXDimension: {resultsAfterReset.Length}");
-            foreach (var result in resultsAfterReset)
+            // Optionally read again with default handling
+            BarCodeResult[] defaultResults = reader.ReadBarCodes();
+            Console.WriteLine($"Read after deactivating UseMinimalXDimension (Normal mode): {defaultResults.Length} barcode(s) found.");
+            foreach (var result in defaultResults)
             {
                 Console.WriteLine($"{result.CodeTypeName}: {result.CodeText}");
             }
@@ -73,12 +65,13 @@ class Program
         // Clean up temporary files and folder
         try
         {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
+            if (File.Exists(barcodePath))
+                File.Delete(barcodePath);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignored - cleanup failure should not affect program outcome
+            // Ignore any cleanup errors
         }
     }
 }
