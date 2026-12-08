@@ -1,94 +1,103 @@
-// Title: XML Serialization of Barcode Settings via JSON Input
-// Description: Demonstrates deserializing barcode configuration from JSON, generating a barcode with Aspose.BarCode, and exporting the generator settings to XML.
-// Category-Description: This example belongs to the Aspose.BarCode generation and serialization category. It showcases the use of BarcodeGenerator, EncodeTypes, and the ExportToXml method to convert runtime barcode settings into an XML representation. Typical scenarios include persisting barcode configurations, transmitting settings between services, or debugging generation parameters. Developers working with barcode creation and configuration persistence often need to serialize settings to XML or JSON for storage or API communication.
-// Prompt: Integrate XML serialization of barcode settings into a web API that accepts configuration JSON and returns XML.
-// Tags: barcode, symbology, json, xml, serialization, generation, aspose.barcode
+// Title: XML Serialization of Barcode Settings for Web API
+// Description: Demonstrates converting barcode configuration JSON to Aspose.BarCode XML, then generating a barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode serialization category, showing how to use BarcodeGenerator, ExportToXml, and ImportFromXml. Typical use cases include persisting barcode settings, transferring configurations via web services, and recreating barcodes from stored XML. Developers often need to serialize settings for APIs, databases, or configuration files.
+/// Prompt: Integrate XML serialization of barcode settings into a web API that accepts configuration JSON and returns XML.
+/// Tags: barcode, serialization, xml, json, aspose.barcode, qrcode, image, webapi
 
 using System;
 using System.IO;
+using System.Text;
 using System.Text.Json;
+using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates converting a JSON barcode configuration into an XML representation using Aspose.BarCode.
+/// Represents barcode configuration received from a client.
+/// </summary>
+class BarcodeConfig
+{
+    public string Symbology { get; set; }
+    public string CodeText { get; set; }
+    public float XDimensionPixels { get; set; }
+    public string BarColor { get; set; }
+}
+
+/// <summary>
+/// Demonstrates barcode configuration serialization and image generation.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Represents the JSON payload structure expected by the API.
+    /// Entry point that processes a sample JSON configuration, exports to XML, and creates a barcode image.
     /// </summary>
-    class BarcodeRequest
+    static void Main(string[] args)
     {
-        public string Symbology { get; set; }
-        public string CodeText { get; set; }
-        public float? XDimension { get; set; }
-    }
+        // Sample JSON configuration (in a real web API this would come from the request body)
+        string json = "{\"Symbology\":\"QRCode\",\"CodeText\":\"Hello World\",\"XDimensionPixels\":3,\"BarColor\":\"Blue\"}";
 
-    /// <summary>
-    /// Entry point of the example. Deserializes JSON, creates a barcode generator, and exports its configuration to XML.
-    /// </summary>
-    static void Main()
-    {
-        // Simulated JSON payload received by a web API
-        string jsonPayload = @"{
-            ""Symbology"": ""QR"",
-            ""CodeText"": ""Hello, Aspose!"",
-            ""XDimension"": 2.5
-        }";
-
-        // Deserialize JSON to request object
-        BarcodeRequest request;
+        // Deserialize JSON into a strongly‑typed configuration object
+        BarcodeConfig config;
         try
         {
-            request = JsonSerializer.Deserialize<BarcodeRequest>(jsonPayload);
+            config = JsonSerializer.Deserialize<BarcodeConfig>(json);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Failed to parse JSON: {ex.Message}");
-            return;
-        }
-
-        // Validate required fields
-        if (request == null || string.IsNullOrWhiteSpace(request.Symbology) || string.IsNullOrWhiteSpace(request.CodeText))
-        {
-            Console.WriteLine("Invalid request data.");
+            Console.WriteLine($"JSON deserialization failed: {ex.Message}");
             return;
         }
 
         // Resolve symbology name to BaseEncodeType using reflection
-        var field = typeof(EncodeTypes).GetField(request.Symbology);
+        FieldInfo field = typeof(EncodeTypes).GetField(config.Symbology);
         if (field == null)
         {
-            Console.WriteLine($"Unknown symbology: {request.Symbology}");
+            Console.WriteLine($"Unknown symbology: {config.Symbology}");
             return;
         }
 
         BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
 
-        // Create barcode generator with provided settings
-        using (var generator = new BarcodeGenerator(encodeType, request.CodeText))
+        // Create barcode generator with the resolved type and code text
+        using (var generator = new BarcodeGenerator(encodeType, config.CodeText))
         {
-            // Apply optional XDimension if supplied
-            if (request.XDimension.HasValue)
+            // Apply X‑dimension setting from JSON
+            generator.Parameters.Barcode.XDimension.Pixels = config.XDimensionPixels;
+
+            // Set bar color if a matching static property exists on Aspose.Drawing.Color
+            PropertyInfo colorProp = typeof(Aspose.Drawing.Color).GetProperty(config.BarColor, BindingFlags.Public | BindingFlags.Static);
+            if (colorProp != null)
             {
-                generator.Parameters.Barcode.XDimension.Point = request.XDimension.Value;
+                generator.Parameters.Barcode.BarColor = (Aspose.Drawing.Color)colorProp.GetValue(null);
             }
 
-            // Export generation state to XML in memory
-            using (var ms = new MemoryStream())
+            // Export generator state to XML (in‑memory)
+            using (var exportStream = new MemoryStream())
             {
-                generator.ExportToXml(ms);
-                ms.Position = 0;
+                generator.ExportToXml(exportStream);
+                exportStream.Position = 0;
 
-                // Read XML string from memory stream
-                using (var reader = new StreamReader(ms))
+                // Read the XML string
+                using (var reader = new StreamReader(exportStream, Encoding.UTF8, true, 1024, leaveOpen: true))
                 {
                     string xml = reader.ReadToEnd();
-                    Console.WriteLine("=== Generated Barcode Configuration XML ===");
+                    Console.WriteLine("Exported XML:");
                     Console.WriteLine(xml);
+
+                    // Import the XML back into a new generator instance
+                    using (var importStream = new MemoryStream(Encoding.UTF8.GetBytes(xml)))
+                    using (var importedGenerator = BarcodeGenerator.ImportFromXml(importStream))
+                    {
+                        // Save the barcode image to a temporary file
+                        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_output.png");
+                        importedGenerator.Save(outputPath, BarCodeImageFormat.Png);
+                        Console.WriteLine($"Barcode image saved to: {outputPath}");
+                    }
                 }
             }
         }
+
+        // Note: In a real web API, the XML string would be returned as the HTTP response body.
     }
 }

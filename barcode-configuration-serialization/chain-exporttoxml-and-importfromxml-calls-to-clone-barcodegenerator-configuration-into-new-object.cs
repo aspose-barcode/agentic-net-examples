@@ -1,8 +1,8 @@
 // Title: Clone BarcodeGenerator configuration using ExportToXml and ImportFromXml
-// Description: Demonstrates how to export a BarcodeGenerator's settings to XML, then import them into a new instance, effectively cloning the configuration. Shows saving both original and cloned barcodes as PNG files.
-// Category-Description: This example belongs to the Aspose.BarCode configuration management category, illustrating how to persist and reuse barcode generator settings via XML. It uses the BarcodeGenerator class together with ExportToXml, ImportFromXml, and image saving methods. Developers often need to clone or transfer barcode configurations across applications or sessions, and this pattern provides a straightforward way to achieve that.
+// Description: Demonstrates how to export a BarcodeGenerator's settings to XML, then import them into a new generator to clone the configuration, and save both original and cloned barcodes as PNG files.
+// Category-Description: This example belongs to the Aspose.BarCode configuration management category, illustrating how to use the ExportToXml and ImportFromXml API methods to persist and duplicate barcode generator settings. Developers working with barcode generation often need to reuse or transfer configurations across sessions or applications; the BarcodeGenerator class together with its Parameters property and the XML serialization methods provide a convenient way to achieve this.
 // Prompt: Chain ExportToXml and ImportFromXml calls to clone a BarcodeGenerator configuration into a new object.
-// Tags: barcode, cloning, exporttoxml, importfromxml, configuration, qrcode, png, aspose.barcode, generation
+// Tags: barcode, cloning, exporttoxml, importfromxml, qrcode, png, aspose.barcode, configuration
 
 using System;
 using System.IO;
@@ -11,51 +11,49 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates cloning a BarcodeGenerator configuration using XML export/import.
+/// Demonstrates cloning a BarcodeGenerator configuration via XML serialization.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates an original QR code, exports its configuration to XML,
-    /// imports it into a new generator, and saves both images.
+    /// Entry point of the example. Creates a QR code, clones its configuration, and saves both images.
     /// </summary>
     static void Main()
     {
-        // Define the output directory for generated images
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        if (!Directory.Exists(outputDir))
+        // Define a temporary output directory and ensure it exists.
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeCloneDemo");
+        Directory.CreateDirectory(outputDir);
+
+        // Paths for the original and cloned barcode images.
+        string originalPath = Path.Combine(outputDir, "original.png");
+        string clonedPath = Path.Combine(outputDir, "cloned.png");
+
+        // Create the original barcode generator with QR symbology.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
         {
-            Directory.CreateDirectory(outputDir);
-        }
+            // Configure visual appearance.
+            generator.Parameters.Barcode.XDimension.Point = 2f;
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-        // Create the original BarcodeGenerator with QR symbology and sample text
-        using (BarcodeGenerator original = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
-        {
-            // Configure visual properties of the original barcode
-            original.Parameters.Barcode.XDimension.Pixels = 4f;
-            original.Parameters.Barcode.BarColor = Color.Blue;
-            original.Parameters.BackColor = Color.White;
-
-            // Save the original barcode image to PNG
-            string originalPath = Path.Combine(outputDir, "original.png");
-            original.Save(originalPath, BarCodeImageFormat.Png);
-            Console.WriteLine($"Original barcode saved to: {originalPath}");
-
-            // Export the original generator's configuration to an in‑memory XML stream
-            using (MemoryStream ms = new MemoryStream())
+            // Export the generator's configuration to an in‑memory XML stream.
+            using (var ms = new MemoryStream())
             {
-                original.ExportToXml(ms);
-                ms.Position = 0; // Reset stream position for reading
+                generator.ExportToXml(ms);
+                ms.Position = 0; // Reset stream position for reading.
 
-                // Import the XML configuration into a new BarcodeGenerator instance (clone)
-                using (BarcodeGenerator cloned = BarcodeGenerator.ImportFromXml(ms))
+                // Import the XML into a new generator, effectively cloning the configuration.
+                using (var clonedGenerator = BarcodeGenerator.ImportFromXml(ms))
                 {
-                    // Save the cloned barcode image to PNG
-                    string clonedPath = Path.Combine(outputDir, "cloned.png");
-                    cloned.Save(clonedPath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Cloned barcode saved to: {clonedPath}");
+                    // Save both the original and cloned barcodes as PNG files.
+                    generator.Save(originalPath, BarCodeImageFormat.Png);
+                    clonedGenerator.Save(clonedPath, BarCodeImageFormat.Png);
                 }
             }
         }
+
+        // Output the locations of the saved images.
+        Console.WriteLine($"Original barcode saved to: {originalPath}");
+        Console.WriteLine($"Cloned barcode saved to: {clonedPath}");
     }
 }

@@ -1,51 +1,57 @@
-// Title: Export and Import Barcode Generation Settings via XML MemoryStream
-// Description: Demonstrates how to serialize barcode generation settings to a MemoryStream using ExportToXml and then import them back to generate a barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode generation and serialization category. It showcases the use of BarcodeGenerator, its Parameters, ExportToXml(Stream) and ImportFromXml(Stream) methods to persist and restore barcode settings. Typical scenarios include saving configuration for later reuse, transferring settings between services, or version‑controlling barcode definitions. Developers working with barcode creation, configuration persistence, or XML‑based workflows will find these APIs essential.
+// Title: Serialize barcode settings to XML in memory
+// Description: Demonstrates exporting barcode generation settings to a MemoryStream as XML and re-importing them to create a barcode image.
+// Category-Description: This example belongs to the Aspose.BarCode XML serialization category, showing how to use BarcodeGenerator.ExportToXml and BarcodeGenerator.ImportFromXml. Developers often need to persist barcode configuration, transfer settings between services, or store them for later reuse. The key API classes are BarcodeGenerator, BarcodeGeneratorParameters, and BarCodeImageFormat, useful for scenarios like configuration backup, dynamic barcode generation pipelines, or cross‑application barcode settings sharing.
 // Prompt: Serialize barcode generation settings to a MemoryStream by calling ExportToXml(Stream) method directly.
-// Tags: barcode, qr, export, xml, memorystream, aspose.barcode, generation, import
+// Tags: barcode, xml serialization, exporttoxml, importfromxml, memorystream, qrcode, aspnet, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
-/// <summary>
-/// Provides an example of exporting barcode generation settings to XML in a memory stream,
-/// then importing those settings to generate a barcode image.
-/// </summary>
-class Program
+namespace BarcodeXmlSerializationDemo
 {
     /// <summary>
-    /// Entry point of the example. Creates a QR barcode, exports its settings to a MemoryStream,
-    /// imports the settings back, and saves the resulting barcode image.
+    /// Demonstrates exporting barcode generation settings to XML in a memory stream,
+    /// then importing those settings to generate a barcode image.
     /// </summary>
-    static void Main()
+    class Program
     {
-        // Initialize a barcode generator with QR symbology and sample text
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
+        /// <summary>
+        /// Entry point of the example. Creates a QR code generator, customizes its parameters,
+        /// serializes the configuration to a <see cref="MemoryStream"/>, imports it back,
+        /// and saves the resulting barcode image to a temporary file.
+        /// </summary>
+        static void Main()
         {
-            // Configure a sample parameter: set the X‑dimension (module size) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
-            // Create a memory stream to hold the exported XML
-            using (MemoryStream ms = new MemoryStream())
+            // Initialize a barcode generator for QR code with sample text
+            using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample Text"))
             {
-                // Serialize the generator's settings directly into the memory stream
-                generator.ExportToXml(ms);
-                Console.WriteLine($"Exported XML size: {ms.Length} bytes");
+                // Adjust the X-dimension (module size) of the QR code
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
 
-                // Reset the stream position to the beginning for subsequent reading
-                ms.Position = 0;
-
-                // Import the settings from the memory stream into a new generator instance
-                using (BarcodeGenerator imported = BarcodeGenerator.ImportFromXml(ms))
+                // Create a memory stream to hold the XML representation of the generator settings
+                using (var ms = new MemoryStream())
                 {
-                    // Define the output path for the generated barcode image
-                    string outputPath = Path.Combine(Path.GetTempPath(), "barcode_from_xml.png");
+                    // Export the current generator configuration to the memory stream as XML
+                    generator.ExportToXml(ms);
 
-                    // Save the barcode image using the imported settings
-                    imported.Save(outputPath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"Barcode image saved to: {outputPath}");
+                    // Reset stream position to the beginning for reading
+                    ms.Position = 0;
+
+                    // Import a new generator instance from the XML stored in the memory stream
+                    using (var importedGenerator = BarcodeGenerator.ImportFromXml(ms))
+                    {
+                        // Define a temporary file path for the output PNG image
+                        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_from_xml.png");
+
+                        // Save the barcode image using the imported settings
+                        importedGenerator.Save(outputPath, BarCodeImageFormat.Png);
+
+                        // Inform the user where the image was saved
+                        Console.WriteLine($"Barcode image saved to: {outputPath}");
+                    }
                 }
             }
         }

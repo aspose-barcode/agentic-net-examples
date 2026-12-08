@@ -1,8 +1,8 @@
-// Title: Serialize BarcodeGenerator with Multi‑Line Text and Verify Line Break Preservation
-// Description: Demonstrates how to serialize a BarcodeGenerator containing multi‑line text to XML, then import it back and confirm that line breaks are retained.
-// Category-Description: This example belongs to the Aspose.BarCode serialization and deserialization category. It shows usage of BarcodeGenerator, its ExportToXml and ImportFromXml methods, and how to handle multi‑line CodeText. Developers often need to persist barcode settings, share them across services, or store them for later regeneration, making serialization essential.
+// Title: Serialize BarcodeGenerator with Multi‑Line Text and Verify Preservation
+// Description: Demonstrates how to generate a PDF417 barcode containing multi‑line text, export the generator state to XML, import it back, and confirm that line breaks are retained.
+// Category-Description: This example belongs to the Aspose.BarCode generation and serialization category. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create barcodes, persist their configuration via ExportToXml, and restore it with ImportFromXml. Typical scenarios include saving barcode settings for later reuse, transferring configurations between services, or version‑controlling barcode definitions. Developers working with barcode persistence often need to ensure that text formatting, such as line breaks, survives the round‑trip.
 // Prompt: Serialize a BarcodeGenerator with multi‑line text and verify line breaks are preserved after import.
-// Tags: barcode, pdf417, serialization, deserialization, multiline, codetext, xml, aspose.barcode, png
+// Tags: pdf417, barcode, serialization, xml, multiline, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -10,45 +10,61 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates serialization of a BarcodeGenerator with multi‑line text and verification of line‑break preservation after import.
+/// Demonstrates serialization and deserialization of a <see cref="BarcodeGenerator"/> with multi‑line text.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a PDF417 barcode with multi‑line text, exports it to XML, re‑imports it, and checks line‑break integrity.
+    /// Entry point. Generates a barcode, saves its XML representation, reloads it, and checks that line breaks are preserved.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary working folder
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeMultiLine_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a unique temporary directory for all output files
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // Define file paths for XML and PNG images
-        string xmlPath = Path.Combine(tempFolder, "generator.xml");
-        string originalImagePath = Path.Combine(tempFolder, "barcode_original.png");
-        string importedImagePath = Path.Combine(tempFolder, "barcode_imported.png");
+        // Define file paths for the original barcode image, the imported image, and the XML state file
+        string originalImagePath = Path.Combine(tempDir, "original.png");
+        string importedImagePath = Path.Combine(tempDir, "imported.png");
+        string xmlPath = Path.Combine(tempDir, "generator.xml");
 
-        // Multi‑line code text (uses CRLF line breaks)
-        string multiLineText = "Line1\r\nLine2";
+        // Multi‑line text to be encoded; uses Windows line endings (\r\n)
+        string multiLineText = "First line\r\nSecond line\r\nThird line";
 
-        // Create a BarcodeGenerator, configure parameters, export to XML, and save the original image
+        // ------------------------------------------------------------
+        // Create the original barcode and export its state to XML
+        // ------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.Pdf417, multiLineText))
         {
-            generator.Parameters.Barcode.XDimension.Pixels = 2; // Set module size
-            generator.ExportToXml(xmlPath);                     // Serialize settings to XML
-            generator.Save(originalImagePath, BarCodeImageFormat.Png); // Save barcode image
+            // Configure PDF417 specific parameters
+            generator.Parameters.Barcode.Pdf417.Rows = 12;
+            generator.Parameters.Barcode.XDimension.Pixels = 2;
+
+            // Ensure that line breaks are not removed during rendering
+            generator.Parameters.Barcode.CodeTextParameters.NoWrap = false;
+
+            // Save the barcode image as PNG
+            generator.Save(originalImagePath, BarCodeImageFormat.Png);
+
+            // Export the full generator configuration to an XML file
+            generator.ExportToXml(xmlPath);
         }
 
-        // Import the generator from the previously saved XML and verify line‑break preservation
-        using (var imported = BarcodeGenerator.ImportFromXml(xmlPath))
+        // ------------------------------------------------------------
+        // Import the barcode generator from XML and verify code text
+        // ------------------------------------------------------------
+        using (var importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
         {
-            string importedText = imported.CodeText;
-            bool lineBreaksPreserved = importedText == multiLineText;
-            Console.WriteLine("Line breaks preserved after import: " + lineBreaksPreserved);
-            imported.Save(importedImagePath, BarCodeImageFormat.Png); // Save imported barcode image
-        }
+            // Compare the imported CodeText with the original multi‑line string
+            bool codeTextPreserved = importedGenerator.CodeText == multiLineText;
 
-        // Optional cleanup: delete the temporary folder and its contents
-        // Directory.Delete(tempFolder, true);
+            // Save the re‑generated barcode image to verify visual consistency
+            importedGenerator.Save(importedImagePath, BarCodeImageFormat.Png);
+
+            // Output verification results
+            Console.WriteLine($"CodeText preserved after import: {codeTextPreserved}");
+            Console.WriteLine($"Original image saved to: {originalImagePath}");
+            Console.WriteLine($"Imported image saved to: {importedImagePath}");
+        }
     }
 }

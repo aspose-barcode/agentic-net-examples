@@ -1,8 +1,8 @@
-// Title: Export and Import Barcode Settings via XML
-// Description: Demonstrates generating a QR barcode, exporting its configuration to an XML file, and re‑importing those settings for reuse.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to persist barcode parameters using ExportToXml and ImportFromXml. Developers working with dynamic barcode creation often need to save and reload settings for consistency across sessions or to share configurations between applications. Key API classes include BarcodeGenerator, EncodeTypes, and QRErrorLevel.
+// Title: Barcode Settings XML Export and Import Demo
+// Description: Demonstrates exporting barcode generator settings to an XML file and re‑importing them to verify configuration values.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to persist barcode configuration using ExportToXml and ImportFromXml. It highlights key API classes such as BarcodeGenerator, EncodeTypes, and BarCodeImageFormat, which developers commonly use to save and restore barcode settings for UI components, configuration files, or automated workflows.
 // Prompt: Design a UI component that loads barcode settings from an XML file and populates property editors.
-// Tags: barcode, symbology, export, import, xml, settings, aspose.barcode, generation, qr, color
+// Tags: barcode symbology, export, import, xml, settings, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -11,73 +11,80 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that exports barcode generation settings to XML,
-/// then imports them back to demonstrate persistence of configuration.
+/// Provides a console demonstration of exporting barcode generator settings to XML,
+/// importing them back, and displaying selected configuration values.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR barcode, saves its settings,
-    /// reloads them, and displays the imported values.
+    /// Entry point of the demo application.
     /// </summary>
     static void Main()
     {
         // --------------------------------------------------------------------
-        // Create a temporary folder for the demo files
+        // Setup temporary working directory and file paths
         // --------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        string xmlPath = Path.Combine(tempDir, "generatorConfig.xml");
+        string imagePath = Path.Combine(tempDir, "sample.png");
 
-        // Path to the XML settings file that will store the barcode configuration
-        string xmlPath = Path.Combine(tempFolder, "settings.xml");
-
         // --------------------------------------------------------------------
-        // Generate a sample QR barcode and export its settings to XML
+        // Create a sample barcode generator, configure its properties,
+        // save an image, and export the configuration to an XML file
         // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
+        using (var gen = new BarcodeGenerator(EncodeTypes.QR, "Demo123"))
         {
-            // Configure sample properties for demonstration purposes
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
+            gen.Parameters.Barcode.XDimension.Point = 2f;
+            gen.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            gen.Parameters.BackColor = Aspose.Drawing.Color.White;
+            gen.Parameters.CaptionAbove.Text = "Sample QR";
+            gen.Parameters.CaptionAbove.Font.FamilyName = "Arial";
+            gen.Parameters.CaptionAbove.Font.Size.Point = 12f;
+            gen.Parameters.RotationAngle = 0f;
 
-            // Persist the configured parameters to an XML file
-            generator.ExportToXml(xmlPath);
+            // Save the generated barcode image as PNG
+            gen.Save(imagePath, BarCodeImageFormat.Png);
+
+            // Export the current generator settings to XML
+            gen.ExportToXml(xmlPath);
         }
 
         // --------------------------------------------------------------------
-        // Verify that the XML file was created and load the settings back
+        // Verify that the XML file was created, then import the settings
+        // and display selected properties to the console
         // --------------------------------------------------------------------
         if (!File.Exists(xmlPath))
         {
-            Console.WriteLine("XML settings file not found: " + xmlPath);
+            Console.WriteLine("XML configuration file not found: " + xmlPath);
             return;
         }
 
-        using (var loadedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
+        using (var loadedGen = BarcodeGenerator.ImportFromXml(xmlPath))
         {
-            // Output the imported barcode settings to the console
             Console.WriteLine("Loaded Barcode Settings:");
-            Console.WriteLine($"Encode Type   : {loadedGenerator.BarcodeType}");
-            Console.WriteLine($"Code Text     : {loadedGenerator.CodeText}");
-            Console.WriteLine($"XDimension (px): {loadedGenerator.Parameters.Barcode.XDimension.Pixels}");
-            Console.WriteLine($"Bar Color     : {loadedGenerator.Parameters.Barcode.BarColor}");
-            Console.WriteLine($"Back Color    : {loadedGenerator.Parameters.BackColor}");
-            Console.WriteLine($"QR Error Level: {loadedGenerator.Parameters.Barcode.QR.ErrorLevel}");
+            Console.WriteLine($"Symbology: {loadedGen.BarcodeType?.GetType().Name ?? "Unknown"}");
+            Console.WriteLine($"CodeText: {loadedGen.CodeText}");
+            Console.WriteLine($"XDimension (points): {loadedGen.Parameters.Barcode.XDimension.Point}");
+            Console.WriteLine($"BarColor: {loadedGen.Parameters.Barcode.BarColor}");
+            Console.WriteLine($"BackColor: {loadedGen.Parameters.BackColor}");
+            Console.WriteLine($"CaptionAbove Text: {loadedGen.Parameters.CaptionAbove.Text}");
+            Console.WriteLine($"CaptionAbove Font: {loadedGen.Parameters.CaptionAbove.Font.FamilyName}, Size {loadedGen.Parameters.CaptionAbove.Font.Size.Point}");
+            Console.WriteLine($"RotationAngle: {loadedGen.Parameters.RotationAngle}");
         }
 
         // --------------------------------------------------------------------
-        // Clean up temporary files (optional)
+        // Clean up temporary files and directory (optional)
         // --------------------------------------------------------------------
         try
         {
-            File.Delete(xmlPath);
-            Directory.Delete(tempFolder);
+            if (File.Exists(imagePath)) File.Delete(imagePath);
+            if (File.Exists(xmlPath)) File.Delete(xmlPath);
+            Directory.Delete(tempDir, true);
         }
         catch
         {
-            // Ignore any cleanup errors to avoid interrupting the demo flow
+            // Ignored – cleanup failures should not affect program outcome
         }
     }
 }

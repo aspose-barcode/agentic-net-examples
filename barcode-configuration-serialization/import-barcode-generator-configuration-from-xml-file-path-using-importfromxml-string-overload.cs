@@ -1,60 +1,55 @@
 // Title: Import barcode generator configuration from XML file
 // Description: Demonstrates exporting a barcode generator's settings to an XML file and then importing that configuration to generate a barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode configuration management category, showing how to persist and reuse barcode generator settings via XML. It uses BarcodeGenerator, its ExportToXml and ImportFromXml methods, and illustrates typical scenarios such as saving configurations for later reuse or sharing across applications. Developers often need to serialize generator parameters to files and later recreate identical barcodes without re‑coding settings.
+// Category-Description: This example belongs to the Aspose.BarCode configuration management category. It shows how to use BarcodeGenerator.ExportToXml and BarcodeGenerator.ImportFromXml to persist and reuse barcode settings. Developers working with dynamic barcode generation often need to store generator parameters, share them across services, or apply predefined configurations, making these APIs essential for configuration‑driven barcode creation.
 // Prompt: Import barcode generator configuration from an XML file path using ImportFromXml(string) overload.
-// Tags: barcode, configuration, xml, import, export, qrcode, aspose.barcode, generation, png
+// Tags: barcode, configuration, xml, import, export, qrcode, aspose.barcode, generation
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that exports a barcode generator configuration to XML,
-/// then imports the configuration to create a barcode image.
+/// Demonstrates exporting a barcode generator's configuration to XML and importing it to create a barcode image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the export‑import workflow and saves the resulting image.
+    /// Entry point of the example.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary working directory
-        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeGenXmlDemo_" + Guid.NewGuid().ToString("N"));
+        // Create a unique temporary working directory for the demo files
+        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(workDir);
 
-        // Define file paths for the XML configuration and the output image
-        string xmlPath = Path.Combine(workDir, "generator.xml");
-        string outputPath = Path.Combine(workDir, "generated.png");
+        // Define paths for the XML configuration file and the resulting barcode image
+        string xmlPath = Path.Combine(workDir, "generatorConfig.xml");
+        string outputPath = Path.Combine(workDir, "generatedBarcode.png");
 
-        // Step 1: Create a barcode generator, configure it, and export its settings to XML
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample"))
+        // --------------------------------------------------------------------
+        // Export phase: configure a BarcodeGenerator and save its settings to XML
+        // --------------------------------------------------------------------
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "SampleText"))
         {
-            // Example configuration: set the X‑dimension (module size) in pixels
+            // Adjust the X‑dimension (module size) of the QR code
             generator.Parameters.Barcode.XDimension.Pixels = 4;
 
-            // Persist the current configuration to the specified XML file
+            // Persist the current configuration to an XML file
             generator.ExportToXml(xmlPath);
         }
 
-        // Verify that the XML file was successfully created
-        if (!File.Exists(xmlPath))
+        // --------------------------------------------------------------------
+        // Import phase: load the saved configuration and generate the barcode image
+        // --------------------------------------------------------------------
+        using (BarcodeGenerator importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
         {
-            Console.WriteLine("Failed to create XML configuration file.");
-            return;
-        }
-
-        // Step 2: Import the generator configuration from the XML file
-        using (var importedGenerator = BarcodeGenerator.ImportFromXml(xmlPath))
-        {
-            // Generate the barcode image using the imported settings and save it as PNG
+            // Save the generated barcode as a PNG image
             importedGenerator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Output the locations of the generated files for reference
-        Console.WriteLine($"XML configuration saved at: {xmlPath}");
-        Console.WriteLine($"Generated barcode image saved at: {outputPath}");
+        // Output the locations of the generated files for verification
+        Console.WriteLine($"XML configuration saved to: {xmlPath}");
+        Console.WriteLine($"Barcode image generated at: {outputPath}");
     }
 }

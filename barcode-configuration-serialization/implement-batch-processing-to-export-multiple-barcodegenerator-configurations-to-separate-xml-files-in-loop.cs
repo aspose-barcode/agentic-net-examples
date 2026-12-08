@@ -1,60 +1,69 @@
-// Title: Batch export of multiple BarcodeGenerator configurations to XML files
-// Description: Demonstrates how to generate several barcodes with different symbologies and export each generator's configuration to a separate XML file.
-// Category-Description: This example belongs to the Aspose.BarCode configuration export category, showcasing the use of BarcodeGenerator and its Parameters to create barcode settings and persist them as XML. Typical use cases include batch processing of barcode definitions for later reuse, integration with external systems, or version-controlled configuration storage. Developers often need to automate creation of multiple barcode configurations and export them for deployment or documentation.
+// Title: Batch Export Multiple Barcode Configurations to XML
+// Description: Demonstrates how to generate several barcodes with different symbologies and export each generator's configuration to a separate XML file, optionally saving a PNG image for verification.
+// Category-Description: This example belongs to the Aspose.BarCode generation and export category, showcasing the use of BarcodeGenerator, its Parameters, and ExportToXml method. Typical use cases include batch creation of barcode definitions for later reuse, integration with inventory systems, or automated documentation pipelines. Developers often need to programmatically configure multiple barcodes and persist their settings in XML for downstream processing.
 // Prompt: Implement batch processing to export multiple BarcodeGenerator configurations to separate XML files in a loop.
-// Tags: barcode symbology, batch processing, export, xml, barcodegenerator, generation
+// Tags: barcode symbology, batch processing, xml export, aspose.barcode, generation, image output
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates batch processing of barcode configurations and exporting each to an XML file.
+/// Provides an example of batch processing multiple barcode configurations,
+/// exporting each configuration to an XML file and optionally generating a PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates an output folder, defines a set of barcode configurations,
-    /// generates each barcode, customizes a parameter, and exports the configuration to XML.
+    /// Entry point of the example. Creates a temporary folder, defines barcode configurations,
+    /// iterates through them, and exports each configuration to XML and PNG files.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary output folder for the generated XML files
-        string outputFolder = Path.Combine(Path.GetTempPath(), "BarcodeXmlBatch_" + Guid.NewGuid().ToString("N"));
+        // Create a dedicated temporary folder for the batch export
+        string outputFolder = Path.Combine(Path.GetTempPath(), "BatchExport_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputFolder);
 
-        // Define an array of anonymous objects, each representing a barcode configuration
-        var batch = new[]
+        // Define a list of barcode configurations (symbology, code text, output file name)
+        var configs = new List<(BaseEncodeType encodeType, string codeText, string fileName)>
         {
-            new { Encode = EncodeTypes.Code128, Text = "12345678", FileName = "Code128.xml" },
-            new { Encode = EncodeTypes.QR, Text = "Hello QR", FileName = "QR.xml" },
-            new { Encode = EncodeTypes.Pdf417, Text = "PDF417 Sample", FileName = "Pdf417.xml" },
-            new { Encode = EncodeTypes.DataMatrix, Text = "DM123", FileName = "DataMatrix.xml" },
-            new { Encode = EncodeTypes.Aztec, Text = "AztecCode", FileName = "Aztec.xml" }
+            (EncodeTypes.Code128, "ABC123456", "Code128.xml"),
+            (EncodeTypes.QR, "https://example.com", "QR.xml"),
+            (EncodeTypes.Pdf417, "Sample PDF417 Data", "Pdf417.xml"),
+            (EncodeTypes.DataMatrix, "DM12345", "DataMatrix.xml"),
+            (EncodeTypes.Aztec, "AztecSample", "Aztec.xml")
         };
 
-        // Iterate over each configuration, generate the barcode, and export its settings to XML
-        for (int i = 0; i < batch.Length; i++)
+        // Process each configuration in the list
+        foreach (var (encodeType, codeText, fileName) in configs)
         {
-            var config = batch[i];
-            string xmlPath = Path.Combine(outputFolder, config.FileName);
-
-            // Initialize the BarcodeGenerator with the specified symbology and text
-            using (var generator = new BarcodeGenerator(config.Encode, config.Text))
+            try
             {
-                // Optional: customize a generator parameter (e.g., X-dimension in pixels)
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                // Initialize BarcodeGenerator with the specified symbology and code text
+                using (var generator = new BarcodeGenerator(encodeType, codeText))
+                {
+                    // Set a common parameter (example: X-dimension in pixels)
+                    generator.Parameters.Barcode.XDimension.Pixels = 2f;
 
-                // Export the current generator configuration to an XML file
-                generator.ExportToXml(xmlPath);
+                    // Export the generation state to an XML file
+                    string xmlPath = Path.Combine(outputFolder, fileName);
+                    generator.ExportToXml(xmlPath);
+
+                    // Optionally, generate a PNG image to verify the configuration
+                    string imagePath = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(fileName) + ".png");
+                    generator.Save(imagePath, BarCodeImageFormat.Png);
+                }
+
+                Console.WriteLine($"Exported {fileName} and image successfully.");
             }
-
-            // Inform the user about the successful export
-            Console.WriteLine($"Exported {config.Encode} configuration to: {xmlPath}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to process {fileName}: {ex.Message}");
+            }
         }
 
-        // Indicate that the batch export process has finished
-        Console.WriteLine("Batch export completed.");
+        Console.WriteLine($"Batch export completed. Files are located in: {outputFolder}");
     }
 }

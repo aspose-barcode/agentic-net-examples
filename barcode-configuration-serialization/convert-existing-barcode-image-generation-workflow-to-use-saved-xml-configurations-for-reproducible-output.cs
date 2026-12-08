@@ -1,8 +1,8 @@
-// Title: Generate QR barcode using XML configuration for reproducibility
-// Description: Demonstrates creating a QR barcode, exporting its settings to XML, and re‑creating the barcode from that XML to ensure identical output.
-// Category-Description: This example belongs to the Aspose.BarCode configuration management category. It shows how to use BarcodeGenerator, its Parameters, ExportToXml, and ImportFromXml methods to persist and reuse barcode settings. Developers often need reproducible barcode generation across environments, CI pipelines, or when sharing configurations between applications.
+// Title: Generate QR barcode using XML configuration for reproducible output
+// Description: Demonstrates creating a QR barcode, exporting its settings to XML, and re‑creating the same barcode from that XML file.
+// Category-Description: This example belongs to the Aspose.BarCode configuration management category. It shows how to use BarcodeGenerator, its Parameters, ExportToXml, and ImportFromXml methods to persist and reuse barcode settings. Typical use cases include automated testing, batch processing, and ensuring consistent barcode appearance across environments. Developers often need to save configurations for reproducibility and later regeneration without hard‑coding parameters.
 // Prompt: Convert an existing barcode image generation workflow to use saved XML configurations for reproducible output.
-// Tags: qr, barcode, xml configuration, export, import, aspnet, aspose.barcode, image generation
+// Tags: qr, barcode, xml, configuration, export, import, generation, aspose.barcode, png
 
 using System;
 using System.IO;
@@ -11,49 +11,53 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation, exporting settings to XML, and re‑creating the barcode from the saved configuration.
+/// Demonstrates barcode generation, configuration export to XML, and re‑generation from the saved XML.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a QR barcode, saves its image and configuration, then regenerates the barcode from the XML.
+    /// Entry point of the example. Creates a QR barcode, saves its configuration, and regenerates the barcode from that configuration.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Prepare a unique temporary output directory
-        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Create a unique temporary working directory for all output files.
+        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeXmlDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workDir);
 
-        // Define file paths for the original image, XML config, and the image generated from XML
-        string originalPath = Path.Combine(outputDir, "original.png");
-        string xmlConfigPath = Path.Combine(outputDir, "config.xml");
-        string loadedPath = Path.Combine(outputDir, "loaded.png");
+        // Define file paths for the original barcode image, the XML configuration, and the barcode generated from XML.
+        string configPath = Path.Combine(workDir, "barcodeConfig.xml");
+        string originalPath = Path.Combine(workDir, "barcodeOriginal.png");
+        string loadedPath = Path.Combine(workDir, "barcodeLoaded.png");
 
-        // Create and configure a barcode generator for a QR code
+        // --------------------------------------------------------------------
+        // Generate a QR barcode, customize its appearance, save the image,
+        // and export the generator's configuration to an XML file.
+        // --------------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample123"))
         {
-            // Set visual parameters
-            generator.Parameters.Barcode.XDimension.Pixels = 3f;
-            generator.Parameters.Barcode.BarColor = Color.Green;
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;   // Set module size.
+            generator.Parameters.Barcode.BarColor = Color.Black; // Set barcode color.
+            generator.Parameters.BackColor = Color.White;        // Set background color.
 
-            // Save the barcode image
+            // Save the barcode image in PNG format.
             generator.Save(originalPath, BarCodeImageFormat.Png);
 
-            // Export the current configuration to an XML file
-            generator.ExportToXml(xmlConfigPath);
+            // Export the current generator settings to XML for later reuse.
+            generator.ExportToXml(configPath);
         }
 
-        // Import the saved XML configuration and generate the barcode again
-        using (var importedGenerator = BarcodeGenerator.ImportFromXml(xmlConfigPath))
+        // --------------------------------------------------------------------
+        // Import the previously saved XML configuration and generate the same barcode again.
+        // --------------------------------------------------------------------
+        using (var importedGenerator = BarcodeGenerator.ImportFromXml(configPath))
         {
-            // Save the barcode image generated from the imported configuration
+            // Save the barcode generated from the imported configuration.
             importedGenerator.Save(loadedPath, BarCodeImageFormat.Png);
         }
 
-        // Output the locations of the generated files
+        // Output the locations of the generated files.
         Console.WriteLine("Original barcode saved to: " + originalPath);
-        Console.WriteLine("XML configuration saved to: " + xmlConfigPath);
+        Console.WriteLine("Configuration XML saved to: " + configPath);
         Console.WriteLine("Barcode generated from XML saved to: " + loadedPath);
     }
 }

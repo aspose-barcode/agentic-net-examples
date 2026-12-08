@@ -1,62 +1,60 @@
-// Title: Generate Barcode Configuration XML for Product SKUs
-// Description: Demonstrates how to create barcode generator instances for each SKU and export their configuration to XML files.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and the ExportToXml method to produce barcode configuration files. Developers often need to automate barcode setup for inventory systems, batch processing, or integration pipelines, and this snippet shows typical steps such as setting dimensions and saving XML definitions.
+// Title: Generate barcode configuration XML and PNG images for product SKUs
+// Description: Demonstrates how to create Code128 barcodes for a list of SKUs, export their configuration to XML, and save PNG images.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and export methods. Typical use cases include batch creation of barcode assets for inventory systems, where each product SKU requires a barcode definition and visual representation. Developers often need to automate XML configuration files and image outputs for downstream processing or integration.
 // Prompt: Automate generation of barcode configuration XML for each product SKU in an inventory system.
-// Tags: barcode, code128, xml, export, aspose.barcode, generation, inventory, sku, automation
+// Tags: barcode, code128, xml export, image generation, aspose.barcode, inventory, sku
 
 using System;
 using System.IO;
 using System.Collections.Generic;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Provides an entry point that generates barcode configuration XML files for a list of product SKUs.
+/// Demonstrates batch generation of Code128 barcodes, exporting configuration XML and PNG images for a set of product SKUs.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Creates a BarcodeGenerator for each SKU, configures optional parameters, and exports the configuration to an XML file.
+    /// Entry point that creates barcode configurations and images for predefined SKUs.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Define a sample list of product SKUs to process.
-        List<string> skus = new List<string>
-        {
-            "SKU001",
-            "SKU002",
-            "SKU003"
-        };
+        // Define a list of product SKUs to process.
+        var skus = new List<string> { "SKU001", "SKU002", "SKU003", "SKU004", "SKU005" };
 
-        // Determine a temporary directory to store the generated XML configuration files.
+        // Determine a temporary output directory for the generated files.
         string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeConfigs");
+
+        // Ensure the output directory exists.
         if (!Directory.Exists(outputDir))
         {
-            // Create the directory if it does not already exist.
             Directory.CreateDirectory(outputDir);
         }
 
-        // Iterate over each SKU, generate a barcode, and export its configuration.
-        foreach (string sku in skus)
+        // Iterate over each SKU and generate its barcode.
+        foreach (var sku in skus)
         {
-            // Initialize a barcode generator for Code128 using the SKU as the encoded text.
+            // Initialize the barcode generator with Code128 symbology and the SKU as data.
             using (var generator = new BarcodeGenerator(EncodeTypes.Code128, sku))
             {
-                // Optional: set the module (X) dimension to control barcode size.
-                generator.Parameters.Barcode.XDimension.Pixels = 2f;
+                // Set barcode visual parameters.
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-                // Build the full path for the XML file named after the SKU.
+                // Export the barcode configuration to an XML file.
                 string xmlPath = Path.Combine(outputDir, $"{sku}.xml");
-
-                // Export the generator's current state (including parameters) to an XML file.
                 generator.ExportToXml(xmlPath);
 
-                // Inform the user that the export succeeded.
-                Console.WriteLine($"Exported barcode configuration for SKU '{sku}' to '{xmlPath}'.");
+                // Save the barcode as a PNG image.
+                string imgPath = Path.Combine(outputDir, $"{sku}.png");
+                generator.Save(imgPath, BarCodeImageFormat.Png);
             }
         }
 
-        // Final status message after processing all SKUs.
-        Console.WriteLine("All barcode configuration XML files have been generated.");
+        // Inform the user about the number of files generated and their location.
+        Console.WriteLine($"Generated {skus.Count} barcode configuration XML files in: {outputDir}");
     }
 }
