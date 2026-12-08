@@ -1,8 +1,8 @@
-// Title: Save DataMatrix barcode as PNG with transparent background
-// Description: Demonstrates generating a DataMatrix barcode and saving it as a PNG image with a transparent background, suitable for overlaying on other graphics.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to configure barcode appearance using the BarcodeGenerator class. It shows setting background and bar colors, selecting the DataMatrix symbology, and exporting to PNG format. Developers working with barcode creation for UI overlays, document stamping, or custom graphics will find this pattern useful.
+// Title: Generate DataMatrix barcode with transparent PNG background
+// Description: Creates a DataMatrix barcode, sets a transparent background, and saves it as a PNG file suitable for overlay use.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to configure barcode appearance (background and bar colors) and export the image in a format that supports transparency. It uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes, which are commonly employed by developers needing custom‑styled barcodes for UI overlays, reports, or composite graphics.
 // Prompt: Save generated DataMatrix barcode as PNG file with transparent background for overlay usage.
-// Tags: datamatrix, barcode, generation, png, transparent background, aspose.barcode, aspose.drawing
+// Tags: datamatrix, barcode, transparent background, png, aspose.barcode, generation
 
 using System;
 using System.IO;
@@ -11,40 +11,41 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Generates a DataMatrix barcode and saves it as a PNG image with a transparent background.
+/// Demonstrates generating a DataMatrix barcode with a transparent background
+/// and saving it as a PNG file for overlay scenarios.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the output folder, configures the barcode generator,
-    /// and writes the resulting image to disk.
+    /// Entry point of the example. Generates the barcode, configures colors,
+    /// saves the image, and writes the output path to the console.
     /// </summary>
     static void Main()
     {
-        // Determine the output directory relative to the current working directory.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Create a temporary directory to store the generated image
+        string tempDir = Path.Combine(Path.GetTempPath(), "DataMatrixDemo");
+        Directory.CreateDirectory(tempDir);
 
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputDir))
+        // Define the full output file path
+        string outputPath = Path.Combine(tempDir, "DataMatrixTransparent.png");
+
+        // Text to encode in the DataMatrix barcode
+        string codeText = "Aspose";
+
+        // Initialize the barcode generator with DataMatrix symbology
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DataMatrix, codeText))
         {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Full path for the generated PNG file.
-        string outputPath = Path.Combine(outputDir, "DataMatrixTransparent.png");
-
-        // Initialize the barcode generator for DataMatrix with sample data.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "SampleData"))
-        {
-            // Set the background to transparent and the bars to black.
+            // Set the background to transparent so the PNG can be overlaid
             generator.Parameters.BackColor = Color.Transparent;
+
+            // Optionally set the bar (module) color; default is black
             generator.Parameters.Barcode.BarColor = Color.Black;
 
-            // Save the barcode as a PNG image.
+            // Save the barcode as a PNG file that preserves transparency
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the file was saved.
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Inform the user where the file was saved
+        Console.WriteLine($"DataMatrix barcode saved to: {outputPath}");
     }
 }

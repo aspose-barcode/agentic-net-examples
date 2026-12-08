@@ -1,11 +1,13 @@
 // Title: Barcode Generation and Validation Test Suite
-// Description: Generates sample barcodes (Code128, QR, DataMatrix), saves them as PNG files, and then reads them back to verify detection and extracted text.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, demonstrating how to use BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Typical use cases include automated testing of barcode output across different .NET runtimes, ensuring visual fidelity and data integrity. Developers often need to validate that generated barcodes are readable by standard scanners, making this pattern essential for CI pipelines and cross‑platform verification.
+// Description: Demonstrates creating barcodes of various symbologies, saving them as PNG files, and verifying them by reading back the encoded data.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, showcasing the use of BarcodeGenerator, BarCodeReader, and related parameter classes. It illustrates typical use cases such as automated testing of barcode output across .NET Framework, .NET Core, and .NET 6 environments, helping developers ensure consistent barcode quality and readability.
 // Prompt: Create a test suite that validates barcode generation across .NET Framework, .NET Core, and .NET 6 runtimes.
-// Tags: barcode generation, barcode recognition, code128, qr, datamatrix, png, aspose.barcode, .net framework, .net core, .net 6
+// Tags: barcode generation, barcode validation, code128, qr, datamatrix, pdf417, aztec, aspose.barcode, .net framework, .net core, .net 6
 
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
@@ -13,87 +15,117 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates creating barcodes, saving them to disk, and validating them using Aspose.BarCode.
+/// Provides a simple test suite that generates barcodes of multiple symbologies,
+/// saves them to disk, and validates them by reading the generated images back.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that runs the barcode generation and validation workflow.
+    /// Entry point of the test suite. Generates barcodes, saves them, and verifies readability.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the test files
-        string tempDir = Path.Combine(Path.GetTempPath(), "BarcodeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        // Create a unique temporary folder for the test suite output
+        string tempFolder = Path.Combine(Path.GetTempPath(), "BarcodeTestSuite_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define the set of barcode types, associated text, and output file names
-        var items = new[]
+        // Define test cases: each tuple contains the symbology name and sample code text
+        var testCases = new List<(string SymName, string CodeText)>
         {
-            new { Encode = EncodeTypes.Code128, Text = "Test123", FileName = "code128.png" },
-            new { Encode = EncodeTypes.QR, Text = "https://example.com", FileName = "qr.png" },
-            new { Encode = EncodeTypes.DataMatrix, Text = "DM12345", FileName = "datamatrix.png" }
+            ("Code128", "ABC123456"),
+            ("QR", "https://example.com"),
+            ("DataMatrix", "SampleDM"),
+            ("Pdf417", "PDF417 Sample Text"),
+            ("Aztec", "AztecCode")
         };
 
-        // -----------------------------------------------------------------
-        // Generate barcode images and save them as PNG files
-        // -----------------------------------------------------------------
-        foreach (var item in items)
-        {
-            string filePath = Path.Combine(tempDir, item.FileName);
-            using (var generator = new BarcodeGenerator(item.Encode, item.Text))
-            {
-                // Common visual settings for all barcodes
-                generator.Parameters.Resolution = 300f;
-                generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
-                generator.Parameters.ImageWidth.Pixels = 300f;
-                generator.Parameters.ImageHeight.Pixels = 150f;
-                generator.Parameters.Barcode.BarColor = Color.Black;
-                generator.Parameters.BackColor = Color.White;
+        // Store generated file paths for later verification
+        var generatedFiles = new List<(string SymName, string FilePath, string CodeText)>();
 
-                // Save the generated barcode image
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
-        }
-
-        // -----------------------------------------------------------------
-        // Read and validate each generated barcode
-        // -----------------------------------------------------------------
-        foreach (var item in items)
+        // ------------------------------------------------------------
+        // Generate barcodes for each test case and save them as PNG
+        // ------------------------------------------------------------
+        foreach (var (symName, codeText) in testCases)
         {
-            string filePath = Path.Combine(tempDir, item.FileName);
-            if (!File.Exists(filePath))
+            // Resolve the symbology name to a BaseEncodeType instance
+            BaseEncodeType encodeType = ResolveEncodeType(symName);
+            if (encodeType == null)
             {
-                Console.WriteLine($"File not found: {filePath}");
+                Console.WriteLine($"Unknown symbology: {symName}");
                 continue;
             }
 
+            // Build a unique file path for the generated image
+            string filePath = Path.Combine(tempFolder, $"{symName}_{Guid.NewGuid().ToString("N")}.png");
+
+            // Create and configure the barcode generator
+            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            {
+                // Optional visual settings
+                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+                generator.Parameters.Barcode.XDimension.Point = 2f;
+                generator.Parameters.Resolution = 300f;
+
+                // Save the barcode image to the specified file
+                generator.Save(filePath, BarCodeImageFormat.Png);
+            }
+
+            // Record the generated file for later validation
+            generatedFiles.Add((symName, filePath, codeText));
+            Console.WriteLine($"Generated {symName} barcode at: {filePath}");
+        }
+
+        // ------------------------------------------------------------
+        // Validate generated barcodes by reading them back
+        // ------------------------------------------------------------
+        int successCount = 0;
+        int failureCount = 0;
+
+        foreach (var (symName, filePath, originalText) in generatedFiles)
+        {
+            // Ensure the file exists before attempting to read
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine($"File missing: {filePath}");
+                failureCount++;
+                continue;
+            }
+
+            // Use BarCodeReader to decode the saved image
             using (var reader = new BarCodeReader(filePath, DecodeType.AllSupportedTypes))
             {
+                // Read all barcodes found in the image
                 var results = reader.ReadBarCodes();
-                if (results.Length == 0)
+
+                // Check if a barcode was successfully read and contains text
+                if (results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText))
                 {
-                    Console.WriteLine($"{item.FileName}: No barcode detected.");
+                    Console.WriteLine($"Read success for {symName}: Detected type = {results[0].CodeTypeName}");
+                    successCount++;
                 }
                 else
                 {
-                    var result = results[0];
-                    // In evaluation mode, CodeText may contain a watermark; check for non‑empty text
-                    bool hasText = !string.IsNullOrEmpty(result.CodeText);
-                    Console.WriteLine($"{item.FileName}: Detected {result.CodeTypeName}, Text present: {hasText}");
+                    Console.WriteLine($"Read failed for {symName}");
+                    failureCount++;
                 }
             }
         }
 
-        // -----------------------------------------------------------------
-        // Clean up temporary files and folder
-        // -----------------------------------------------------------------
-        try
+        // Summarize test suite results
+        Console.WriteLine();
+        Console.WriteLine($"Test suite completed. Success: {successCount}, Failure: {failureCount}");
+        Console.WriteLine($"Generated files are located in: {tempFolder}");
+    }
+
+    // Resolve a symbology name to a BaseEncodeType using reflection
+    private static BaseEncodeType ResolveEncodeType(string symbologyName)
+    {
+        var field = typeof(EncodeTypes).GetField(symbologyName, BindingFlags.Public | BindingFlags.Static);
+        if (field == null)
         {
-            Directory.Delete(tempDir, true);
+            return null;
         }
-        catch
-        {
-            // Ignore any errors during cleanup
-        }
+        return field.GetValue(null) as BaseEncodeType;
     }
 }

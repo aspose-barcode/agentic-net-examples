@@ -1,8 +1,8 @@
-// Title: Binary Encoding Mode with QR and DataMatrix Barcodes
-// Description: Demonstrates generating QR and DataMatrix barcodes using Aspose.BarCode in binary mode and handling errors when non‑ASCII text is not supported.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use EncodeTypes, BarcodeGenerator, and specific encode mode settings (QREncodeMode, DataMatrixEncodeMode) to create barcodes. Typical use cases include embedding binary data in QR or DataMatrix symbols and handling unsupported character sets. Developers often need to detect and manage exceptions when binary mode receives characters outside the allowed ASCII range.
+// Title: QR Code Generation with Binary Mode Error Handling and Fallback
+// Description: Demonstrates generating a QR code in Binary encode mode, handling errors caused by non‑ASCII text, and falling back to Auto mode.
+// Category-Description: This example belongs to the Aspose.BarCode QR code generation category. It showcases the use of BarcodeGenerator, EncodeTypes.QR, and QREncodeMode to create QR symbols. Developers often need to switch encoding modes based on data content; this snippet illustrates typical error handling when Binary mode cannot represent Unicode characters and provides a fallback strategy, useful for robust barcode creation pipelines.
 // Prompt: Implement error handling for unsupported encoding mode when Binary mode receives non‑ASCII text.
-// Tags: barcode, qrcode, datamatrix, binary encoding, error handling, aspose.barcode, generation, png
+// Tags: qr code, binary mode, error handling, fallback, aspose.barcode, generation, png
 
 using System;
 using System.IO;
@@ -10,71 +10,56 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates binary encoding for QR and DataMatrix barcodes and error handling for unsupported characters.
+/// Example program that generates a QR code using Binary mode, catches encoding errors for Unicode text,
+/// and falls back to Auto mode if necessary.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes and showcases error handling.
+    /// Entry point of the example. Generates QR codes with error handling for unsupported encoding modes.
     /// </summary>
     static void Main()
     {
-        // Example with QR code and non-ASCII text (should trigger exception in Binary mode)
-        GenerateBarcode("QR", "Hello世界");
+        // Prepare temporary output file paths
+        string tempDir = Path.GetTempPath();
+        string binaryPath = Path.Combine(tempDir, "qr_binary.png");
+        string fallbackPath = Path.Combine(tempDir, "qr_fallback.png");
 
-        // Example with DataMatrix and ASCII text (should succeed)
-        GenerateBarcode("DataMatrix", "HelloWorld");
-    }
+        // Unicode text that cannot be encoded in Binary mode (non‑ASCII characters)
+        string unicodeText = "こんにちは"; // Japanese greeting
 
-    /// <summary>
-    /// Generates a barcode of the specified symbology using binary encoding mode.
-    /// Handles unsupported encoding scenarios and reports errors.
-    /// </summary>
-    /// <param name="symbologyName">Name of the barcode symbology (e.g., "QR", "DataMatrix").</param>
-    /// <param name="codeText">Text to encode in the barcode.</param>
-    static void GenerateBarcode(string symbologyName, string codeText)
-    {
-        // Resolve EncodeTypes member via reflection
-        var field = typeof(EncodeTypes).GetField(symbologyName);
-        if (field == null)
+        // Create a BarcodeGenerator for QR code generation
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR))
         {
-            Console.WriteLine($"Unknown symbology: {symbologyName}");
-            return;
-        }
+            // Set the code text and request Binary encoding mode
+            generator.CodeText = unicodeText;
+            generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.Binary;
 
-        // Get the corresponding BaseEncodeType value
-        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-        string outputPath = Path.Combine(Path.GetTempPath(), $"{symbologyName}_Binary_{Guid.NewGuid():N}.png");
-
-        try
-        {
-            // Initialize the barcode generator with the selected symbology and text
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            try
             {
-                // Set Binary encoding mode based on the symbology
-                if (symbologyName.Equals("QR", StringComparison.OrdinalIgnoreCase))
-                {
-                    generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.Binary;
-                }
-                else if (symbologyName.Equals("DataMatrix", StringComparison.OrdinalIgnoreCase))
-                {
-                    generator.Parameters.Barcode.DataMatrix.EncodeMode = DataMatrixEncodeMode.Binary;
-                }
-                else
-                {
-                    Console.WriteLine($"Binary mode not demonstrated for symbology: {symbologyName}");
-                    return;
-                }
-
-                // Attempt to save the barcode image as PNG
-                generator.Save(outputPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"Barcode saved to: {outputPath}");
+                // Attempt to save the QR code in Binary mode
+                generator.Save(binaryPath, BarCodeImageFormat.Png);
+                Console.WriteLine($"QR code saved in Binary mode: {binaryPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Capture and display any errors (e.g., unsupported characters in binary mode)
-            Console.WriteLine($"Error generating {symbologyName} barcode in Binary mode: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Binary mode failed (likely due to unsupported characters)
+                Console.WriteLine($"Error generating QR in Binary mode: {ex.Message}");
+
+                // Switch to Auto mode as a fallback
+                generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.Auto;
+                try
+                {
+                    // Attempt to save the QR code using Auto mode
+                    generator.Save(fallbackPath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"QR code saved with fallback Auto mode: {fallbackPath}");
+                }
+                catch (Exception fallbackEx)
+                {
+                    // Fallback generation also failed
+                    Console.WriteLine($"Fallback generation failed: {fallbackEx.Message}");
+                }
+            }
         }
     }
 }

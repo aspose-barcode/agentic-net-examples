@@ -1,43 +1,46 @@
 // Title: Generate QR Code with Medium Error Correction Level
-// Description: Demonstrates creating a QR Code barcode with medium error correction (Level M) for balanced robustness and saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure QR Code parameters such as error correction level using the BarcodeGenerator class. Typical use cases include generating QR codes for URLs, contact information, or product data where a moderate level of data recovery is desired. Developers often need to adjust QRErrorLevel to meet scanning reliability requirements across various environments.
+// Description: Demonstrates creating a QR Code barcode using Aspose.BarCode, setting the error correction level to medium for a balance between data capacity and robustness, and saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on QR Code creation. It showcases the use of BarcodeGenerator, EncodeTypes, and QRErrorLevel classes to configure QR Code parameters such as error correction. Developers commonly need to generate QR codes for URLs, contact info, or product data, and adjust error correction to meet scanning reliability requirements.
 // Prompt: Generate QR Code barcode and set error correction level to medium for balanced robustness.
-// Tags: qr code, error correction, barcode generation, png output, aspose.barcode, aspose.drawing
+// Tags: qr code, error correction, barcode generation, aspose.barcode, png output
 
 using System;
-using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a QR Code barcode with medium error correction level and saving it as a PNG file.
+/// Demonstrates generating a QR Code with medium error correction using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates output directory, generates the QR Code, and writes the file path to console.
+    /// Entry point that creates and saves the QR Code image.
     /// </summary>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Determine a temporary output folder and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        Directory.CreateDirectory(outputDir);
+        // Define the output file path and the text to encode in the QR Code.
+        const string outputPath = "qr_medium.png";
+        const string codeText = "Hello, Aspose QR!";
 
-        // Full path for the generated PNG image
-        string outputPath = Path.Combine(outputDir, "qr_medium.png");
-
-        // Initialize the barcode generator for QR Code with the desired text
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "Hello, QR!"))
+        try
         {
-            // Set QR Code error correction level to Medium (Level M)
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+            // Initialize the barcode generator for QR encoding with the specified text.
+            using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+            {
+                // Set the QR Code error correction level to medium (Level M) for balanced robustness.
+                generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
-            // Save the generated barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+                // Save the generated QR Code as a PNG image to the specified path.
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+            }
+
+            // Inform the user that the QR Code image has been saved successfully.
+            Console.WriteLine($"QR Code saved to {outputPath}");
         }
-
-        // Inform the user where the image was saved
-        Console.WriteLine($"QR Code saved to: {outputPath}");
+        catch (Exception ex)
+        {
+            // Output any errors that occur during generation or saving.
+            Console.WriteLine($"Error: {ex.Message}");
+        }
     }
 }

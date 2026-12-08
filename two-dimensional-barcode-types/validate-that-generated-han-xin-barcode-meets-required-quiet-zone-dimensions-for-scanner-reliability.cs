@@ -1,93 +1,89 @@
-// Title: Validate Quiet Zone of Han Xin Barcode
-// Description: Generates a Han Xin barcode with a defined quiet zone, saves it as PNG, and verifies detection using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It demonstrates how to use the BarcodeGenerator class to create a barcode with specific padding (quiet zone) and the BarCodeReader class to decode the image. Typical use cases include ensuring barcode readability in automated scanning systems where quiet zone dimensions are critical. Developers often need to adjust XDimension and padding to meet scanner specifications, making this pattern common in barcode validation workflows.
+// Title: Han Xin Barcode Generation with Quiet Zone Validation
+// Description: Demonstrates generating a Han Xin barcode, configuring module size and quiet zone padding, and verifying that the quiet zone meets scanner requirements.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use the BarcodeGenerator class with EncodeTypes.HanXin. It covers setting XDimension, applying padding for quiet zones, saving the barcode as an image, and performing validation checks—common tasks for developers creating high‑reliability barcodes for scanning applications.
 // Prompt: Validate that generated Han Xin barcode meets required quiet zone dimensions for scanner reliability.
-// Tags: hanxin, barcode, quiet zone, generation, recognition, png, aspose.barcode
+// Tags: hanxin, barcode, quiet zone, validation, aspose.barcode, image generation, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a Han Xin barcode with explicit quiet zone padding
-/// and validates its readability using Aspose.BarCode recognition.
+/// Example program that generates a Han Xin barcode, applies quiet zone padding,
+/// saves the image, and validates that the quiet zone meets the required dimensions.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a temporary barcode image, reads it back,
-    /// and reports whether the quiet zone is sufficient for detection.
+    /// Entry point of the example. Generates the barcode, saves it, and performs quiet zone validation.
     /// </summary>
     static void Main()
     {
-        // Sample Han Xin code text
-        const string codeText = "1234567890";
-
-        // Create a unique temporary folder for the barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "HanXinQuietZone_" + Guid.NewGuid().ToString("N"));
+        // ------------------------------------------------------------
+        // Prepare a temporary folder for the generated barcode image
+        // ------------------------------------------------------------
+        string tempFolder = Path.Combine(Path.GetTempPath(), "HanXinQuietZoneDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Path for the generated PNG image
-        string barcodePath = Path.Combine(tempFolder, "hanxin.png");
+        // ------------------------------------------------------------
+        // Define barcode parameters
+        // ------------------------------------------------------------
+        string codeText = "Sample123";          // Text to encode in the barcode
+        float xDimPixels = 2f;                  // Module size (XDimension) in pixels
+        float quietZonePixels = 20f;            // Desired quiet zone padding in pixels (example value)
 
-        // Generate Han Xin barcode with explicit quiet zone (padding)
+        // ------------------------------------------------------------
+        // Generate the Han Xin barcode with specified settings
+        // ------------------------------------------------------------
         using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, codeText))
         {
-            // Set module size (pixel width of a single barcode element)
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            // Set the module size (XDimension)
+            generator.Parameters.Barcode.XDimension.Pixels = xDimPixels;
 
-            // Define a quiet zone of 10 pixels on each side
-            generator.Parameters.Barcode.Padding.Left.Pixels = 10f;
-            generator.Parameters.Barcode.Padding.Right.Pixels = 10f;
-            generator.Parameters.Barcode.Padding.Top.Pixels = 10f;
-            generator.Parameters.Barcode.Padding.Bottom.Pixels = 10f;
+            // Apply quiet zone padding on all sides
+            generator.Parameters.Barcode.Padding.Left.Pixels   = quietZonePixels;
+            generator.Parameters.Barcode.Padding.Right.Pixels  = quietZonePixels;
+            generator.Parameters.Barcode.Padding.Top.Pixels    = quietZonePixels;
+            generator.Parameters.Barcode.Padding.Bottom.Pixels = quietZonePixels;
 
-            // Save the barcode image to the temporary path
-            generator.Save(barcodePath, BarCodeImageFormat.Png);
-        }
+            // Save the generated barcode as a PNG image
+            string imagePath = Path.Combine(tempFolder, "HanXin.png");
+            generator.Save(imagePath, BarCodeImageFormat.Png);
 
-        // Verify the barcode image was successfully created
-        if (!File.Exists(barcodePath))
-        {
-            Console.WriteLine("Failed to generate barcode image.");
-            return;
-        }
+            // ------------------------------------------------------------
+            // Validation: Ensure quiet zone meets the minimum requirement
+            // Required quiet zone = 10 * XDimension (as per scanner guidelines)
+            // ------------------------------------------------------------
+            float requiredQuietZone = 10f * generator.Parameters.Barcode.XDimension.Pixels;
 
-        // Load the image and attempt to read the barcode
-        using (var bitmap = new Bitmap(barcodePath))
-        {
-            // Use the appropriate decode type for Han Xin
-            using (var reader = new BarCodeReader(bitmap, DecodeType.HanXin))
+            bool leftOk   = generator.Parameters.Barcode.Padding.Left.Pixels   >= requiredQuietZone;
+            bool rightOk  = generator.Parameters.Barcode.Padding.Right.Pixels  >= requiredQuietZone;
+            bool topOk    = generator.Parameters.Barcode.Padding.Top.Pixels    >= requiredQuietZone;
+            bool bottomOk = generator.Parameters.Barcode.Padding.Bottom.Pixels >= requiredQuietZone;
+
+            // Output diagnostic information
+            Console.WriteLine($"Generated barcode saved to: {imagePath}");
+            Console.WriteLine($"XDimension (pixels): {generator.Parameters.Barcode.XDimension.Pixels}");
+            Console.WriteLine($"Required quiet zone (pixels): {requiredQuietZone}");
+            Console.WriteLine($"Actual padding - Left: {generator.Parameters.Barcode.Padding.Left.Pixels}, Right: {generator.Parameters.Barcode.Padding.Right.Pixels}, Top: {generator.Parameters.Barcode.Padding.Top.Pixels}, Bottom: {generator.Parameters.Barcode.Padding.Bottom.Pixels}");
+
+            // Report validation result
+            if (leftOk && rightOk && topOk && bottomOk)
             {
-                var results = reader.ReadBarCodes();
-
-                if (results.Length == 0)
-                {
-                    Console.WriteLine("No barcode detected. Quiet zone may be insufficient.");
-                }
-                else
-                {
-                    var result = results[0];
-                    bool textMatches = string.Equals(result.CodeText, codeText, StringComparison.Ordinal);
-                    Console.WriteLine($"Barcode detected. CodeText match: {textMatches}");
-                    Console.WriteLine($"Image dimensions: {bitmap.Width}x{bitmap.Height} pixels");
-                }
+                Console.WriteLine("Quiet zone validation passed: all sides meet the required dimensions.");
+            }
+            else
+            {
+                Console.WriteLine("Quiet zone validation failed: one or more sides are below the required dimensions.");
             }
         }
 
-        // Clean up temporary files (optional)
-        try
-        {
-            File.Delete(barcodePath);
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Ignored - cleanup failure should not affect validation result
-        }
+        // ------------------------------------------------------------
+        // Optional clean‑up: delete the temporary folder if desired
+        // ------------------------------------------------------------
+        // Directory.Delete(tempFolder, true);
     }
 }

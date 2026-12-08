@@ -1,6 +1,6 @@
-// Title: Generate QR Code and embed in responsive HTML
-// Description: This example creates a QR Code barcode for a URL, encodes it as PNG, converts it to a Base64 string, and embeds it in an HTML page that scales responsively.
-// Category-Description: Demonstrates Aspose.BarCode barcode generation (BarcodeGenerator, EncodeTypes), image handling (BarCodeImageFormat, MemoryStream), and embedding techniques (Base64, HTML). Typical use cases include creating scannable QR codes for web pages, marketing materials, or mobile apps where developers need to generate barcodes on‑the‑fly and display them in responsive web content. This example belongs to the “Barcode Generation and Rendering” collection of Aspose.BarCode samples, useful for developers working with QR, DataMatrix, or other 2‑D symbologies.
+// Title: Generate QR Code and embed it in a responsive HTML page
+// Description: Demonstrates generating a QR Code barcode with Aspose.BarCode, converting the image to a Base64 PNG string, and embedding it into an HTML document that scales responsively across devices.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing how to create QR Code symbology using the BarcodeGenerator class, customize its appearance, and export it as an image. Typical use cases include embedding barcodes in web pages, emails, or reports where responsive display is required. Developers often need to convert barcode images to Base64 for inline HTML embedding, and this snippet illustrates that workflow.
 // Prompt: Generate QR Code barcode and embed it into an HTML page with responsive scaling.
 // Tags: qr code, barcode generation, html embedding, responsive, aspose.barcode, png, base64
 
@@ -12,39 +12,40 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a QR Code barcode and embedding it into a responsive HTML page.
+/// Example program that creates a QR Code barcode, encodes it as a Base64 PNG,
+/// and writes an HTML file containing the image with responsive styling.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the QR Code, saves it as an embedded image in HTML, and writes the file.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Prepare output directory
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        // Create a unique temporary output directory
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeQrDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Generate QR Code barcode for the specified URL
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
+        // Text to encode in the QR Code
+        string qrText = "https://example.com";
+
+        // Initialize the barcode generator for QR Code symbology
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, qrText))
         {
-            // Optional: configure module size and error correction level
+            // Optional: adjust module size and error correction level
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
             generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
 
-            // Save barcode image to a memory stream in PNG format
+            // Save the generated barcode to a memory stream as PNG
             using (var ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Png);
                 ms.Position = 0;
 
-                // Convert the PNG image to a Base64 string for embedding
+                // Convert the PNG bytes to a Base64 string for inline HTML embedding
                 string base64 = Convert.ToBase64String(ms.ToArray());
 
-                // Build responsive HTML that embeds the Base64 image
+                // Build the HTML content with responsive CSS
                 string htmlContent = $@"<!DOCTYPE html>
 <html>
 <head>
@@ -63,7 +64,7 @@ class Program
                 // Write the HTML file to the output directory
                 string htmlPath = Path.Combine(outputDir, "qr.html");
                 File.WriteAllText(htmlPath, htmlContent);
-                Console.WriteLine($"QR code HTML generated at: {htmlPath}");
+                Console.WriteLine($"HTML file generated at: {htmlPath}");
             }
         }
     }

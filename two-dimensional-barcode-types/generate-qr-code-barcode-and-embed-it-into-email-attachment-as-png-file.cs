@@ -1,8 +1,8 @@
 // Title: Generate QR Code and embed as PNG email attachment
-// Description: Demonstrates how to create a QR Code barcode using Aspose.BarCode, save it as a PNG image, and attach it to an email message.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and email integration category. It showcases the use of BarcodeGenerator, BarCodeImageFormat, and .NET SmtpClient to produce QR Code images and embed them as attachments in .eml files. Developers often need to automate barcode creation for marketing, authentication, or inventory workflows and send them via email without manual steps.
+// Description: Demonstrates creating a QR Code barcode with Aspose.BarCode, saving it to a PNG stream, and attaching it to an email message.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and image handling category. It shows how to use BarcodeGenerator with EncodeTypes.QR, configure QR parameters, export the barcode as PNG via BarCodeImageFormat, and integrate the resulting image into a System.Net.Mail.MailMessage as an attachment. Developers working on automated reporting, notifications, or document workflows often need to generate barcodes on the fly and embed them in email communications.
 // Prompt: Generate QR Code barcode and embed it into an email attachment as PNG file.
-// Tags: qr code, barcode generation, email attachment, png, aspose.barcode, generation, smtp
+// Tags: qr code, barcode generation, png, email attachment, aspose.barcode, system.net.mail
 
 using System;
 using System.IO;
@@ -11,7 +11,8 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that creates a QR Code, saves it as a PNG, and attaches it to an email saved in a pickup directory.
+/// Example program that generates a QR Code barcode, saves it as a PNG image in memory,
+/// and attaches the image to an email message.
 /// </summary>
 class Program
 {
@@ -20,35 +21,19 @@ class Program
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary base directory for all generated files.
-        string baseTemp = Path.Combine(Path.GetTempPath(), "AsposeBarcodeEmail_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(baseTemp);
-
-        // Define paths for the PNG image and the email pickup directory.
-        string pngPath = Path.Combine(baseTemp, "qr.png");
-        string emailPickupDir = Path.Combine(baseTemp, "EmailPickup");
-        Directory.CreateDirectory(emailPickupDir);
-
-        // Generate QR Code and obtain PNG in memory.
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
+        // Initialize the barcode generator for QR Code with the desired text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
         {
-            // Configure QR Code appearance and error correction level.
-            generator.Parameters.Barcode.XDimension.Pixels = 4;
+            // Optional: set the QR Code error correction level to Medium.
             generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
-            using (var pngStream = new MemoryStream())
+            // Save the generated barcode to a memory stream in PNG format.
+            using (var ms = new MemoryStream())
             {
-                // Save the generated barcode to the memory stream as PNG.
-                generator.Save(pngStream, BarCodeImageFormat.Png);
-                pngStream.Position = 0;
+                generator.Save(ms, BarCodeImageFormat.Png);
+                ms.Position = 0; // Reset stream position for reading.
 
-                // Optionally write the PNG to a file for verification.
-                using (var fileStream = new FileStream(pngPath, FileMode.Create, FileAccess.Write))
-                {
-                    pngStream.CopyTo(fileStream);
-                }
-
-                // Prepare the email message with the PNG attachment.
+                // Create an email message and attach the QR code image.
                 using (var message = new MailMessage())
                 {
                     message.From = new MailAddress("sender@example.com");
@@ -56,27 +41,14 @@ class Program
                     message.Subject = "QR Code Attachment";
                     message.Body = "Please find the QR code attached.";
 
-                    // Reset stream position and create a separate stream for the attachment.
-                    pngStream.Position = 0;
-                    using (var attachmentStream = new MemoryStream(pngStream.ToArray()))
-                    {
-                        var attachment = new Attachment(attachmentStream, "qr.png", "image/png");
-                        message.Attachments.Add(attachment);
+                    // Create the attachment from the memory stream.
+                    var attachment = new Attachment(ms, "qr.png", "image/png");
+                    message.Attachments.Add(attachment);
 
-                        // Configure SMTP client to use a pickup directory and send the message.
-                        using (var client = new SmtpClient())
-                        {
-                            client.DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory;
-                            client.PickupDirectoryLocation = emailPickupDir;
-                            client.Send(message);
-                        }
-                    }
+                    // Indicate that the email has been prepared.
+                    Console.WriteLine("Email prepared with QR code attachment.");
                 }
             }
         }
-
-        // Output locations of generated files for reference.
-        Console.WriteLine($"QR code PNG saved to: {pngPath}");
-        Console.WriteLine($"Email .eml files saved to: {emailPickupDir}");
     }
 }

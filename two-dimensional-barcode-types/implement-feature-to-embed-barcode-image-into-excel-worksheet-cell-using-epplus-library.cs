@@ -1,8 +1,8 @@
-// Title: Embed a Code128 barcode image into an Excel cell using Aspose.BarCode and Aspose.Cells
-// Description: Demonstrates generating a Code128 barcode image with Aspose.BarCode and inserting it into a specific cell of an Excel worksheet using Aspose.Cells. The example adjusts the cell dimensions to fit the barcode image.
-// Category-Description: This example belongs to the Aspose.BarCode generation and Aspose.Cells integration category, showing how to create barcode images (using BarcodeGenerator, EncodeTypes) and embed them into Excel files (using Workbook, Worksheet, Picture). Typical use cases include adding product identifiers, inventory tags, or QR codes directly into spreadsheets for reporting or distribution. Developers often need to control image resolution, hide human‑readable text, and align the picture within cells.
+// Title: Embed Barcode Image into Excel Worksheet Cell
+// Description: Demonstrates generating a Code128 barcode with Aspose.BarCode and inserting it into a specific cell of an Excel workbook using Aspose.Cells.
+// Category-Description: This example belongs to the Aspose.BarCode image generation and Aspose.Cells integration category. It shows how to use BarcodeGenerator to create barcode images and how to embed those images into Excel worksheets via the Pictures collection. Developers often need to automate report generation, inventory sheets, or labeling documents where barcodes must appear directly in spreadsheet cells.
 // Prompt: Implement feature to embed barcode image into Excel worksheet cell using EPPlus library.
-// Tags: code128, barcode-generation, png, aspose.barcode, aspose.cells
+// Tags: code128, barcode generation, png, excel, aspose.cells, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,68 +10,49 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Cells;
 using Aspose.Cells.Drawing;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates embedding a generated barcode image into an Excel worksheet cell.
+/// Example program that creates a barcode image and embeds it into an Excel worksheet cell.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a Code128 barcode, adjusts cell size, inserts the image, and saves the workbook.
+    /// Entry point of the application. Generates a Code128 barcode, inserts it into a worksheet cell, and saves the workbook.
     /// </summary>
     static void Main()
     {
-        // Define output file path and barcode parameters
-        string outputPath = Path.Combine(Path.GetTempPath(), "BarcodeInExcel.xlsx");
-        string codeText = "1234567890";
-        BaseEncodeType encodeType = EncodeTypes.Code128;
-        int resolution = 300; // DPI for barcode image
-        int cellRow = 2;      // Zero‑based row index where the image will be placed
-        int cellColumn = 1;   // Zero‑based column index where the image will be placed
+        // Determine the full path for the output Excel file.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "BarcodeInExcel.xlsx");
 
-        // Create a new Excel workbook
-        using (var workbook = new Workbook())
+        // Create a new Excel workbook and get the first worksheet.
+        Workbook workbook = new Workbook();
+        Worksheet worksheet = workbook.Worksheets[0];
+
+        // Define the target cell coordinates (zero‑based indices).
+        int targetRow = 1;      // second row
+        int targetColumn = 1;   // second column
+
+        // Generate a barcode image using Aspose.BarCode.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "1234567890"))
         {
-            Worksheet sheet = workbook.Worksheets[0];
+            // Set a high resolution for better image quality.
+            generator.Parameters.Resolution = 300;
 
-            // Generate the barcode image using Aspose.BarCode
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            // Save the generated barcode to a memory stream in PNG format.
+            using (MemoryStream barcodeStream = new MemoryStream())
             {
-                // Set image resolution and hide human‑readable text
-                generator.Parameters.Resolution = (float)resolution;
-                generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None;
+                generator.Save(barcodeStream, BarCodeImageFormat.Png);
+                barcodeStream.Position = 0; // Reset stream position for reading.
 
-                using (var bitmap = generator.GenerateBarCodeImage())
-                {
-                    // Determine image dimensions in pixels
-                    int imageWidth = bitmap.Width;
-                    int imageHeight = bitmap.Height;
-
-                    // Convert image size to Excel column width / row height (96 DPI base)
-                    int cellWidth = (96 * imageWidth) / resolution;
-                    int cellHeight = (96 * imageHeight) / resolution;
-                    sheet.Cells.SetColumnWidthPixel(cellColumn, cellWidth);
-                    sheet.Cells.SetRowHeightPixel(cellRow, cellHeight);
-
-                    // Save bitmap to a memory stream in PNG format
-                    using (var imageStream = new MemoryStream())
-                    {
-                        bitmap.Save(imageStream, ImageFormat.Png);
-                        imageStream.Position = 0; // Reset stream position for reading
-
-                        // Insert the picture into the specified cell range
-                        int pictureIndex = sheet.Pictures.Add(cellRow, cellColumn, cellRow + 1, cellColumn + 1, imageStream);
-                        Picture picture = sheet.Pictures[pictureIndex];
-                        picture.Placement = PlacementType.MoveAndSize; // Ensure picture moves/resizes with the cell
-                    }
-                }
+                // Insert the barcode image into the worksheet, covering the target cell.
+                int pictureIndex = worksheet.Pictures.Add(targetRow, targetColumn, targetRow + 1, targetColumn + 1, barcodeStream);
+                Picture picture = worksheet.Pictures[pictureIndex];
+                picture.Placement = PlacementType.MoveAndSize; // Ensure the image moves/resizes with the cell.
             }
-
-            // Save the workbook to the temporary path
-            workbook.Save(outputPath, SaveFormat.Xlsx);
-            Console.WriteLine($"Excel file with barcode saved to: {outputPath}");
         }
+
+        // Save the workbook to the specified file path in XLSX format.
+        workbook.Save(outputPath, SaveFormat.Xlsx);
+        Console.WriteLine($"Excel file saved to: {outputPath}");
     }
 }

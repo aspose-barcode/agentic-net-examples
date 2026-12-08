@@ -1,8 +1,8 @@
 // Title: Generate QR Code with Transparent Background
-// Description: Demonstrates creating a QR Code barcode and saving it as a PNG with a fully transparent background, suitable for overlay on colored images.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on image formatting and visual customization. It showcases the use of BarcodeGenerator, EncodeTypes, and image format classes to produce QR Code barcodes with transparent backgrounds, a common requirement when integrating barcodes into UI designs or marketing materials. Developers often need to adjust colors, dimensions, and transparency to blend barcodes seamlessly with existing graphics.
+// Description: Demonstrates creating a QR Code barcode and setting its background to fully transparent so it can be overlaid on colored surfaces.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure visual properties such as module size and background transparency using the BarcodeGenerator class. Typical use cases include embedding QR codes on UI elements with custom backgrounds or creating composite images. Developers often need to adjust XDimension, BackColor, and choose image formats that support alpha channels.
 // Prompt: Generate QR Code barcode and set background transparency to allow overlay on colored backgrounds.
-// Tags: qr code, barcode generation, transparent background, png, aspose.barcode, encoding, image formatting
+// Tags: qr code, barcode generation, background transparency, png, aspose.barcode, aspnet, image processing
 
 using System;
 using System.IO;
@@ -12,42 +12,36 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a QR Code barcode with a transparent background
-/// and saves it as a PNG file.
+/// Demonstrates generating a QR Code barcode with a transparent background using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point. Creates a temporary folder, generates the QR code, saves it as a PNG with transparency, and writes the output path.
     /// </summary>
     static void Main()
     {
-        // Define a temporary output directory for the generated image
+        // Determine output directory in the system temp folder and ensure it exists
         string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
-        if (!Directory.Exists(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
+        Directory.CreateDirectory(outputDir);
 
-        // Set the full path for the resulting PNG file
+        // Full path for the resulting PNG file
         string outputPath = Path.Combine(outputDir, "qr_transparent.png");
-        string codeText = "Hello, World!";
 
-        // Initialize the barcode generator for QR Code with the desired text
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // Initialize the barcode generator for QR code with the desired text
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
         {
-            // Set a fully transparent background (alpha = 0)
-            generator.Parameters.BackColor = Color.FromArgb(0, 255, 255, 255);
-            // Optional: set the barcode (foreground) color to black
-            generator.Parameters.Barcode.BarColor = Color.Black;
-            // Optional: adjust the size of each QR module (pixel dimension)
+            // Set the size of each QR module (pixel dimension)
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
 
-            // Save the generated barcode as a PNG image with transparency preserved
+            // Make the background fully transparent (alpha = 0)
+            generator.Parameters.BackColor = Color.FromArgb(0, 255, 255, 255);
+
+            // Save the barcode as PNG, which supports alpha transparency
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the QR code image has been saved
+        // Output the location of the saved image
         Console.WriteLine($"QR code saved to: {outputPath}");
     }
 }

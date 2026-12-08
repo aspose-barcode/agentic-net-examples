@@ -1,8 +1,8 @@
-// Title: Generate QR Code barcode and embed into Word document
-// Description: Demonstrates creating a QR Code barcode with Aspose.BarCode, converting it to an image, and inserting it into a Word document using Aspose.Words/Open XML SDK.
-// Category-Description: This example belongs to the Aspose.BarCode for .NET barcode generation and Aspose.Words document manipulation category. It shows how to use BarcodeGenerator (EncodeTypes.QR) to produce high‑resolution QR Code images, retrieve their dimensions, and embed them into a DOCX file via DocumentBuilder. Developers working with automated report generation, document templating, or any scenario that requires embedding barcodes into Office documents will find this pattern useful.
+// Title: Generate QR Code and embed into a Word document using Aspose.BarCode and Aspose.Words
+// Description: This example creates a QR Code barcode from a URL, converts it to PNG, and inserts it into a new Word document.
+// Category-Description: Demonstrates how to use Aspose.BarCode to generate QR Code barcodes and Aspose.Words (Open XML SDK) to embed the generated image into a Word document. Typical scenarios include adding dynamic barcodes to reports, invoices, or marketing materials. Developers often need to control image resolution, error correction level, and document layout when integrating barcodes into Office files.
 // Prompt: Generate QR Code barcode and embed it into a Word document using Open XML SDK.
-// Tags: qr code, barcode generation, document embedding, docx, aspose.barcode, aspose.words, openxml
+// Tags: qr code, barcode generation, word document, aspose.barcode, aspose.words, image embedding, png, openxml
 
 using System;
 using System.IO;
@@ -12,58 +12,54 @@ using Aspose.Words;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a QR Code barcode and embedding it into a Word document.
+/// Demonstrates generating a QR Code barcode and inserting it into a Word document.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a QR Code image and inserts it into a DOCX file.
+    /// Entry point of the example. Generates a QR Code, embeds it into a new Word document, and saves the file.
     /// </summary>
     static void Main()
     {
-        // Define the output path for the generated Word document.
-        string outputDocPath = Path.Combine(Environment.CurrentDirectory, "QRCodeInWord.docx");
+        // Define the output file path for the generated Word document.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "QrBarcodeWord.docx");
 
-        // Initialize a new Word document and a DocumentBuilder for content insertion.
+        // Create a new, empty Word document and a builder to add content.
         Document wordDoc = new Document();
         DocumentBuilder builder = new DocumentBuilder(wordDoc);
 
-        // Add introductory text to the document.
-        builder.Writeln("Document with an embedded QR Code barcode:");
+        // Text to encode in the QR Code (e.g., a URL).
+        const string codeText = "https://example.com";
 
-        // Generate a QR Code barcode using Aspose.BarCode.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
+        // Initialize the barcode generator for QR Code with the specified text.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Set a high resolution to ensure the barcode image is sharp.
-            generator.Parameters.Resolution = 300;
+            // Set image resolution (DPI) and high error correction level.
+            generator.Parameters.Resolution = 300; // DPI
+            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
 
-            // Produce a bitmap to obtain the image dimensions.
+            // Generate the barcode image as a bitmap.
             using (Bitmap bitmap = generator.GenerateBarCodeImage())
             {
-                // Save the barcode image to a memory stream in PNG format.
-                using (MemoryStream imageStream = new MemoryStream())
+                // Save the bitmap to a memory stream in PNG format.
+                using (MemoryStream ms = new MemoryStream())
                 {
-                    generator.Save(imageStream, BarCodeImageFormat.Png);
-                    imageStream.Position = 0;
+                    generator.Save(ms, BarCodeImageFormat.Png);
 
-                    // Convert pixel dimensions to points (1 inch = 72 points) for Word insertion.
-                    float widthPoints = (float)(bitmap.Width * 72) / generator.Parameters.Resolution;
-                    float heightPoints = (float)(bitmap.Height * 72) / generator.Parameters.Resolution;
+                    // Convert bitmap dimensions from pixels to points (1 point = 1/72 inch).
+                    float widthPoints = (bitmap.Width * 72f) / generator.Parameters.Resolution;
+                    float heightPoints = (bitmap.Height * 72f) / generator.Parameters.Resolution;
 
-                    // Insert the barcode image into the document with the calculated size.
-                    builder.InsertImage(imageStream.ToArray(), widthPoints, heightPoints);
+                    // Write a label and insert the QR Code image into the document.
+                    builder.Write("QR Code:");
+                    builder.InsertImage(ms.ToArray(), widthPoints, heightPoints);
+                    builder.Writeln(); // Add a line break after the image.
                 }
             }
         }
 
-        // Add trailing text to the document.
-        builder.Writeln();
-        builder.Writeln("End of document.");
-
-        // Save the Word document to the specified path in DOCX format.
-        wordDoc.Save(outputDocPath, SaveFormat.Docx);
-
-        // Inform the user where the document was created.
-        Console.WriteLine($"Word document created at: {outputDocPath}");
+        // Save the populated Word document to the specified path.
+        wordDoc.Save(outputPath, SaveFormat.Docx);
+        Console.WriteLine($"Document saved to {outputPath}");
     }
 }

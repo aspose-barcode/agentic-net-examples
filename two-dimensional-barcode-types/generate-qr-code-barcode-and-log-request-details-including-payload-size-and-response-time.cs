@@ -1,8 +1,8 @@
 // Title: Generate QR Code and Log Payload Size with Generation Time
-// Description: Demonstrates creating a QR Code barcode using Aspose.BarCode, saving it as a PNG file, and logging both the payload size and the time taken to generate the barcode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing how to use the BarcodeGenerator class with EncodeTypes.QR to produce QR Code images. Typical use cases include creating machine‑readable codes for URLs, contact information, or product data, where developers need to measure payload size and performance metrics. Common API classes used are BarcodeGenerator, EncodeTypes, BarCodeImageFormat, and System.Diagnostics.Stopwatch.
+// Description: Demonstrates creating a QR Code barcode image using Aspose.BarCode, while measuring the payload size and generation duration.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to use BarcodeGenerator with QR symbology. It covers setting barcode parameters, saving the image, and measuring performance—common tasks for developers needing quick barcode creation and diagnostics.
 // Prompt: Generate QR Code barcode and log request details including payload size and response time.
-// Tags: qr code, barcode generation, payload size, performance, aspose.barcode, png
+// Tags: qr code, barcode generation, payload size, performance timing, aspose.barcode, png output
 
 using System;
 using System.Diagnostics;
@@ -12,43 +12,46 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a QR Code barcode, saves it as PNG,
-/// and logs payload size and generation time.
+/// Demonstrates QR Code generation and performance logging using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point. Generates a QR Code, saves it as PNG, and logs payload size and generation time.
     /// </summary>
     static void Main()
     {
-        // Define the data to encode in the QR Code.
-        string payload = "Hello Aspose QR Code!";
+        // Define the output file path for the generated QR Code image.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "qr.png");
 
-        // Calculate the payload size in bytes using UTF‑8 encoding.
-        int payloadSize = Encoding.UTF8.GetByteCount(payload);
-        Console.WriteLine($"Payload size: {payloadSize} bytes");
+        // Text to encode in the QR Code.
+        string codeText = "https://example.com";
 
-        // Build a temporary file path for the generated PNG image.
-        string outputPath = Path.Combine(Path.GetTempPath(), "qr_generated.png");
+        // Calculate the payload size in bytes using UTF-8 encoding.
+        int payloadSize = Encoding.UTF8.GetByteCount(codeText);
 
-        // Start a stopwatch to measure barcode generation time.
-        Stopwatch sw = new Stopwatch();
-        sw.Start();
+        // Start a stopwatch to measure the generation time.
+        Stopwatch stopwatch = Stopwatch.StartNew();
 
-        // Create a BarcodeGenerator for QR Code with the specified payload.
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, payload))
+        // Create a QR Code generator with the specified text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Optional: adjust the module (pixel) size of the QR Code.
+            // Set the module (pixel) size of the QR Code.
             generator.Parameters.Barcode.XDimension.Pixels = 4f;
 
-            // Save the generated barcode as a PNG file.
+            // Define the error correction level (Level M).
+            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+
+            // Save the generated QR Code as a PNG image.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Stop the stopwatch and output performance details.
-        sw.Stop();
-        Console.WriteLine($"QR Code generated and saved to: {outputPath}");
-        Console.WriteLine($"Generation time: {sw.ElapsedMilliseconds} ms");
+        // Stop the stopwatch after generation completes.
+        stopwatch.Stop();
+
+        // Output the results to the console.
+        Console.WriteLine($"QR Code saved to: {outputPath}");
+        Console.WriteLine($"Payload size (bytes): {payloadSize}");
+        Console.WriteLine($"Generation time (ms): {stopwatch.ElapsedMilliseconds}");
     }
 }

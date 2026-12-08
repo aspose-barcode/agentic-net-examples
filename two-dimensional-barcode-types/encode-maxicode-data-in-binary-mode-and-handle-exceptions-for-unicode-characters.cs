@@ -1,77 +1,83 @@
-// Title: Encode MaxiCode in Binary mode with Unicode exception handling
-// Description: Demonstrates generating a MaxiCode barcode in binary encoding and shows how the API throws an exception when Unicode characters are used in binary mode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on MaxiCode symbology. It illustrates using BarcodeGenerator, setting EncodeTypes.MaxiCode, configuring MaxiCodeEncodeMode, and handling errors when unsupported characters are supplied. Developers working with high‑density 2‑D barcodes for logistics and shipping can refer to this snippet for binary data encoding and proper exception handling.
+// Title: Encode MaxiCode in Binary Mode and Handle Unicode Exceptions
+// Description: Demonstrates generating a MaxiCode barcode in binary mode using a byte array and shows how the library throws an exception when Unicode text is supplied in binary mode.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on the MaxiCode symbology. It illustrates the use of BarcodeGenerator, EncodeTypes, and MaxiCodeEncodeMode to create barcodes, a common task for developers integrating shipping or logistics solutions. Typical use cases include encoding binary payloads for automated sorting systems and handling invalid input scenarios.
 // Prompt: Encode MaxiCode data in Binary mode and handle exceptions for Unicode characters.
-// Tags: maxicode, binary, unicode, exception, barcode generation, aspose.barcode, csharp
+// Tags: maxicode, binary, unicode, exception, barcode, generation, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
+using Aspose.BarCode.BarCodeRecognition;
 
 /// <summary>
-/// Demonstrates MaxiCode generation in binary mode and proper handling of unsupported Unicode input.
+/// Provides a demo that creates a MaxiCode barcode in binary mode and
+/// demonstrates exception handling when Unicode characters are used in that mode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a binary MaxiCode and attempts a Unicode MaxiCode to show exception handling.
+    /// Entry point of the demo application.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare a temporary output directory for the generated barcode images.
-        // --------------------------------------------------------------------
+        // Create a unique temporary output folder for the generated images.
         string outputDir = Path.Combine(Path.GetTempPath(), "MaxiCodeDemo_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(outputDir);
 
-        // --------------------------------------------------------------------
-        // Example 1: Encode raw binary data using MaxiCode in Binary mode.
-        // --------------------------------------------------------------------
+        // ---------- Binary mode with a byte array ----------
+        // Define raw binary data to encode.
         byte[] binaryData = { 0xFF, 0xFE, 0xFD, 0xFC, 0xFB, 0xFA, 0xF9 };
-        string binaryPath = Path.Combine(outputDir, "MaxiCode_Binary.png");
-        try
+        // Path for the binary MaxiCode image.
+        string binaryPath = Path.Combine(outputDir, "maxicode_binary.png");
+
+        // Generate the barcode using the binary data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode))
         {
-            // Initialise the generator for MaxiCode without specifying text (binary data will be set later).
-            using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode))
+            // Set the code text to the binary byte array.
+            generator.SetCodeText(binaryData);
+            // Configure the MaxiCode encoder to binary mode.
+            generator.Parameters.Barcode.MaxiCode.EncodeMode = MaxiCodeEncodeMode.Binary;
+
+            try
             {
-                // Assign the binary payload.
-                generator.SetCodeText(binaryData);
-                // Switch to Binary encoding mode.
-                generator.Parameters.Barcode.MaxiCode.EncodeMode = MaxiCodeEncodeMode.Binary;
                 // Save the barcode as a PNG image.
                 generator.Save(binaryPath, BarCodeImageFormat.Png);
                 Console.WriteLine($"Binary MaxiCode saved to: {binaryPath}");
             }
-        }
-        catch (Exception ex)
-        {
-            // Log any unexpected errors during binary barcode generation.
-            Console.WriteLine($"Error generating binary MaxiCode: {ex.Message}");
+            catch (Exception ex)
+            {
+                // Handle any errors that occur during generation.
+                Console.WriteLine($"Error generating binary MaxiCode: {ex.Message}");
+            }
         }
 
-        // --------------------------------------------------------------------
-        // Example 2: Attempt to encode Unicode text in Binary mode (expected to fail).
-        // --------------------------------------------------------------------
+        // ---------- Attempt Unicode text in Binary mode ----------
+        // Unicode string that is not allowed in binary mode.
         string unicodeText = "犬Right狗";
-        string unicodePath = Path.Combine(outputDir, "MaxiCode_Unicode.png");
-        try
+        // Path for the Unicode attempt image.
+        string unicodePath = Path.Combine(outputDir, "maxicode_unicode.png");
+
+        // Generate the barcode using the Unicode string (expected to fail).
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, unicodeText))
         {
-            // Initialise the generator with Unicode text.
-            using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, unicodeText))
+            // Set the encoder to binary mode, which does not support Unicode.
+            generator.Parameters.Barcode.MaxiCode.EncodeMode = MaxiCodeEncodeMode.Binary;
+
+            try
             {
-                // Binary mode does not support Unicode characters; this will trigger an exception.
-                generator.Parameters.Barcode.MaxiCode.EncodeMode = MaxiCodeEncodeMode.Binary;
-                // Attempt to save; should raise an error.
+                // Attempt to save the barcode; this should raise an exception.
                 generator.Save(unicodePath, BarCodeImageFormat.Png);
                 Console.WriteLine($"Unicode MaxiCode saved to: {unicodePath}");
             }
+            catch (Exception ex)
+            {
+                // Expected exception handling for invalid Unicode input.
+                Console.WriteLine($"Unicode not allowed in Binary mode: {ex.Message}");
+            }
         }
-        catch (Exception ex)
-        {
-            // Expected error handling for unsupported Unicode in binary mode.
-            Console.WriteLine($"Expected error for Unicode in Binary mode: {ex.Message}");
-        }
+
+        // Indicate that the demo has finished.
+        Console.WriteLine("Demo completed.");
     }
 }

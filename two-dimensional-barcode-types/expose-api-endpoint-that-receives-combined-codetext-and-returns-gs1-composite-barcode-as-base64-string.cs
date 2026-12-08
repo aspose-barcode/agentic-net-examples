@@ -1,8 +1,8 @@
-// Title: Generate GS1 Composite barcode and return it as a Base64 string
-// Description: Demonstrates how to create a GS1 Composite (linear + 2D) barcode using Aspose.BarCode, encode it to PNG, and convert the image to a Base64 string for API responses.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on composite symbologies such as GS1 Composite. It showcases the BarcodeGenerator class, EncodeTypes, and component configuration (linear and 2D) to produce a printable image. Developers building web APIs or services often need to generate barcodes on‑the‑fly and return them in a transport‑friendly format like Base64.
+// Title: Generate GS1 Composite barcode and return as Base64 string
+// Description: Demonstrates creating a GS1 Composite barcode from a combined linear and 2D CodeText, encoding it to PNG, and converting the image to a Base64 string for API responses.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on composite symbologies such as GS1 Composite. It showcases the use of BarcodeGenerator, EncodeTypes, and TwoDComponentType to configure both 1D and 2D components. Developers building web services or APIs often need to generate barcodes on‑the‑fly and return them in a transport‑friendly format like Base64.
 // Prompt: Expose an API endpoint that receives combined CodeText and returns a GS1 Composite barcode as base64 string.
-// Tags: barcode, gs1, composite, base64, generation, aspose.barcode, encode-types
+// Tags: gs1 composite, barcode generation, base64, aspose.barcode, png, encode types, web api
 
 using System;
 using System.IO;
@@ -10,61 +10,53 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Provides a console example that generates a GS1 Composite barcode and outputs its Base64 representation.
+/// Demonstrates generating a GS1 Composite barcode and outputting it as a Base64‑encoded PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a sample barcode and writes the Base64 string to the console.
+    /// Entry point. Generates the barcode, encodes it to Base64, and writes the result to the console.
     /// </summary>
     static void Main()
     {
-        // Sample combined CodeText: linear component data | 2D component data
-        string combinedCodeText = "(01)01234567890128|HelloWorld";
+        // Define the linear (1D) component – a valid GTIN‑14 wrapped in GS1 Application Identifier (01)
+        string linearPart = "(01)01234567890128";
 
-        // Generate the barcode image as a Base64 string
-        string base64 = GenerateGs1CompositeBase64(combinedCodeText);
+        // Define the 2D component – arbitrary data for the PDF417 part
+        string twoDPart = "HelloWorld";
 
-        // Output the result
-        Console.WriteLine("Base64 GS1 Composite barcode:");
-        Console.WriteLine(base64);
-    }
+        // Combine the two components using the '|' separator required by GS1 Composite
+        string combinedCodeText = $"{linearPart}|{twoDPart}";
 
-    /// <summary>
-    /// Generates a GS1 Composite barcode from a combined CodeText string and returns the PNG image as a Base64 string.
-    /// </summary>
-    /// <param name="combinedCodeText">A string containing linear and 2D component data separated by '|'.</param>
-    /// <returns>Base64‑encoded PNG image of the generated barcode.</returns>
-    static string GenerateGs1CompositeBase64(string combinedCodeText)
-    {
-        // Validate input format
-        if (string.IsNullOrEmpty(combinedCodeText) || !combinedCodeText.Contains("|"))
-            throw new ArgumentException("Combined CodeText must contain a '|' separator.");
-
-        // Initialize the generator with GS1 Composite symbology and the combined text
-        using (var generator = new BarcodeGenerator(EncodeTypes.GS1CompositeBar, combinedCodeText))
+        // Initialize the barcode generator for GS1 Composite with the combined CodeText
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.GS1CompositeBar, combinedCodeText))
         {
-            // Set linear component type to GS1 Code128
+            // Set the 1D component type to GS1‑Code128
             generator.Parameters.Barcode.GS1CompositeBar.LinearComponentType = EncodeTypes.GS1Code128;
 
-            // Set 2D component type to PDF417 (CC-C)
+            // Set the 2D component type to full PDF417 (CC_C)
             generator.Parameters.Barcode.GS1CompositeBar.TwoDComponentType = TwoDComponentType.CC_C;
 
-            // Configure PDF417 columns for the 2D component
+            // Example PDF417 configuration – number of columns
             generator.Parameters.Barcode.Pdf417.Columns = 30;
 
-            // Allow non‑GS1 data in the 2D component if needed
+            // Allow non‑GS1 data in the 2D component (required for the sample text)
             generator.Parameters.Barcode.GS1CompositeBar.AllowOnlyGS1Encoding = false;
 
             // Render the barcode to a memory stream in PNG format
-            using (var ms = new MemoryStream())
+            using (MemoryStream ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Png);
-                byte[] imageBytes = ms.ToArray();
+                ms.Position = 0;
 
                 // Convert the PNG bytes to a Base64 string
-                return Convert.ToBase64String(imageBytes);
+                string base64 = Convert.ToBase64String(ms.ToArray());
+
+                // Output the Base64 string (in a real API this would be the response body)
+                Console.WriteLine(base64);
             }
         }
+
+        // Note: In a production web service, the Base64 string would be returned from an API endpoint rather than written to the console.
     }
 }

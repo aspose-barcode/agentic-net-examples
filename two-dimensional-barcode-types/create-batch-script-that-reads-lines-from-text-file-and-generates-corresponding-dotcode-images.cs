@@ -1,62 +1,92 @@
 // Title: Batch generation of DotCode barcodes from a text file
-// Description: Demonstrates reading lines from a text file and creating DotCode barcode images for each line using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of the BarcodeGenerator class with EncodeTypes.DotCode to produce PNG images. Typical scenarios include bulk creation of barcodes for inventory, labeling, or data encoding tasks where a list of values must be transformed into visual codes. Developers often need to automate file I/O, configure barcode dimensions, and handle errors during batch processing.
+// Description: This example reads each line from a text file and generates a DotCode barcode image, storing the results in a temporary folder.
+// Category-Description: Demonstrates bulk barcode creation using Aspose.BarCode. It showcases the BarcodeGenerator class with EncodeTypes.DotCode, configuring parameters, and saving images in PNG format. Ideal for developers who need to automate barcode production for large data sets, such as inventory lists or QR‑like encoding tasks.
 // Prompt: Create a batch script that reads lines from a text file and generates corresponding DotCode images.
-// Tags: dotcode, barcode generation, batch processing, png, aspose.barcode, image output
+// Tags: dotcode, barcode generation, batch processing, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Provides a console application that reads a text file and generates a set of DotCode barcode images.
+/// Program that reads a text file and generates DotCode barcode images for each line.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Performs file preparation, reads input lines, and creates barcode images.
+    /// Entry point. Performs file preparation, reads input lines, and creates barcode images.
     /// </summary>
     static void Main()
     {
-        // --------------------------------------------------------------------
-        // Prepare a sample input file if it does not already exist.
-        // --------------------------------------------------------------------
-        string inputFile = Path.Combine(Path.GetTempPath(), "dotcode_input.txt");
+        // Define the input text file path (located in the current working directory)
+        string inputFile = Path.Combine(Directory.GetCurrentDirectory(), "dotcode_input.txt");
+
+        // If the input file does not exist, create a sample file with example data
         if (!File.Exists(inputFile))
         {
-            string[] sampleLines = { "Hello", "Aspose", "DotCode", "12345", "Sample Text" };
+            var sampleLines = new List<string>
+            {
+                "HelloWorld",
+                "Aspose.BarCode",
+                "1234567890",
+                "DotCodeSample",
+                "🚀"
+            };
             File.WriteAllLines(inputFile, sampleLines);
+            Console.WriteLine($"Sample input file created at: {inputFile}");
         }
 
-        // --------------------------------------------------------------------
-        // Create a unique output folder for the generated barcode images.
-        // --------------------------------------------------------------------
-        string outputFolder = Path.Combine(Path.GetTempPath(), "DotCodeBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-
-        // --------------------------------------------------------------------
-        // Read all lines from the input file and limit processing to a maximum of 5 lines.
-        // --------------------------------------------------------------------
-        string[] lines = File.ReadAllLines(inputFile);
-        int count = Math.Min(lines.Length, 5);
-
-        // --------------------------------------------------------------------
-        // Iterate over each line, generate a DotCode barcode, and save it as a PNG file.
-        // --------------------------------------------------------------------
-        for (int i = 0; i < count; i++)
+        // Attempt to read all lines from the input file
+        string[] lines;
+        try
         {
-            string text = lines[i];
-            string outputPath = Path.Combine(outputFolder, $"barcode_{i + 1}.png");
+            lines = File.ReadAllLines(inputFile);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to read input file: {ex.Message}");
+            return;
+        }
+
+        // Create a unique temporary folder to store the generated barcode images
+        string outputFolder = Path.Combine(Path.GetTempPath(), "DotCodeBatch_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(outputFolder);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to create output folder: {ex.Message}");
+            return;
+        }
+
+        Console.WriteLine($"Generating DotCode images in: {outputFolder}");
+
+        // Iterate over each line and generate a corresponding DotCode barcode image
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string codeText = lines[i];
+            if (string.IsNullOrWhiteSpace(codeText))
+            {
+                continue; // Skip empty lines
+            }
+
+            // Build a safe file name for the output image
+            string safeFileName = $"DotCode_{i + 1}.png";
+            string outputPath = Path.Combine(outputFolder, safeFileName);
+
             try
             {
-                // Initialize the barcode generator with DotCode symbology and the current text.
-                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DotCode, text))
+                // Initialize the barcode generator for DotCode symbology with the current line's text
+                using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DotCode, codeText))
                 {
-                    // Set the X-dimension (module size) to 10 pixels for better readability.
-                    generator.Parameters.Barcode.XDimension.Pixels = 10f;
+                    // Optional: increase XDimension for better visual clarity
+                    generator.Parameters.Barcode.XDimension.Pixels = 5f;
 
-                    // Save the generated barcode image in PNG format.
+                    // Save the generated barcode as a PNG image
                     generator.Save(outputPath, BarCodeImageFormat.Png);
                 }
 
@@ -64,11 +94,10 @@ class Program
             }
             catch (Exception ex)
             {
-                // Log any errors that occur during barcode generation for the current line.
-                Console.WriteLine($"Failed to generate barcode for line {i + 1}: {ex.Message}");
+                Console.WriteLine($"Error generating barcode for line {i + 1}: {ex.Message}");
             }
         }
 
-        Console.WriteLine("Batch processing completed.");
+        Console.WriteLine("Batch generation completed.");
     }
 }

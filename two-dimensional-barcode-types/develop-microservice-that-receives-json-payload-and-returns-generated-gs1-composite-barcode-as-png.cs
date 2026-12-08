@@ -1,8 +1,8 @@
-// Title: Generate GS1 Composite Barcode and Return as PNG Base64
-// Description: Demonstrates creating a GS1 Composite barcode from a JSON payload and saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on GS1 Composite symbology. It showcases the use of BarcodeGenerator, EncodeTypes, and TwoDComponentType to build composite barcodes, a common requirement for supply‑chain and retail applications that need both linear and 2‑D data in a single symbol. Developers often use these APIs to integrate barcode creation into services, APIs, or batch processing pipelines.
+// Title: Generate GS1 Composite Barcode and Save as PNG
+// Description: Demonstrates how to deserialize a JSON request, configure Aspose.BarCode to create a GS1 Composite barcode, and save it as a PNG file.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on GS1 Composite symbology. It showcases the use of BarcodeGenerator, EncodeTypes, and TwoDComponentType classes to build composite barcodes that combine linear and 2‑D components. Typical scenarios include product labeling, inventory tracking, and compliance with GS1 standards, where developers need to programmatically create and export barcode images.
 // Prompt: Develop a microservice that receives JSON payload and returns generated GS1 Composite barcode as PNG.
-// Tags: gs1 composite barcode, generation, png, base64, json, aspose.barcode, c#
+// Tags: gs1 composite barcode, generation, png, aspose.barcode, json, c#
 
 using System;
 using System.IO;
@@ -11,70 +11,101 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
-/// <summary>
-/// Example program that generates a GS1 Composite barcode from a JSON request and outputs the image as a Base64 string.
-/// </summary>
-class Program
+namespace GS1CompositeBarcodeGenerator
 {
     /// <summary>
-    /// Model representing the incoming JSON payload with linear and 2‑D components.
+    /// Example program that receives a JSON payload describing a GS1 Composite barcode,
+    /// generates the barcode using Aspose.BarCode, and saves it as a PNG image.
     /// </summary>
-    public class BarcodeRequest
+    class Program
     {
-        public string Linear { get; set; }
-        public string TwoD { get; set; }
-    }
-
-    /// <summary>
-    /// Entry point. Deserializes a sample JSON payload, creates the barcode, saves it, and prints the Base64 representation.
-    /// </summary>
-    static void Main()
-    {
-        // Sample JSON payload containing the linear (GS1‑128) and 2‑D (CC‑A) components.
-        string jsonPayload = "{\"Linear\":\"(01)01234567890128\",\"TwoD\":\"(21)ABC123\"}";
-
-        // Deserialize the JSON payload into a strongly‑typed request object.
-        BarcodeRequest request = JsonSerializer.Deserialize<BarcodeRequest>(jsonPayload);
-        if (request == null || string.IsNullOrEmpty(request.Linear) || string.IsNullOrEmpty(request.TwoD))
+        /// <summary>
+        /// Data contract representing the JSON request for barcode generation.
+        /// </summary>
+        public class BarcodeRequest
         {
-            Console.WriteLine("Invalid request payload.");
-            return;
+            public string LinearComponent { get; set; }
+            public string TwoDComponent { get; set; }
+            public string LinearComponentType { get; set; }
+            public string TwoDComponentType { get; set; }
         }
 
-        // Combine linear and 2‑D components using the pipe separator required by GS1 Composite.
-        string codeText = $"{request.Linear}|{request.TwoD}";
-
-        // Define the output file path for the generated PNG image.
-        string outputPath = "gs1composite.png";
-
-        // Generate the GS1 Composite barcode using Aspose.BarCode.
-        using (var generator = new BarcodeGenerator(EncodeTypes.GS1CompositeBar, codeText))
+        /// <summary>
+        /// Entry point that processes the sample JSON and creates the barcode.
+        /// </summary>
+        static void Main()
         {
-            // Configure the linear component to use GS1‑Code128 encoding.
-            generator.Parameters.Barcode.GS1CompositeBar.LinearComponentType = EncodeTypes.GS1Code128;
+            // Sample JSON payload representing a GS1 Composite barcode request
+            string json = @"{
+                ""LinearComponent"": ""(01)01234567890128"",
+                ""TwoDComponent"": ""(01)01234567890128|HelloWorld"",
+                ""LinearComponentType"": ""GS1Code128"",
+                ""TwoDComponentType"": ""CC_C""
+            }";
 
-            // Configure the 2‑D component to use CC‑A (Composite Component A) encoding.
-            generator.Parameters.Barcode.GS1CompositeBar.TwoDComponentType = TwoDComponentType.CC_A;
+            // Deserialize JSON into a strongly‑typed request object
+            BarcodeRequest request;
+            try
+            {
+                request = JsonSerializer.Deserialize<BarcodeRequest>(json);
+                if (request == null ||
+                    string.IsNullOrWhiteSpace(request.LinearComponent) ||
+                    string.IsNullOrWhiteSpace(request.TwoDComponent) ||
+                    string.IsNullOrWhiteSpace(request.LinearComponentType) ||
+                    string.IsNullOrWhiteSpace(request.TwoDComponentType))
+                {
+                    Console.WriteLine("Invalid JSON payload.");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"JSON deserialization error: {ex.Message}");
+                return;
+            }
 
-            // Allow non‑GS1 characters if needed (set to false for strict GS1 compliance).
-            generator.Parameters.Barcode.GS1CompositeBar.AllowOnlyGS1Encoding = false;
+            // Resolve the linear component EncodeTypes value via reflection
+            var encodeField = typeof(EncodeTypes).GetField(request.LinearComponentType);
+            if (encodeField == null)
+            {
+                Console.WriteLine($"Unknown linear component type: {request.LinearComponentType}");
+                return;
+            }
+            BaseEncodeType linearEncodeType = (BaseEncodeType)encodeField.GetValue(null);
 
-            // Optional visual settings: set module size and colors.
-            generator.Parameters.Barcode.XDimension.Pixels = 2f;
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+            // Parse the TwoDComponentType enum value
+            if (!Enum.TryParse<TwoDComponentType>(request.TwoDComponentType, out var twoDComponentType))
+            {
+                Console.WriteLine($"Invalid TwoDComponentType: {request.TwoDComponentType}");
+                return;
+            }
 
-            // Save the generated barcode as a PNG file.
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Combine linear and 2‑D components using the pipe separator required by GS1 Composite
+            string codeText = $"{request.LinearComponent}|{request.TwoDComponent}";
+
+            // Determine a temporary file path for the generated PNG image
+            string outputPath = Path.Combine(Path.GetTempPath(), "gs1composite.png");
+
+            // Create and configure the barcode generator
+            using (var generator = new BarcodeGenerator(linearEncodeType, codeText))
+            {
+                generator.Parameters.Barcode.XDimension.Pixels = 2f;                     // Set module width
+                generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None; // Hide human‑readable text
+                generator.Parameters.Barcode.GS1CompositeBar.TwoDComponentType = twoDComponentType;
+                generator.Parameters.Barcode.GS1CompositeBar.LinearComponentType = linearEncodeType;
+                generator.Parameters.Barcode.GS1CompositeBar.AllowOnlyGS1Encoding = false;
+
+                // Save the barcode as a PNG file
+                try
+                {
+                    generator.Save(outputPath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"GS1 Composite barcode saved to: {outputPath}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Barcode generation error: {ex.Message}");
+                }
+            }
         }
-
-        // Load the saved PNG file and convert it to a Base64 string for easy transport.
-        byte[] imageBytes = File.ReadAllBytes(outputPath);
-        string base64 = Convert.ToBase64String(imageBytes);
-
-        // Output the file location and Base64 representation to the console.
-        Console.WriteLine($"Generated barcode saved to '{outputPath}'.");
-        Console.WriteLine("Base64 PNG:");
-        Console.WriteLine(base64);
     }
 }

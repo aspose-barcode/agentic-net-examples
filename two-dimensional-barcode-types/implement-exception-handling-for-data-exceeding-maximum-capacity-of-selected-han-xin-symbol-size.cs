@@ -1,77 +1,56 @@
-// Title: Han Xin Barcode Generation with Exception Handling for Data Capacity
-// Description: Demonstrates generating a Han Xin barcode, handling the exception when the data exceeds the selected symbol size, and falling back to automatic version selection.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on Han Xin symbology. It showcases the use of BarcodeGenerator, EncodeTypes, and HanXin parameters to control version and error level. Developers often need to manage data size limits and implement fallback strategies when a specific symbol version cannot accommodate the input.
+// Title: Han Xin Barcode Generation with Capacity Exception Handling
+// Description: Demonstrates generating a Han Xin QR code and handling errors when the input data exceeds the selected symbol version's capacity.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on Han Xin (Chinese 2D) symbology. It shows how to configure version and error correction level using BarcodeGenerator, generate an image, and catch exceptions when data size surpasses the symbol's limits—common tasks for developers creating high‑density barcodes.
 // Prompt: Implement exception handling for data exceeding maximum capacity of selected Han Xin symbol size.
-// Tags: hanxin, barcode, exception-handling, generation, png, aspose.barcode, aspose.drawing
+// Tags: hanxin, barcode, exception handling, capacity, aspnet, aspose.barcode, generation, png
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that generates a Han Xin barcode, handling cases where the
-/// input data exceeds the capacity of a specific symbol version and falling back
-/// to automatic version selection.
+/// Demonstrates Han Xin barcode generation with exception handling for data exceeding symbol capacity.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates a barcode with a forced small
-    /// Han Xin version, catches capacity exceptions, and retries with auto version.
+    /// Entry point that creates a Han Xin barcode, attempts to generate it, and handles capacity errors.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    static void Main()
     {
-        // Create a sample string that is intentionally too long for the smallest Han Xin version
-        string codeText = new string('A', 500);
+        // Define the output file path for the generated barcode image.
+        string outputPath = "hanxin.png";
 
-        // Define temporary file paths for the two output images
-        string outputPathSmall = Path.Combine(Path.GetTempPath(), "HanXin_Version01.png");
-        string outputPathAuto = Path.Combine(Path.GetTempPath(), "HanXin_Auto.png");
+        // Create a sample text string that is intentionally large to exceed a small Han Xin version's capacity.
+        string codeText = new string('A', 5000);
 
-        // Initialize the barcode generator for Han Xin symbology with the sample data
+        // Initialize the barcode generator for the Han Xin symbology with the sample text.
         using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, codeText))
         {
-            // Explicitly request the smallest Han Xin version and set an error correction level
-            generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Version01;
-            generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L4;
+            // Force the generator to use a small version, which will trigger capacity limits for the large input.
+            generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Version24;
+
+            // Optionally set the error correction level to L2.
+            generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L2;
 
             try
             {
-                // Attempt to generate the barcode image with the forced version
-                using (var bitmap = generator.GenerateBarCodeImage())
+                // Generate the barcode image based on the configured parameters.
+                using (Bitmap image = generator.GenerateBarCodeImage())
                 {
-                    // Save the generated image as PNG
-                    bitmap.Save(outputPathSmall, ImageFormat.Png);
-                    Console.WriteLine($"Barcode saved with Version01: {outputPathSmall}");
+                    // Save the generated image to the specified file in PNG format.
+                    image.Save(outputPath, ImageFormat.Png);
+                    Console.WriteLine($"Barcode generated and saved to '{Path.GetFullPath(outputPath)}'.");
                 }
             }
             catch (Exception ex)
             {
-                // Log the failure – most likely due to data exceeding symbol capacity
-                Console.WriteLine($"Failed to generate with Version01: {ex.Message}");
-
-                // Switch to automatic version selection as a fallback
-                generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Auto;
-
-                try
-                {
-                    // Generate the barcode image using the automatically selected version
-                    using (var bitmap = generator.GenerateBarCodeImage())
-                    {
-                        // Save the fallback image as PNG
-                        bitmap.Save(outputPathAuto, ImageFormat.Png);
-                        Console.WriteLine($"Barcode generated with auto version: {outputPathAuto}");
-                    }
-                }
-                catch (Exception ex2)
-                {
-                    // Log any failure that occurs during the fallback attempt
-                    Console.WriteLine($"Failed to generate barcode with auto version: {ex2.Message}");
-                }
+                // Capture and display any errors, such as when the data exceeds the selected symbol size capacity.
+                Console.WriteLine($"Error generating barcode: {ex.Message}");
             }
         }
     }

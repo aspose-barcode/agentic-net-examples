@@ -1,125 +1,106 @@
-// Title: Barcode generation with diagnostic logging
-// Description: Demonstrates creating a Code128 barcode using Aspose.BarCode, measuring generation time, and logging parameters and warnings.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the BarcodeGenerator class and its Parameters API. Typical use cases include creating barcodes for product labeling, inventory systems, and printing, where developers need to capture generation metrics and diagnostic information for troubleshooting and performance monitoring.
+// Title: Barcode Generation with Diagnostic Logging
+// Description: Generates a Code128 barcode, saves it as a PNG image, and logs generation parameters, execution time, and any warnings.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to use the BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create barcodes. Typical use cases include producing barcodes for product labeling, inventory tracking, and point‑of‑sale systems. Developers often need to configure visual parameters, handle errors, and log diagnostic information for troubleshooting and performance monitoring.
 // Prompt: Create a diagnostic logger that records barcode generation time, parameters, and any warnings.
-// Tags: barcode, code128, generation, png, logging, diagnostics, aspose.barcode, aspose.drawing
+// Tags: barcode symbology, generation, png, logging, aspose.barcode, code128, diagnostics
 
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates barcode generation with diagnostic logging using Aspose.BarCode.
+/// Demonstrates barcode generation with detailed diagnostic logging.
 /// </summary>
 class Program
 {
+    // Path to the diagnostic log file (temporary directory)
+    static readonly string LogFilePath = Path.Combine(Path.GetTempPath(), "barcode_log.txt");
+
     /// <summary>
-    /// Entry point. Generates a barcode, measures execution time, logs parameters and any errors.
+    /// Writes a log entry to both the console and the log file.
+    /// </summary>
+    /// <param name="message">The message to log.</param>
+    static void Log(string message)
+    {
+        Console.WriteLine(message);
+        try
+        {
+            File.AppendAllText(LogFilePath, $"{DateTime.Now:O} {message}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Ignored – logging failure should not stop execution
+        }
+    }
+
+    /// <summary>
+    /// Main entry point. Generates a barcode, saves it, and records diagnostic information.
     /// </summary>
     static void Main()
     {
-        // Prepare log file path in the temporary folder
-        string logFile = Path.Combine(Path.GetTempPath(), "BarcodeDiagnosticLog.txt");
-        var logBuilder = new StringBuilder();
+        // Ensure a fresh log file for each run
+        try
+        {
+            if (File.Exists(LogFilePath))
+                File.Delete(LogFilePath);
+        }
+        catch
+        {
+            // Ignored – failure to delete old log should not stop execution
+        }
 
-        // Sample barcode settings
-        string codeText = "Sample123";
-        BaseEncodeType encodeType = EncodeTypes.Code128;
+        Log("Barcode generation started.");
 
-        // Stopwatch for measuring generation time
+        // Start timing the barcode generation process
         Stopwatch sw = new Stopwatch();
+        sw.Start();
 
         try
         {
-            // Initialize the barcode generator with the chosen symbology and text
-            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            // Create a BarcodeGenerator for Code128 symbology with sample text
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, "Sample123"))
             {
-                // Configure image and barcode parameters
-                generator.Parameters.Resolution = 300f;
-                generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
+                // Configure visual and technical parameters
+                generator.Parameters.Barcode.XDimension.Point = 2f;
                 generator.Parameters.ImageWidth.Pixels = 300f;
                 generator.Parameters.ImageHeight.Pixels = 150f;
-                generator.Parameters.RotationAngle = 0f;
-
-                generator.Parameters.Barcode.XDimension.Point = 2f;
-                generator.Parameters.Barcode.BarHeight.Point = 50f;
-                generator.Parameters.Barcode.BarWidthReduction.Point = 0f;
-                generator.Parameters.Barcode.FilledBars = false;
-                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = false;
-
-                generator.Parameters.Barcode.Padding.Left.Point = 5f;
-                generator.Parameters.Barcode.Padding.Top.Point = 5f;
-                generator.Parameters.Barcode.Padding.Right.Point = 5f;
-                generator.Parameters.Barcode.Padding.Bottom.Point = 5f;
-
+                generator.Parameters.Resolution = 300f;
                 generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
                 generator.Parameters.BackColor = Aspose.Drawing.Color.White;
+                generator.Parameters.RotationAngle = 0f;
 
-                generator.Parameters.Border.Color = Aspose.Drawing.Color.Blue;
-                generator.Parameters.Border.Width.Pixels = 2f;
-
-                // Start timing the generation process
-                sw.Start();
+                // Log the configured parameters for diagnostics
+                Log($"EncodeType: {generator.BarcodeType.TypeName}");
+                Log($"CodeText: {generator.CodeText}");
+                Log($"XDimension (pt): {generator.Parameters.Barcode.XDimension.Point}");
+                Log($"ImageWidth (px): {generator.Parameters.ImageWidth.Pixels}");
+                Log($"ImageHeight (px): {generator.Parameters.ImageHeight.Pixels}");
+                Log($"Resolution (dpi): {generator.Parameters.Resolution}");
+                Log($"BarColor: {generator.Parameters.Barcode.BarColor}");
+                Log($"BackColor: {generator.Parameters.BackColor}");
+                Log($"RotationAngle: {generator.Parameters.RotationAngle}");
 
                 // Save the generated barcode image to a temporary PNG file
                 string outputPath = Path.Combine(Path.GetTempPath(), "sample_barcode.png");
                 generator.Save(outputPath, BarCodeImageFormat.Png);
-
-                // Stop timing after the image is saved
-                sw.Stop();
-
-                // Log successful generation details
-                logBuilder.AppendLine("Barcode generation succeeded.");
-                logBuilder.AppendLine($"Output file: {outputPath}");
-                logBuilder.AppendLine($"Generation time (ms): {sw.ElapsedMilliseconds}");
-                logBuilder.AppendLine("Parameters:");
-                logBuilder.AppendLine($"  EncodeType: {encodeType}");
-                logBuilder.AppendLine($"  CodeText: {codeText}");
-                logBuilder.AppendLine($"  Resolution: {generator.Parameters.Resolution}");
-                logBuilder.AppendLine($"  AutoSizeMode: {generator.Parameters.AutoSizeMode}");
-                logBuilder.AppendLine($"  ImageWidth (px): {generator.Parameters.ImageWidth.Pixels}");
-                logBuilder.AppendLine($"  ImageHeight (px): {generator.Parameters.ImageHeight.Pixels}");
-                logBuilder.AppendLine($"  RotationAngle: {generator.Parameters.RotationAngle}");
-                logBuilder.AppendLine($"  XDimension (pt): {generator.Parameters.Barcode.XDimension.Point}");
-                logBuilder.AppendLine($"  BarHeight (pt): {generator.Parameters.Barcode.BarHeight.Point}");
-                logBuilder.AppendLine($"  BarWidthReduction (pt): {generator.Parameters.Barcode.BarWidthReduction.Point}");
-                logBuilder.AppendLine($"  FilledBars: {generator.Parameters.Barcode.FilledBars}");
-                logBuilder.AppendLine($"  ThrowExceptionWhenCodeTextIncorrect: {generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect}");
-                logBuilder.AppendLine($"  Padding (pt) L/T/R/B: {generator.Parameters.Barcode.Padding.Left.Point}/{generator.Parameters.Barcode.Padding.Top.Point}/{generator.Parameters.Barcode.Padding.Right.Point}/{generator.Parameters.Barcode.Padding.Bottom.Point}");
-                logBuilder.AppendLine($"  BarColor: {generator.Parameters.Barcode.BarColor}");
-                logBuilder.AppendLine($"  BackColor: {generator.Parameters.BackColor}");
-                logBuilder.AppendLine($"  Border Color: {generator.Parameters.Border.Color}");
-                logBuilder.AppendLine($"  Border Width (px): {generator.Parameters.Border.Width.Pixels}");
+                Log($"Barcode saved to: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Ensure stopwatch is stopped in case of failure
+            // Record any warnings or errors encountered during generation
+            Log($"Warning: {ex.GetType().Name} - {ex.Message}");
+        }
+        finally
+        {
+            // Stop timing and log the elapsed time
             sw.Stop();
-
-            // Log failure details and any warning messages
-            logBuilder.AppendLine("Barcode generation failed with warning:");
-            logBuilder.AppendLine($"  Message: {ex.Message}");
-            logBuilder.AppendLine($"  Generation time before failure (ms): {sw.ElapsedMilliseconds}");
-        }
-
-        // Output log to console
-        string logContent = logBuilder.ToString();
-        Console.WriteLine(logContent);
-
-        // Append log to the diagnostic file
-        try
-        {
-            File.AppendAllText(logFile, logContent);
-            Console.WriteLine($"Log written to: {logFile}");
-        }
-        catch (Exception logEx)
-        {
-            Console.WriteLine($"Failed to write log file: {logEx.Message}");
+            Log($"Barcode generation time: {sw.ElapsedMilliseconds} ms");
+            Log("Barcode generation completed.");
         }
     }
 }

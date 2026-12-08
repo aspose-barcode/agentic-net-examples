@@ -1,59 +1,65 @@
 // Title: Generate Han Xin barcode as byte array
-// Description: Creates a Han Xin 2D barcode from a text string and returns the PNG image as a byte array, ideal for embedding in email attachments.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, demonstrating how to use the BarcodeGenerator class with EncodeTypes.HanXin. It shows setting error correction level and version, saving the barcode to a memory stream, and retrieving the image bytes. Developers working with 2D barcodes, especially Han Xin, often need to produce barcode images for reports, emails, or other non‑file outputs.
+// Description: This example creates a Han Xin 2D barcode from a text string and returns the image as a PNG byte array, suitable for embedding in email attachments.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation using the BarcodeGenerator class with EncodeTypes.HanXin. Typical scenarios include creating QR‑like barcodes for documents, emails, or web services where the barcode image must be transmitted as binary data. Developers often need to configure error correction level, version, and export the result to common image formats such as PNG.
 // Prompt: Create method that returns Han Xin barcode as byte array for inclusion in email attachments.
-// Tags: hanxin, barcode, generation, png, bytearray, aspose.barcode, email
+// Tags: hanxin, barcode, generation, png, bytearray, aspose.barcode, email, attachment
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a Han Xin barcode and obtaining its PNG representation as a byte array.
+/// Provides methods to generate Han Xin barcodes and demonstrates saving the result.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a barcode, displays its size, and saves it to disk.
+    /// Generates a Han Xin barcode image in PNG format and returns it as a byte array.
     /// </summary>
-    static void Main()
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <returns>Byte array containing the PNG image of the generated barcode.</returns>
+    static byte[] GenerateHanXinBarcode(string codeText)
     {
-        // Define the text to encode in the barcode.
-        string sampleText = "Sample123";
+        // Initialize the barcode generator with Han Xin symbology and the provided text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, codeText))
+        {
+            // Set error correction level to L2 for better data recovery.
+            generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L2;
+            // Use automatic version selection based on the input data length.
+            generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Auto;
 
-        // Generate the barcode and retrieve the image as a byte array.
-        byte[] barcodeData = GenerateHanXinBarcode(sampleText);
-        Console.WriteLine($"Generated Han Xin barcode byte array length: {barcodeData.Length}");
-
-        // Save the byte array to a PNG file for verification.
-        string outputFile = Path.Combine(Directory.GetCurrentDirectory(), "HanXin.png");
-        File.WriteAllBytes(outputFile, barcodeData);
-        Console.WriteLine($"Barcode saved to {outputFile}");
+            // Write the generated PNG image to a memory stream.
+            using (var ms = new MemoryStream())
+            {
+                generator.Save(ms, BarCodeImageFormat.Png);
+                // Return the image data as a byte array.
+                return ms.ToArray();
+            }
+        }
     }
 
     /// <summary>
-    /// Generates a Han Xin barcode for the specified text and returns the PNG image as a byte array.
+    /// Entry point that generates a sample Han Xin barcode, outputs its size, and writes it to a temporary file.
     /// </summary>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <returns>Byte array containing the PNG representation of the barcode.</returns>
-    static byte[] GenerateHanXinBarcode(string codeText)
+    static void Main()
     {
-        // Initialize the barcode generator with Han Xin symbology.
-        using (var generator = new BarcodeGenerator(EncodeTypes.HanXin, codeText))
-        {
-            // Configure error correction level and let the version be chosen automatically.
-            generator.Parameters.Barcode.HanXin.ErrorLevel = HanXinErrorLevel.L2;
-            generator.Parameters.Barcode.HanXin.Version = HanXinVersion.Auto;
+        // Sample text to encode.
+        string sampleText = "Sample123";
 
-            // Save the barcode image to a memory stream in PNG format.
-            using (var stream = new MemoryStream())
-            {
-                generator.Save(stream, BarCodeImageFormat.Png);
-                // Return the image data as a byte array.
-                return stream.ToArray();
-            }
-        }
+        // Generate the barcode and obtain the PNG byte array.
+        byte[] barcodeData = GenerateHanXinBarcode(sampleText);
+
+        // Display the length of the generated byte array.
+        Console.WriteLine($"Generated Han Xin barcode byte array length: {barcodeData.Length}");
+
+        // Determine a temporary file path for saving the PNG image.
+        string outputPath = Path.Combine(Path.GetTempPath(), "hanxin.png");
+
+        // Write the byte array to the file system.
+        File.WriteAllBytes(outputPath, barcodeData);
+
+        // Inform the user where the file was saved.
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

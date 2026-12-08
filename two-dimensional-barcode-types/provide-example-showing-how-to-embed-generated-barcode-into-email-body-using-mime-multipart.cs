@@ -1,8 +1,8 @@
-// Title: Embed generated barcode image into an email body using MIME multipart
-// Description: Demonstrates creating a barcode with Aspose.BarCode, storing it in memory, and embedding it as an inline image in an HTML email via MIME multipart.
-// Category-Description: This example belongs to the Aspose.BarCode email integration category, showing how to combine barcode generation (BarcodeGenerator, EncodeTypes) with .NET System.Net.Mail to produce MIME messages containing embedded images. Typical use cases include sending invoices, tickets, or verification codes where the barcode must appear directly in the email body. Developers often need to generate the barcode on the fly, attach it as a LinkedResource, and reference it with a content ID in HTML.
+// Title: Embed Generated Barcode Image into Email Body Using MIME Multipart
+// Description: Demonstrates generating a Code128 barcode, embedding it as an inline image in an HTML email using MIME multipart, and constructing the MailMessage.
+// Category-Description: This example belongs to the Aspose.BarCode generation and email integration category. It showcases the use of BarcodeGenerator, BarCodeImageFormat, and related Aspose.Drawing classes to create barcode images, then combines them with System.Net.Mail classes (MailMessage, AlternateView, LinkedResource) to embed the image in a MIME multipart email. Developers often need to programmatically attach barcodes to emails for invoices, shipping labels, or verification purposes.
 // Prompt: Provide example showing how to embed generated barcode into an email body using MIME multipart.
-// Tags: barcode, code128, embed, email, mime, multipart, html, linkedresource, aspose.barcode, generation
+// Tags: barcode symbology, generation, email, mime, multipart, html, aspose.barcode, aspose.drawing, csharp
 
 using System;
 using System.IO;
@@ -10,62 +10,71 @@ using System.Net.Mail;
 using System.Net.Mime;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates embedding a generated barcode image into an email body using MIME multipart.
+/// Demonstrates how to generate a barcode image and embed it into an HTML email body using MIME multipart.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a Code128 barcode, embeds it in an HTML email, and writes a summary to the console.
+    /// Entry point of the example. Generates a Code128 barcode, creates an email with an HTML body,
+    /// and embeds the barcode image as an inline resource referenced by Content-ID.
     /// </summary>
     static void Main()
     {
-        // Generate barcode image in memory
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
+        // Generate the barcode image and store it in a memory stream.
+        using (var barcodeStream = new MemoryStream())
         {
-            // Set high resolution for better quality
-            generator.Parameters.Resolution = 300;
-
-            // Save barcode to a memory stream in PNG format
-            using (var barcodeStream = new MemoryStream())
+            // Configure the barcode generator for Code128 symbology with the desired data.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "12345678"))
             {
+                // Set a high resolution for better image quality.
+                generator.Parameters.Resolution = 300f;
+
+                // Save the generated barcode as a PNG image into the memory stream.
                 generator.Save(barcodeStream, BarCodeImageFormat.Png);
-                // Reset stream position to the beginning for reading
-                barcodeStream.Position = 0;
+            }
 
-                // Create a new email message
-                var mail = new MailMessage
+            // Reset the stream position to the beginning before reading.
+            barcodeStream.Position = 0;
+
+            // Create a new email message.
+            using (var message = new MailMessage())
+            {
+                // Set sender and recipient addresses.
+                message.From = new MailAddress("sender@example.com");
+                message.To.Add("recipient@example.com");
+                message.Subject = "Barcode Embedded Email";
+
+                // Define the HTML body that references the embedded image via its Content-ID.
+                string htmlBody = @"<html><body>
+                                    <h2>Barcode Example</h2>
+                                    <p>Below is the generated barcode:</p>
+                                    <img src=""cid:BarcodeImage"" />
+                                    </body></html>";
+
+                // Create an alternate view for the HTML content.
+                AlternateView htmlView = AlternateView.CreateAlternateViewFromString(
+                    htmlBody,
+                    null,
+                    MediaTypeNames.Text.Html);
+
+                // Create a linked resource for the barcode image using the memory stream.
+                LinkedResource barcodeResource = new LinkedResource(barcodeStream, MediaTypeNames.Image.Png)
                 {
-                    From = new MailAddress("sender@example.com"),
-                    Subject = "Barcode Embedded Email"
+                    ContentId = "BarcodeImage",               // Identifier used in the HTML img src.
+                    TransferEncoding = TransferEncoding.Base64 // Encode the image for email transmission.
                 };
-                mail.To.Add("recipient@example.com");
 
-                // Build HTML body that references the embedded image via Content-ID
-                string htmlBody = @"<html><body><p>Here is your barcode:</p><img src=""cid:BarcodeImage"" alt=""Barcode""/></body></html>";
-                var htmlView = AlternateView.CreateAlternateViewFromString(htmlBody, null, MediaTypeNames.Text.Html);
+                // Attach the linked resource to the HTML view.
+                htmlView.LinkedResources.Add(barcodeResource);
 
-                // Create a linked resource for the barcode image
-                using (var linkedResource = new LinkedResource(barcodeStream, MediaTypeNames.Image.Png))
-                {
-                    linkedResource.ContentId = "BarcodeImage";
-                    linkedResource.TransferEncoding = TransferEncoding.Base64;
+                // Add the HTML view (with the embedded image) to the email message.
+                message.AlternateViews.Add(htmlView);
 
-                    // Attach the linked resource to the HTML view
-                    htmlView.LinkedResources.Add(linkedResource);
-
-                    // Add the HTML view to the email
-                    mail.AlternateViews.Add(htmlView);
-
-                    // Output summary to console
-                    Console.WriteLine("Email prepared with embedded barcode.");
-                    Console.WriteLine("From: {0}", mail.From);
-                    Console.WriteLine("To: {0}", string.Join(", ", mail.To));
-                    Console.WriteLine("Subject: {0}", mail.Subject);
-                }
+                // Output a simple confirmation that the email has been constructed.
+                Console.WriteLine("Email with embedded barcode has been constructed.");
             }
         }
     }

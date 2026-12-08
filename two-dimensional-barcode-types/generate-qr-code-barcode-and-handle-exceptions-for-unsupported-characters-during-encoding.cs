@@ -1,75 +1,53 @@
-// Title: Generate QR Code with ECI Encoding and Handle Unsupported Characters
-// Description: Demonstrates creating a QR Code barcode using Aspose.BarCode with a specific ECI encoding, and shows how to catch exceptions when the text contains characters not supported by that encoding.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on QR Code creation with ECI (Extended Channel Interpretation) encoding. It uses the BarcodeGenerator class together with EncodeTypes.QR, QREncodeMode.ECI, and the ThrowExceptionWhenCodeTextIncorrect property. Developers often need to generate QR codes for multilingual data and must handle cases where the selected ECI encoding cannot represent certain characters, making exception handling essential.
-// Prompt: Generate a QR Code barcode and handle exceptions for unsupported characters during encoding.
-// Tags: qr code, eci encoding, exception handling, barcode generation, aspose.barcode, png output
+// Title: Generate QR Code and Handle Unsupported Characters Exception
+// Description: Demonstrates creating a QR Code barcode with Aspose.BarCode, setting binary encode mode, and catching exceptions when the input contains characters not supported by that mode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on QR Code creation and error handling. It showcases the use of BarcodeGenerator, EncodeTypes, and QREncodeMode to configure barcode parameters, a common task for developers needing to produce QR codes programmatically while ensuring input validity. Typical use cases include generating QR codes for URLs, product information, or authentication data where input validation is critical.
+/// Prompt: Generate a QR Code barcode and handle exceptions for unsupported characters during encoding.
+// Tags: qr code, barcode generation, exception handling, binary mode, unsupported characters, aspose.barcode, png output
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates QR Code generation with ECI encoding and exception handling for unsupported characters.
+/// Example program that generates a QR Code barcode and demonstrates handling of unsupported characters during encoding.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates QR codes for supported and unsupported text samples and saves them as PNG files.
+    /// Entry point of the example. Generates a QR Code, forces binary encoding, and catches any exceptions caused by unsupported characters.
     /// </summary>
     static void Main()
     {
-        // Use the current working directory as the output folder.
-        string outputDir = Directory.GetCurrentDirectory();
+        // Define the output file path in the temporary directory
+        string outputPath = Path.Combine(Path.GetTempPath(), "qr_generated.png");
 
-        // Example with supported characters (Greek text with Greek ECI encoding).
-        string supportedText = "ΑΒΓΔΕ"; // Greek letters
-        string supportedPath = Path.Combine(outputDir, "qr_supported.png");
-        GenerateQr(supportedText, ECIEncodings.ISO_8859_7, supportedPath, true);
+        // Sample text containing Unicode characters that are not supported in Binary mode
+        string codeText = "テスト"; // Japanese Katakana characters
 
-        // Example with unsupported characters (Chinese characters with Greek ECI encoding).
-        string unsupportedText = "汉字";
-        string unsupportedPath = Path.Combine(outputDir, "qr_unsupported.png");
-        GenerateQr(unsupportedText, ECIEncodings.ISO_8859_7, unsupportedPath, true);
-    }
-
-    /// <summary>
-    /// Generates a QR Code image using the specified text and ECI encoding.
-    /// If <paramref name="throwOnError"/> is true, an exception is thrown when the text cannot be encoded with the selected ECI.
-    /// </summary>
-    /// <param name="text">The text to encode in the QR Code.</param>
-    /// <param name="eciEncoding">The ECI encoding to apply.</param>
-    /// <param name="filePath">The full path where the PNG image will be saved.</param>
-    /// <param name="throwOnError">Whether to throw an exception for unsupported characters.</param>
-    static void GenerateQr(string text, ECIEncodings eciEncoding, string filePath, bool throwOnError)
-    {
         try
         {
-            // Initialize the barcode generator for QR Code with the provided text.
-            using (var generator = new BarcodeGenerator(EncodeTypes.QR, text))
+            // Initialize the barcode generator for QR code with the provided text
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
             {
-                // Enable ECI mode and set the desired ECI encoding.
-                generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
-                generator.Parameters.Barcode.QR.ECIEncoding = eciEncoding;
+                // Configure the generator to throw an exception if the code text is invalid for the selected settings
+                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
 
-                // Configure the generator to throw an exception if the text is invalid for the chosen encoding.
-                generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = throwOnError;
+                // Set the QR code encode mode to Binary, which does not support Unicode characters
+                generator.Parameters.Barcode.QR.EncodeMode = QREncodeMode.Binary;
 
-                // Generate the QR Code image and save it as a PNG file.
-                using (Bitmap bitmap = generator.GenerateBarCodeImage())
-                {
-                    bitmap.Save(filePath, ImageFormat.Png);
-                }
+                // Generate the QR code image and save it as PNG
+                generator.Save(outputPath, BarCodeImageFormat.Png);
 
-                Console.WriteLine($"QR code generated successfully: {filePath}");
+                // Inform the user of successful generation
+                Console.WriteLine($"QR Code generated successfully at: {outputPath}");
             }
         }
         catch (Exception ex)
         {
-            // Output a friendly error message when generation fails.
-            Console.WriteLine($"Failed to generate QR code for text \"{text}\": {ex.Message}");
+            // Output the exception message when unsupported characters cause an error
+            Console.WriteLine($"Exception during QR Code generation: {ex.Message}");
         }
     }
 }

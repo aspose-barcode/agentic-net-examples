@@ -1,72 +1,69 @@
 // Title: Generate and Validate QR Code Barcode with Aspose.BarCode
-// Description: This example creates a QR Code image from a URL and then reads it back to confirm it is correctly encoded and scannable.
-// Category-Description: Demonstrates Aspose.BarCode's barcode generation and recognition capabilities. The example uses BarcodeGenerator to produce a QR Code image (PNG) and BarCodeReader to decode it, showcasing typical workflows for creating machine‑readable data and verifying its integrity—common tasks for developers integrating QR codes into applications, marketing materials, or inventory systems.
-// Prompt: Generate QR Code barcode and verify that generated image is scannable by popular mobile apps.
-// Tags: qr code, barcode generation, barcode recognition, png, aspose.barcode, encode, decode
+// Description: Demonstrates how to create a QR Code image using Aspose.BarCode, save it as PNG, and verify its readability with the built‑in barcode reader.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It showcases the BarcodeGenerator class for encoding data into a QR Code and the BarCodeReader class for decoding it. Typical use cases include creating scannable QR codes for URLs, product information, or authentication, and confirming that the generated image can be successfully read by common mobile scanning apps.
+/// Prompt: Generate QR Code barcode and verify that generated image is scannable by popular mobile apps.
+/// Tags: qr code, barcode generation, barcode recognition, png, aspose.barcode, encode, decode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a QR Code image and validates it by decoding the same image.
+/// Demonstrates QR Code generation and verification using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a QR Code, saves it as PNG, and verifies its content.
+    /// Entry point. Generates a QR Code PNG file, then checks if it can be decoded correctly.
     /// </summary>
     static void Main()
     {
-        // Define output file path in the temporary folder
-        string outputPath = Path.Combine(Path.GetTempPath(), "qr.png");
-        // Text to encode in the QR Code (e.g., a URL)
-        string codeText = "https://example.com";
+        // Define the temporary output file path for the QR Code image.
+        string outputPath = Path.Combine(Path.GetTempPath(), "qr_code.png");
+        // The text to encode in the QR Code (e.g., a URL).
+        string originalText = "https://example.com";
 
-        // -------------------------
+        // ------------------------------
         // Generate QR Code image
-        // -------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // ------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, originalText))
         {
-            // Set visual appearance
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-            // High resolution for better readability on screens and prints
-            generator.Parameters.Resolution = 300f;
-            // Use the highest error correction level to improve scan reliability
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelH;
-            // Save the generated barcode as a PNG file
+            // Set error correction level to Medium (Level M) – balances data capacity and resilience.
+            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+            // Save the generated barcode as a PNG file.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the image file was created
+        // Verify that the image file was created successfully.
         if (!File.Exists(outputPath))
         {
             Console.WriteLine("Failed to generate QR code image.");
             return;
         }
 
-        // -------------------------
-        // Read and validate QR Code
-        // -------------------------
+        // ------------------------------
+        // Decode and validate the QR Code
+        // ------------------------------
+        bool isScannable = false;
         using (var reader = new BarCodeReader(outputPath, DecodeType.QR))
         {
-            bool found = false;
-            // Iterate through all detected barcodes (should be only one)
-            foreach (var result in reader.ReadBarCodes())
+            // Iterate through all detected barcodes (should be only one in this case).
+            foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                Console.WriteLine($"Decoded text: {result.CodeText}");
-                Console.WriteLine($"Match original: {result.CodeText == codeText}");
-                found = true;
-            }
-
-            if (!found)
-            {
-                Console.WriteLine("No QR code detected in the generated image.");
+                // Confirm that the decoded text matches the original input.
+                if (result != null && result.CodeText == originalText)
+                {
+                    isScannable = true;
+                    break;
+                }
             }
         }
+
+        // Output the verification result.
+        Console.WriteLine(isScannable
+            ? "QR code generated successfully and is scannable."
+            : "QR code generated but could not be decoded.");
     }
 }

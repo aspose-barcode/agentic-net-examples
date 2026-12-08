@@ -1,50 +1,48 @@
-// Title: Generate DataMatrix barcode and embed as HTML img tag for ASP.NET MVC
-// Description: Demonstrates server‑side creation of a DataMatrix barcode image using Aspose.BarCode and shows how to embed it in an MVC view with an <img> tag.
-// Category-Description: This example belongs to the Aspose.BarCode image generation category, illustrating how to use BarcodeGenerator with EncodeTypes.DataMatrix, configure DataMatrix parameters, and save the result as PNG. Typical use cases include generating barcodes on the fly for web applications, reports, or documents. Developers often need to render barcodes server‑side and reference them in HTML views, which this snippet demonstrates.
-// Prompt: Integrate DataMatrix generation into ASP.NET MVC view using server‑side rendering and an image tag.
-// Tags: datamatrix, barcode, generation, aspnet mvc, image tag, png, aspose.barcode
+// Title: Server‑Side DataMatrix Barcode Generation for ASP.NET MVC
+// Description: Demonstrates how to generate a DataMatrix barcode image using Aspose.BarCode and prepare an HTML <img> tag for rendering in an MVC view.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing server‑side rendering of barcodes. It uses BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to create images in common formats. Developers often need to generate barcodes on the fly for web applications, embed them in HTML, or store them for later use.
+/// Prompt: Integrate DataMatrix generation into ASP.NET MVC view using server‑side rendering and an image tag.
+/// Tags: datamatrix, barcode, generation, png, aspnet mvc, server-side rendering, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that creates a DataMatrix barcode image and outputs an HTML <img> tag
-/// suitable for inclusion in an ASP.NET MVC view.
+/// Demonstrates server‑side generation of a DataMatrix barcode image and how to embed it in an ASP.NET MVC view.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates a DataMatrix barcode, saves it as PNG, and prints an <img> tag.
+    /// Entry point that creates the barcode image, saves it, and outputs an HTML <img> tag.
     /// </summary>
     static void Main()
     {
-        // Define the text to encode in the DataMatrix barcode
-        string codeText = "Hello Aspose";
+        // Define a temporary folder that mimics a web‑accessible directory.
+        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        Directory.CreateDirectory(outputDir);
 
-        // Determine a temporary file path for the generated PNG image
-        string outputFile = Path.Combine(Path.GetTempPath(), "datamatrix.png");
+        // Full path for the generated PNG image.
+        string imagePath = Path.Combine(outputDir, "datamatrix.png");
 
-        // Create a BarcodeGenerator for DataMatrix with the specified text
-        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, codeText))
+        // Generate a DataMatrix barcode with the specified text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.DataMatrix, "Hello Aspose"))
         {
-            // Optional: configure DataMatrix-specific parameters (size, error correction)
+            // Set DataMatrix version (example: 32x32 modules).
             generator.Parameters.Barcode.DataMatrix.Version = DataMatrixVersion.ECC200_32x32;
-            generator.Parameters.Barcode.DataMatrix.EccType = DataMatrixEccType.Ecc200;
 
-            // Save the generated barcode image to the temporary file in PNG format
-            generator.Save(outputFile, BarCodeImageFormat.Png);
+            // Optional: define the size of each module (pixel dimension).
+            generator.Parameters.Barcode.XDimension.Point = 2f;
+
+            // Save the barcode as a PNG file.
+            generator.Save(imagePath, BarCodeImageFormat.Png);
         }
 
-        // Build an HTML <img> tag that references the generated image file name
-        string imgTag = $"<img src=\"{Path.GetFileName(outputFile)}\" alt=\"DataMatrix Barcode\" />";
-
-        // Output information to the console (useful for debugging or console apps)
-        Console.WriteLine("Generated DataMatrix barcode saved to:");
-        Console.WriteLine(outputFile);
-        Console.WriteLine("HTML img tag for MVC view:");
-        Console.WriteLine(imgTag);
+        // Build a relative URL that an MVC view could use in an <img> tag.
+        string relativePath = Path.GetFileName(imagePath);
+        Console.WriteLine($"<img src=\"/images/{relativePath}\" alt=\"DataMatrix Barcode\" />");
     }
 }

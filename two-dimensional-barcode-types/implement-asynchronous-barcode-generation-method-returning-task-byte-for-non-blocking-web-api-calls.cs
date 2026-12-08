@@ -1,8 +1,8 @@
-// Title: Asynchronous Barcode Generation to Byte Array
-// Description: Demonstrates generating a barcode image asynchronously and returning it as a byte array, suitable for non‑blocking web API scenarios.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to use the BarcodeGenerator class together with EncodeTypes to create barcode images in PNG format. Typical use cases include web services that need to produce barcode images on demand without blocking threads. Developers often need asynchronous methods that return byte[] for further processing or direct response streaming.
+// Title: Asynchronous Barcode Generation with Aspose.BarCode
+// Description: This example shows how to generate a barcode image asynchronously and return it as a byte array, enabling non‑blocking calls in web APIs.
+// Category-Description: The sample belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to create barcode images on demand. Typical scenarios include web services that need to produce barcodes without blocking threads, saving them to storage or returning them to clients. Developers often require asynchronous patterns to improve scalability and responsiveness.
 // Prompt: Implement asynchronous barcode generation method returning Task<byte[]> for non‑blocking web API calls.
-// Tags: barcode, async, task, bytearray, png, code128, aspnet, aspose.barcode, generation
+// Tags: barcode, symbology, async, generation, png, aspose.barcode, task, byte-array
 
 using System;
 using System.IO;
@@ -10,74 +10,68 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Provides an example of generating a barcode image asynchronously and saving it to disk.
+/// Demonstrates asynchronous barcode generation using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the console application. Generates a barcode asynchronously and writes the result to a PNG file.
+    /// Generates a barcode image asynchronously based on the specified symbology and text.
+    /// Returns the image as a PNG byte array.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static async Task Main(string[] args)
+    /// <param name="symbologyName">Name of the barcode symbology (e.g., "Code128").</param>
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <returns>A task that represents the asynchronous operation, containing the PNG image bytes.</returns>
+    static async Task<byte[]> GenerateBarcodeAsync(string symbologyName, string codeText)
     {
-        // Define sample input: symbology type and the text to encode.
-        string symbology = "Code128";
-        string text = "12345678";
-
-        try
+        // Look up the EncodeTypes field that matches the provided symbology name.
+        var field = typeof(EncodeTypes).GetField(symbologyName);
+        if (field == null)
         {
-            // Asynchronously generate the barcode image as a byte array.
-            byte[] barcodeBytes = await GenerateBarcodeAsync(symbology, text);
+            // Symbology not found – log and return an empty array.
+            Console.WriteLine($"Unknown symbology: {symbologyName}");
+            return Array.Empty<byte>();
+        }
 
-            // Determine the output file path in the current working directory.
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
+        // Retrieve the corresponding BaseEncodeType value.
+        var encodeType = (BaseEncodeType)field.GetValue(null);
 
-            // Write the byte array to a PNG file using an asynchronous file stream.
-            using (FileStream fileStream = new FileStream(outputPath, FileMode.Create, FileAccess.Write))
+        // Run the barcode generation on a background thread to avoid blocking the caller.
+        return await Task.Run(() =>
+        {
+            using (var ms = new MemoryStream())
             {
-                await fileStream.WriteAsync(barcodeBytes, 0, barcodeBytes.Length);
+                // Create the generator with the selected type and text, then save as PNG.
+                using (var generator = new BarcodeGenerator(encodeType, codeText))
+                {
+                    generator.Save(ms, BarCodeImageFormat.Png);
+                }
+                // Return the generated image bytes.
+                return ms.ToArray();
             }
-
-            Console.WriteLine($"Barcode saved to: {outputPath}");
-        }
-        catch (Exception ex)
-        {
-            // Output any errors that occur during generation or file I/O.
-            Console.WriteLine($"Error: {ex.Message}");
-        }
+        });
     }
 
     /// <summary>
-    /// Generates a barcode image asynchronously based on the specified symbology name and text.
+    /// Entry point of the console application. Parses optional command‑line arguments,
+    /// calls the asynchronous generator, and writes the resulting PNG to a temporary file.
     /// </summary>
-    /// <param name="symbologyName">The name of the barcode symbology (e.g., "Code128").</param>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <returns>A task that represents the asynchronous operation. The task result contains the PNG image bytes.</returns>
-    public static Task<byte[]> GenerateBarcodeAsync(string symbologyName, string codeText)
+    /// <param name="args">Optional arguments: [0] symbology name, [1] text to encode.</param>
+    static async Task Main(string[] args)
     {
-        // Run the CPU‑bound barcode generation on a background thread to avoid blocking the caller.
-        return Task.Run(() =>
-        {
-            // Resolve the symbology name to the corresponding BaseEncodeType enum value via reflection.
-            FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
-            if (field == null)
-                throw new ArgumentException($"Unknown symbology: {symbologyName}");
+        // Determine symbology and text, using defaults if not supplied.
+        string symbology = args.Length > 0 ? args[0] : "Code128";
+        string text = args.Length > 1 ? args[1] : "12345678";
 
-            BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
+        // Generate the barcode image asynchronously.
+        byte[] barcodeBytes = await GenerateBarcodeAsync(symbology, text);
+        Console.WriteLine($"Generated barcode byte array length: {barcodeBytes.Length}");
 
-            // Create a BarcodeGenerator with the resolved type and the provided text.
-            using (BarcodeGenerator generator = new BarcodeGenerator(encodeType, codeText))
-            {
-                // Save the generated barcode to a memory stream in PNG format.
-                using (MemoryStream ms = new MemoryStream())
-                {
-                    generator.Save(ms, BarCodeImageFormat.Png);
-                    // Return the image bytes.
-                    return ms.ToArray();
-                }
-            }
-        });
+        // Save the image to a temporary location for verification.
+        string outputPath = Path.Combine(Path.GetTempPath(), "generated_barcode.png");
+        File.WriteAllBytes(outputPath, barcodeBytes);
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

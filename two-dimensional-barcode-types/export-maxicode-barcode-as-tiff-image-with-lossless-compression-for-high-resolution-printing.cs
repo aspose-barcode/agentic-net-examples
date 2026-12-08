@@ -1,52 +1,38 @@
-// Title: Export MaxiCode barcode to TIFF with lossless compression
-// Description: Demonstrates generating a MaxiCode barcode and saving it as a TIFF image using lossless compression, suitable for high‑resolution printing.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure barcode parameters such as resolution and X‑dimension and export the result to a TIFF file with lossless compression. It uses the BarcodeGenerator class together with EncodeTypes and BarCodeImageFormat to create barcodes for printing and packaging applications. Developers often need to produce high‑quality printable barcodes, and this snippet shows the typical steps for such use cases.
+// Title: Export MaxiCode barcode to lossless TIFF for high‑resolution printing
+// Description: Demonstrates generating a MaxiCode barcode and saving it as a TIFF image with lossless compression, suitable for high‑resolution print output.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure barcode parameters such as resolution and module size and export the result in a lossless TIFF format. It uses the BarcodeGenerator class with EncodeTypes.MaxiCode and the BarCodeImageFormat enumeration. Developers often need to produce high‑quality printable barcodes for shipping labels, packaging, or retail, and this snippet shows the typical steps required.
 // Prompt: Export MaxiCode barcode as TIFF image with lossless compression for high‑resolution printing.
-// Tags: maxicode, barcode generation, tiff, lossless compression, high resolution printing, aspose.barcode, aspose.drawing
+// Tags: maxicode, barcode generation, tiff, lossless compression, high resolution, aspnet, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates a MaxiCode barcode and saves it as a TIFF image with lossless compression.
+/// Generates a MaxiCode barcode and saves it as a lossless TIFF image suitable for high‑resolution printing.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the output folder, configures the barcode generator,
-    /// and writes the resulting TIFF file to disk.
+    /// Entry point of the example. Creates the barcode, configures printing parameters, and writes the image to disk.
     /// </summary>
     static void Main()
     {
-        // Determine the output directory relative to the current working folder.
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        // Determine a temporary file path for the output TIFF image.
+        string outputPath = Path.Combine(Path.GetTempPath(), "MaxiCode.tiff");
 
-        // Ensure the output directory exists.
-        if (!Directory.Exists(outputDir))
+        // Initialize the barcode generator for MaxiCode with sample data.
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Sample MaxiCode"))
         {
-            Directory.CreateDirectory(outputDir);
-        }
-
-        // Full path for the generated TIFF file.
-        string outputPath = Path.Combine(outputDir, "MaxiCode.tiff");
-
-        // Text to encode in the MaxiCode barcode.
-        string codeText = "Sample MaxiCode";
-
-        // Initialize the barcode generator for MaxiCode symbology.
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
-        {
-            // Set a high resolution (300 DPI) for high‑quality printing.
+            // Set the image resolution to 300 DPI for high‑quality print output.
             generator.Parameters.Resolution = 300f;
 
-            // Define the X‑dimension (module width) in points.
+            // Optionally adjust the module (X) dimension to control barcode size.
             generator.Parameters.Barcode.XDimension.Point = 2f;
 
-            // Save the barcode as a TIFF image using lossless compression.
+            // Save the generated barcode as a lossless TIFF file.
             generator.Save(outputPath, BarCodeImageFormat.Tiff);
         }
 

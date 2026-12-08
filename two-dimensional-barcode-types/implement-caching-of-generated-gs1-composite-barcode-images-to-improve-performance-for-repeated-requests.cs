@@ -1,90 +1,107 @@
-// Title: GS1 Composite Barcode Generation with Caching Example
-// Description: Demonstrates generating a GS1 Composite barcode image and caching the result to avoid redundant processing for identical code texts.
-// Category-Description: Shows how to use Aspose.BarCode's BarcodeGenerator to create GS1 Composite barcodes, configure parameters, and implement an in‑memory cache for repeated requests. This example belongs to the barcode generation and performance optimization category, illustrating typical use of EncodeTypes, BarCodeImageFormat, and generator parameters. Developers often need to cache generated images to improve response times in web services or batch processing.
+// Title: GS1 Composite Barcode Caching Example
+// Description: Demonstrates how to cache generated GS1 Composite barcode images in memory to avoid redundant generation for identical code texts.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on GS1 Composite symbology. It showcases the use of BarcodeGenerator, EncodeTypes, and image saving APIs, illustrating typical scenarios where developers need to improve performance by reusing previously generated barcode images in web or batch processing applications.
 // Prompt: Implement caching of generated GS1 Composite barcode images to improve performance for repeated requests.
-// Tags: gs1 composite, barcode generation, caching, aspnet, aspose.barcode, image output, png, encode types
+// Tags: gs1 composite, barcode generation, caching, png, aspose.barcode, memory cache
 
 using System;
 using System.Collections.Generic;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates GS1 Composite barcode generation with an in‑memory cache to improve performance for repeated requests.
+/// Demonstrates in‑memory caching of GS1 Composite barcode images using Aspose.BarCode.
 /// </summary>
 class Program
 {
-    // In‑memory cache mapping the barcode text to the generated image bytes.
-    static readonly Dictionary<string, byte[]> _barcodeCache = new Dictionary<string, byte[]>();
+    // Simple in‑memory cache: key = full code text, value = PNG image bytes
+    private static readonly Dictionary<string, byte[]> _cache = new Dictionary<string, byte[]>();
 
     /// <summary>
-    /// Entry point of the demo. Generates a GS1 Composite barcode twice, showing cache hits on the second iteration.
+    /// Entry point that generates barcode images, caches duplicates, and saves them to disk.
     /// </summary>
     static void Main()
     {
-        // Define the linear and 2D parts of the GS1 Composite code text.
-        string linearPart = "(01)01234567890128";
-        string twoDPart = "(01)01234567890128";
-        string codeText = $"{linearPart}|{twoDPart}";
-
-        // Prepare an output directory in the temporary folder.
-        string outputDir = Path.Combine(Path.GetTempPath(), "GS1CompositeCacheDemo");
-        Directory.CreateDirectory(outputDir);
-
-        // Generate the same barcode twice to demonstrate caching behavior.
-        for (int i = 1; i <= 2; i++)
+        // Prepare output folder
+        string outputFolder = Path.Combine(Path.GetTempPath(), "Gs1CompositeCacheDemo");
+        if (!Directory.Exists(outputFolder))
         {
-            // Build the file path for the current iteration.
-            string filePath = Path.Combine(outputDir, $"GS1Composite_{i}.png");
-
-            // Retrieve the image bytes from cache or generate a new barcode.
-            byte[] imageBytes = GetOrCreateBarcodeImage(codeText);
-
-            // Write the image to disk.
-            File.WriteAllBytes(filePath, imageBytes);
-            Console.WriteLine($"Barcode image saved to: {filePath} (Iteration {i})");
+            Directory.CreateDirectory(outputFolder);
         }
 
-        Console.WriteLine("Demo completed.");
+        // Sample GS1 Composite code texts (some duplicates to demonstrate caching)
+        var codeTexts = new List<string>
+        {
+            "(01)01234567890128|HelloWorld",
+            "(01)01234567890128|HelloWorld", // duplicate
+            "(01)01234567890128|(10)1234",
+            "(01)01234567890128|(10)1234",   // duplicate
+            "(01)01234567890128|SampleData"
+        };
+
+        int index = 1;
+        foreach (var codeText in codeTexts)
+        {
+            // Retrieve cached image or generate a new one
+            byte[] imageBytes = GetOrCreateBarcodeImage(codeText);
+
+            // Build file name indicating whether the image was cached or newly generated
+            string fileName = $"barcode_{index}_{(IsCacheHit(codeText) ? "cached" : "new")}.png";
+            string filePath = Path.Combine(outputFolder, fileName);
+
+            // Write image bytes to file
+            using (var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+            {
+                fileStream.Write(imageBytes, 0, imageBytes.Length);
+            }
+
+            Console.WriteLine($"Saved {(IsCacheHit(codeText) ? "cached" : "generated")} image to: {filePath}");
+            index++;
+        }
+
+        Console.WriteLine("Processing completed.");
     }
 
-    /// <summary>
-    /// Returns a cached barcode image if available; otherwise generates a new GS1 Composite barcode,
-    /// stores it in the cache, and returns the image bytes.
-    /// </summary>
-    /// <param name="codeText">The combined linear and 2D component text for the GS1 Composite barcode.</param>
-    /// <returns>Byte array containing the PNG image of the barcode.</returns>
-    static byte[] GetOrCreateBarcodeImage(string codeText)
+    // Returns true if the image for the given code text is already in the cache
+    private static bool IsCacheHit(string codeText)
     {
-        // Check if the barcode for the given text is already cached.
-        if (_barcodeCache.TryGetValue(codeText, out byte[] cachedBytes))
+        return _cache.ContainsKey(codeText);
+    }
+
+    // Retrieves image bytes from cache or generates a new barcode image and caches it
+    private static byte[] GetOrCreateBarcodeImage(string codeText)
+    {
+        if (_cache.TryGetValue(codeText, out byte[] cachedBytes))
         {
-            Console.WriteLine("Cache hit for code text.");
+            // Cache hit – return the stored image bytes
             return cachedBytes;
         }
 
-        Console.WriteLine("Cache miss - generating barcode.");
-
-        // Create a new BarcodeGenerator for GS1 Composite symbology.
+        // Cache miss – generate a new barcode image
         using (var generator = new BarcodeGenerator(EncodeTypes.GS1CompositeBar, codeText))
         {
-            // Configure visual and encoding parameters.
+            // Basic visual settings
             generator.Parameters.Barcode.XDimension.Pixels = 2f;
             generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None;
+
+            // Configure GS1 Composite components
             generator.Parameters.Barcode.GS1CompositeBar.TwoDComponentType = TwoDComponentType.CC_B;
             generator.Parameters.Barcode.GS1CompositeBar.LinearComponentType = EncodeTypes.GS1Code128;
             generator.Parameters.Barcode.GS1CompositeBar.AllowOnlyGS1Encoding = false;
 
-            // Save the generated barcode to a memory stream in PNG format.
+            // Save to memory stream as PNG
             using (var ms = new MemoryStream())
             {
                 generator.Save(ms, BarCodeImageFormat.Png);
-                byte[] imageBytes = ms.ToArray();
+                byte[] imageData = ms.ToArray();
 
-                // Store the generated image in the cache for future requests.
-                _barcodeCache[codeText] = imageBytes;
-                return imageBytes;
+                // Cache the generated bytes for future requests
+                _cache[codeText] = imageData;
+                return imageData;
             }
         }
     }

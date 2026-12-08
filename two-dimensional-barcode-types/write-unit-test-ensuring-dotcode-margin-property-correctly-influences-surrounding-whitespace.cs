@@ -1,8 +1,8 @@
-// Title: DotCode Margin Effect on Image Dimensions
-// Description: Demonstrates how setting the DotCode barcode margin influences the generated image size.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes. It illustrates typical scenarios where developers need to control barcode padding (margin) to affect surrounding whitespace, useful for layout and printing requirements. The example serves as a reference for creating unit tests that validate margin behavior across different barcode symbologies.
+// Title: DotCode Margin Influence Test
+// Description: Demonstrates how setting the DotCode barcode margin (padding) changes the generated image size, verifying that whitespace around the barcode is correctly applied.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to create barcodes. It focuses on manipulating the Padding properties to control surrounding whitespace, a common requirement when integrating barcodes into documents or UI layouts. Developers often need to adjust margins to meet design specifications or printing constraints, and this snippet illustrates the typical API usage for such scenarios.
 // Prompt: Write unit test ensuring DotCode margin property correctly influences surrounding whitespace.
-// Tags: dotcode, margin, barcode, generation, image, aspose.barcode, png
+// Tags: dotcode, barcode, margin, padding, image, generation, aspose.barcode, unit-test
 
 using System;
 using System.IO;
@@ -12,12 +12,14 @@ using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Example program that verifies the effect of the DotCode barcode margin on image dimensions.
+/// Example program that generates two DotCode barcodes—one with default margins and one with custom padding—
+/// then compares their image dimensions to verify that the margin settings affect surrounding whitespace.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates two DotCode barcodes—one without margin and one with a 10‑point margin—then compares their dimensions.
+    /// Entry point of the example. Generates barcode images, compares their sizes, outputs the result,
+    /// and cleans up temporary files.
     /// </summary>
     static void Main()
     {
@@ -25,78 +27,77 @@ class Program
         string tempFolder = Path.Combine(Path.GetTempPath(), "DotCodeMarginTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for the generated images
-        string noMarginPath = Path.Combine(tempFolder, "dotcode_nomargin.png");
-        string marginPath = Path.Combine(tempFolder, "dotcode_margin.png");
+        // Define file paths for the default and padded barcode images
+        string defaultPath = Path.Combine(tempFolder, "default.png");
+        string paddedPath = Path.Combine(tempFolder, "padded.png");
 
-        // Generate barcodes with and without margin
-        GenerateDotCode(noMarginPath, 0f);
-        GenerateDotCode(marginPath, 10f); // 10 points padding on each side
-
-        // Load images and capture their dimensions
-        int widthNoMargin, heightNoMargin;
-        int widthMargin, heightMargin;
-
-        using (Bitmap bmpNoMargin = new Bitmap(noMarginPath))
+        // Generate barcode with default margins
+        using (var generator = new BarcodeGenerator(EncodeTypes.DotCode, "MarginTest"))
         {
-            widthNoMargin = bmpNoMargin.Width;
-            heightNoMargin = bmpNoMargin.Height;
+            // Set the X-dimension (module size) in pixels
+            generator.Parameters.Barcode.XDimension.Pixels = 10;
+            // Save the image using PNG format
+            generator.Save(defaultPath, BarCodeImageFormat.Png);
         }
 
-        using (Bitmap bmpMargin = new Bitmap(marginPath))
+        // Generate barcode with increased margins (padding)
+        using (var generator = new BarcodeGenerator(EncodeTypes.DotCode, "MarginTest"))
         {
-            widthMargin = bmpMargin.Width;
-            heightMargin = bmpMargin.Height;
+            generator.Parameters.Barcode.XDimension.Pixels = 10;
+            // Apply 10 points of padding on all sides
+            generator.Parameters.Barcode.Padding.Left.Point = 10f;
+            generator.Parameters.Barcode.Padding.Right.Point = 10f;
+            generator.Parameters.Barcode.Padding.Top.Point = 10f;
+            generator.Parameters.Barcode.Padding.Bottom.Point = 10f;
+            // Save the padded image
+            generator.Save(paddedPath, BarCodeImageFormat.Png);
         }
 
-        // Determine whether the margin increased the image size
-        bool widthIncreased = widthMargin > widthNoMargin;
-        bool heightIncreased = heightMargin > heightNoMargin;
+        // Load images to compare dimensions
+        int defaultWidth, defaultHeight, paddedWidth, paddedHeight;
 
+        using (var bmp = new Bitmap(defaultPath))
+        {
+            defaultWidth = bmp.Width;
+            defaultHeight = bmp.Height;
+        }
+
+        using (var bmp = new Bitmap(paddedPath))
+        {
+            paddedWidth = bmp.Width;
+            paddedHeight = bmp.Height;
+        }
+
+        // Verify that padding increased the image size
+        bool widthIncreased = paddedWidth > defaultWidth;
+        bool heightIncreased = paddedHeight > defaultHeight;
+
+        // Output the comparison results
+        Console.WriteLine($"Default size: {defaultWidth}x{defaultHeight}");
+        Console.WriteLine($"Padded size:  {paddedWidth}x{paddedHeight}");
+        Console.WriteLine($"Width increased: {widthIncreased}");
+        Console.WriteLine($"Height increased: {heightIncreased}");
+
+        // Report test outcome based on dimension changes
         if (widthIncreased && heightIncreased)
         {
-            Console.WriteLine("PASSED: Margin increased image dimensions as expected.");
+            Console.WriteLine("Test Passed: Margin property correctly influences surrounding whitespace.");
         }
         else
         {
-            Console.WriteLine("FAILED: Margin did not affect image dimensions as expected.");
-            Console.WriteLine($"No-margin size: {widthNoMargin}x{heightNoMargin}");
-            Console.WriteLine($"Margin size:    {widthMargin}x{heightMargin}");
+            Console.WriteLine("Test Failed: Margin property did not affect image dimensions as expected.");
         }
 
-        // Cleanup generated files and temporary folder (optional)
+        // Cleanup temporary files and folder
         try
         {
-            File.Delete(noMarginPath);
-            File.Delete(marginPath);
-            Directory.Delete(tempFolder);
+            if (File.Exists(defaultPath)) File.Delete(defaultPath);
+            if (File.Exists(paddedPath)) File.Delete(paddedPath);
+            Directory.Delete(tempFolder, true);
         }
         catch
         {
-            // Ignore cleanup errors
-        }
-    }
-
-    /// <summary>
-    /// Generates a DotCode barcode image with the specified padding (margin) on all sides.
-    /// </summary>
-    /// <param name="filePath">The full path where the barcode image will be saved.</param>
-    /// <param name="paddingPoints">Margin size in points to apply to each side of the barcode.</param>
-    static void GenerateDotCode(string filePath, float paddingPoints)
-    {
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.DotCode, "Aspose"))
-        {
-            // Set basic barcode size
-            generator.Parameters.Barcode.XDimension.Pixels = 5;
-
-            // Apply uniform padding (margin) on all four sides
-            generator.Parameters.Barcode.Padding.Left.Point = paddingPoints;
-            generator.Parameters.Barcode.Padding.Right.Point = paddingPoints;
-            generator.Parameters.Barcode.Padding.Top.Point = paddingPoints;
-            generator.Parameters.Barcode.Padding.Bottom.Point = paddingPoints;
-
-            // Save the generated barcode as a PNG image
-            generator.Save(filePath, BarCodeImageFormat.Png);
+            // Ignored - cleanup failure should not affect test result
         }
     }
 }

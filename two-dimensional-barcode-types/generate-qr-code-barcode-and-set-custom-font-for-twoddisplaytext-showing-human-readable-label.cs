@@ -1,53 +1,51 @@
-// Title: Generate QR Code with custom human‑readable label font
-// Description: Demonstrates creating a QR Code barcode, customizing the font of the human‑readable text, and saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on Two‑Dimensional (2D) symbologies. It showcases the use of BarcodeGenerator, EncodeTypes, and CodeTextParameters to modify display text and font settings, a common requirement when branding or labeling QR codes in applications such as marketing, inventory, or ticketing.
+// Title: Generate QR Code with Custom Font for Human-Readable Text
+// Description: Demonstrates how to create a QR Code barcode using Aspose.BarCode, customize the font of the human‑readable label, and save the result as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on two‑dimensional symbologies (QR Code) and text rendering customization. It showcases the BarcodeGenerator class, EncodeTypes enumeration, and CodeTextParameters for setting font mode, font family, style, size, and TwoDDisplayText. Developers often need to generate QR codes with readable captions in reports, packaging, or UI elements, and this snippet provides a concise pattern for achieving that.
 // Prompt: Generate QR Code barcode and set custom font for TwoDDisplayText showing human readable label.
-// Tags: qr,qrcode,barcode,2d,customfont,displaytext,aspnet,aspose.barcode,png
+// Tags: qr code, two-dimensional barcode, custom font, human readable text, aspose.barcode, barcode generation, png output
 
 using System;
-using System.IO;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example that creates a QR Code, applies a custom font to the human‑readable label,
-/// and saves the result as a PNG file.
+/// Example program that generates a QR Code with a custom font for the human‑readable label.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a QR Code with custom TwoDDisplayText and font, then writes the image to disk.
+    /// Entry point of the application. Creates a QR Code, applies custom font settings to the display text,
+    /// and saves the image as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Define the output file path in the current directory.
-        string outputPath = Path.Combine(Environment.CurrentDirectory, "qr_custom.png");
+        // Define the output file path for the generated barcode image.
+        string outputPath = "qr_custom_font.png";
 
-        // Initialize the barcode generator for QR Code with the desired data.
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "1234567890"))
+        // Initialize the QR code generator with the desired data to encode.
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            // -------------------------------------------------
-            // Configure the human‑readable text appearance.
-            // -------------------------------------------------
-            // Use manual font mode to allow custom font settings.
-            generator.Parameters.Barcode.CodeTextParameters.FontMode = FontMode.Manual;
-            // Set the font family to Helvetica.
-            generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Helvetica";
-            // Set the font size to 14 points.
-            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 14f;
-
-            // Replace the default displayed text with a custom label.
-            generator.Parameters.Barcode.CodeTextParameters.TwoDDisplayText = "Custom QR Label";
-
-            // Optional: adjust the size of each QR module (pixel) for better readability.
+            // Optional: Adjust the size of a single QR module (X dimension) in points.
             generator.Parameters.Barcode.XDimension.Point = 2f;
 
-            // Save the generated barcode image as a PNG file.
+            // Switch to manual font mode so we can specify custom font attributes.
+            generator.Parameters.Barcode.CodeTextParameters.FontMode = FontMode.Manual;
+
+            // Configure the custom font: Helvetica, bold, 14‑point size.
+            generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Helvetica";
+            generator.Parameters.Barcode.CodeTextParameters.Font.Style = FontStyle.Bold;
+            generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 14f;
+
+            // Set the human‑readable text that will appear below the QR code.
+            generator.Parameters.Barcode.CodeTextParameters.TwoDDisplayText = "Sample QR Code";
+
+            // Render and save the barcode image in PNG format.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the file was saved.
-        Console.WriteLine($"QR code saved to: {outputPath}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"QR code generated and saved to: {outputPath}");
     }
 }

@@ -1,8 +1,8 @@
 // Title: Generate QR Code with Fixed Dimensions
-// Description: Demonstrates how to create a QR Code barcode using Aspose.BarCode, disable automatic sizing, and enforce specific image dimensions.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and image parameter settings. Developers often need to produce QR codes of exact pixel size for UI layout, printing, or embedding in documents, requiring control over AutoSizeMode, ImageWidth, ImageHeight, and XDimension. The snippet shows typical steps for configuring these properties and saving the barcode as a PNG image.
+// Description: Demonstrates how to create a QR Code barcode using Aspose.BarCode, set a specific module size, disable automatic sizing, and enforce a fixed image width and height.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, showcasing the use of BarcodeGenerator, EncodeTypes, and AutoSizeMode to produce custom-sized barcodes. Typical use cases include generating QR codes for marketing materials, product labeling, or mobile app integration where exact image dimensions are required. Developers often need to control module size and image dimensions to meet design specifications or fit within UI constraints.
 // Prompt: Generate QR Code barcode and disable automatic size to enforce fixed dimensions.
-// Tags: qr code, barcode generation, fixed dimensions, autosizemode, png, aspose.barcode
+// Tags: qr code, barcode generation, fixed size, autosizemode, aspose.barcode, png
 
 using System;
 using System.IO;
@@ -10,38 +10,34 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates generating a QR Code barcode with fixed dimensions using Aspose.BarCode.
+/// Example program that generates a QR Code barcode with fixed dimensions using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates the output folder, configures the barcode generator, and saves the QR Code image.
+    /// Entry point. Generates the QR Code and saves it as a PNG file.
     /// </summary>
     static void Main()
     {
-        // Define and create the output directory
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        Directory.CreateDirectory(outputDir);
+        // Define the output file path in the current directory
+        string outputFile = Path.Combine(Directory.GetCurrentDirectory(), "qr_fixed.png");
 
-        // Full path for the generated PNG file
-        string outputPath = Path.Combine(outputDir, "qr_fixed.png");
-
-        // Initialize the barcode generator for a QR Code with the desired text
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
+        // Initialize the barcode generator for QR Code with the desired text
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Sample QR Code"))
         {
-            // Disable automatic sizing and enforce fixed dimensions
+            // Set the module (pixel) size of the QR Code
+            generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+            // Disable automatic sizing and enforce a fixed image size (300x300 pixels)
             generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
             generator.Parameters.ImageWidth.Pixels = 300f;
             generator.Parameters.ImageHeight.Pixels = 300f;
 
-            // Optional: set the module (dot) size for the QR Code
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
-            // Save the barcode as a PNG image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Save the generated barcode as a PNG image
+            generator.Save(outputFile, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the file was saved
-        Console.WriteLine($"QR Code saved to: {outputPath}");
+        // Inform the user where the QR Code image was saved
+        Console.WriteLine($"QR Code saved to: {outputFile}");
     }
 }

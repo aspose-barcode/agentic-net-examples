@@ -1,53 +1,46 @@
-// Title: Stream Barcode Directly to HTTP Response
-// Description: Demonstrates how to generate a Code128 barcode and write it straight to an HTTP response stream without creating a temporary file.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating direct streaming of barcode images using BarcodeGenerator and BarCodeImageFormat. Typical use cases include web applications that need to return barcode images on-the-fly, reducing I/O overhead. Developers often need to write barcode data to HttpResponse, MemoryStream, or other output streams efficiently.
+// Title: Stream Barcode Directly to HTTP Response without Temporary File
+// Description: Demonstrates generating a Code128 barcode and writing the PNG image straight to an HTTP response stream, avoiding intermediate file storage.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use BarcodeGenerator with EncodeTypes and BarCodeImageFormat to produce barcodes on-the-fly. Typical use cases include web applications that need to deliver barcode images directly to clients via HTTP responses, improving performance and reducing I/O overhead. Developers often need to stream images, set response headers, and handle image data in memory.
 // Prompt: Provide sample code that streams generated barcode directly to HTTP response without intermediate file.
-// Tags: code128, barcode generation, png, stream, aspose.barcode, aspnet, http response
+// Tags: barcode symbology, generation, png, stream, aspnet, aspose.barcode
 
 using System;
 using System.IO;
-using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Demonstrates streaming a generated barcode image directly to an HTTP response stream.
+/// Example program that generates a Code128 barcode and streams it directly to a simulated HTTP response.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that simulates an HTTP response using a MemoryStream and writes a barcode to it.
+    /// Entry point of the example. Generates a barcode, writes it to a memory stream representing an HTTP response,
+    /// and outputs the image size and Base64 string for demonstration purposes.
     /// </summary>
     static void Main()
     {
         // Simulate an HTTP response stream using a MemoryStream.
         using (var responseStream = new MemoryStream())
         {
-            // Generate the barcode and write it directly to the simulated response stream.
-            WriteBarcodeToResponse(responseStream, "12345678");
+            // Define the text to encode in the barcode.
+            var codeText = "12345678";
 
-            // For demonstration purposes, output the size of the generated barcode data.
-            Console.WriteLine($"Generated barcode size: {responseStream.Length} bytes");
-        }
-    }
+            // Create a BarcodeGenerator for Code128 symbology.
+            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
+            {
+                // Save the generated barcode image directly into the response stream as PNG.
+                generator.Save(responseStream, BarCodeImageFormat.Png);
+            }
 
-    /// <summary>
-    /// Generates a Code128 barcode and saves it to the provided stream (e.g., an HTTP response).
-    /// </summary>
-    /// <param name="responseStream">The output stream where the barcode image will be written.</param>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    static void WriteBarcodeToResponse(Stream responseStream, string codeText)
-    {
-        // Initialize the barcode generator with the desired symbology and data.
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
-        {
-            // Directly write the barcode image to the provided stream in PNG format.
-            generator.Save(responseStream, BarCodeImageFormat.Png);
-        }
-
-        // Reset the stream position to the beginning if further reading is required.
-        if (responseStream.CanSeek)
-        {
+            // Reset the stream position to the beginning for reading.
             responseStream.Position = 0;
+
+            // Convert the stream contents to a byte array for further processing or output.
+            byte[] imageBytes = responseStream.ToArray();
+
+            // Output the size of the generated PNG and its Base64 representation (for demo purposes).
+            Console.WriteLine($"Generated PNG size: {imageBytes.Length} bytes");
+            Console.WriteLine($"Base64 PNG: {Convert.ToBase64String(imageBytes)}");
         }
     }
 }

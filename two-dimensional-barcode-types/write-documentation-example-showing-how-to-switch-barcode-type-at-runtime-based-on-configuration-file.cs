@@ -1,111 +1,87 @@
-// Title: Generate multiple barcodes from a configuration file
-// Description: Demonstrates reading a simple text configuration to select barcode symbology and data, then generating corresponding images at runtime.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to dynamically choose barcode types using EncodeTypes and BarcodeGenerator. Typical use cases include batch processing, configurable reporting, and on‑the‑fly barcode creation where the symbology is defined outside the code. Developers often need to map configuration values to BaseEncodeType, generate images, and store them programmatically.
+// Title: Runtime Barcode Type Switching via Configuration File
+// Description: Demonstrates reading a configuration file to select barcode symbology at runtime and generating PNG images using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating how to dynamically choose a barcode type based on external data. It uses EncodeTypes, BarcodeGenerator, and BarCodeImageFormat classes, a common scenario for applications that need to produce different barcode symbologies without recompiling.
 // Prompt: Write documentation example showing how to switch barcode type at runtime based on configuration file.
-// Tags: barcode symbology, runtime configuration, batch generation, aspnet, aspose.barcode, encode types, image output
+// Tags: barcode symbology, runtime, configuration, aspose.barcode, generation, png
 
 using System;
 using System.IO;
 using System.Reflection;
-using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates reading a configuration file to generate different barcode types at runtime using Aspose.BarCode.
+/// Demonstrates dynamic barcode generation based on a simple configuration file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that creates a sample config if missing, reads each line, resolves the symbology, generates a barcode image, and saves it.
+    /// Entry point. Reads configuration, resolves symbology names, and creates barcode images.
     /// </summary>
     static void Main()
     {
-        // ------------------------------------------------------------
-        // Create a sample configuration file if it does not already exist
-        // ------------------------------------------------------------
-        string configPath = Path.Combine(Path.GetTempPath(), "barcodeConfig.txt");
+        // Create a unique temporary directory for all generated files
+        string outputDir = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
+
+        // Path to the configuration file that maps symbology names to data strings
+        string configPath = Path.Combine(outputDir, "config.txt");
+
+        // If the config file does not exist, write a sample file with two entries
         if (!File.Exists(configPath))
         {
-            var sampleLines = new[]
+            string[] sampleLines =
             {
-                "Code128,HelloWorld",
-                "QR,https://example.com",
-                "DataMatrix,1234567890"
+                "Code128;Hello123",
+                "QR;https://example.com"
             };
             File.WriteAllLines(configPath, sampleLines);
-            Console.WriteLine($"Sample configuration created at: {configPath}");
         }
 
-        // ------------------------------------------------------------
-        // Prepare the output folder where generated barcode images will be saved
-        // ------------------------------------------------------------
-        string outputFolder = Path.Combine(Path.GetTempPath(), "Barcodes_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-        Console.WriteLine($"Barcodes will be saved to: {outputFolder}");
+        // Read all non‑empty lines from the configuration file
+        string[] lines = File.ReadAllLines(configPath);
+        int index = 0;
 
-        // ------------------------------------------------------------
-        // Read all configuration lines and initialise a list to track generated files
-        // ------------------------------------------------------------
-        var lines = File.ReadAllLines(configPath);
-        var generatedFiles = new List<string>();
-
-        // ------------------------------------------------------------
-        // Process each non‑empty, non‑comment line in the configuration
-        // ------------------------------------------------------------
-        for (int i = 0; i < lines.Length; i++)
+        foreach (string line in lines)
         {
-            string line = lines[i].Trim();
-
-            // Skip empty lines or comments (lines starting with '#')
-            if (string.IsNullOrEmpty(line) || line.StartsWith("#"))
+            // Skip blank lines to avoid processing errors
+            if (string.IsNullOrWhiteSpace(line))
                 continue;
 
-            // Split the line into symbology name and the text to encode
-            string[] parts = line.Split(new[] { ',' }, 2);
+            // Expected format: SymbologyName;DataToEncode
+            string[] parts = line.Split(';');
             if (parts.Length != 2)
             {
-                Console.WriteLine($"Invalid config line {i + 1}: {line}");
+                Console.WriteLine($"Invalid config line: {line}");
                 continue;
             }
 
             string symbologyName = parts[0].Trim();
             string codeText = parts[1].Trim();
 
-            // --------------------------------------------------------
-            // Resolve the symbology name to a BaseEncodeType using reflection
-            // --------------------------------------------------------
+            // Use reflection to map the symbology name to an EncodeTypes field
             FieldInfo field = typeof(EncodeTypes).GetField(symbologyName);
             if (field == null)
             {
-                Console.WriteLine($"Unknown symbology '{symbologyName}' on line {i + 1}");
+                Console.WriteLine($"Unknown symbology: {symbologyName}");
                 continue;
             }
 
             BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-            string outputPath = Path.Combine(outputFolder, $"{symbologyName}_{i + 1}.png");
 
-            // --------------------------------------------------------
-            // Generate the barcode image and save it as PNG
-            // --------------------------------------------------------
+            // Build the output file name and generate the barcode image
+            string outputPath = Path.Combine(outputDir, $"{symbologyName}_{index}.png");
             using (var generator = new BarcodeGenerator(encodeType, codeText))
             {
-                // Optional: set resolution or other parameters here if needed
+                generator.Parameters.Barcode.BarColor = Color.Black;
                 generator.Save(outputPath, BarCodeImageFormat.Png);
             }
 
-            generatedFiles.Add(outputPath);
-            Console.WriteLine($"Generated {symbologyName} barcode: {outputPath}");
+            Console.WriteLine($"Generated {symbologyName} barcode at: {outputPath}");
+            index++;
         }
 
-        // ------------------------------------------------------------
-        // Output summary of generated files
-        // ------------------------------------------------------------
         Console.WriteLine("Barcode generation completed.");
-        Console.WriteLine("Generated files:");
-        foreach (var file in generatedFiles)
-        {
-            Console.WriteLine(file);
-        }
     }
 }

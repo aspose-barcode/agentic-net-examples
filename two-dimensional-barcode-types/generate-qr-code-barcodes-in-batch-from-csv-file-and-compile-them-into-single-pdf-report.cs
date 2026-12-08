@@ -1,120 +1,127 @@
 // Title: Batch QR Code Generation from CSV and PDF Report
-// Description: Demonstrates reading a CSV file, generating QR code images for each entry, and compiling them into a single PDF document.
-// Category-Description: This example belongs to the Aspose.BarCode generation and Aspose.Pdf composition category. It showcases how to use BarcodeGenerator (Aspose.BarCode.Generation) to create QR codes, configure their appearance, and embed the resulting images into a PDF (Aspose.Pdf) as separate pages with captions. Developers often need to automate barcode creation from data sources and produce printable reports, making this pattern common for inventory, marketing, or tracking solutions.
+// Description: Demonstrates reading text values from a CSV file, generating QR code barcodes for each entry, and compiling the images into a single PDF document.
+// Category-Description: This example belongs to the Aspose.BarCode generation and Aspose.Pdf reporting category. It shows how to use BarcodeGenerator (EncodeTypes.QR) to create QR code images, collect them in memory, and embed them into a PDF using Aspose.Pdf Document. Developers often need to batch‑process data sources such as CSV files to produce barcode‑based reports or labels, and this pattern illustrates the typical workflow.
 // Prompt: Generate QR Code barcodes in batch from CSV file and compile them into a single PDF report.
-// Tags: qr code, batch generation, csv, pdf, aspose.barcode, aspose.pdf, barcode generation, image export
+// Tags: qr code, batch generation, csv, pdf, aspose.barcode, aspose.pdf, barcode generation, report
 
 using System;
 using System.IO;
-using System.Collections.Generic;
-using System.Linq;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Pdf;
-using Aspose.Pdf.Text;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates batch creation of QR code barcodes from a CSV file and assembling them into a PDF report.
+/// Demonstrates batch generation of QR code barcodes from a CSV file and
+/// compilation of the resulting images into a single PDF report using Aspose APIs.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Reads sample CSV data, generates QR codes, and creates a PDF document.
+    /// Entry point of the example. Reads a CSV, creates QR codes, and builds a PDF.
     /// </summary>
     static void Main()
     {
-        // Create a temporary working directory for intermediate files
-        string workDir = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workDir);
+        // --------------------------------------------------------------------
+        // 1. Create a unique temporary working folder for all generated files.
+        // --------------------------------------------------------------------
+        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(workFolder);
 
-        // Prepare a sample CSV file (Id,Text) in the working directory
-        string csvPath = Path.Combine(workDir, "data.csv");
-        var sampleData = new[]
+        // ---------------------------------------------------------------
+        // 2. Prepare a sample CSV file (single column with text to encode).
+        // ---------------------------------------------------------------
+        string csvPath = Path.Combine(workFolder, "data.csv");
+        string[] csvLines = new[]
         {
-            "1,https://example.com/item1",
-            "2,https://example.com/item2",
-            "3,https://example.com/item3",
-            "4,https://example.com/item4",
-            "5,https://example.com/item5"
+            "Text",
+            "Hello",
+            "World",
+            "Aspose"
         };
-        File.WriteAllLines(csvPath, sampleData);
+        File.WriteAllLines(csvPath, csvLines, Encoding.UTF8);
 
-        // Read CSV lines and parse them into (Id, Text) tuples
-        var rows = new List<(string Id, string Text)>();
-        foreach (var line in File.ReadAllLines(csvPath))
+        // ---------------------------------------------------------------
+        // 3. Read the CSV file and collect the barcode texts (skip header).
+        // ---------------------------------------------------------------
+        var codeTexts = new System.Collections.Generic.List<string>();
+        using (var sr = new StreamReader(csvPath))
         {
-            var parts = line.Split(new[] { ',' }, 2);
-            if (parts.Length == 2)
+            bool firstLine = true;
+            while (!sr.EndOfStream)
             {
-                rows.Add((parts[0].Trim(), parts[1].Trim()));
+                string line = sr.ReadLine();
+                if (firstLine)
+                {
+                    firstLine = false;
+                    continue; // skip header row
+                }
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    codeTexts.Add(line.Trim());
+                }
             }
         }
 
-        // Limit to the first 4 rows for PDF evaluation mode
-        var limitedRows = rows.Take(4).ToList();
+        // ---------------------------------------------------------------
+        // 4. Limit the number of items to a maximum of 4 for PDF evaluation mode.
+        // ---------------------------------------------------------------
+        int maxItems = Math.Min(codeTexts.Count, 4);
+        var barcodeStreams = new System.Collections.Generic.List<MemoryStream>();
 
-        // Generate QR code images and store them in memory streams
-        var imageStreams = new List<MemoryStream>();
-        foreach (var row in limitedRows)
+        // ---------------------------------------------------------------
+        // 5. Generate QR code images in memory for each text entry.
+        // ---------------------------------------------------------------
+        for (int i = 0; i < maxItems; i++)
         {
-            using (var generator = new BarcodeGenerator(EncodeTypes.QR, row.Text))
+            string text = codeTexts[i];
+            using (var generator = new BarcodeGenerator(EncodeTypes.QR, text))
             {
-                // Configure QR code error correction level
+                // Example QR code settings
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
                 generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
-                // Set module (pixel) size
-                generator.Parameters.Barcode.XDimension.Point = 2f;
-                // Define foreground and background colors
-                generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
-                generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
                 var ms = new MemoryStream();
                 generator.Save(ms, BarCodeImageFormat.Png);
-                ms.Position = 0; // Reset stream position for later reading
-                imageStreams.Add(ms);
+                ms.Position = 0; // reset stream position for later reading
+                barcodeStreams.Add(ms);
             }
         }
 
-        // Create a PDF document and add each QR code image on a separate page
-        string pdfPath = Path.Combine(workDir, "BarcodesReport.pdf");
+        // ---------------------------------------------------------------
+        // 6. Create a PDF document and embed each QR code image on a separate page.
+        // ---------------------------------------------------------------
+        string pdfPath = Path.Combine(workFolder, "BarcodeReport.pdf");
         using (var pdfDoc = new Document())
         {
-            for (int i = 0; i < imageStreams.Count; i++)
+            for (int i = 0; i < barcodeStreams.Count; i++)
             {
                 var page = pdfDoc.Pages.Add();
-
-                // Insert the QR code image
-                var pdfImage = new Aspose.Pdf.Image
+                var img = new Aspose.Pdf.Image
                 {
-                    ImageStream = imageStreams[i],
+                    ImageStream = barcodeStreams[i],
                     FixWidth = 200.0,
                     FixHeight = 200.0,
                     HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
                     Margin = new MarginInfo { Top = 20 }
                 };
-                page.Paragraphs.Add(pdfImage);
-
-                // Add a caption below the image showing the item Id
-                var caption = new TextFragment($"Item ID: {limitedRows[i].Id}")
-                {
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new MarginInfo { Top = 10 }
-                };
-                page.Paragraphs.Add(caption);
+                page.Paragraphs.Add(img);
             }
-
-            // Save the assembled PDF report to disk
             pdfDoc.Save(pdfPath);
         }
 
-        // Release memory streams after the PDF has been saved
-        foreach (var ms in imageStreams)
+        // ---------------------------------------------------------------
+        // 7. Dispose of the memory streams now that the PDF has been saved.
+        // ---------------------------------------------------------------
+        foreach (var ms in barcodeStreams)
         {
             ms.Dispose();
         }
 
-        Console.WriteLine($"PDF report generated at: {pdfPath}");
+        // ---------------------------------------------------------------
+        // 8. Output the location of the generated PDF report.
+        // ---------------------------------------------------------------
+        Console.WriteLine("PDF report generated at:");
+        Console.WriteLine(pdfPath);
     }
 }

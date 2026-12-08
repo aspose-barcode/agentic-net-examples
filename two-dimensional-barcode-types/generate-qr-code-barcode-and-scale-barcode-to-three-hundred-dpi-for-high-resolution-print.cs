@@ -1,46 +1,45 @@
-// Title: Generate QR Code with 300 DPI resolution
-// Description: Demonstrates creating a QR Code barcode and saving it as a high‑resolution PNG image suitable for print.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure barcode parameters such as resolution and module size. It uses the BarcodeGenerator class with EncodeTypes.QR to produce QR Code symbology, and shows saving the result with BarCodeImageFormat. Developers often need to generate high‑resolution barcodes for printing on labels, packaging, or marketing materials, and this snippet provides a concise reference.
+// Title: Generate QR Code and set 300 DPI resolution
+// Description: Demonstrates creating a QR Code barcode and scaling it to 300 DPI for high‑resolution printing.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showing how to use BarcodeGenerator with EncodeTypes.QR, configure barcode dimensions and image resolution, and save the result as a PNG. Developers often need to produce high‑quality barcodes for print media, requiring control over DPI and size. The key API classes are BarcodeGenerator, EncodeTypes, and BarCodeImageFormat.
 // Prompt: Generate QR Code barcode and scale barcode to three hundred DPI for high‑resolution print.
-// Tags: qr code, barcode generation, resolution, high dpi, png, aspose.barcode, aspose.drawing
+// Tags: qr code, barcode generation, resolution, dpi, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a QR Code barcode at 300 DPI and saving it as a PNG file.
+/// Example program that generates a QR Code barcode and saves it as a 300 DPI PNG image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates a QR Code with high resolution and writes the output path to console.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Define the full path for the output PNG file
-        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "QRCode_300dpi.png");
+        // Define the output directory and ensure it exists.
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        Directory.CreateDirectory(outputDir);
 
-        // Text to encode into the QR Code
-        string codeText = "https://www.example.com";
+        // Build the full path for the generated PNG file.
+        string outputPath = Path.Combine(outputDir, "qr_300dpi.png");
 
-        // Initialize the barcode generator for QR Code symbology
-        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // Create a BarcodeGenerator for a QR Code with the desired text.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, "https://example.com"))
         {
-            // Set the image resolution to 300 DPI for high‑resolution printing
+            // Set the X dimension (module size) in millimeters.
+            generator.Parameters.Barcode.XDimension.Millimeters = 1;
+
+            // Set the image resolution to 300 DPI for high‑resolution output.
             generator.Parameters.Resolution = 300f;
 
-            // Define the size of a single QR module (X dimension) in pixels
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
-            // Save the generated barcode as a PNG image
+            // Save the barcode image as a PNG file.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the QR Code image was saved
-        Console.WriteLine($"QR Code saved to: {outputPath}");
+        // Inform the user where the file was saved.
+        Console.WriteLine($"QR code saved to {outputPath}");
     }
 }

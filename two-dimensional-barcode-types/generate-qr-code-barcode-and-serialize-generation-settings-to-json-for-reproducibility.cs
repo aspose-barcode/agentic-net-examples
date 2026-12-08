@@ -1,88 +1,70 @@
 // Title: Generate QR Code and Export Settings to JSON
-// Description: Demonstrates creating a QR Code barcode with Aspose.BarCode, saving it as a PNG image, and serializing the generation parameters to a JSON file for reproducibility.
-// Category-Description: This example belongs to the Aspose.BarCode generation and configuration category. It showcases the use of BarcodeGenerator, EncodeTypes, QRErrorLevel, and BarCodeImageFormat to produce a QR Code, then captures the active settings into a plain‑old‑CLR object and serializes it with System.Text.Json. Developers working with barcode creation, custom styling, or needing to persist generation settings for later reuse will find this pattern useful.
+// Description: Demonstrates creating a QR Code barcode with Aspose.BarCode, saving it as PNG, and serializing the generation settings to a JSON file for later reproducibility.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to configure QR Code parameters (size, error correction, version, colors) using the BarcodeGenerator class. Typical use cases include creating scannable QR codes for URLs or data and persisting the exact generation settings so the same barcode can be regenerated consistently. Developers often need to export settings for documentation, version control, or automated testing.
 // Prompt: Generate QR Code barcode and serialize generation settings to JSON for reproducibility.
-// Tags: qr code, barcode generation, json serialization, aspose.barcode, csharp
+// Tags: qr code, barcode generation, json serialization, aspose.barcode, png output
 
 using System;
 using System.IO;
 using System.Text.Json;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that creates a QR Code barcode, saves it as an image,
-/// and writes the generation settings to a JSON file for later reuse.
+/// Demonstrates QR Code generation and settings serialization using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application.
+    /// Entry point. Generates a QR Code PNG and writes its generation parameters to a JSON file.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // --------------------------------------------------------------------
-        // Prepare the output directory in the system temporary folder.
-        // --------------------------------------------------------------------
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeDemo");
+        // Determine output directory and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
         Directory.CreateDirectory(outputDir);
 
-        // Define file paths for the generated image and the JSON settings file.
-        string imagePath = Path.Combine(outputDir, "qr.png");
-        string jsonPath = Path.Combine(outputDir, "qr_settings.json");
+        // Define file paths for barcode image and settings JSON
+        string barcodePath = Path.Combine(outputDir, "qr.png");
+        string settingsPath = Path.Combine(outputDir, "qr_settings.json");
 
-        // --------------------------------------------------------------------
-        // Generate a QR Code barcode using Aspose.BarCode.
-        // --------------------------------------------------------------------
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, "Hello World"))
+        // Text to encode in QR code
+        string codeText = "https://example.com";
+
+        // Initialize generator with QR type and text
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Configure barcode appearance and quality.
-            generator.Parameters.Barcode.XDimension.Point = 2f;                     // Size of the smallest module.
-            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;      // Error correction level.
-            generator.Parameters.Resolution = 300f;                                 // Image resolution (dpi).
-            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;    // Foreground color.
-            generator.Parameters.BackColor = Aspose.Drawing.Color.White;           // Background color.
+            // Configure QR code parameters: module size, error correction, version, colors
+            generator.Parameters.Barcode.XDimension.Point = 2f;
+            generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
+            generator.Parameters.Barcode.QR.Version = QRVersion.Auto;
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
+            generator.Parameters.BackColor = Aspose.Drawing.Color.White;
 
-            // Save the generated QR Code as a PNG image.
-            generator.Save(imagePath, BarCodeImageFormat.Png);
+            // Save barcode image as PNG
+            generator.Save(barcodePath, BarCodeImageFormat.Png);
 
-            // ----------------------------------------------------------------
-            // Capture the current generation settings for serialization.
-            // ----------------------------------------------------------------
-            var settings = new BarcodeSettings
+            // Capture relevant settings into an anonymous object
+            var settings = new
             {
-                EncodeType = EncodeTypes.QR.ToString(),
+                EncodeType = generator.BarcodeType.TypeName,
                 CodeText = generator.CodeText,
                 XDimension = generator.Parameters.Barcode.XDimension.Point,
                 ErrorLevel = generator.Parameters.Barcode.QR.ErrorLevel.ToString(),
-                Resolution = generator.Parameters.Resolution,
+                Version = generator.Parameters.Barcode.QR.Version.ToString(),
                 BarColor = generator.Parameters.Barcode.BarColor.ToString(),
                 BackColor = generator.Parameters.BackColor.ToString()
             };
 
-            // Serialize the settings object to a formatted JSON string.
-            var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-            string json = JsonSerializer.Serialize(settings, jsonOptions);
-            File.WriteAllText(jsonPath, json);
+            // Serialize settings to formatted JSON and write to file
+            string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(settingsPath, json);
         }
 
-        // Inform the user where the files have been saved.
-        Console.WriteLine($"QR Code image saved to: {imagePath}");
-        Console.WriteLine($"Generation settings saved to: {jsonPath}");
-    }
-
-    /// <summary>
-    /// Simple POCO class that holds the barcode generation parameters
-    /// needed to recreate the same QR Code later.
-    /// </summary>
-    class BarcodeSettings
-    {
-        public string EncodeType { get; set; }
-        public string CodeText { get; set; }
-        public float XDimension { get; set; }
-        public string ErrorLevel { get; set; }
-        public float Resolution { get; set; }
-        public string BarColor { get; set; }
-        public string BackColor { get; set; }
+        // Inform user of saved files
+        Console.WriteLine($"QR code saved to: {barcodePath}");
+        Console.WriteLine($"Settings saved to: {settingsPath}");
     }
 }

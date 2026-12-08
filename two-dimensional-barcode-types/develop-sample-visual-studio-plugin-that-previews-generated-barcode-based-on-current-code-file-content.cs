@@ -1,55 +1,58 @@
-// Title: Generate and preview a Code128 barcode from the current source file
-// Description: This example reads its own source code, trims it to a manageable length, and creates a Code128 barcode image saved to a temporary folder for preview.
-// Category-Description: Demonstrates Aspose.BarCode generation in a console context, focusing on the BarcodeGenerator class, EncodeTypes enumeration, and image output via BarCodeImageFormat. Typical use cases include creating barcodes for documents, inventory, or UI previews. Developers often need quick, programmatic barcode creation without UI dependencies, making this pattern a common starting point for integration into larger applications or extensions.
+// Title: Generate and Save a Code128 Barcode from a C# Source File
+// Description: This example reads a C# source file, extracts its text, and creates a Code128 barcode image saved as PNG. It demonstrates using Aspose.BarCode to encode arbitrary text.
+// Category-Description: Aspose.BarCode generation examples showcase how to create barcodes with various symbologies using the BarcodeGenerator class. Typical scenarios include embedding data in documents, previewing barcodes in IDE extensions, and exporting images for reports. Developers often need to configure appearance, size, and output format via the Parameters property and save the result with BarCodeImageFormat.
 // Prompt: Develop a sample Visual Studio plugin that previews generated barcode based on current code file content.
-// Tags: code128, barcode generation, png, aspose.barcode, aspose.drawing, console sample
+// Tags: barcode symbology, generation, png, aspose.barcode, code128, csharp, visual studio plugin
 
 using System;
 using System.IO;
-using Aspose.BarCode.Generation;
 using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates generating a Code128 barcode from the program's source file and saving it as a PNG preview.
+/// Demonstrates generating a Code128 barcode from the contents of a C# source file and saving it as an image.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Reads the source file, creates a barcode image, and writes the output path to the console.
+    /// Entry point. Reads a source file, optionally truncates it, generates a barcode, and writes the image to a temporary location.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments; the first argument may specify the path to the source file.</param>
+    static void Main(string[] args)
     {
-        // Determine the path of this source file (Program.cs) assuming it resides alongside the executable.
-        string exePath = AppDomain.CurrentDomain.BaseDirectory;
-        string sourcePath = Path.Combine(exePath, "Program.cs");
-
-        // Verify that the source file exists before attempting to read it.
-        if (!File.Exists(sourcePath))
+        // Determine the source code file to read.
+        string sourcePath;
+        if (args.Length > 0 && File.Exists(args[0]))
         {
-            Console.WriteLine($"Source file not found: {sourcePath}");
+            sourcePath = args[0];
+        }
+        else
+        {
+            // Fallback to a default file named Program.cs in the current directory.
+            string defaultPath = Path.Combine(Directory.GetCurrentDirectory(), "Program.cs");
+            sourcePath = File.Exists(defaultPath) ? defaultPath : null;
+        }
+
+        // Abort if no valid source file was found.
+        if (string.IsNullOrEmpty(sourcePath))
+        {
+            Console.WriteLine("Source file not found. Provide a valid .cs file path as an argument.");
             return;
         }
 
-        // Read the entire content of the source file.
+        // Read the entire file content.
         string codeText = File.ReadAllText(sourcePath);
-        if (string.IsNullOrWhiteSpace(codeText))
-        {
-            Console.WriteLine("Source file is empty; nothing to encode.");
-            return;
-        }
 
-        // Truncate to a reasonable length for barcode generation (Code128 supports long texts, but keep it short for preview).
-        const int maxLength = 100;
+        // Limit length for demonstration purposes (Code128 can handle long strings, but keep it reasonable).
+        const int maxLength = 200;
         if (codeText.Length > maxLength)
         {
             codeText = codeText.Substring(0, maxLength);
         }
 
-        // Prepare output path in a temporary folder.
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodePreview");
-        Directory.CreateDirectory(outputDir);
-        string outputPath = Path.Combine(outputDir, "CodePreview.png");
+        // Prepare output image path in the system temporary folder.
+        string outputPath = Path.Combine(Path.GetTempPath(), "barcode_preview.png");
 
         // Generate the barcode using Aspose.BarCode.
         using (var generator = new BarcodeGenerator(EncodeTypes.Code128, codeText))
@@ -57,16 +60,17 @@ class Program
             // Basic appearance settings.
             generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
             generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-            generator.Parameters.Barcode.XDimension.Point = 2f;
-            generator.Parameters.Resolution = 300f;
+            generator.Parameters.Barcode.XDimension.Point = 2f; // module size
+            generator.Parameters.AutoSizeMode = AutoSizeMode.Nearest;
 
-            // Save the generated barcode as a PNG image.
+            // Save the barcode image as PNG.
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Inform the user where the preview image was saved.
-        Console.WriteLine($"Barcode preview generated at: {outputPath}");
-        // Note: In a real Visual Studio extension, the image would be displayed in a tool window.
+        // Output the location of the generated image.
+        Console.WriteLine($"Barcode generated from '{Path.GetFileName(sourcePath)}' and saved to:");
+        Console.WriteLine(outputPath);
+        // Note: In a real Visual Studio plugin, the image would be displayed in a preview window.
         // This console sample demonstrates the core barcode generation logic.
     }
 }

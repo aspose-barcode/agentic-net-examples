@@ -1,92 +1,61 @@
-// Title: Generate QR Code with fallback encoding modes
-// Description: Demonstrates creating a QR Code barcode, first using automatic encoding selection, then falling back to binary or ECI modes when auto selection fails.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, illustrating how to work with QR Code symbology using the BarcodeGenerator class. It shows typical use cases such as setting X-dimension, handling encoding mode selection, and providing fallback strategies for characters that may not be supported by automatic mode. Developers often need these patterns when generating QR codes with mixed-language content or when ensuring compatibility across different scanning devices.
+// Title: Generate QR Code with Fallback Encoding Mode
+// Description: Demonstrates generating a QR Code barcode and switching to binary encoding when automatic mode fails.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to create QR Code barcodes using the BarcodeGenerator class. It covers automatic encoding selection, error handling, and a manual fallback to QREncodeMode.Binary for cases where the default auto mode cannot encode the provided text. Developers working with QR Code generation, especially when handling Unicode or special characters, can use this pattern to ensure reliable barcode creation.
 // Prompt: Generate a QR Code barcode and provide fallback encoding mode when auto selection fails.
-// Tags: qr code, fallback encoding, auto mode, binary mode, eci mode, aspose.barcode, c#, barcode generation, png output
+// Tags: qr code, barcode generation, fallback, encoding mode, png, aspose.barcode, csharp
 
 using System;
 using System.IO;
+using System.Text;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing.Imaging;
+using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a QR Code barcode and demonstrates fallback encoding strategies
-/// when automatic mode selection cannot encode the provided text.
+/// Example program that generates a QR Code barcode and uses a fallback encoding mode if auto selection fails.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates QR codes using auto mode and, if needed,
-    /// binary or ECI fallback modes, saving the results as PNG files.
+    /// Entry point of the example. Generates QR Code and saves to PNG file.
     /// </summary>
     static void Main()
     {
-        // Prepare output directory in the temporary folder
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeQrDemo");
-        Directory.CreateDirectory(outputDir);
-
-        // Define file paths for the auto-generated and fallback QR code images
-        string autoPath = Path.Combine(outputDir, "qr_auto.png");
-        string fallbackPath = Path.Combine(outputDir, "qr_fallback.png");
-
-        // Text containing mixed characters that may require special encoding
-        string codeText = "Sample文字";
-
-        bool autoSucceeded = false;
-
-        // Attempt to generate QR code using automatic encoding selection (default mode)
-        try
+        // Define output directory and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "output");
+        if (!Directory.Exists(outputDir))
         {
-            using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.QR, codeText))
-            {
-                // Set the size of a single QR module (pixel dimension)
-                gen.Parameters.Barcode.XDimension.Pixels = 4f;
-                // Auto mode is default; no need to set EncodeMode explicitly
-                gen.Save(autoPath, BarCodeImageFormat.Png);
-                Console.WriteLine($"QR generated with auto mode saved to: {autoPath}");
-                autoSucceeded = true;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Auto mode generation failed: {ex.Message}");
+            Directory.CreateDirectory(outputDir);
         }
 
-        // If auto mode failed, try binary encoding as a fallback
-        if (!autoSucceeded)
+        // Set output file path and the text to encode
+        string outputPath = Path.Combine(outputDir, "qr_fallback.png");
+        string codeText = "Sample QR 🚀";
+
+        // Attempt to generate QR Code using default Auto mode
+        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
             try
             {
-                using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.QR))
-                {
-                    gen.Parameters.Barcode.XDimension.Pixels = 4f;
-                    // Convert the text to a UTF-8 byte array for binary mode
-                    byte[] data = System.Text.Encoding.UTF8.GetBytes(codeText);
-                    gen.SetCodeText(data);
-                    gen.Parameters.Barcode.QR.EncodeMode = QREncodeMode.Binary;
-                    gen.Save(fallbackPath, BarCodeImageFormat.Png);
-                    Console.WriteLine($"QR generated with binary fallback saved to: {fallbackPath}");
-                }
+                // Save barcode image in PNG format
+                generator.Save(outputPath, BarCodeImageFormat.Png);
+                Console.WriteLine($"QR code generated successfully at '{outputPath}' using Auto mode.");
             }
-            catch (Exception exBinary)
+            catch (Exception ex)
             {
-                Console.WriteLine($"Binary fallback failed: {exBinary.Message}");
-                // If binary fallback also fails, try ECI (Extended Channel Interpretation) mode
-                try
+                // Auto mode failed – log the error and switch to Binary mode
+                Console.WriteLine($"Auto mode failed: {ex.Message}");
+                using (var fallbackGen = new BarcodeGenerator(EncodeTypes.QR))
                 {
-                    using (BarcodeGenerator gen = new BarcodeGenerator(EncodeTypes.QR, codeText))
-                    {
-                        gen.Parameters.Barcode.XDimension.Pixels = 4f;
-                        gen.Parameters.Barcode.QR.EncodeMode = QREncodeMode.ECI;
-                        gen.Parameters.Barcode.QR.ECIEncoding = ECIEncodings.UTF8;
-                        gen.Save(fallbackPath, BarCodeImageFormat.Png);
-                        Console.WriteLine($"QR generated with ECI fallback saved to: {fallbackPath}");
-                    }
-                }
-                catch (Exception exEci)
-                {
-                    Console.WriteLine($"ECI fallback also failed: {exEci.Message}");
+                    // Configure fallback generator to use Binary encoding
+                    fallbackGen.Parameters.Barcode.QR.EncodeMode = QREncodeMode.Binary;
+                    // Convert the text to UTF-8 bytes for binary encoding
+                    byte[] bytes = Encoding.UTF8.GetBytes(codeText);
+                    fallbackGen.SetCodeText(bytes);
+                    // Save the fallback barcode image
+                    fallbackGen.Save(outputPath, BarCodeImageFormat.Png);
+                    Console.WriteLine($"QR code generated with fallback Binary mode at '{outputPath}'.");
                 }
             }
         }

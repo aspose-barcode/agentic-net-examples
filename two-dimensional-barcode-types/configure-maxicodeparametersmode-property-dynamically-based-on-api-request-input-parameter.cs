@@ -1,103 +1,58 @@
-// Title: Dynamic MaxiCode Mode Selection Based on Input Parameter
-// Description: Demonstrates how to set the MaxiCode barcode mode at runtime using a command‑line argument that simulates an API request.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator together with MaxiCodeCodetext classes and the MaxiCodeParameters.Mode property. Typical scenarios include shipping label creation, parcel tracking, and logistics applications where different MaxiCode modes (Mode 2, Mode 3) are required. Developers often need to choose the appropriate mode dynamically based on external data such as API request parameters.
+// Title: Dynamic MaxiCode Mode Selection Example
+// Description: Demonstrates how to set the MaxiCode barcode mode at runtime based on a command‑line argument, generating a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, focusing on MaxiCode symbology. It showcases the use of EncodeTypes, BarcodeGenerator, and the MaxiCodeParameters.Mode property to create barcodes dynamically. Developers often need to switch barcode modes based on user input or external data, and this snippet illustrates the typical workflow for such scenarios.
 // Prompt: Configure MaxiCodeParameters.Mode property dynamically based on an API request input parameter.
-// Tags: maxicode, barcode, generation, complexbarcode, aspnet, c#, aspose.barcode, mode selection
+// Tags: maxicode, barcode generation, dynamic mode, aspnet, c#, aspose.barcode, png output
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Generates a MaxiCode barcode with a mode selected at runtime based on a supplied argument.
+/// Example program that generates a MaxiCode barcode with a mode selected at runtime.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Accepts an optional command‑line argument that determines the MaxiCode mode.
+    /// Entry point of the application. Accepts an optional command‑line argument to specify the MaxiCode mode.
     /// </summary>
-    /// <param name="args">Command‑line arguments; the first argument represents the desired MaxiCode mode (e.g., "2" or "3").</param>
+    /// <param name="args">Command‑line arguments; the first argument is interpreted as the desired MaxiCode mode.</param>
     static void Main(string[] args)
     {
-        // ------------------------------------------------------------
-        // Simulate receiving an API request parameter that specifies the MaxiCode mode.
-        // If no argument is provided, default to Mode 3.
-        // ------------------------------------------------------------
-        string modeParam = args.Length > 0 ? args[0] : "3";
+        // Determine mode from input argument; default to Mode4 if none provided
+        string modeInput = args.Length > 0 ? args[0] : "Mode4";
 
-        // ------------------------------------------------------------
-        // Map the string parameter to the corresponding MaxiCodeMode enum value.
-        // ------------------------------------------------------------
-        MaxiCodeMode selectedMode;
-        if (modeParam == "2")
-            selectedMode = MaxiCodeMode.Mode2;
-        else if (modeParam == "3")
-            selectedMode = MaxiCodeMode.Mode3;
-        else
+        // Try to parse the mode string to the MaxiCodeMode enum (case‑insensitive)
+        if (!Enum.TryParse<MaxiCodeMode>(modeInput, ignoreCase: true, out MaxiCodeMode mode))
         {
-            Console.WriteLine("Unsupported mode parameter. Defaulting to Mode3.");
-            selectedMode = MaxiCodeMode.Mode3;
+            Console.WriteLine($"Invalid MaxiCode mode '{modeInput}'. Using default Mode4.");
+            mode = MaxiCodeMode.Mode4;
         }
 
-        // ------------------------------------------------------------
-        // Build the appropriate codetext object for the selected mode.
-        // ------------------------------------------------------------
-        IComplexCodetext codetext;
-        if (selectedMode == MaxiCodeMode.Mode2)
+        // Prepare output folder and file path in the temporary directory
+        string outputFolder = Path.Combine(Path.GetTempPath(), "AsposeBarCode_MaxicodeDemo");
+        Directory.CreateDirectory(outputFolder);
+        string outputPath = Path.Combine(outputFolder, $"MaxiCode_{mode}.png");
+
+        // Sample code text (simple text works for modes 4,5,6)
+        string codeText = "Sample";
+
+        // Generate MaxiCode barcode with the selected mode
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
         {
-            // Mode 2 requires a 9‑digit postal code and supports a structured second message.
-            var ct = new MaxiCodeCodetextMode2
-            {
-                PostalCode = "524032140", // 9 digits required for Mode2
-                CountryCode = 56,
-                ServiceCategory = 999
-            };
+            // Set the MaxiCode mode dynamically
+            generator.Parameters.Barcode.MaxiCode.Mode = mode;
 
-            var second = new MaxiCodeStructuredSecondMessage();
-            second.Add("634 ALPHA DRIVE");
-            second.Add("PITTSBURGH");
-            second.Add("PA");
-            second.Year = 99;
-            ct.SecondMessage = second;
+            // Optional: adjust XDimension for better visibility
+            generator.Parameters.Barcode.XDimension.Pixels = 10f;
 
-            codetext = ct;
-        }
-        else // Mode3
-        {
-            // Mode 3 uses an alphanumeric postal code and a simple second message.
-            var ct = new MaxiCodeCodetextMode3
-            {
-                PostalCode = "B1050",
-                CountryCode = 56,
-                ServiceCategory = 999
-            };
-
-            var second = new MaxiCodeStandardSecondMessage
-            {
-                Message = "Second message"
-            };
-            ct.SecondMessage = second;
-
-            codetext = ct;
-        }
-
-        // ------------------------------------------------------------
-        // Generate the barcode image using the selected mode and save it to a temporary file.
-        // ------------------------------------------------------------
-        string outputPath = Path.Combine(Path.GetTempPath(), $"MaxiCode_Mode{selectedMode}.png");
-        using (var generator = new ComplexBarcodeGenerator(codetext))
-        {
-            // Apply the dynamically determined mode to the generator parameters.
-            generator.Parameters.Barcode.MaxiCode.Mode = selectedMode;
+            // Save the barcode image as PNG
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // Inform the user where the barcode image has been saved.
-        // ------------------------------------------------------------
-        Console.WriteLine($"MaxiCode barcode generated with mode {selectedMode} at:");
+        // Inform the user where the barcode image was saved
+        Console.WriteLine($"MaxiCode barcode generated with mode {mode} at:");
         Console.WriteLine(outputPath);
     }
 }

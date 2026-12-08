@@ -1,71 +1,57 @@
-// Title: QR Code Batch Generation with Memory Usage Monitoring
-// Description: Demonstrates how to generate multiple QR Code barcodes using Aspose.BarCode and track process memory consumption for each generated image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on QR Code creation and performance profiling. It showcases the BarcodeGenerator class, QR encoding settings, and memory diagnostics via System.Diagnostics.Process, which are common tasks for developers optimizing bulk barcode production.
+// Title: Generate QR Code Batch and Monitor Memory Usage
+// Description: Demonstrates generating multiple QR Code barcodes using Aspose.BarCode and tracking the process memory consumption after each generation.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on batch creation of QR Code symbols and runtime memory profiling. It showcases the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat classes to produce PNG images, while leveraging System.Diagnostics.Process to monitor private memory size. Developers often need such patterns for performance tuning, large‑scale barcode production, and resource‑aware applications.
 // Prompt: Generate QR Code barcode and monitor memory usage during large batch generation for optimization.
-// Tags: qr code, barcode generation, memory monitoring, batch processing, aspose.barcode, aspose.barcode.generation, performance profiling
+// Tags: qr code, barcode generation, memory monitoring, batch processing, aspose.barcode, png output
 
 using System;
 using System.IO;
 using System.Diagnostics;
-using System.Text;
+using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Demonstrates batch generation of QR Code barcodes while monitoring memory usage.
+/// Example program that creates a batch of QR Code images and reports memory usage after each generation.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates a set of QR codes, saves them as PNG files,
-    /// and logs memory consumption before and after each generation.
+    /// Entry point of the application. Generates QR Code barcodes, saves them as PNG files, and logs memory consumption.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
-        // Number of QR codes to generate in the batch
-        const int batchSize = 5;
+        // Create a unique temporary folder for the batch output
+        string outputDir = Path.Combine(Path.GetTempPath(), "QrBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Create a unique temporary folder to store generated QR code images
-        string outputFolder = Path.Combine(Path.GetTempPath(), "QrBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
-
-        // Obtain a reference to the current process for memory measurement
+        int batchSize = 10; // Sample size for demonstration; adjust as needed for larger batches
+        List<string> generatedFiles = new List<string>();
         Process currentProcess = Process.GetCurrentProcess();
 
-        Console.WriteLine($"Generating {batchSize} QR codes in folder: {outputFolder}");
-
-        // Loop through each QR code generation iteration
-        for (int i = 1; i <= batchSize; i++)
+        // Loop to generate each QR Code image
+        for (int i = 0; i < batchSize; i++)
         {
-            // Record memory usage before generating the QR code
-            long memoryBefore = currentProcess.PrivateMemorySize64;
+            // Prepare the text to encode and the target file path
+            string codeText = $"Sample QR {i + 1}";
+            string filePath = Path.Combine(outputDir, $"qr_{i + 1}.png");
 
-            // Define the text to encode in the QR code
-            string codeText = $"Sample QR {i}";
-            // Determine the output file path for the current QR code image
-            string filePath = Path.Combine(outputFolder, $"qr_{i}.png");
-
-            // Create and configure the barcode generator for QR encoding
+            // Configure and generate the QR Code using Aspose.BarCode
             using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
             {
-                // Set the size of each QR module (pixel dimension)
-                generator.Parameters.Barcode.XDimension.Pixels = 4f;
-                // Set the error correction level to Medium (Level M)
-                generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
-                // Save the generated QR code as a PNG image
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;               // Set module size
+                generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM; // Set error correction level
+                generator.Save(filePath, BarCodeImageFormat.Png);                 // Save as PNG
             }
 
-            // Record memory usage after the QR code has been generated and saved
-            long memoryAfter = currentProcess.PrivateMemorySize64;
-            long memoryDiff = memoryAfter - memoryBefore;
-
-            // Output details about the generated QR code and memory consumption
-            Console.WriteLine($"QR {i}: Saved to {filePath}");
-            Console.WriteLine($"Memory before: {memoryBefore / 1024} KB, after: {memoryAfter / 1024} KB, diff: {memoryDiff / 1024} KB");
+            // Record the generated file and current memory usage
+            generatedFiles.Add(filePath);
+            long memoryBytes = currentProcess.PrivateMemorySize64;
+            Console.WriteLine($"Generated: {filePath} | Memory Usage: {memoryBytes / (1024 * 1024)} MB");
         }
 
-        Console.WriteLine("Batch generation completed.");
+        // Final summary output
+        Console.WriteLine($"Batch generation completed. Files saved to: {outputDir}");
     }
 }

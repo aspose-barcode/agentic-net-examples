@@ -1,8 +1,8 @@
-// Title: Generate QR Code and stream as PNG image
-// Description: Demonstrates creating a QR Code barcode with Aspose.BarCode and writing the PNG image to a stream, which can be sent directly in an ASP.NET Core response.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category. It showcases the use of the BarcodeGenerator class together with EncodeTypes and BarCodeImageFormat to produce QR Code images. Typical scenarios include generating barcodes on-the-fly for web APIs, embedding them in HTTP responses, or saving them to files. Developers working with dynamic barcode creation in ASP.NET Core often need to render images directly to response streams without intermediate files.
+// Title: Generate QR Code barcode and output as Base64 data URL for ASP.NET Core
+// Description: This example creates a QR Code using Aspose.BarCode, saves it as a PNG image in memory, and encodes the image to a Base64 data URL that can be sent in an HTTP response.
+// Category-Description: Demonstrates Aspose.BarCode barcode generation in ASP.NET Core applications. It uses the BarcodeGenerator class with EncodeTypes.QR, configures QR error correction, and saves the result with BarCodeImageFormat. Typical scenarios include dynamically creating QR codes for URLs, authentication tokens, or product information and returning them directly to the client via HttpResponse. Developers often need to stream the image bytes without writing to disk.
 // Prompt: Generate QR Code barcode and write image directly to HTTP response stream in ASP.NET Core.
-// Tags: qr code, barcode generation, aspnet core, image output, png, aspose.barcode
+// Tags: qr code, barcode generation, aspnet core, png, base64, aspose.barcode
 
 using System;
 using System.IO;
@@ -10,35 +10,38 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Example program that generates a QR Code barcode and writes it to a stream.
+/// Demonstrates generating a QR Code barcode and preparing it for HTTP response output.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates a QR Code, saves it to a memory stream,
-    /// and writes the image size to the console (simulating an HTTP response).
+    /// Entry point that creates the QR Code, converts it to PNG, and writes a Base64 data URL to the console.
     /// </summary>
     static void Main()
     {
-        // Define the text to encode in the QR code.
+        // Define the content to encode in the QR code.
         string codeText = "https://example.com";
 
-        // Initialize the QR code generator with the desired symbology and text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
+        // Initialize the barcode generator for QR code symbology.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.QR, codeText))
         {
-            // Optional: set the error correction level to improve readability.
+            // Optional: set the QR error correction level to improve readability.
             generator.Parameters.Barcode.QR.ErrorLevel = QRErrorLevel.LevelM;
 
-            // Create a memory stream to hold the generated PNG image.
-            using (var ms = new MemoryStream())
+            // Save the generated barcode image to a memory stream in PNG format.
+            using (MemoryStream ms = new MemoryStream())
             {
-                // Save the barcode image to the stream in PNG format.
                 generator.Save(ms, BarCodeImageFormat.Png);
+                byte[] imageBytes = ms.ToArray();
 
-                // In an ASP.NET Core controller you would write the stream to HttpResponse.Body.
-                // For this console demonstration, output the size of the generated image.
-                Console.WriteLine($"Generated QR code image size: {ms.Length} bytes");
+                // Convert the image bytes to a Base64 string for embedding in a data URL.
+                string base64 = Convert.ToBase64String(imageBytes);
+                Console.WriteLine("data:image/png;base64," + base64);
             }
         }
+
+        // In a real ASP.NET Core controller you would set:
+        //   HttpResponse.ContentType = "image/png";
+        // and write the imageBytes directly to HttpResponse.Body.
     }
 }

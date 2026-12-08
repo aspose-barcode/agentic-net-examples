@@ -1,85 +1,120 @@
-// Title: GS1 Composite Barcode Linear Component Type Test
-// Description: Demonstrates generating a GS1 Composite barcode with different linear component types and verifies that the decoded structure reflects the change.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on GS1 Composite symbology. It shows how to configure the LinearComponentType and TwoDComponentType of a GS1CompositeBar, generate the barcode image, and use BarCodeReader to decode and validate the OneDType. Developers working with GS1 Composite barcodes can use this pattern to create unit tests for barcode structure validation.
+// Title: GS1 Composite Linear Component Type Validation Test
+// Description: Demonstrates how to generate a GS1 Composite barcode with different linear components and verifies that the selected component type is correctly recognized.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category, focusing on GS1 Composite symbology. It shows how to configure the LinearComponentType and TwoDComponentType properties of the GS1CompositeBar parameters, generate PNG images, and use BarCodeReader to validate the encoded 1D component. Developers working with GS1 barcodes, composite symbols, or automated testing of barcode configurations will find this pattern useful.
 // Prompt: Create unit test ensuring changing linear component type updates GS1 Composite barcode structure.
-// Tags: gs1 composite barcode, linear component type, unit test, generation, recognition, aspnet.barcode, csharp
+// Tags: barcode, gs1 composite, linear component, unit test, aspose.barcode, csharp, generation, recognition
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates GS1 Composite barcodes with varying linear component types,
-/// then reads them back to verify that the decoded OneDType matches the expected type.
+/// Contains a simple console‑based test that generates GS1 Composite barcodes with different linear components
+/// and validates that the generated barcode is recognized with the expected 1D type.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates temporary files, runs the test cases, and reports the results.
+    /// Entry point that runs two validation scenarios (EAN13 and UPCA) and reports the results.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for generated barcode images
-        string tempDir = Path.Combine(Path.GetTempPath(), "GS1CompositeTest_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
+        int failures = 0;
 
-        // Define test cases for different linear component types
-        var linearTests = new[]
+        // Test 1: Linear component = EAN13
+        string path1 = Path.Combine(Path.GetTempPath(), "gs1comp_ean13.png");
+        if (File.Exists(path1)) File.Delete(path1);
+        GenerateGs1Composite(path1, EncodeTypes.EAN13, TwoDComponentType.CC_A);
+        if (!ValidateLinearComponent(path1, EncodeTypes.EAN13))
         {
-            new { Encode = EncodeTypes.EAN13, LinearCode = "2001234567893", ExpectedDecode = DecodeType.EAN13 },
-            new { Encode = EncodeTypes.GS1Code128, LinearCode = "(01)98898765432106", ExpectedDecode = DecodeType.GS1Code128 }
-        };
-
-        // Common 2D component data for all tests
-        string twoDCode = "(10)ABCD0123";
-        bool allPassed = true;
-
-        // Iterate over each test case
-        foreach (var test in linearTests)
+            Console.WriteLine("FAILED: Linear component EAN13 not recognized correctly.");
+            failures++;
+        }
+        else
         {
-            // Build a unique file path for the barcode image
-            string filePath = Path.Combine(tempDir, $"barcode_{test.Encode.GetType().Name}_{Guid.NewGuid().ToString("N")}.png");
-            // Combine linear and 2D components into a single GS1 Composite string
-            string fullCode = $"{test.LinearCode}|{twoDCode}";
+            Console.WriteLine("PASSED: Linear component EAN13 recognized correctly.");
+        }
 
-            // Generate the GS1 Composite barcode image
-            using (var generator = new BarcodeGenerator(EncodeTypes.GS1CompositeBar, fullCode))
+        // Test 2: Linear component = UPCA
+        string path2 = Path.Combine(Path.GetTempPath(), "gs1comp_upca.png");
+        if (File.Exists(path2)) File.Delete(path2);
+        GenerateGs1Composite(path2, EncodeTypes.UPCA, TwoDComponentType.CC_A);
+        if (!ValidateLinearComponent(path2, EncodeTypes.UPCA))
+        {
+            Console.WriteLine("FAILED: Linear component UPCA not recognized correctly.");
+            failures++;
+        }
+        else
+        {
+            Console.WriteLine("PASSED: Linear component UPCA recognized correctly.");
+        }
+
+        // Cleanup temporary files
+        try { if (File.Exists(path1)) File.Delete(path1); } catch { }
+        try { if (File.Exists(path2)) File.Delete(path2); } catch { }
+
+        // Report overall result
+        if (failures > 0)
+        {
+            Console.WriteLine($"FAILED: {failures} test(s) failed.");
+        }
+        else
+        {
+            Console.WriteLine("ALL TESTS PASSED.");
+        }
+    }
+
+    /// <summary>
+    /// Generates a GS1 Composite barcode image with the specified linear and 2‑D component types.
+    /// </summary>
+    /// <param name="filePath">Full path where the PNG image will be saved.</param>
+    /// <param name="linearType">The 1D component type (e.g., EAN13, UPCA).</param>
+    /// <param name="twoDType">The 2D component type (e.g., CC_A).</param>
+    static void GenerateGs1Composite(string filePath, BaseEncodeType linearType, TwoDComponentType twoDType)
+    {
+        // Sample valid GTIN‑14 for AI (01) and a simple 2D payload for AI (10)
+        string linearPart = "(01)01234567890128";
+        string twoDPart = "(10)ABCD0123";
+        string codeText = $"{linearPart}|{twoDPart}";
+
+        using (var generator = new BarcodeGenerator(EncodeTypes.GS1CompositeBar, codeText))
+        {
+            // Set visual parameters
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
+            generator.Parameters.Barcode.CodeTextParameters.Location = CodeLocation.None;
+
+            // Configure the composite components
+            generator.Parameters.Barcode.GS1CompositeBar.LinearComponentType = linearType;
+            generator.Parameters.Barcode.GS1CompositeBar.TwoDComponentType = twoDType;
+
+            // Save as PNG
+            generator.Save(filePath, BarCodeImageFormat.Png);
+        }
+    }
+
+    /// <summary>
+    /// Validates that the generated barcode contains the expected linear component type.
+    /// </summary>
+    /// <param name="filePath">Path to the barcode image to be read.</param>
+    /// <param name="expectedLinearType">The linear component type that should be detected.</param>
+    /// <returns>True if the expected type matches the detected type; otherwise, false.</returns>
+    static bool ValidateLinearComponent(string filePath, BaseEncodeType expectedLinearType)
+    {
+        using (var reader = new BarCodeReader(filePath, DecodeType.GS1CompositeBar))
+        {
+            foreach (var result in reader.ReadBarCodes())
             {
-                // Set the linear component type according to the current test case
-                generator.Parameters.Barcode.GS1CompositeBar.LinearComponentType = test.Encode;
-                // Use a fixed 2D component type (CC-A) for simplicity
-                generator.Parameters.Barcode.GS1CompositeBar.TwoDComponentType = TwoDComponentType.CC_A;
-                // Save the generated barcode as a PNG file
-                generator.Save(filePath, BarCodeImageFormat.Png);
-            }
-
-            // Read and decode the generated barcode
-            using (var reader = new BarCodeReader(filePath, DecodeType.GS1CompositeBar))
-            {
-                var results = reader.ReadBarCodes();
-                if (results.Length == 0)
+                var oneDType = result.Extended.GS1CompositeBar.OneDType;
+                // Compare the type names (both are BaseEncodeType instances)
+                if (oneDType != null && oneDType.ToString() == expectedLinearType.ToString())
                 {
-                    Console.WriteLine($"FAILED: No result for {test.Encode}");
-                    allPassed = false;
-                    continue;
-                }
-
-                // Extract the detected OneD type from the decoded result
-                var oneDType = results[0].Extended.GS1CompositeBar.OneDType;
-                Console.WriteLine($"Generated with LinearComponentType {test.Encode}, Detected OneDType {oneDType}");
-
-                // Verify that the detected type matches the expected decode type
-                if (!oneDType.Equals(test.ExpectedDecode))
-                {
-                    Console.WriteLine($"FAILED: Expected {test.ExpectedDecode} but got {oneDType}");
-                    allPassed = false;
+                    return true;
                 }
             }
         }
-
-        // Output overall test result
-        Console.WriteLine(allPassed ? "All tests passed." : "Some tests failed.");
+        return false;
     }
 }
