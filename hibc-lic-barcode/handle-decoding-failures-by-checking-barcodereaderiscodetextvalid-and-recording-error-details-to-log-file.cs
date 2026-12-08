@@ -1,96 +1,119 @@
-// Title: Demonstrate barcode decoding with error logging for invalid reads
-// Description: This example generates a valid Code128 barcode, attempts to decode it along with a non‑barcode image, and records success or failure details to a log file.
-// Category-Description: Shows how to use Aspose.BarCode's BarCodeGenerator and BarCodeReader for encoding and decoding operations. Typical use cases include batch processing of images, validating scanned data, and capturing decoding errors. Developers often need to log invalid reads using BarCodeReader.IsCodeTextValid or similar checks to troubleshoot scanning issues.
+// Title: Decode Barcodes with Error Logging and Validation
+// Description: Demonstrates generating a Code128 barcode, attempting to decode it together with a blank image, and logging both successful decodes and failures, including handling invalid code text.
+// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes and BarCodeReader for decoding them. Typical scenarios include batch processing of images, validating barcode presence, and recording detailed results for downstream analysis. Developers often need to handle missing or unreadable barcodes, verify decoded text, and persist logs for audit or troubleshooting.
 // Prompt: Handle decoding failures by checking BarCodeReader.IsCodeTextValid and recording error details to a log file.
-// Tags: barcode symbology, decoding, error handling, logging, aspose.barcode, c#
+// Tags: code128, barcode, decoding, log, barcodereader, barcodegenerator
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Contains the entry point and helper methods for barcode generation, decoding, and logging.
+/// Demonstrates barcode generation, decoding, and detailed logging of results and errors.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a sample barcode, creates a dummy image, decodes both, and writes results to a log file.
+    /// Entry point of the example. Generates a barcode, attempts to decode it along with a blank image,
+    /// and writes a log file describing successes and failures.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary working folder
-        string workFolder = Path.Combine(Path.GetTempPath(), "BarcodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workFolder);
+        // Create a unique temporary folder for all demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "DecodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Define file paths for the barcode image, dummy image, and log file
-        string barcodePath = Path.Combine(workFolder, "sample.png");
-        string dummyPath = Path.Combine(workFolder, "dummy.png");
-        string logPath = Path.Combine(workFolder, "decode_log.txt");
+        // Define file paths for the barcode image, a blank image, and the log file
+        string barcodePath = Path.Combine(tempFolder, "sample.png");
+        string blankPath = Path.Combine(tempFolder, "blank.png");
+        string logPath = Path.Combine(tempFolder, "decode_log.txt");
 
-        // Generate a valid Code128 barcode image
-        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Test123"))
+        // -------------------------------------------------
+        // Generate a simple Code128 barcode and save it as PNG
+        // -------------------------------------------------
+        using (var generator = new BarcodeGenerator(EncodeTypes.Code128, "Aspose123"))
         {
+            generator.Parameters.Barcode.XDimension.Pixels = 2f;
             generator.Save(barcodePath, BarCodeImageFormat.Png);
         }
 
-        // Create a dummy PNG image that does not contain a barcode
-        using (var bmp = new Bitmap(100, 100))
+        // -------------------------------------------------
+        // Create a blank image (contains no barcode) for negative testing
+        // -------------------------------------------------
+        using (var bmp = new Bitmap(200, 200))
         {
-            bmp.Save(dummyPath, ImageFormat.Png);
+            bmp.Save(blankPath, ImageFormat.Png);
         }
 
-        // Decode the valid barcode image and log the outcome
-        DecodeAndLog(barcodePath, logPath);
+        // List of image files that will be processed by the decoder
+        var filesToDecode = new[] { barcodePath, blankPath };
 
-        // Attempt to decode the dummy image and log the outcome
-        DecodeAndLog(dummyPath, logPath);
+        // Prepare decode type to include all supported barcode symbologies
+        BaseDecodeType decodeType = DecodeType.AllSupportedTypes;
 
-        // Inform the user where the log file was written
-        Console.WriteLine("Decoding log written to: " + logPath);
-    }
-
-    /// <summary>
-    /// Attempts to read barcodes from the specified image file and appends the results to a log file.
-    /// </summary>
-    /// <param name="imagePath">Path to the image to be decoded.</param>
-    /// <param name="logPath">Path to the log file where results are recorded.</param>
-    static void DecodeAndLog(string imagePath, string logPath)
-    {
-        // Verify that the image file exists before attempting decoding
-        if (!File.Exists(imagePath))
+        // -------------------------------------------------
+        // Iterate over each file, attempt decoding, and log outcomes
+        // -------------------------------------------------
+        foreach (var file in filesToDecode)
         {
-            File.AppendAllText(logPath, $"File not found: {imagePath}{Environment.NewLine}");
-            return;
-        }
-
-        // Use a generic decode type (Code128) for demonstration purposes
-        BaseDecodeType decodeType = DecodeType.Code128;
-
-        // Initialize the barcode reader for the given image and decode type
-        using (var reader = new BarCodeReader(imagePath, decodeType))
-        {
-            // Read all barcodes found in the image
-            BarCodeResult[] results = reader.ReadBarCodes();
-
-            // If no barcodes are detected, log the information
-            if (results.Length == 0)
+            // Verify that the file exists before attempting to read it
+            if (!File.Exists(file))
             {
-                File.AppendAllText(logPath, $"No barcode detected in file: {imagePath}{Environment.NewLine}");
-                return;
+                File.AppendAllText(logPath, $"File not found: {file}{Environment.NewLine}");
+                continue;
             }
 
-            // Process each detected barcode result
-            foreach (BarCodeResult result in results)
+            try
             {
-                // Determine validity: a non‑empty CodeText generally indicates a successful decode
-                // (In real scenarios, BarCodeReader.IsCodeTextValid can be used for stricter validation)
-                bool isValid = !string.IsNullOrEmpty(result.CodeText);
-                string logEntry = $"File:{imagePath} CodeType:{result.CodeTypeName} CodeText:{result.CodeText ?? "null"} Valid:{isValid}";
-                File.AppendAllText(logPath, logEntry + Environment.NewLine);
+                // Initialize the barcode reader for the current file
+                using (var reader = new BarCodeReader(file, decodeType))
+                {
+                    // Perform the decoding operation
+                    var results = reader.ReadBarCodes();
+
+                    // No barcodes detected – log the situation
+                    if (results.Length == 0)
+                    {
+                        File.AppendAllText(logPath, $"No barcode detected in file: {Path.GetFileName(file)}{Environment.NewLine}");
+                        continue;
+                    }
+
+                    // Process each detected barcode result
+                    foreach (var result in results)
+                    {
+                        // Check whether the decoded text is valid (non‑empty)
+                        if (string.IsNullOrEmpty(result.CodeText))
+                        {
+                            // Record decoding failure details
+                            File.AppendAllText(logPath,
+                                $"Decoding failure in file: {Path.GetFileName(file)} - Empty CodeText. Symbology: {result.CodeTypeName}{Environment.NewLine}");
+                        }
+                        else
+                        {
+                            // Record successful decode information
+                            File.AppendAllText(logPath,
+                                $"Decoded successfully from file: {Path.GetFileName(file)} - Type: {result.CodeTypeName}, Text: {result.CodeText}{Environment.NewLine}");
+                        }
+                    }
+                }
+            }
+            catch (ArgumentException ex) // Handles image loading failures or unsupported formats
+            {
+                File.AppendAllText(logPath,
+                    $"Error loading file {Path.GetFileName(file)}: {ex.Message}{Environment.NewLine}");
+            }
+            catch (Exception ex) // Handles any other unexpected errors
+            {
+                File.AppendAllText(logPath,
+                    $"Unexpected error processing file {Path.GetFileName(file)}: {ex.Message}{Environment.NewLine}");
             }
         }
+
+        // Inform the user where the log file has been written
+        Console.WriteLine($"Decoding log written to: {logPath}");
     }
 }

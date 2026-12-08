@@ -1,75 +1,73 @@
-// Title: Generate Barcode PNG as Byte Array
-// Description: Demonstrates creating a barcode image using Aspose.BarCode and returning it as a PNG byte array.
-// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing how to use EncodeTypes, BarcodeGenerator, and BarCodeImageFormat to produce barcode images. Typical use cases include generating barcodes for labels, receipts, or inventory systems where a PNG representation is required. Developers often need reusable methods that accept data and symbology parameters and output image bytes for further processing or storage.
+// Title: Generate Barcode PNG as Byte Array Using Aspose.BarCode
+// Description: Demonstrates how to create a reusable method that generates a barcode image in PNG format and returns it as a byte array. The example encodes sample text with Code128 and saves the result to a file.
+// Category-Description: This example belongs to the Aspose.BarCode generation category, showcasing the use of BarcodeGenerator and BarCodeImageFormat to produce barcode images. Typical scenarios include creating barcodes for product labels, shipping documents, and receipts. Developers often need a simple method that accepts data and symbology, then returns an image in a common format such as PNG for further processing or storage.
 // Prompt: Create a reusable method that accepts primary data parameters and returns a PNG byte array of generated barcode.
-// Tags: barcode, symbology, png, byte-array, aspose.barcode, generation
+// Tags: barcode, code128, png, bytearray, aspose.barcode, generation, image, csharp
 
 using System;
 using System.IO;
-using System.Reflection;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a barcode image and saves it to disk.
+/// Provides an entry point for the barcode generation example.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Generates a barcode image in PNG format and returns the image bytes.
-    /// </summary>
-    /// <param name="codeText">The text to encode in the barcode.</param>
-    /// <param name="symbologyName">The name of the barcode symbology (e.g., "Code128").</param>
-    /// <returns>Byte array containing the PNG image.</returns>
-    static byte[] GenerateBarcode(string codeText, string symbologyName)
-    {
-        // Resolve the EncodeTypes field that matches the provided symbology name.
-        var field = typeof(EncodeTypes).GetField(symbologyName);
-        if (field == null)
-            throw new ArgumentException($"Unknown symbology: {symbologyName}");
-
-        // Cast the field value to BaseEncodeType for use with BarcodeGenerator.
-        BaseEncodeType encodeType = (BaseEncodeType)field.GetValue(null);
-
-        // Create a BarcodeGenerator with the selected symbology and data.
-        using (var generator = new BarcodeGenerator(encodeType, codeText))
-        {
-            // Set the X-dimension (module width) to 4 pixels for better readability.
-            generator.Parameters.Barcode.XDimension.Pixels = 4f;
-
-            // Save the generated barcode to a memory stream in PNG format.
-            using (var ms = new MemoryStream())
-            {
-                generator.Save(ms, BarCodeImageFormat.Png);
-                // Return the stream contents as a byte array.
-                return ms.ToArray();
-            }
-        }
-    }
-
-    /// <summary>
-    /// Entry point of the program. Generates a barcode, writes it to a file, and outputs status information.
+    /// Demonstrates the usage of <see cref="GenerateBarcode(string, BaseEncodeType)"/> by creating a Code128 barcode,
+    /// saving the PNG bytes to a file, and writing a confirmation message to the console.
     /// </summary>
     static void Main()
     {
-        try
-        {
-            // Generate a Code128 barcode for the sample data.
-            byte[] pngBytes = GenerateBarcode("12345678", "Code128");
-            Console.WriteLine($"Generated barcode PNG bytes: {pngBytes.Length}");
+        // Define sample data to encode and the desired barcode symbology.
+        string sampleText = "12345678";
+        BaseEncodeType encodeType = EncodeTypes.Code128;
 
-            // Determine the output file path in the current working directory.
-            string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "barcode.png");
+        // Generate the barcode PNG as a byte array.
+        byte[] pngBytes = GenerateBarcode(sampleText, encodeType);
 
-            // Write the PNG byte array to the file system.
-            File.WriteAllBytes(outputPath, pngBytes);
-            Console.WriteLine($"Saved to {outputPath}");
-        }
-        catch (Exception ex)
+        // Determine the output file path in the current working directory.
+        string outputPath = Path.Combine(Directory.GetCurrentDirectory(), "sample_barcode.png");
+
+        // Write the PNG byte array to the file system for verification.
+        File.WriteAllBytes(outputPath, pngBytes);
+
+        // Inform the user about the successful generation and file location.
+        Console.WriteLine($"Barcode PNG generated. Size: {pngBytes.Length} bytes. Saved to: {outputPath}");
+    }
+
+    /// <summary>
+    /// Generates a barcode image in PNG format and returns it as a byte array.
+    /// </summary>
+    /// <param name="codeText">The text to encode in the barcode.</param>
+    /// <param name="encodeType">The barcode symbology (e.g., EncodeTypes.Code128).</param>
+    /// <returns>Byte array containing the PNG image.</returns>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="codeText"/> is null or empty.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="encodeType"/> is null.</exception>
+    static byte[] GenerateBarcode(string codeText, BaseEncodeType encodeType)
+    {
+        // Validate input parameters.
+        if (string.IsNullOrEmpty(codeText))
+            throw new ArgumentException("codeText cannot be null or empty.", nameof(codeText));
+        if (encodeType == null)
+            throw new ArgumentNullException(nameof(encodeType));
+
+        // Use a memory stream to capture the generated PNG image.
+        using (var memoryStream = new MemoryStream())
         {
-            // Output any errors that occur during generation or file I/O.
-            Console.WriteLine($"Error: {ex.Message}");
+            // Initialize the barcode generator with the specified symbology and data.
+            using (var generator = new BarcodeGenerator(encodeType, codeText))
+            {
+                // Optional: adjust module size if desired.
+                // generator.Parameters.Barcode.XDimension.Pixels = 4f;
+
+                // Save the barcode image directly to the memory stream in PNG format.
+                generator.Save(memoryStream, BarCodeImageFormat.Png);
+            }
+
+            // Convert the memory stream contents to a byte array.
+            return memoryStream.ToArray();
         }
     }
 }

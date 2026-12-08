@@ -1,8 +1,8 @@
-// Title: Generate and Decode HIBC QR LIC Barcode with Secondary Data (Expiration Date)
-// Description: Demonstrates creating a HIBC QR LIC barcode that includes secondary and additional data such as an expiration date, then decoding it to retrieve that information.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation and recognition category. It showcases the use of ComplexBarcodeGenerator, BarCodeReader, and HIBCLICSecondaryAndAdditionalDataCodetext to embed and extract inventory‑related data. Developers working with healthcare or supply‑chain labeling often need to generate HIBC QR LIC barcodes with secondary data and later read back fields like expiration dates, lot numbers, or quantities.
+// Title: Generate and Decode HIBC QR LIC Barcode with Secondary Data (Expiry Date)
+// Description: Demonstrates creating a HIBC QR LIC barcode that includes secondary data such as an expiration date, saving it as an image, and then decoding it to retrieve the date.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation and recognition category. It showcases the use of ComplexBarcodeGenerator, HIBCLICSecondaryAndAdditionalDataCodetext, and BarCodeReader to handle HIBC QR LIC symbology with secondary and additional data, a common requirement for inventory and healthcare labeling where expiration dates must be encoded and later extracted.
 // Prompt: Cast the returned HIBCLICComplexCodetext to HIBCLICSecondaryAndAdditionalDataCodetext to access expiration date for inventory processing.
-// Tags: hibc, lic, secondary data, barcode generation, barcode recognition, complex barcode, expiration date, inventory
+// Tags: hibc, qrlic, secondary data, expiry date, barcode generation, barcode recognition, aspose.barcode, complex barcode
 
 using System;
 using System.IO;
@@ -12,76 +12,63 @@ using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that creates a HIBC QR LIC barcode containing secondary data (including an expiration date),
-/// saves it to a temporary file, and then reads the barcode back to extract the expiration date.
+/// Demonstrates generation and decoding of a HIBC QR LIC barcode containing secondary data (expiry date).
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, saves it, and decodes it to display the expiration date.
+    /// Entry point that creates the barcode, saves it, and reads back the expiry date.
     /// </summary>
     static void Main()
     {
-        // ------------------------------------------------------------
-        // Prepare a temporary folder for the barcode image
-        // ------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "HIBCLICDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string barcodePath = Path.Combine(tempFolder, "hibclic_secondary.png");
+        // Define the temporary output file path for the generated barcode image.
+        string outputPath = Path.Combine(Path.GetTempPath(), "HIBCLICSecondary.png");
 
-        // ------------------------------------------------------------
-        // Create HIBC LIC secondary data codetext with expiration date and other fields
-        // ------------------------------------------------------------
-        var secondaryCodetext = new HIBCLICSecondaryAndAdditionalDataCodetext
+        // Build the secondary and additional data codetext with expiry information.
+        HIBCLICSecondaryAndAdditionalDataCodetext complexCodetext = new HIBCLICSecondaryAndAdditionalDataCodetext
         {
             BarcodeType = EncodeTypes.HIBCQRLIC,
+            LinkCharacter = '+',
             Data = new SecondaryAndAdditionalData
             {
-                ExpiryDate = DateTime.Today.AddDays(30),
+                ExpiryDate = DateTime.Now.AddDays(30),
                 ExpiryDateFormat = HIBCLICDateFormat.MMDDYY,
-                Quantity = 10,
+                // LotNumber or SerialNumber is required; using LotNumber here.
                 LotNumber = "LOT123"
-            },
-            LinkCharacter = '+'
+            }
         };
 
-        // ------------------------------------------------------------
-        // Generate the barcode image and save it to the temporary path
-        // ------------------------------------------------------------
-        using (var generator = new ComplexBarcodeGenerator(secondaryCodetext))
+        // Generate the barcode image using the complex barcode generator.
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(complexCodetext))
         {
             generator.Parameters.Barcode.XDimension.Pixels = 10;
-            generator.Save(barcodePath);
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // ------------------------------------------------------------
-        // Verify that the barcode image was created before attempting to read it
-        // ------------------------------------------------------------
-        if (!File.Exists(barcodePath))
+        // Verify that the barcode image file was successfully created.
+        if (!File.Exists(outputPath))
         {
-            Console.WriteLine("Barcode image was not created.");
+            Console.WriteLine("Failed to generate barcode image.");
             return;
         }
 
-        // ------------------------------------------------------------
-        // Read and decode the barcode, casting the result to the secondary data type
-        // ------------------------------------------------------------
-        using (var reader = new BarCodeReader(barcodePath, DecodeType.HIBCQRLIC))
+        // Read and decode the barcode from the saved image.
+        using (BarCodeReader reader = new BarCodeReader(outputPath, DecodeType.HIBCQRLIC))
         {
             foreach (BarCodeResult result in reader.ReadBarCodes())
             {
-                // Decode the raw HIBC LIC codetext
-                HIBCLICComplexCodetext complex = ComplexCodetextReader.TryDecodeHIBCLIC(result.CodeText);
+                // Decode the complex codetext from the scanned barcode.
+                HIBCLICComplexCodetext decoded = ComplexCodetextReader.TryDecodeHIBCLIC(result.CodeText);
 
-                // Cast to the specific secondary‑and‑additional‑data type to access custom fields
-                var secondary = complex as HIBCLICSecondaryAndAdditionalDataCodetext;
+                // Cast to the secondary data type to access the expiry date.
+                HIBCLICSecondaryAndAdditionalDataCodetext secondary = decoded as HIBCLICSecondaryAndAdditionalDataCodetext;
                 if (secondary != null)
                 {
-                    Console.WriteLine($"Expiration Date: {secondary.Data.ExpiryDate:yyyy-MM-dd}");
+                    Console.WriteLine($"Expiry Date: {secondary.Data.ExpiryDate:yyyy-MM-dd}");
                 }
                 else
                 {
-                    Console.WriteLine("Decoded codetext is not secondary and additional data type.");
+                    Console.WriteLine("Decoded codetext is not of secondary data type.");
                 }
             }
         }

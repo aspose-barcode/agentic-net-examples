@@ -1,8 +1,8 @@
 // Title: Generate QR HIBC LIC barcode with white background and black foreground
-// Description: Demonstrates how to create a QR HIBC LIC barcode using Aspose.BarCode, setting a white background and black foreground for high‑contrast printing.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as HIBC QR LIC. It showcases the use of ComplexBarcodeGenerator, HIBCLICPrimaryDataCodetext, and barcode parameter settings (colors, dimensions). Developers often need to customize appearance for readability and printing requirements, and this snippet illustrates typical steps for configuring colors and saving the image.
+// Description: Demonstrates how to create a QR HIBC LIC barcode using Aspose.BarCode, applying a white background and black foreground for high‑contrast printing.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category. It showcases the use of ComplexBarcodeGenerator together with HIBCLICPrimaryDataCodetext to produce HIBC QR‑LIC symbols. Typical scenarios include labeling pharmaceutical or medical devices where HIBC standards are required. Developers often need to control visual properties such as background and bar colors, module size, and output format.
 // Prompt: Apply a white background and black foreground to a QR HIBC LIC barcode for high‑contrast printing.
-// Tags: barcode, hibc, qr, lic, color, background, foreground, png, aspose.barcode, complexbarcodegenerator
+// Tags: qr, hibc, lic, barcode, generation, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,27 +12,25 @@ using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
 
 /// <summary>
-/// Example program that generates a QR HIBC LIC barcode with customized colors and saves it as a PNG file.
+/// Example program that generates a QR HIBC LIC barcode with a white background
+/// and black foreground, then saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Creates a temporary output folder, configures barcode data,
-    /// applies white background and black foreground, and saves the resulting image.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary directory for the output image
-        string outputDir = Path.Combine(Path.GetTempPath(), "HIBC_QR_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Define the full path for the output PNG file in the temporary folder.
+        string outputPath = Path.Combine(Path.GetTempPath(), "HIBCLIC_QR.png");
 
-        // Define the full path for the generated PNG file
-        string outputPath = Path.Combine(outputDir, "HIBCLICPrimary.png");
-
-        // Prepare HIBC LIC primary data codetext
+        // Prepare the primary data for the HIBC QR‑LIC barcode.
         HIBCLICPrimaryDataCodetext codetext = new HIBCLICPrimaryDataCodetext
         {
+            // Set the barcode type to HIBC QR‑LIC.
             BarcodeType = EncodeTypes.HIBCQRLIC,
+            // Populate the required data fields.
             Data = new PrimaryData
             {
                 ProductOrCatalogNumber = "12345",
@@ -41,21 +39,21 @@ class Program
             }
         };
 
-        // Generate the complex barcode with the specified parameters
-        using (ComplexBarcodeGenerator gen = new ComplexBarcodeGenerator(codetext))
+        // Create a ComplexBarcodeGenerator using the prepared codetext.
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(codetext))
         {
-            // Set visual appearance: white background and black bars
-            gen.Parameters.BackColor = Color.White;
-            gen.Parameters.Barcode.BarColor = Color.Black;
+            // Apply visual styling: white background and black bars.
+            generator.Parameters.BackColor = Color.White;
+            generator.Parameters.Barcode.BarColor = Color.Black;
 
-            // Adjust module size (pixel dimension) for better readability
-            gen.Parameters.Barcode.XDimension.Pixels = 5;
+            // Optional: set the module (pixel) size for the QR code.
+            generator.Parameters.Barcode.XDimension.Pixels = 5f;
 
-            // Save the barcode image to the defined path
-            gen.Save(outputPath);
+            // Save the generated barcode image to the specified path.
+            generator.Save(outputPath);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Inform the user where the barcode image has been saved.
+        Console.WriteLine($"HIBC QR LIC barcode saved to: {outputPath}");
     }
 }

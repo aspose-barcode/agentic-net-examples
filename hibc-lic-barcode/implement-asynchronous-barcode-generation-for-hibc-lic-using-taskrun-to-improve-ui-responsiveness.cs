@@ -1,8 +1,8 @@
-// Title: Asynchronous HIBC LIC barcode generation example
-// Description: Demonstrates generating a HIBC QR LIC barcode asynchronously using Task.Run to keep the UI responsive.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as HIBC LIC. It showcases the use of ComplexBarcodeGenerator, HIBCLICPrimaryDataCodetext, and related classes to create high‑density barcodes for labeling and tracking. Developers often need to generate these barcodes in background threads to avoid blocking UI threads in desktop or web applications.
+// Title: Asynchronous HIBC LIC Barcode Generation with Task.Run
+// Description: Demonstrates generating a HIBC LIC barcode asynchronously using Aspose.BarCode's ComplexBarcodeGenerator to keep UI threads responsive.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, showcasing how to create HIBC LIC (Health Industry Bar Code) secondary and additional data barcodes. It highlights key API classes such as ComplexBarcodeGenerator, HIBCLICSecondaryAndAdditionalDataCodetext, and SecondaryAndAdditionalData, which developers commonly use for pharmaceutical and medical device labeling scenarios. Ideal for developers needing non‑blocking barcode creation in desktop or web applications.
 // Prompt: Implement asynchronous barcode generation for HIBC LIC using Task.Run to improve UI responsiveness.
-// Tags: hibc, lic, barcode, async, task.run, png, complexbarcodegenerator, hibclicprimarydatacodetext
+// Tags: hibc, lic, barcode, asynchronous, task.run, aspose.barcode, complexbarcode
 
 using System;
 using System.IO;
@@ -12,66 +12,72 @@ using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates asynchronous generation of a HIBC QR LIC barcode using Aspose.BarCode.
+/// Demonstrates asynchronous generation of a HIBC LIC barcode using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates an output directory, invokes asynchronous barcode generation, and reports the result.
+    /// Entry point that creates the output folder, runs the async barcode generation, and reports the result.
     /// </summary>
     /// <param name="args">Command‑line arguments (not used).</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
     static async Task Main(string[] args)
     {
-        // Determine a temporary output directory and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "HIBCLIC_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputDir);
+        // Define and ensure the output directory exists
+        string outputDir = Path.Combine(Path.GetTempPath(), "HIBC_LIC_Async");
+        if (!Directory.Exists(outputDir))
+        {
+            Directory.CreateDirectory(outputDir);
+        }
 
-        // Define the full path for the generated PNG file
-        string outputPath = Path.Combine(outputDir, "HIBCLICPrimary.png");
+        // Full path for the generated barcode image
+        string outputPath = Path.Combine(outputDir, "HIBCLIC_Secondary.png");
 
         try
         {
             // Generate the barcode asynchronously
-            await GenerateHIBCLICAsync(outputPath);
-            Console.WriteLine($"HIBC LIC barcode generated at: {outputPath}");
+            await GenerateHibcLicBarcodeAsync(outputPath);
+            Console.WriteLine($"Barcode generated at: {outputPath}");
         }
         catch (Exception ex)
         {
-            // Report any errors that occurred during generation
-            Console.WriteLine($"Error generating barcode: {ex.Message}");
+            // Report any errors that occur during generation
+            Console.WriteLine($"Error: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// Generates a HIBC QR LIC barcode on a background thread.
+    /// Generates a HIBC LIC barcode with secondary and additional data on a background thread.
     /// </summary>
-    /// <param name="outputPath">The file path where the PNG image will be saved.</param>
-    /// <returns>A task representing the background generation work.</returns>
-    static Task GenerateHIBCLICAsync(string outputPath)
+    /// <param name="filePath">The file path where the barcode image will be saved.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    private static Task GenerateHibcLicBarcodeAsync(string filePath)
     {
         return Task.Run(() =>
         {
-            // Prepare primary data codetext for the HIBC LIC barcode
-            HIBCLICPrimaryDataCodetext complexCodetext = new HIBCLICPrimaryDataCodetext
+            // Prepare secondary and additional data for the barcode
+            var secondaryData = new SecondaryAndAdditionalData
             {
-                BarcodeType = EncodeTypes.HIBCQRLIC,
-                Data = new PrimaryData
-                {
-                    ProductOrCatalogNumber = "12345",
-                    LabelerIdentificationCode = "A999",
-                    UnitOfMeasureID = 1
-                }
+                ExpiryDate = DateTime.Now.AddMonths(6),
+                ExpiryDateFormat = HIBCLICDateFormat.MMDDYY,
+                Quantity = 30,
+                LotNumber = "LOT123",
+                SerialNumber = "SERIAL123",
+                DateOfManufacture = DateTime.Now.AddMonths(-1)
             };
 
-            // Create the generator with the prepared codetext
-            using (ComplexBarcodeGenerator gen = new ComplexBarcodeGenerator(complexCodetext))
+            // Build the complex codetext that includes the secondary data
+            var complexCodetext = new HIBCLICSecondaryAndAdditionalDataCodetext
             {
-                // Set barcode visual parameters (e.g., module size)
-                gen.Parameters.Barcode.XDimension.Pixels = 10f;
+                BarcodeType = EncodeTypes.HIBCQRLIC,
+                Data = secondaryData,
+                LinkCharacter = '+'
+            };
 
-                // Save the generated barcode as a PNG image
-                gen.Save(outputPath, BarCodeImageFormat.Png);
+            // Generate the barcode and save it to the specified file
+            using (var generator = new ComplexBarcodeGenerator(complexCodetext))
+            {
+                generator.Parameters.Barcode.XDimension.Pixels = 10f;
+                generator.Save(filePath);
             }
         });
     }

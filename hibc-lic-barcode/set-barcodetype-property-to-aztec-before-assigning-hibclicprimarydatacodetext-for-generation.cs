@@ -1,8 +1,8 @@
-// Title: Generate HIBC Aztec LIC barcode using ComplexBarcodeGenerator
-// Description: Demonstrates how to create a HIBC Aztec LIC barcode by setting the BarcodeType to Aztec and providing primary data, then saving it as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as HIBC. It showcases the use of ComplexBarcodeGenerator, HIBCLICPrimaryDataCodetext, and EncodeTypes to produce specialized barcodes. Developers often need to generate industry‑specific barcodes (e.g., HIBC) for labeling and inventory systems, requiring precise data structures and visual customization.
+// Title: Generate HIBC Aztec LIC barcode using Aspose.BarCode
+// Description: Demonstrates how to create a HIBC Aztec LIC barcode by setting the BarcodeType and providing primary data fields, then saving it as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, illustrating the use of ComplexBarcodeGenerator with HIBCLICPrimaryDataCodetext. It shows how to configure barcode parameters, set colors, and output the image. Developers working with healthcare or logistics barcodes often need to generate HIBC Aztec LIC symbols for product labeling and tracking.
 // Prompt: Set the BarcodeType property to Aztec before assigning a HIBCLICPrimaryDataCodetext for generation.
-// Tags: aztec, hibc, barcode, generation, png, complexbarcode, aspose.barcode
+// Tags: barcode, aztec, hibc, lic, complexbarcode, generation, png, aspose.barcode
 
 using System;
 using System.IO;
@@ -17,42 +17,41 @@ using Aspose.Drawing;
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates primary data, configures the barcode, and saves the image.
+    /// Entry point of the example. Creates output directory, configures barcode data, generates the barcode, and saves the image.
     /// </summary>
     static void Main()
     {
-        // Prepare a temporary output directory for the generated image
-        string outputDir = Path.Combine(Path.GetTempPath(), "AsposeBarcodeExample");
+        // Determine output folder and ensure it exists
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
         Directory.CreateDirectory(outputDir);
-        string outputPath = Path.Combine(outputDir, "HIBC_Aztec.png");
 
-        // Define primary data required for a HIBC LIC barcode
-        var primaryData = new PrimaryData
+        // Full path for the generated PNG file
+        string outputPath = Path.Combine(outputDir, "hibc_aztec.png");
+
+        // Prepare primary data for HIBC Aztec LIC barcode
+        var primaryCodetext = new HIBCLICPrimaryDataCodetext();
+        // Set barcode symbology to HIBC Aztec LIC
+        primaryCodetext.BarcodeType = EncodeTypes.HIBCAztecLIC;
+        // Populate required fields
+        primaryCodetext.Data = new PrimaryData
         {
-            LabelerIdentificationCode = "A999",
             ProductOrCatalogNumber = "12345",
+            LabelerIdentificationCode = "A999",
             UnitOfMeasureID = 1
         };
 
-        // Create the HIBCLICPrimaryDataCodetext and specify the Aztec barcode type
-        var hibcPrimary = new HIBCLICPrimaryDataCodetext
+        // Generate the complex barcode using the configured primary data
+        using (var generator = new ComplexBarcodeGenerator(primaryCodetext))
         {
-            BarcodeType = EncodeTypes.HIBCAztecLIC,
-            Data = primaryData
-        };
-
-        // Generate the barcode using ComplexBarcodeGenerator
-        using (var generator = new ComplexBarcodeGenerator(hibcPrimary))
-        {
-            // Optional visual customizations
+            // Set visual appearance: black bars on white background
             generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Black;
             generator.Parameters.BackColor = Aspose.Drawing.Color.White;
-            generator.Parameters.Barcode.XDimension.Point = 2f;
 
-            // Save the generated barcode as a PNG image
+            // Save the barcode image as PNG
             generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        Console.WriteLine($"Barcode saved to: {outputPath}");
+        // Inform the user where the file was saved
+        Console.WriteLine($"Barcode saved to {outputPath}");
     }
 }

@@ -1,8 +1,8 @@
-// Title: Decode HIBC LIC Barcodes from a Directory and Log Product IDs
-// Description: This example generates sample HIBC QR LIC barcodes, saves them to a temporary folder, then iterates over the images, decodes each barcode, and outputs the primary product or catalog number.
-// Category-Description: Demonstrates Aspose.BarCode complex barcode generation and recognition for HIBC LIC symbology. It uses ComplexBarcodeGenerator to create HIBCLICPrimaryDataCodetext, BarCodeReader with DecodeType.HIBCQRLIC to read images, and ComplexCodetextReader to parse the complex codetext. Typical use cases include batch processing of medical device labels, inventory tracking, and validation of HIBC QR codes in healthcare applications.
+// Title: Generate and Decode HIBC QR LIC Barcodes in Batch
+// Description: This example creates temporary HIBC QR LIC barcode images from sample product data, then decodes each image to retrieve and log the primary product or catalog number.
+// Category-Description: Demonstrates Aspose.BarCode complex barcode generation and recognition for HIBC LIC (Labeler Identification Code) symbology. It uses ComplexBarcodeGenerator, HIBCLICPrimaryDataCodetext, and BarCodeReader with DecodeType.HIBCQRLIC to illustrate typical workflows such as batch barcode creation, file‑based decoding, and extracting primary data fields. Developers working with healthcare or logistics barcodes often need these APIs to automate label production and validation.
 // Prompt: Iterate over a directory of barcode images, decode each HIBC LIC, and log primary product IDs.
-// Tags: barcode, hibc, lic, decoding, batch processing, aspose.barcode, complexbarcode, qr, productid
+// Tags: barcode, hibc, lic, generation, recognition, complexbarcode, aspnet, csharp
 
 using System;
 using System.IO;
@@ -11,113 +11,95 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.BarCode.ComplexBarcode;
-using Aspose.Drawing;
 
 /// <summary>
-/// Sample program that creates HIBC LIC barcodes, reads them back, and logs the primary product identifiers.
+/// Demonstrates batch generation of HIBC QR LIC barcodes and subsequent decoding to extract product identifiers.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates sample barcodes, decodes each file, and writes product numbers to the console.
+    /// Entry point. Generates sample HIBC QR LIC barcodes, saves them to a temporary folder, then reads each file and logs the primary product or catalog number.
     /// </summary>
     static void Main()
     {
-        // ----------------------------------------------------------------------
-        // Create a dedicated temporary folder for sample barcode images
-        // ----------------------------------------------------------------------
-        string tempFolder = Path.Combine(Path.GetTempPath(), "HIBCBatch_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
+        // Create a dedicated temporary folder for generated barcode images
+        string tempDir = Path.Combine(Path.GetTempPath(), "HIBCLicBatch_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
 
-        // ----------------------------------------------------------------------
-        // Generate sample HIBC LIC primary data barcodes and collect file paths
-        // ----------------------------------------------------------------------
-        List<string> barcodeFiles = new List<string>();
-        for (int i = 1; i <= 5; i++)
+        // Sample primary data for barcode generation (product, labeler, unit of measure)
+        var sampleData = new List<(string product, string labeler, int uom)>
         {
-            // Prepare primary data codetext
-            HIBCLICPrimaryDataCodetext primaryCodetext = new HIBCLICPrimaryDataCodetext
+            ("12345", "A999", 1),
+            ("67890", "B888", 2),
+            ("ABCDEF", "C777", 3)
+        };
+
+        var filePaths = new List<string>();
+        int index = 1;
+
+        // Generate HIBC LIC primary barcode images and store their file paths
+        foreach (var data in sampleData)
+        {
+            string filePath = Path.Combine(tempDir, $"barcode{index}.png");
+
+            var primaryCodetext = new HIBCLICPrimaryDataCodetext
             {
                 BarcodeType = EncodeTypes.HIBCQRLIC,
                 Data = new PrimaryData
                 {
-                    ProductOrCatalogNumber = $"PROD{i:D3}",
-                    LabelerIdentificationCode = "A999",
-                    UnitOfMeasureID = 1
+                    ProductOrCatalogNumber = data.product,
+                    LabelerIdentificationCode = data.labeler,
+                    UnitOfMeasureID = data.uom
                 }
             };
 
-            // Generate barcode image and save to temporary folder
-            string filePath = Path.Combine(tempFolder, $"HIBCPrimary_{i}.png");
-            using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(primaryCodetext))
+            using (var generator = new ComplexBarcodeGenerator(primaryCodetext))
             {
-                generator.Parameters.Barcode.XDimension.Pixels = 10f;
-                generator.Save(filePath, BarCodeImageFormat.Png);
+                // Set barcode module size (pixel dimension) for better readability
+                generator.Parameters.Barcode.XDimension.Pixels = 10;
+                generator.Save(filePath);
             }
 
-            barcodeFiles.Add(filePath);
+            filePaths.Add(filePath);
+            index++;
         }
 
-        // ----------------------------------------------------------------------
-        // Decode each barcode file and log the primary product IDs
-        // ----------------------------------------------------------------------
-        BaseDecodeType decodeType = DecodeType.HIBCQRLIC;
-        foreach (string file in barcodeFiles)
+        // Decode each generated barcode and log the primary product or catalog number
+        foreach (var path in filePaths)
         {
-            if (!File.Exists(file))
+            if (!File.Exists(path))
             {
-                Console.WriteLine($"File not found: {file}");
+                Console.WriteLine($"File not found: {path}");
                 continue;
             }
 
             try
             {
-                using (BarCodeReader reader = new BarCodeReader(file, decodeType))
+                using (var reader = new BarCodeReader(path, DecodeType.HIBCQRLIC))
                 {
-                    foreach (BarCodeResult result in reader.ReadBarCodes())
+                    foreach (var result in reader.ReadBarCodes())
                     {
-                        // Attempt to decode HIBC LIC complex codetext
-                        HIBCLICComplexCodetext complex = ComplexCodetextReader.TryDecodeHIBCLIC(result.CodeText);
-                        if (complex == null)
-                        {
-                            Console.WriteLine($"Unable to decode HIBC LIC in file: {file}");
-                            continue;
-                        }
-
-                        // Handle primary data codetext (stand‑alone or within combined codetext)
+                        // Attempt to parse the HIBC LIC codetext into a strongly‑typed object
+                        var complex = ComplexCodetextReader.TryDecodeHIBCLIC(result.CodeText);
                         if (complex is HIBCLICPrimaryDataCodetext primary)
                         {
-                            string productId = primary.Data?.ProductOrCatalogNumber ?? "(null)";
-                            Console.WriteLine($"File: {Path.GetFileName(file)} - ProductOrCatalogNumber: {productId}");
+                            Console.WriteLine($"File: {Path.GetFileName(path)} - Product or catalog number: {primary.Data?.ProductOrCatalogNumber}");
                         }
-                        else if (complex is HIBCLICCombinedCodetext combined && combined.PrimaryData != null)
+                        else if (complex is HIBCLICCombinedCodetext combined)
                         {
-                            string productId = combined.PrimaryData.ProductOrCatalogNumber ?? "(null)";
-                            Console.WriteLine($"File: {Path.GetFileName(file)} - ProductOrCatalogNumber: {productId}");
+                            Console.WriteLine($"File: {Path.GetFileName(path)} - Product or catalog number: {combined.PrimaryData?.ProductOrCatalogNumber}");
                         }
                         else
                         {
-                            Console.WriteLine($"File: {Path.GetFileName(file)} - No primary data found.");
+                            Console.WriteLine($"File: {Path.GetFileName(path)} - Unrecognized HIBC LIC format.");
                         }
                     }
                 }
             }
             catch (ArgumentException ex)
             {
-                Console.WriteLine($"Error loading image '{file}': {ex.Message}");
+                Console.WriteLine($"Failed to read {Path.GetFileName(path)}: {ex.Message}");
             }
-        }
-
-        // ----------------------------------------------------------------------
-        // Cleanup: delete temporary folder and its contents
-        // ----------------------------------------------------------------------
-        try
-        {
-            Directory.Delete(tempFolder, true);
-        }
-        catch
-        {
-            // If deletion fails, ignore – folder will be cleaned up by the OS eventually.
         }
     }
 }

@@ -1,62 +1,74 @@
-// Title: Generate HIBC Code 128 Barcodes with LinkCharacter and UnitOfMeasureID
-// Description: Demonstrates how to set the LinkCharacter to 'S' and the UnitOfMeasureID to 1 when creating HIBC Code 128 barcodes using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, focusing on HIBC (Health Industry Bar Code) symbology. It showcases the use of ComplexBarcodeGenerator together with HIBCLICSecondaryAndAdditionalDataCodetext and HIBCLICPrimaryDataCodetext classes to customize barcode data fields. Developers working with healthcare labeling, inventory tracking, or regulatory compliance often need to adjust link characters and unit of measure identifiers in HIBC barcodes.
+// Title: Generate HIBC Code 128 LIC Barcodes with LinkCharacter and UnitOfMeasureID Settings
+// Description: Demonstrates how to set the LinkCharacter to 'S' for secondary data and UnitOfMeasureID to 1 for primary data when creating HIBC Code 128 LIC barcodes using Aspose.BarCode.
+// Category-Description: This example belongs to the Aspose.BarCode complex barcode generation category, illustrating the use of ComplexBarcodeGenerator with HIBCLICSecondaryAndAdditionalDataCodetext and HIBCLICPrimaryDataCodetext classes. It shows typical scenarios such as configuring secondary link characters and primary unit of measure identifiers for HIBC Code 128 LIC symbology, which developers often need when creating compliant health industry barcodes.
 // Prompt: Set LinkCharacter to 'S' and UnitOfMeasureID to 1 before generating a Code 128 barcode.
-// Tags: barcode, hibc, code128, linkcharacter, unitofmeasureid, aspose.barcode, complexbarcode, png
+// Tags: hibc,code128,lic,secondary data,primary data,linkcharacter,unitofmeasureid,complexbarcode,generation,aspose.barcode
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that creates HIBC Code 128 barcodes with specific LinkCharacter and UnitOfMeasureID settings.
+/// Example program that creates HIBC Code 128 LIC barcodes with specific secondary and primary data settings.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates two barcode images demonstrating the required settings.
+    /// Entry point. Generates a secondary barcode with LinkCharacter set to 'S' and a primary barcode with UnitOfMeasureID set to 1.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder for the output images.
-        string outputFolder = Path.Combine(Path.GetTempPath(), "HIBC_Code128_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(outputFolder);
+        // Create a unique temporary directory for output files.
+        string outputDir = Path.Combine(Path.GetTempPath(), "HIBCExample_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outputDir);
 
-        // Example 1: Set LinkCharacter to 'S' for a secondary/additional data barcode.
+        // ------------------------------------------------------------
+        // Secondary data example: set LinkCharacter to 'S'
+        // ------------------------------------------------------------
+        var secondaryData = new SecondaryAndAdditionalData
+        {
+            LotNumber = "LOT123"
+        };
+
         var secondaryCodetext = new HIBCLICSecondaryAndAdditionalDataCodetext
         {
             BarcodeType = EncodeTypes.HIBCCode128LIC,
-            Data = new SecondaryAndAdditionalData { LotNumber = "LOT123" },
-            LinkCharacter = 'S'
+            Data = secondaryData,
+            LinkCharacter = 'S' // Required link character for secondary data
         };
 
-        // Generate and save the barcode image for the secondary data example.
-        using (var generator = new ComplexBarcodeGenerator(secondaryCodetext))
+        // Generate and save the secondary barcode image.
+        using (var secondaryGenerator = new ComplexBarcodeGenerator(secondaryCodetext))
         {
-            string path = Path.Combine(outputFolder, "HIBC_Code128_LinkCharacter.png");
-            generator.Save(path, BarCodeImageFormat.Png);
-            Console.WriteLine($"Saved barcode with LinkCharacter to {path}");
+            string secondaryPath = Path.Combine(outputDir, "HIBC_Secondary_LinkCharacter_S.png");
+            secondaryGenerator.Save(secondaryPath, BarCodeImageFormat.Png);
+            Console.WriteLine("Secondary barcode saved to: " + secondaryPath);
         }
 
-        // Example 2: Set UnitOfMeasureID to 1 for a primary data barcode.
+        // ------------------------------------------------------------
+        // Primary data example: set UnitOfMeasureID to 1
+        // ------------------------------------------------------------
+        var primaryData = new PrimaryData
+        {
+            ProductOrCatalogNumber = "12345",
+            LabelerIdentificationCode = "A999",
+            UnitOfMeasureID = 1 // Set the unit of measure identifier
+        };
+
         var primaryCodetext = new HIBCLICPrimaryDataCodetext
         {
             BarcodeType = EncodeTypes.HIBCCode128LIC,
-            Data = new PrimaryData
-            {
-                ProductOrCatalogNumber = "12345",
-                LabelerIdentificationCode = "A999",
-                UnitOfMeasureID = 1
-            }
+            Data = primaryData
         };
 
-        // Generate and save the barcode image for the primary data example.
-        using (var generator = new ComplexBarcodeGenerator(primaryCodetext))
+        // Generate and save the primary barcode image.
+        using (var primaryGenerator = new ComplexBarcodeGenerator(primaryCodetext))
         {
-            string path = Path.Combine(outputFolder, "HIBC_Code128_UnitOfMeasureID.png");
-            generator.Save(path, BarCodeImageFormat.Png);
-            Console.WriteLine($"Saved barcode with UnitOfMeasureID to {path}");
+            string primaryPath = Path.Combine(outputDir, "HIBC_Primary_UnitOfMeasureID_1.png");
+            primaryGenerator.Save(primaryPath, BarCodeImageFormat.Png);
+            Console.WriteLine("Primary barcode saved to: " + primaryPath);
         }
     }
 }

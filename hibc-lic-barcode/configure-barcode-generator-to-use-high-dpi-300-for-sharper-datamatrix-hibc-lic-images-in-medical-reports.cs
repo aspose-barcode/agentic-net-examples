@@ -1,8 +1,8 @@
-// Title: Generate high‑resolution DataMatrix HIBC LIC barcode
-// Description: Demonstrates configuring Aspose.BarCode to produce a 300 DPI DataMatrix HIBC LIC image, suitable for clear printing in medical reports.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as HIBC LIC. It shows how to use ComplexBarcodeGenerator with HIBCLICPrimaryDataCodetext, set resolution and module size, and save the image. Developers creating medical labeling or inventory systems often need high‑resolution DataMatrix barcodes for compliance and readability.
+// Title: Generate high‑DPI DataMatrix HIBC LIC barcode for medical reports
+// Description: Demonstrates configuring Aspose.BarCode to produce a 300 DPI DataMatrix HIBC LIC image, suitable for clear rendering in medical documentation.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as HIBC LIC. It showcases the use of ComplexBarcodeGenerator, HIBCLICPrimaryDataCodetext, and related parameter settings to control resolution and module size. Developers creating healthcare or logistics applications often need high‑resolution barcodes for print‑ready PDFs or detailed reports, and this snippet illustrates the typical workflow.
 // Prompt: Configure the barcode generator to use high DPI (300) for sharper DataMatrix HIBC LIC images in medical reports.
-// Tags: datamatrix, hibc, lic, highdpi, barcode, generation, aspose.barcode, complexbarcode
+// Tags: datamatrix, hibc, highdpi, png, generation, complexbarcode, aspose.barcode
 
 using System;
 using System.IO;
@@ -12,44 +12,59 @@ using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
 /// Example program that creates a high‑resolution DataMatrix HIBC LIC barcode
-/// using Aspose.BarCode's ComplexBarcodeGenerator.
+/// and saves it as a PNG file.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Generates the barcode, saves it to a temporary folder,
-    /// and writes the output path to the console.
+    /// Entry point of the example. Generates the barcode and writes the image to disk.
     /// </summary>
     static void Main()
     {
-        // Define output directory in the system temporary folder and ensure it exists
-        string outputDir = Path.Combine(Path.GetTempPath(), "HIBCLIC_Demo");
-        Directory.CreateDirectory(outputDir);
-
-        // Full path for the resulting PNG image
-        string outputPath = Path.Combine(outputDir, "HIBCLIC_DataMatrix.png");
-
-        // Prepare primary data required for a HIBC LIC barcode
-        HIBCLICPrimaryDataCodetext complexCodetext = new HIBCLICPrimaryDataCodetext
+        // --------------------------------------------------------------------
+        // Prepare the output directory where the barcode image will be saved.
+        // --------------------------------------------------------------------
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
+        if (!Directory.Exists(outputDir))
         {
-            BarcodeType = EncodeTypes.HIBCDataMatrixLIC, // Specify HIBC DataMatrix LIC symbology
-            Data = new PrimaryData
-            {
-                ProductOrCatalogNumber = "12345",   // Example product number
-                LabelerIdentificationCode = "A999", // Example labeler ID
-                UnitOfMeasureID = 1                 // Example unit of measure
-            }
-        };
-
-        // Generate the barcode with a high resolution (300 DPI) for sharper output
-        using (ComplexBarcodeGenerator gen = new ComplexBarcodeGenerator(complexCodetext))
-        {
-            gen.Parameters.Resolution = 300f;               // Set DPI
-            gen.Parameters.Barcode.XDimension.Pixels = 10f; // Optional: define module size in pixels
-            gen.Save(outputPath);                            // Save image to file
+            Directory.CreateDirectory(outputDir);
         }
 
-        // Inform the user where the barcode image was saved
-        Console.WriteLine($"HIBC LIC DataMatrix barcode saved to: {outputPath}");
+        // ---------------------------------------------------------------
+        // Create and configure the primary data for the HIBC LIC barcode.
+        // ---------------------------------------------------------------
+        HIBCLICPrimaryDataCodetext complexCodetext = new HIBCLICPrimaryDataCodetext();
+
+        // Set the barcode symbology to DataMatrix HIBC LIC.
+        complexCodetext.BarcodeType = EncodeTypes.HIBCDataMatrixLIC;
+
+        // Populate the required fields of the primary data segment.
+        complexCodetext.Data = new PrimaryData
+        {
+            ProductOrCatalogNumber = "12345",
+            LabelerIdentificationCode = "A999",
+            UnitOfMeasureID = 1
+        };
+
+        // ---------------------------------------------------------------
+        // Generate the barcode with a high resolution (300 DPI).
+        // ---------------------------------------------------------------
+        using (ComplexBarcodeGenerator generator = new ComplexBarcodeGenerator(complexCodetext))
+        {
+            // Optional: adjust the module size (X‑dimension) in millimetres.
+            generator.Parameters.Barcode.XDimension.Millimeters = 1;
+
+            // Set the overall image resolution to 300 DPI for sharper output.
+            generator.Parameters.Resolution = 300f;
+
+            // Define the full path for the output PNG file.
+            string outputPath = Path.Combine(outputDir, "HIBCLICDataMatrix.png");
+
+            // Save the generated barcode image to disk.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
+
+            // Inform the user where the file was saved.
+            Console.WriteLine($"Barcode saved to: {outputPath}");
+        }
     }
 }
