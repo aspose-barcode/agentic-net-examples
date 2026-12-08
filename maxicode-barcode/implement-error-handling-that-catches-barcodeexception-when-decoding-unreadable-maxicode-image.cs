@@ -1,34 +1,47 @@
-// Title: Decode corrupted MaxiCode barcode with error handling
-// Description: Demonstrates generating a MaxiCode barcode, intentionally corrupting the image to simulate an unreadable barcode, and decoding it while handling potential errors.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating barcodes, BarCodeReader for decoding, and common error handling patterns. Developers working with barcode imaging often need to generate barcodes, process scanned images, and gracefully handle unreadable or damaged inputs. This snippet serves as a reference for such scenarios, highlighting key API classes like BarcodeGenerator, BarCodeReader, and DecodeType.
+// Title: Decode a corrupted MaxiCode barcode with error handling
+// Description: Demonstrates generating a MaxiCode barcode, intentionally corrupting the image, and handling decoding errors.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category, showcasing the use of ComplexBarcodeGenerator for MaxiCode creation and BarCodeReader for decoding. Developers often need to generate complex barcodes, simulate damage, and gracefully handle unreadable images using exception handling, typically involving BarcodeException.
 // Prompt: Implement error handling that catches BarcodeException when decoding an unreadable MaxiCode image.
-// Tags: maxicode, barcode, decoding, error handling, aspose.barcode, generation, recognition
+// Tags: maxicode, barcode generation, barcode recognition, error handling, aspose.barcode, complexbarcodegenerator, barcodereader
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
 using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a MaxiCode barcode, corrupting it, and attempting to decode with error handling.
+/// Demonstrates creating a MaxiCode barcode, corrupting it, and decoding with error handling.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Generates, corrupts, and decodes a MaxiCode barcode while handling possible errors.
+    /// Entry point of the example. Generates a MaxiCode, corrupts the image, and attempts to decode it.
     /// </summary>
     static void Main()
     {
-        // Prepare a unique temporary directory for the demo files
-        string tempDir = Path.Combine(Path.GetTempPath(), "MaxiCodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempDir);
-        string imagePath = Path.Combine(tempDir, "maxicode.png");
+        // Create a unique temporary folder for the demo files
+        string tempFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeDemo_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempFolder);
 
-        // Generate a valid MaxiCode barcode and save it as a PNG image
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Sample"))
+        // Define the path for the generated MaxiCode image
+        string imagePath = Path.Combine(tempFolder, "maxicode.png");
+
+        // Build a valid MaxiCode codetext (Mode 2) with required fields
+        var secondMessage = new MaxiCodeStandardSecondMessage { Message = "Test message" };
+        var codetext = new MaxiCodeCodetextMode2
+        {
+            PostalCode = "524032140", // 9 digits
+            CountryCode = 56,
+            ServiceCategory = 999,
+            SecondMessage = secondMessage
+        };
+
+        // Generate the MaxiCode barcode and save it as PNG
+        using (var generator = new ComplexBarcodeGenerator(codetext))
         {
             generator.Save(imagePath, BarCodeImageFormat.Png);
         }
@@ -36,73 +49,60 @@ class Program
         // Corrupt the image file to simulate an unreadable barcode
         if (File.Exists(imagePath))
         {
-            byte[] data = File.ReadAllBytes(imagePath);
-            // Overwrite the middle portion of the file with zeros
-            int start = data.Length / 4;
-            int length = data.Length / 2;
-            for (int i = start; i < start + length && i < data.Length; i++)
+            using (var fs = new FileStream(imagePath, FileMode.Open, FileAccess.ReadWrite))
             {
-                data[i] = 0;
+                // Overwrite the first few bytes with random data
+                byte[] corruptBytes = new byte[] { 0xFF, 0x00, 0xFF, 0x00 };
+                fs.Seek(0, SeekOrigin.Begin);
+                fs.Write(corruptBytes, 0, corruptBytes.Length);
             }
-            File.WriteAllBytes(imagePath, data);
         }
 
-        // Verify that the image file exists before attempting decoding
-        if (!File.Exists(imagePath))
+        // Attempt to decode the corrupted MaxiCode image with error handling
+        if (File.Exists(imagePath))
         {
-            Console.WriteLine("Image file not found.");
-            return;
-        }
-
-        // Specify the decode type for MaxiCode
-        BaseDecodeType decodeType = DecodeType.MaxiCode;
-
-        try
-        {
-            // Initialize the barcode reader for the corrupted image
-            using (var reader = new BarCodeReader(imagePath, decodeType))
+            try
             {
-                // Attempt to read barcodes from the image
-                BarCodeResult[] results = reader.ReadBarCodes();
+                using (var reader = new BarCodeReader(imagePath, DecodeType.MaxiCode))
+                {
+                    BarCodeResult[] results = reader.ReadBarCodes();
 
-                // Check if any barcodes were detected
-                if (results.Length == 0)
-                {
-                    Console.WriteLine("No barcode detected.");
-                }
-                else
-                {
-                    // Output each detected barcode's type and text
-                    foreach (var result in results)
+                    if (results.Length == 0)
                     {
-                        Console.WriteLine($"Detected: {result.CodeTypeName} - {result.CodeText}");
+                        Console.WriteLine("No barcode detected (image may be unreadable).");
+                    }
+                    else
+                    {
+                        foreach (var result in results)
+                        {
+                            Console.WriteLine($"Decoded Text: {result.CodeText}");
+                        }
                     }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            // Handle any exception that occurs during decoding (e.g., unreadable image)
-            Console.WriteLine($"Error while decoding MaxiCode: {ex.Message}");
-        }
-        finally
-        {
-            // Clean up temporary files and directories
-            try
+            catch (Exception ex)
             {
-                if (File.Exists(imagePath))
-                {
-                    File.Delete(imagePath);
-                }
-                if (Directory.Exists(tempDir))
-                {
-                    Directory.Delete(tempDir, true);
-                }
+                // This catch block handles any exception that occurs during decoding,
+                // including BarcodeException for unreadable barcodes.
+                Console.WriteLine($"Error while decoding MaxiCode: {ex.Message}");
             }
-            catch
+        }
+        else
+        {
+            Console.WriteLine("Generated image file not found.");
+        }
+
+        // Clean up temporary files (optional)
+        try
+        {
+            if (Directory.Exists(tempFolder))
             {
-                // Suppress any cleanup errors to avoid masking the original exception
+                Directory.Delete(tempFolder, true);
             }
+        }
+        catch
+        {
+            // Ignore cleanup errors
         }
     }
 }

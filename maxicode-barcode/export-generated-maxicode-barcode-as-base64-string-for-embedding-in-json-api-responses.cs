@@ -1,45 +1,62 @@
 // Title: Export MaxiCode barcode as Base64 string
-// Description: Generates a MaxiCode barcode, saves it as a PNG image in memory, and converts the image to a Base64 string for embedding in JSON API responses.
-// Category-Description: This example demonstrates Aspose.BarCode barcode generation using the BarcodeGenerator class, focusing on MaxiCode symbology. It shows how to configure barcode parameters, render the barcode to a stream, and transform the binary image data into a Base64-encoded string—common tasks when delivering barcodes via web services or JSON payloads. Developers working with barcode creation, image handling, and API integration will find this pattern useful.
+// Description: Demonstrates generating a MaxiCode barcode with Aspose.BarCode, converting it to PNG, and encoding the image to a Base64 string for use in JSON APIs.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on image output and data encoding. It shows how to use BarcodeGenerator with EncodeTypes.MaxiCode, configure barcode parameters, save the image to a stream, and convert the binary data to Base64. Developers creating web services or APIs often need to embed barcode images directly in JSON responses without writing files to disk.
 // Prompt: Export a generated MaxiCode barcode as a base64 string for embedding in JSON API responses.
-// Tags: maxicode, barcode, generation, base64, json, aspose.barcode, imageformat
+// Tags: maxicode, barcode generation, base64, json, aspnet, aspose.barcode, image encoding
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
+using Aspose.Drawing;
 
-/// <summary>
-/// Demonstrates how to generate a MaxiCode barcode and export it as a Base64 string.
-/// </summary>
-class Program
+namespace MaxiCodeBase64Example
 {
     /// <summary>
-    /// Entry point of the example. Generates the barcode, encodes it to Base64, and writes the result to the console.
+    /// Provides an example of generating a MaxiCode barcode and returning it as a Base64 string.
     /// </summary>
-    /// <param name="args">Command‑line arguments (not used).</param>
-    static void Main(string[] args)
+    class Program
     {
-        // Text to encode in the MaxiCode barcode
-        string codeText = "Sample MaxiCode";
-
-        // Initialize the barcode generator with MaxiCode symbology
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
+        /// <summary>
+        /// Entry point. Generates a MaxiCode barcode for sample text and writes the Base64 string to console.
+        /// </summary>
+        static void Main()
         {
-            // Configure MaxiCode specific parameters
-            generator.Parameters.Barcode.MaxiCode.Mode = MaxiCodeMode.Mode4; // Use Mode 4 (arbitrary text mode)
-            generator.Parameters.Barcode.XDimension.Pixels = 15f;           // Set module size (pixel dimension)
+            // Sample text to encode in the MaxiCode barcode
+            string codeText = "Sample MaxiCode";
 
-            // Render the barcode to a memory stream in PNG format
-            using (var memoryStream = new MemoryStream())
+            // Generate the Base64 representation of the barcode image
+            string base64 = GenerateMaxiCodeBase64(codeText);
+
+            // Output the Base64 string (e.g., to be used in a JSON payload)
+            Console.WriteLine(base64);
+        }
+
+        /// <summary>
+        /// Generates a MaxiCode barcode, saves it as PNG into a memory stream, and returns the image as a Base64 string.
+        /// </summary>
+        /// <param name="codeText">The text to encode in the barcode.</param>
+        /// <returns>Base64-encoded PNG image of the generated barcode.</returns>
+        static string GenerateMaxiCodeBase64(string codeText)
+        {
+            // Use a memory stream to avoid writing to disk
+            using (var ms = new MemoryStream())
             {
-                generator.Save(memoryStream, BarCodeImageFormat.Png);
+                // Initialize the barcode generator for MaxiCode symbology
+                using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
+                {
+                    // Set the X-dimension (module size) in pixels
+                    generator.Parameters.Barcode.XDimension.Pixels = 15f;
 
-                // Convert the PNG byte array to a Base64 string
-                string base64 = Convert.ToBase64String(memoryStream.ToArray());
+                    // Save the barcode image as PNG into the memory stream
+                    generator.Save(ms, BarCodeImageFormat.Png);
+                }
 
-                // Output the Base64 string (suitable for embedding in JSON)
-                Console.WriteLine(base64);
+                // Convert the stream contents to a byte array
+                byte[] imageBytes = ms.ToArray();
+
+                // Encode the byte array to a Base64 string
+                return Convert.ToBase64String(imageBytes);
             }
         }
     }

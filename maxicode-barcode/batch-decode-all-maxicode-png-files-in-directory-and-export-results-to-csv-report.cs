@@ -1,90 +1,95 @@
 // Title: Batch decode MaxiCode PNG files and generate CSV report
-// Description: Demonstrates how to generate sample MaxiCode barcodes, decode them in bulk, and export the results to a CSV file.
-// Category-Description: This example belongs to the Aspose.BarCode generation and recognition category. It showcases the use of BarcodeGenerator for creating MaxiCode images and BarCodeReader for batch decoding. Typical scenarios include automated barcode processing pipelines, inventory management, and reporting where developers need to read multiple barcodes from a folder and produce structured output such as CSV.
+// Description: Demonstrates generating sample MaxiCode barcodes, decoding them in bulk, and exporting the results to a CSV file.
+// Category-Description: This example belongs to the Aspose.BarCode batch processing category, showcasing how to use BarcodeGenerator for barcode creation, BarCodeReader for multi‑type recognition, and standard .NET I/O for reporting. Typical use cases include automated scanning of large image sets, validation pipelines, and data extraction for downstream systems. Developers often need to generate test images, read multiple files efficiently, and produce structured outputs such as CSV.
 // Prompt: Batch decode all MaxiCode PNG files in a directory and export the results to a CSV report.
-// Tags: maxicode, batch decoding, csv export, barcode generation, barcode recognition, aspose.barcode, png
+// Tags: maxicode, barcode, batch, csv, generation, recognition, aspose.barcode
 
 using System;
 using System.IO;
-using System.Text;
 using System.Collections.Generic;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
+using Aspose.Drawing;
 
 /// <summary>
-/// Example program that creates sample MaxiCode PNG files, decodes them, and writes a CSV report.
+/// Example program that creates sample MaxiCode PNG images, decodes them in a batch,
+/// and writes the decoding results to a CSV report.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Generates sample barcodes, reads them, and saves results to a CSV file.
+    /// Entry point of the application.
     /// </summary>
     static void Main()
     {
-        // Create a dedicated temporary folder for generated files and the report
+        // Create a unique temporary folder for the batch operation
         string tempFolder = Path.Combine(Path.GetTempPath(), "BatchMaxiCode_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempFolder);
 
         // Generate sample MaxiCode PNG files
-        List<string> generatedFiles = new List<string>();
-        for (int i = 1; i <= 3; i++)
+        List<string> barcodeFiles = new List<string>();
+        for (int i = 1; i <= 5; i++)
         {
-            string filePath = Path.Combine(tempFolder, $"MaxiCode_{i}.png");
-            string codeText = $"Sample{i}";
-            using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
+            string filePath = Path.Combine(tempFolder, $"maxicode_{i}.png");
+            using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, $"Sample MaxiCode {i}"))
             {
+                // Set X-dimension for better image quality
+                generator.Parameters.Barcode.XDimension.Point = 2f;
                 generator.Save(filePath, BarCodeImageFormat.Png);
             }
-            generatedFiles.Add(filePath);
+            barcodeFiles.Add(filePath);
         }
 
-        // Prepare CSV header
-        List<string> csvLines = new List<string>();
-        csvLines.Add("FilePath,CodeText,CodeType");
-
-        // Decode each generated file and collect results
-        foreach (string file in generatedFiles)
+        // Prepare CSV report file
+        string csvPath = Path.Combine(tempFolder, "MaxiCodeReport.csv");
+        using (var writer = new StreamWriter(csvPath, false, System.Text.Encoding.UTF8))
         {
-            if (!File.Exists(file))
-            {
-                Console.WriteLine($"Warning: file not found - {file}");
-                continue;
-            }
+            // Write CSV header
+            writer.WriteLine("FileName,CodeText,Symbology");
 
-            try
+            // Process each generated barcode image
+            foreach (string file in barcodeFiles)
             {
-                using (var reader = new BarCodeReader(file, DecodeType.MaxiCode))
+                if (!File.Exists(file))
                 {
-                    bool anyResult = false;
-                    foreach (var result in reader.ReadBarCodes())
-                    {
-                        anyResult = true;
-                        string line = $"\"{file}\",\"{result.CodeText}\",\"{result.CodeType}\"";
-                        csvLines.Add(line);
-                    }
+                    Console.WriteLine($"File not found: {file}");
+                    continue;
+                }
 
-                    if (!anyResult)
+                try
+                {
+                    // Initialize reader for all supported barcode types
+                    using (var reader = new BarCodeReader(file, DecodeType.AllSupportedTypes))
                     {
-                        // No barcode detected; add empty entry for the file
-                        string line = $"\"{file}\",\"\",\"\"";
-                        csvLines.Add(line);
+                        var results = reader.ReadBarCodes();
+
+                        // If no barcode detected, write empty fields
+                        if (results.Length == 0)
+                        {
+                            writer.WriteLine($"{Path.GetFileName(file)},,");
+                        }
+                        else
+                        {
+                            // Write each detected barcode to the CSV
+                            foreach (var result in results)
+                            {
+                                string codeText = result.CodeText?.Replace("\"", "\"\"") ?? "";
+                                string symbology = result.CodeType?.ToString() ?? "";
+                                writer.WriteLine($"{Path.GetFileName(file)},{codeText},{symbology}");
+                            }
+                        }
                     }
                 }
-            }
-            catch (ArgumentException ex)
-            {
-                // Handle files that cannot be read as images
-                Console.WriteLine($"Warning: could not read file {file}: {ex.Message}");
-                string line = $"\"{file}\",\"\",\"\"";
-                csvLines.Add(line);
+                catch (ArgumentException ex)
+                {
+                    // Handle file read errors gracefully
+                    Console.WriteLine($"Failed to read '{file}': {ex.Message}");
+                    writer.WriteLine($"{Path.GetFileName(file)},,");
+                }
             }
         }
 
-        // Write the collected data to a CSV report file
-        string csvPath = Path.Combine(tempFolder, "Report.csv");
-        File.WriteAllLines(csvPath, csvLines, Encoding.UTF8);
-
-        Console.WriteLine($"Batch decoding completed. Report saved to: {csvPath}");
+        Console.WriteLine($"CSV report generated at: {csvPath}");
     }
 }

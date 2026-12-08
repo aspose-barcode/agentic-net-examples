@@ -1,101 +1,91 @@
-// Title: Validate MaxiCode Mode 3 Codetext Before Barcode Generation
-// Description: Demonstrates how to validate the fields of a MaxiCode Mode 3 codetext object, including structured and standard second messages, before generating the barcode with Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as MaxiCode. It showcases the use of ComplexBarcodeGenerator, MaxiCodeCodetextMode3, and related second‑message classes. Developers often need to ensure codetext correctness prior to rendering to avoid runtime errors and to meet industry standards for shipping and logistics applications.
+// Title: Validate and Generate MaxiCode Mode 3 Barcode with Structured Codetext
+// Description: Demonstrates how to validate input fields and generate a MaxiCode Mode 3 barcode using Aspose.BarCode's structured codetext classes.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on MaxiCode symbology. It showcases the use of ComplexBarcodeGenerator together with MaxiCodeCodetextMode3 and MaxiCodeStandardSecondMessage classes to create a valid barcode. Developers working with shipping, logistics, or inventory systems often need to validate data before generating MaxiCode Mode 3 barcodes for automated scanning.
 // Prompt: Validate input fields for MaxiCode Mode 3 using the provided structured codetext classes before generation.
-// Tags: maxicode, barcode, validation, generation, aspose.barcode, complexbarcode, csharp
+// Tags: maxicode, validation, generation, png, complexbarcodegenerator, maxicodecodetextmode3, maxicodestandardsecondmessage
 
 using System;
 using System.IO;
+using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Demonstrates validation and generation of a MaxiCode Mode 3 barcode using Aspose.BarCode.
+/// Provides an example of validating input data and generating a MaxiCode Mode 3 barcode
+/// using Aspose.BarCode's structured codetext classes.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point. Creates a MaxiCode Mode 3 codetext, validates it, and generates a PNG barcode image.
+    /// Entry point of the example. Validates sample data and attempts to generate a MaxiCode Mode 3 barcode.
     /// </summary>
     static void Main()
     {
-        // Prepare sample data for MaxiCode Mode 3
-        var codetext = new MaxiCodeCodetextMode3
-        {
-            PostalCode = "B1050",
-            CountryCode = 56,
-            ServiceCategory = 999
-        };
+        // Sample valid data for MaxiCode Mode 3
+        string postalCode = "B1050";
+        int countryCode = 56;
+        int serviceCategory = 999;
+        string secondMessage = "Second message";
 
-        // Choose an unstructured second message and assign it
-        var secondMessage = new MaxiCodeStandardSecondMessage
-        {
-            Message = "Sample second message"
-        };
-        codetext.SecondMessage = secondMessage;
-
-        // Validate the codetext fields before attempting barcode generation
         try
         {
-            ValidateMaxiCodeMode3(codetext);
+            // Validate inputs and generate the barcode
+            ValidateAndGenerateMaxiCodeMode3(postalCode, countryCode, serviceCategory, secondMessage);
+            Console.WriteLine("MaxiCode Mode 3 barcode generated successfully.");
         }
-        catch (ArgumentException ex)
+        catch (Exception ex)
         {
-            Console.WriteLine($"Validation error: {ex.Message}");
-            return;
+            // Output any validation or generation errors
+            Console.WriteLine($"Error: {ex.Message}");
         }
-
-        // Define output file path in the temporary folder
-        string outputPath = Path.Combine(Path.GetTempPath(), "MaxiCodeMode3.png");
-
-        // Generate the barcode using ComplexBarcodeGenerator
-        using (var generator = new ComplexBarcodeGenerator(codetext))
-        {
-            // Optional: throw an exception if the codetext is incorrect during generation
-            generator.Parameters.Barcode.ThrowExceptionWhenCodeTextIncorrect = true;
-            generator.Save(outputPath);
-        }
-
-        Console.WriteLine($"MaxiCode Mode 3 barcode saved to: {outputPath}");
     }
 
     /// <summary>
-    /// Validates the required fields of a MaxiCodeCodetextMode3 instance.
-    /// Throws <see cref="ArgumentException"/> when any validation rule fails.
+    /// Validates the provided fields and generates a MaxiCode Mode 3 barcode saved as a PNG file.
     /// </summary>
-    /// <param name="codetext">The MaxiCode codetext to validate.</param>
-    static void ValidateMaxiCodeMode3(MaxiCodeCodetextMode3 codetext)
+    /// <param name="postalCode">Postal code (non‑empty string).</param>
+    /// <param name="countryCode">Country code (non‑negative integer).</param>
+    /// <param name="serviceCategory">Service category (non‑negative integer).</param>
+    /// <param name="secondMessage">Second message (non‑empty string).</param>
+    static void ValidateAndGenerateMaxiCodeMode3(string postalCode, int countryCode, int serviceCategory, string secondMessage)
     {
-        if (codetext == null)
-            throw new ArgumentException("Codetext object cannot be null.");
+        // Basic validation of input fields
+        if (string.IsNullOrWhiteSpace(postalCode))
+            throw new ArgumentException("PostalCode must be a non‑empty string.", nameof(postalCode));
 
-        if (string.IsNullOrWhiteSpace(codetext.PostalCode))
-            throw new ArgumentException("PostalCode must be provided.");
+        if (countryCode < 0)
+            throw new ArgumentOutOfRangeException(nameof(countryCode), "CountryCode must be non‑negative.");
 
-        if (codetext.CountryCode < 0 || codetext.CountryCode > 999)
-            throw new ArgumentException("CountryCode must be between 0 and 999.");
+        if (serviceCategory < 0)
+            throw new ArgumentOutOfRangeException(nameof(serviceCategory), "ServiceCategory must be non‑negative.");
 
-        if (codetext.ServiceCategory < 0 || codetext.ServiceCategory > 999)
-            throw new ArgumentException("ServiceCategory must be between 0 and 999.");
+        if (string.IsNullOrWhiteSpace(secondMessage))
+            throw new ArgumentException("SecondMessage must be a non‑empty string.", nameof(secondMessage));
 
-        if (codetext.SecondMessage == null)
-            throw new ArgumentException("SecondMessage must be provided.");
-
-        // If the second message is structured, ensure it contains at least one identifier line
-        if (codetext.SecondMessage is MaxiCodeStructuredSecondMessage structured)
+        // Build the structured codetext for MaxiCode Mode 3
+        var maxiCodeCodetext = new MaxiCodeCodetextMode3
         {
-            if (structured.Identifiers == null || structured.Identifiers.Count == 0)
-                throw new ArgumentException("Structured second message must contain at least one line.");
-        }
-        // If the second message is standard, ensure the message text is not empty
-        else if (codetext.SecondMessage is MaxiCodeStandardSecondMessage standard)
+            PostalCode = postalCode,
+            CountryCode = countryCode,
+            ServiceCategory = serviceCategory
+        };
+
+        // Attach the second message using the standard message class
+        var standardSecondMessage = new MaxiCodeStandardSecondMessage
         {
-            if (string.IsNullOrWhiteSpace(standard.Message))
-                throw new ArgumentException("Standard second message cannot be empty.");
-        }
-        else
+            Message = secondMessage
+        };
+        maxiCodeCodetext.SecondMessage = standardSecondMessage;
+
+        // Define output file path
+        string outputPath = Path.Combine(Path.GetTempPath(), "MaxiCodeMode3.png");
+
+        // Generate the barcode and save it as PNG
+        using (var generator = new ComplexBarcodeGenerator(maxiCodeCodetext))
         {
-            throw new ArgumentException("Unsupported second message type.");
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
+
+        Console.WriteLine($"Barcode saved to: {outputPath}");
     }
 }

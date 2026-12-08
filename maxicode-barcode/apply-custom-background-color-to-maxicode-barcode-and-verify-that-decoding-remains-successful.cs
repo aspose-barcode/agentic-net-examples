@@ -1,8 +1,8 @@
-// Title: Apply custom background color to MaxiCode barcode and verify decoding
-// Description: Demonstrates generating a MaxiCode barcode with a custom background color, saving it as PNG, and confirming that the barcode can still be decoded correctly.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to customize visual appearance of a barcode using the BarcodeGenerator.Parameters properties (BackColor, BarColor) and then use BarCodeReader to decode the image. Developers working with MaxiCode or other 2D symbologies often need to adjust colors for branding while ensuring readability, making this pattern useful for creating printable or on‑screen barcodes.
+// Title: Custom Background Color for MaxiCode Barcode with Decoding Verification
+// Description: Demonstrates how to set a custom background color on a MaxiCode barcode, save it as PNG, and confirm that the barcode can still be decoded correctly.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation and recognition category. It shows how to customize the visual appearance of a MaxiCode symbology using the BarcodeGenerator class, adjust colors via Parameters, and then use BarCodeReader to decode the image. Developers working with barcode styling, color customization, and validation of generated barcodes can refer to this pattern for other symbologies and output formats.
 // Prompt: Apply a custom background color to a MaxiCode barcode and verify that decoding remains successful.
-// Tags: maxicode, barcode generation, barcode recognition, background color, color customization, aspose.barcode, png, csharp
+// Tags: maxicode, barcode generation, barcode recognition, background color, color customization, png, aspose.barcode, c#
 
 using System;
 using System.IO;
@@ -10,61 +10,48 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 using Aspose.BarCode.BarCodeRecognition;
 using Aspose.Drawing;
-using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Generates a MaxiCode barcode with a custom background color, saves it to a temporary file,
-/// decodes it to verify readability, and cleans up the temporary resources.
+/// Demonstrates applying a custom background color to a MaxiCode barcode and verifying successful decoding.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Executes the barcode generation, decoding verification,
-    /// and optional cleanup steps.
+    /// Generates a MaxiCode barcode with a custom background, saves it, and validates decoding.
     /// </summary>
     static void Main()
     {
-        // Create a unique temporary folder to store the generated barcode image
-        string tempFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeDemo_" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempFolder);
-        string imagePath = Path.Combine(tempFolder, "maxicode.png");
+        // Define the output file path in the temporary directory.
+        string outputPath = Path.Combine(Path.GetTempPath(), "MaxiCodeSample.png");
 
-        // Generate a MaxiCode barcode with a custom yellow background and black bars
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "1234567890"))
+        // Create a MaxiCode barcode generator with the desired text.
+        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Sample MaxiCode"))
         {
-            generator.Parameters.BackColor = Color.Yellow; // Set custom background color
-            generator.Parameters.Barcode.BarColor = Color.Black; // Set bar (foreground) color
-            generator.Save(imagePath, BarCodeImageFormat.Png); // Save as PNG file
+            // Set the foreground (bars) color to blue.
+            generator.Parameters.Barcode.BarColor = Aspose.Drawing.Color.Blue;
+
+            // Apply a custom light green background color.
+            generator.Parameters.BackColor = Aspose.Drawing.Color.LightGreen;
+
+            // Save the generated barcode as a PNG image.
+            generator.Save(outputPath, BarCodeImageFormat.Png);
         }
 
-        // Verify that the image file was successfully created
-        if (!File.Exists(imagePath))
+        // Initialize a barcode reader for the saved image, specifying MaxiCode as the decode type.
+        using (var reader = new BarCodeReader(outputPath, DecodeType.MaxiCode))
         {
-            Console.WriteLine("Failed to create barcode image.");
-            return;
-        }
+            // Read all barcodes found in the image.
+            BarCodeResult[] results = reader.ReadBarCodes();
 
-        // Decode the generated barcode to ensure the custom colors did not affect readability
-        using (var reader = new BarCodeReader(imagePath, DecodeType.MaxiCode))
-        {
-            var results = reader.ReadBarCodes();
+            // Determine if decoding succeeded (at least one result with non‑empty text).
             bool success = results.Length > 0 && !string.IsNullOrEmpty(results[0].CodeText);
-            Console.WriteLine("Decoding " + (success ? "succeeded" : "failed"));
+
+            // Output the decoding result to the console.
+            Console.WriteLine($"Decoding {(success ? "succeeded" : "failed")}.");
             if (success)
             {
-                Console.WriteLine("Decoded text: " + results[0].CodeText);
+                Console.WriteLine($"Decoded text: {results[0].CodeText}");
             }
-        }
-
-        // Clean up temporary files and folder (optional)
-        try
-        {
-            File.Delete(imagePath);
-            Directory.Delete(tempFolder);
-        }
-        catch
-        {
-            // Ignore any errors that occur during cleanup
         }
     }
 }

@@ -1,103 +1,73 @@
-// Title: Generate MaxiCode barcode image (simulated MVC action)
-// Description: This example creates a MaxiCode barcode image using Aspose.BarCode based on input parameters, illustrating how such logic could be placed inside an ASP.NET MVC action that returns the image as a FileResult.
-// Category-Description: Demonstrates Aspose.BarCode complex barcode generation, specifically MaxiCode symbology. Shows usage of ComplexBarcodeGenerator, MaxiCodeCodetextMode2/Mode3, and related parameter settings. Useful for developers implementing barcode generation in web applications, needing to customize mode, postal code, country code, service category, and secondary message.
+// Title: Generate MaxiCode Barcode Image in ASP.NET MVC
+// Description: Demonstrates creating a MaxiCode barcode using Aspose.BarCode and saving it as a PNG file. Shows how barcode parameters can be supplied via query string (simulated with command‑line arguments).
+// Category-Description: This example belongs to the Aspose.BarCode generation category, illustrating the use of BarcodeGenerator, EncodeTypes, and BarCodeImageFormat to produce 2‑D barcodes. Typical scenarios include generating shipping labels, inventory tags, or any application requiring MaxiCode symbols in web applications. Developers often need to customize dimensions, aspect ratio, and encoding mode before returning the image to the client.
 // Prompt: Create an ASP.NET MVC action that returns a generated MaxiCode barcode image based on query string parameters.
-// Tags: maxicode, barcode, generation, aspnet mvc, complexbarcode, image output, png
+// Tags: maxicode, barcode generation, aspnet mvc, image output, aspose.barcode
 
 using System;
 using System.IO;
 using Aspose.BarCode;
 using Aspose.BarCode.Generation;
-using Aspose.BarCode.ComplexBarcode;
 using Aspose.Drawing;
+using Aspose.Drawing.Imaging;
 
 /// <summary>
-/// Demonstrates generating a MaxiCode barcode image based on parameters (simulating an ASP.NET MVC action).
+/// Demonstrates generating a MaxiCode barcode image using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point that builds a MaxiCode barcode using supplied arguments and saves it to a temporary PNG file.
+    /// Entry point for the console simulation of an ASP.NET MVC action.
+    /// Accepts optional command‑line arguments for barcode text, X‑dimension, and aspect ratio.
     /// </summary>
-    /// <param name="args">Command‑line arguments representing mode, postal code, country code, service category, and secondary message.</param>
+    /// <param name="args">Command‑line arguments: [0] = barcode text, [1] = X‑dimension in pixels, [2] = aspect ratio.</param>
     static void Main(string[] args)
     {
-        // Simulate query‑string parameters via command‑line arguments.
-        // Expected order: mode postalCode countryCode serviceCategory secondaryMessage
-        // Example: 2 524032140 56 999 "Free text message"
-        string modeArg = args.Length > 0 ? args[0] : "2";
-        string postalCode = args.Length > 1 ? args[1] : "524032140";
-        string countryCodeArg = args.Length > 2 ? args[2] : "56";
-        string serviceCategoryArg = args.Length > 3 ? args[3] : "999";
-        string secondaryMessage = args.Length > 4 ? args[4] : "Free text message";
+        // Simulate receiving query string parameters in an MVC action.
+        // If no arguments are provided, use default values.
+        string codeText = args.Length > 0 ? args[0] : "Sample MaxiCode";
+        float xDimensionPixels = 15f;          // Default module size in pixels
+        float aspectRatio = 1.0f;              // Default square modules
 
-        // Validate mode (must be 2 or 3)
-        if (!int.TryParse(modeArg, out int mode) || (mode != 2 && mode != 3))
-        {
-            Console.WriteLine("Mode must be 2 or 3.");
-            return;
-        }
+        // Parse optional X‑dimension argument.
+        if (args.Length > 1 && float.TryParse(args[1], out float parsedX))
+            xDimensionPixels = parsedX;
 
-        // Validate country code
-        if (!int.TryParse(countryCodeArg, out int countryCode))
-        {
-            Console.WriteLine("Invalid country code.");
-            return;
-        }
+        // Parse optional aspect ratio argument.
+        if (args.Length > 2 && float.TryParse(args[2], out float parsedAspect))
+            aspectRatio = parsedAspect;
 
-        // Validate service category
-        if (!int.TryParse(serviceCategoryArg, out int serviceCategory))
-        {
-            Console.WriteLine("Invalid service category.");
-            return;
-        }
+        // Define output path for the generated PNG image.
+        string outputPath = Path.Combine(Path.GetTempPath(), "maxicode.png");
 
-        // Build the appropriate MaxiCode codetext object based on the selected mode
-        IComplexCodetext codetext;
-        if (mode == 2)
+        try
         {
-            // Mode 2 requires a 9‑digit numeric postal code
-            if (postalCode.Length != 9 || !long.TryParse(postalCode, out _))
+            // Initialize the barcode generator for MaxiCode symbology.
+            using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, codeText))
             {
-                Console.WriteLine("Mode 2 postal code must be exactly 9 numeric digits.");
-                return;
+                // Set the module size and aspect ratio.
+                generator.Parameters.Barcode.XDimension.Pixels = xDimensionPixels;
+                generator.Parameters.Barcode.MaxiCode.AspectRatio = aspectRatio;
+
+                // Example: set encode mode to Extended if needed.
+                // generator.Parameters.Barcode.MaxiCode.MaxiCodeEncodeMode = MaxiCodeEncodeMode.Extended;
+
+                // Save the generated barcode as a PNG file.
+                generator.Save(outputPath, BarCodeImageFormat.Png);
             }
 
-            var second = new MaxiCodeStandardSecondMessage { Message = secondaryMessage };
-            codetext = new MaxiCodeCodetextMode2
-            {
-                PostalCode = postalCode,
-                CountryCode = countryCode,
-                ServiceCategory = serviceCategory,
-                SecondMessage = second
-            };
+            // Output the location of the generated image (simulating an MVC response).
+            Console.WriteLine($"MaxiCode barcode generated at: {outputPath}");
         }
-        else // mode == 3
+        catch (BarCodeException ex)
         {
-            var second = new MaxiCodeStandardSecondMessage { Message = secondaryMessage };
-            codetext = new MaxiCodeCodetextMode3
-            {
-                PostalCode = postalCode,
-                CountryCode = countryCode,
-                ServiceCategory = serviceCategory,
-                SecondMessage = second
-            };
+            // Handle barcode‑specific errors.
+            Console.WriteLine($"Error generating barcode: {ex.Message}");
         }
-
-        // Generate the barcode and save it to a temporary PNG file
-        string outputPath = Path.Combine(Path.GetTempPath(), $"MaxiCode_Mode{mode}_{Guid.NewGuid():N}.png");
-        using (var generator = new ComplexBarcodeGenerator(codetext))
+        catch (Exception ex)
         {
-            // Common barcode settings
-            generator.Parameters.Barcode.XDimension.Pixels = 15f;
-            generator.Parameters.Barcode.MaxiCode.Mode = mode == 2 ? MaxiCodeMode.Mode2 : MaxiCodeMode.Mode3;
-            generator.Parameters.Barcode.BarColor = Color.Black;
-            generator.Parameters.BackColor = Color.White;
-
-            // Save the generated image
-            generator.Save(outputPath, BarCodeImageFormat.Png);
+            // Handle any other unexpected errors.
+            Console.WriteLine($"Unexpected error: {ex.Message}");
         }
-
-        Console.WriteLine($"MaxiCode barcode saved to: {outputPath}");
     }
 }

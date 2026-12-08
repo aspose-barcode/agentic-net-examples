@@ -1,25 +1,27 @@
-// Title: Batch Generation of MaxiCode Mode 2 Barcodes from CSV
-// Description: Demonstrates how to read postal and address data from a CSV file and generate MaxiCode Mode 2 barcodes in batch using Aspose.BarCode.
-// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as MaxiCode. It showcases the use of ComplexBarcodeGenerator, MaxiCodeCodetextMode2, and MaxiCodeStructuredSecondMessage classes to create Mode 2 barcodes, a common requirement for shipping and logistics applications. Developers often need to automate bulk barcode creation from data sources like CSV files, and this snippet provides a clear pattern for doing so.
+// Title: Batch generation of MaxiCode Mode 2 barcodes from CSV
+// Description: Demonstrates how to read address data from a CSV file and generate a series of MaxiCode Mode 2 barcodes, saving each as a PNG image.
+// Category-Description: This example belongs to the Aspose.BarCode barcode generation category, focusing on complex barcode types such as MaxiCode. It showcases the use of ComplexBarcodeGenerator, MaxiCodeCodetextMode2, and MaxiCodeStructuredSecondMessage to create postal barcodes. Developers often need to automate bulk barcode creation for shipping, logistics, or mailing applications, and this snippet provides a template for reading input data, handling validation, and producing image files in batch.
 // Prompt: Implement batch generation of MaxiCode Mode 2 barcodes from a CSV file containing primary and secondary data rows.
-// Tags: maxicode, mode2, batch, csv, aspose.barcode, barcode-generation
+// Tags: maxicode, barcode, batch, csv, generation, aspose.barcode, complexbarcode
 
 using System;
 using System.IO;
 using System.Collections.Generic;
 using Aspose.BarCode;
+using Aspose.BarCode.Generation;
 using Aspose.BarCode.ComplexBarcode;
 
 /// <summary>
-/// Example program that reads a CSV file and generates MaxiCode Mode 2 barcodes in batch.
+/// Example program that reads a CSV file containing postal information and generates
+/// a MaxiCode Mode 2 barcode for each record, storing the images in a temporary folder.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the application. Creates a temporary folder, writes a sample CSV,
-    /// parses each row, validates data, builds the MaxiCode payload, and saves the generated images.
+    /// Entry point of the application. Performs the batch barcode generation workflow.
     /// </summary>
-    static void Main()
+    /// <param name="args">Command‑line arguments (not used).</param>
+    static void Main(string[] args)
     {
         // Create a dedicated temporary folder for the batch process
         string batchFolder = Path.Combine(Path.GetTempPath(), "MaxiCodeBatch_" + Guid.NewGuid().ToString("N"));
@@ -28,85 +30,118 @@ class Program
         // Path to the sample CSV file
         string csvPath = Path.Combine(batchFolder, "data.csv");
 
-        // Create a small sample CSV (PostalCode,CountryCode,ServiceCategory,Line1,Line2,Line3,Year)
-        var sampleLines = new List<string>
+        // Write a small sample CSV (PostalCode,CountryCode,ServiceCategory,Line1,Line2,Line3,Year)
+        using (var writer = new StreamWriter(csvPath))
         {
-            "524032140,56,999,634 ALPHA DRIVE,PITTSBURGH,PA,99",
-            "524032141,56,998,123 BETA STREET,NEW YORK,NY,20",
-            "524032142,56,997,789 GAMMA AVE,LOS ANGELES,CA,15"
-        };
-        File.WriteAllLines(csvPath, sampleLines);
-
-        // Read and process the CSV
-        var rows = new List<string[]>();
-        foreach (var line in File.ReadAllLines(csvPath))
-        {
-            if (string.IsNullOrWhiteSpace(line)) continue; // Skip empty lines
-            var parts = line.Split(',');
-            rows.Add(parts);
+            writer.WriteLine("524032140,56,999,634 ALPHA DRIVE,PITTSBURGH,PA,99");
+            writer.WriteLine("524032141,56,999,123 BETA STREET,NEW YORK,NY,20");
+            writer.WriteLine("524032142,56,999,789 GAMMA AVE,CHICAGO,IL,45");
         }
 
-        // Limit batch size to a safe number (max 5)
-        int maxItems = Math.Min(rows.Count, 5);
-        for (int i = 0; i < maxItems; i++)
+        // Verify CSV existence
+        if (!File.Exists(csvPath))
         {
-            var cols = rows[i];
-            if (cols.Length < 7)
-            {
-                Console.WriteLine($"Row {i + 1} does not contain enough columns. Skipping.");
-                continue;
-            }
+            Console.WriteLine("CSV file not found: " + csvPath);
+            return;
+        }
 
-            // Validate postal code (must be 9 digits for Mode 2)
-            string postalCode = cols[0].Trim();
-            if (postalCode.Length != 9 || !int.TryParse(postalCode, out _))
-            {
-                Console.WriteLine($"Row {i + 1} has invalid PostalCode for Mode 2. Skipping.");
-                continue;
-            }
+        // Read CSV and generate MaxiCode Mode 2 barcodes
+        var generatedFiles = new List<string>();
+        int lineNumber = 0;
 
-            // Parse numeric fields: country code, service category, and year
-            if (!int.TryParse(cols[1].Trim(), out int countryCode) ||
-                !int.TryParse(cols[2].Trim(), out int serviceCategory) ||
-                !int.TryParse(cols[6].Trim(), out int year))
+        using (var reader = new StreamReader(csvPath))
+        {
+            while (!reader.EndOfStream)
             {
-                Console.WriteLine($"Row {i + 1} has invalid numeric fields. Skipping.");
-                continue;
-            }
+                string line = reader.ReadLine();
+                lineNumber++;
 
-            // Build the structured second message (address lines and year)
-            var secondMessage = new MaxiCodeStructuredSecondMessage();
-            secondMessage.Add(cols[3].Trim()); // Line1
-            secondMessage.Add(cols[4].Trim()); // Line2
-            secondMessage.Add(cols[5].Trim()); // Line3
-            secondMessage.Year = year;
+                // Skip empty lines
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
 
-            // Assemble the MaxiCode codetext for Mode 2
-            var codetext = new MaxiCodeCodetextMode2
-            {
-                PostalCode = postalCode,
-                CountryCode = countryCode,
-                ServiceCategory = serviceCategory,
-                SecondMessage = secondMessage
-            };
+                // Split the CSV line into columns
+                string[] parts = line.Split(',');
 
-            // Generate and save the barcode image
-            string outputPath = Path.Combine(batchFolder, $"MaxiCode_Mode2_Row{i + 1}.png");
-            try
-            {
-                using (var generator = new ComplexBarcodeGenerator(codetext))
+                // Validate column count
+                if (parts.Length < 7)
                 {
-                    generator.Save(outputPath);
+                    Console.WriteLine($"Skipping line {lineNumber}: insufficient columns.");
+                    continue;
                 }
-                Console.WriteLine($"Generated barcode saved to: {outputPath}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Failed to generate barcode for row {i + 1}: {ex.Message}");
+
+                // Extract and validate individual fields
+                string postalCode = parts[0].Trim();
+
+                if (!int.TryParse(parts[1].Trim(), out int countryCode))
+                {
+                    Console.WriteLine($"Skipping line {lineNumber}: invalid CountryCode.");
+                    continue;
+                }
+
+                if (!int.TryParse(parts[2].Trim(), out int serviceCategory))
+                {
+                    Console.WriteLine($"Skipping line {lineNumber}: invalid ServiceCategory.");
+                    continue;
+                }
+
+                string line1 = parts[3].Trim();
+                string line2 = parts[4].Trim();
+                string line3 = parts[5].Trim();
+
+                if (!int.TryParse(parts[6].Trim(), out int year))
+                {
+                    Console.WriteLine($"Skipping line {lineNumber}: invalid Year.");
+                    continue;
+                }
+
+                // Build structured second message (address lines and year)
+                var secondMessage = new MaxiCodeStructuredSecondMessage();
+                secondMessage.Add(line1);
+                secondMessage.Add(line2);
+                secondMessage.Add(line3);
+                secondMessage.Year = year;
+
+                // Assemble the MaxiCode codetext for Mode 2
+                var codetext = new MaxiCodeCodetextMode2
+                {
+                    PostalCode = postalCode,
+                    CountryCode = countryCode,
+                    ServiceCategory = serviceCategory,
+                    SecondMessage = secondMessage
+                };
+
+                // Define output file path for the generated barcode image
+                string outputPath = Path.Combine(batchFolder, $"MaxiCode_{lineNumber}.png");
+
+                // Generate and save the barcode
+                try
+                {
+                    using (var generator = new ComplexBarcodeGenerator(codetext))
+                    {
+                        generator.Save(outputPath, BarCodeImageFormat.Png);
+                    }
+
+                    generatedFiles.Add(outputPath);
+                    Console.WriteLine($"Generated barcode for line {lineNumber}: {outputPath}");
+                }
+                catch (BarCodeException ex)
+                {
+                    Console.WriteLine($"Failed to generate barcode for line {lineNumber}: {ex.Message}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Unexpected error on line {lineNumber}: {ex.Message}");
+                }
             }
         }
 
-        // Cleanup note (optional): the temporary folder and files remain for inspection
-        Console.WriteLine($"Batch processing completed. Files are located in: {batchFolder}");
+        // Output summary of generated files
+        Console.WriteLine();
+        Console.WriteLine("Batch generation completed. Generated files:");
+        foreach (var file in generatedFiles)
+        {
+            Console.WriteLine(file);
+        }
     }
 }

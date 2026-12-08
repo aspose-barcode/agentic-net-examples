@@ -1,8 +1,8 @@
 // Title: Rotate MaxiCode barcode and save as GIF
-// Description: Demonstrates generating a MaxiCode barcode, rotating it 90 degrees, and saving the result as a GIF image.
-// Category-Description: This example belongs to the Aspose.BarCode image manipulation category, showcasing how to configure barcode generation parameters such as rotation and size, and how to export the barcode to common image formats. It uses the BarcodeGenerator class with EncodeTypes.MaxiCode and the BarCodeImageFormat enumeration. Developers often need to rotate barcodes for layout constraints or to meet specific printing requirements, and this snippet illustrates the typical steps required.
+// Description: Generates a MaxiCode barcode, rotates it 90 degrees, and saves the result as a GIF image.
+// Category-Description: This example demonstrates Aspose.BarCode's barcode generation capabilities, focusing on image manipulation such as rotation and format conversion. It uses the BarcodeGenerator class with EncodeTypes.MaxiCode, adjusts rotation via Parameters.RotationAngle, and saves the output using BarCodeImageFormat. Developers often need to customize barcode orientation and export formats for integration into reports, labels, or web assets.
 // Prompt: Rotate a generated MaxiCode barcode by 90 degrees and save the rotated image as GIF.
-// Tags: maxicode, rotation, gif, image, barcode generation, aspose.barcode, encode types, barcodegenerator
+// Tags: maxicode, rotation, gif, barcode generation, aspose.barcode, image format
 
 using System;
 using System.IO;
@@ -10,35 +10,36 @@ using Aspose.BarCode;
 using Aspose.BarCode.Generation;
 
 /// <summary>
-/// Generates a MaxiCode barcode, rotates it by 90 degrees, and saves the image as a GIF file.
+/// Demonstrates how to generate a MaxiCode barcode, rotate it, and save it as a GIF image using Aspose.BarCode.
 /// </summary>
 class Program
 {
     /// <summary>
-    /// Entry point of the example. Creates the output folder, configures the barcode generator,
-    /// applies rotation, and writes the resulting image to disk.
+    /// Entry point of the example. Creates the output folder, generates the barcode, applies rotation, and saves the image.
     /// </summary>
     static void Main()
     {
-        // Define the output directory relative to the current working directory.
+        // Define the output directory and ensure it exists.
         string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Output");
-        // Ensure the output directory exists.
         Directory.CreateDirectory(outputDir);
-        // Build the full path for the resulting GIF file.
-        string outputPath = Path.Combine(outputDir, "maxicode_rotated.gif");
 
-        // Initialize the barcode generator for MaxiCode with the desired text.
-        using (var generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "ASPOSE"))
+        // Full path for the rotated GIF file.
+        string outputPath = Path.Combine(outputDir, "MaxiCodeRotated.gif");
+
+        // Initialize the barcode generator for MaxiCode with sample data.
+        using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.MaxiCode, "Sample"))
         {
             // Rotate the barcode image by 90 degrees.
             generator.Parameters.RotationAngle = 90f;
-            // Set the X-dimension (module size) in pixels.
+
+            // Set the X-dimension (module size) in pixels for better visual quality.
             generator.Parameters.Barcode.XDimension.Pixels = 5f;
-            // Save the generated barcode as a GIF image.
+
+            // Save the rotated barcode as a GIF image.
             generator.Save(outputPath, BarCodeImageFormat.Gif);
         }
 
-        // Inform the user where the barcode image has been saved.
-        Console.WriteLine($"MaxiCode barcode saved to {outputPath}");
+        // Inform the user where the file was saved.
+        Console.WriteLine("Barcode saved to " + outputPath);
     }
 }
