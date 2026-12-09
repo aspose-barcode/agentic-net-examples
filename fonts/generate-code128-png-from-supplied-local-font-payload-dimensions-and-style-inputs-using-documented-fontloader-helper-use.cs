@@ -1,8 +1,8 @@
-// Title: Generate Code128 barcode PNG using a manually loaded TrueType font
-// Description: Demonstrates loading a local TrueType font at runtime and using it to render a Code128 barcode as a PNG image.
-// Category-Description: This example belongs to the Aspose.BarCode font handling category, showing how to register custom fonts with Aspose.Drawing.Text and apply them via FontMode.Manual. It covers the BarcodeGenerator, EncodeTypes, and FontMode APIs, typical for developers needing precise font control when generating barcodes for packaging, labeling, or inventory systems.
+// Title: Generate Code128 barcode PNG using a custom TrueType font
+// Description: Demonstrates loading a local TrueType font manually and generating a Code128 barcode PNG with specified dimensions and style.
+// Category-Description: This example belongs to the Aspose.BarCode font handling and barcode generation category. It shows how to use Aspose.BarCode.Generation.BarcodeGenerator together with Aspose.Drawing.Text.PrivateFontCollection to register custom fonts (FontMode.Manual) for barcode text rendering. Typical use cases include creating barcodes with brand-specific fonts or supporting non‑system fonts in .NET Standard/Core applications.
 // Prompt: Generate a Code128 PNG from supplied local font, payload, dimensions and style inputs using the documented font-loader helper. Use FontMode.Manual with the documented .NET Standard/Core font backend.
-// Tags: code128, barcode, png, font loading, manual font mode, aspose.barcode, aspose.drawing
+// Tags: code128, barcode generation, png output, custom font, fontmode.manual, aspose.barcode, aspose.drawing
 
 using System;
 using System.IO;
@@ -12,49 +12,47 @@ using Aspose.BarCode.Generation;
 using Aspose.Drawing;
 using Aspose.Drawing.Text;
 
-namespace BarcodeExample
+namespace AsposeBarcodeExample
 {
     /// <summary>
-    /// Provides methods to register TrueType fonts from a file or a stream with the Aspose.Drawing.Text font collections.
+    /// Helper class to load TrueType fonts from file or stream into the Aspose.Drawing font collections.
     /// </summary>
     public class AsposeFontsLoader
     {
         /// <summary>
-        /// Registers a font located at the specified file path.
+        /// Registers a font from a file path by opening a stream and delegating to <see cref="RegisterFontFromStream"/>.
         /// </summary>
         /// <param name="fontName">Full path to the TrueType font file.</param>
         public static void RegisterFontFromFile(string fontName)
         {
-            // Open the font file as a read‑only stream and forward it to the stream‑based registration method.
+            // Open the font file as a read‑only stream.
             using (Stream fontStream = new FileStream(fontName, FileMode.Open, FileAccess.Read, FileShare.Read))
-            {
                 RegisterFontFromStream(fontStream);
-            }
         }
 
         /// <summary>
-        /// Registers a font from an open stream.
+        /// Registers a font from a stream by adding it to a private collection and then to the installed collection.
         /// </summary>
         /// <param name="fontStream">Stream containing the font data.</param>
         public static void RegisterFontFromStream(Stream fontStream)
         {
             // Create a private collection to hold the font temporarily.
-            Aspose.Drawing.Text.PrivateFontCollection collection = new Aspose.Drawing.Text.PrivateFontCollection();
+            PrivateFontCollection collection = new PrivateFontCollection();
             AddFontData(collection, fontStream);
 
-            // Merge the private collection into the installed font collection so the barcode generator can use it.
-            Aspose.Drawing.Text.InstalledFontCollection installed = new Aspose.Drawing.Text.InstalledFontCollection();
+            // Merge the private collection into the installed fonts so Aspose can use it.
+            InstalledFontCollection installed = new InstalledFontCollection();
             installed.AddFamilies(collection.Families);
         }
 
         /// <summary>
-        /// Reads the font data from the stream and adds it to the provided private font collection.
+        /// Reads the font data from a stream and adds it to the provided private font collection.
         /// </summary>
         /// <param name="privateCollection">The private font collection to receive the font.</param>
-        /// <param name="fontStream">Stream containing the font bytes.</param>
-        public static void AddFontData(Aspose.Drawing.Text.PrivateFontCollection privateCollection, Stream fontStream)
+        /// <param name="fontStream">Stream containing the raw font bytes.</param>
+        public static void AddFontData(PrivateFontCollection privateCollection, Stream fontStream)
         {
-            // Load the entire stream into a byte array.
+            // Allocate a byte array sized to the stream length.
             byte[] fontData = new byte[fontStream.Length];
             fontStream.Position = 0;
             fontStream.Read(fontData, 0, fontData.Length);
@@ -64,12 +62,12 @@ namespace BarcodeExample
             try
             {
                 Marshal.Copy(fontData, 0, dataPointer, fontData.Length);
-                // Register the memory‑resident font with the private collection.
+                // Add the font from memory to the private collection.
                 privateCollection.AddMemoryFont(dataPointer, fontData.Length);
             }
             finally
             {
-                // Ensure the unmanaged memory is released even if an exception occurs.
+                // Ensure the unmanaged memory is released.
                 Marshal.FreeHGlobal(dataPointer);
             }
         }
@@ -78,38 +76,51 @@ namespace BarcodeExample
     class Program
     {
         /// <summary>
-        /// Entry point: loads a local font, configures barcode parameters, and saves a Code128 PNG image.
+        /// Entry point that selects an available TrueType font, registers it, and generates a Code128 barcode PNG with custom dimensions and font style.
         /// </summary>
         static void Main()
         {
-            // Define sample inputs.
-            string fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
-            string payload = "Aspose.BarCode";
-            float xDimensionPixels = 4f;
-            float barHeightPixels = 80f;
-            string outputPath = "code128.png";
+            // Define possible font locations for Windows and common Linux distributions.
+            string[] candidateFontPaths = {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf"),
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+                "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+            };
 
-            // Register the custom font so the barcode generator can use it.
-            AsposeFontsLoader.RegisterFontFromFile(fontPath);
-
-            // Create and configure the barcode generator.
-            using (var generator = new BarcodeGenerator(EncodeTypes.Code128, payload))
+            // Find the first existing font file.
+            string fontPath = Array.Find(candidateFontPaths, File.Exists);
+            if (fontPath == null)
             {
-                // Set barcode size parameters.
-                generator.Parameters.Barcode.XDimension.Pixels = xDimensionPixels;
-                generator.Parameters.Barcode.BarHeight.Pixels = barHeightPixels;
-
-                // Apply manual font mode and specify font characteristics.
-                generator.Parameters.Barcode.CodeTextParameters.FontMode = FontMode.Manual;
-                generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = "Arial";
-                generator.Parameters.Barcode.CodeTextParameters.Font.Style = FontStyle.Bold;
-                generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 10f;
-
-                // Save the generated barcode as a PNG file.
-                generator.Save(outputPath, BarCodeImageFormat.Png);
+                Console.WriteLine("No usable TrueType font found on this machine.");
+                return;
             }
 
-            Console.WriteLine($"Barcode saved to {outputPath}");
+            // Register the discovered font so Aspose can use it for barcode text rendering.
+            AsposeFontsLoader.RegisterFontFromFile(fontPath);
+
+            // Barcode payload and output file name.
+            string payload = "1234567890";
+            string outputFile = "code128.png";
+
+            // Create a BarcodeGenerator for Code128 with the specified payload.
+            using (BarcodeGenerator generator = new BarcodeGenerator(EncodeTypes.Code128, payload))
+            {
+                // Set barcode dimensions.
+                generator.Parameters.Barcode.XDimension.Pixels = 4f;
+                generator.Parameters.Barcode.BarHeight.Pixels = 80f;
+
+                // Configure manual font usage for the human‑readable text.
+                generator.Parameters.Barcode.CodeTextParameters.FontMode = FontMode.Manual;
+                generator.Parameters.Barcode.CodeTextParameters.Font.FamilyName = Path.GetFileNameWithoutExtension(fontPath);
+                generator.Parameters.Barcode.CodeTextParameters.Font.Style = FontStyle.Bold;
+                generator.Parameters.Barcode.CodeTextParameters.Font.Size.Point = 12f;
+
+                // Save the generated barcode as a PNG image.
+                generator.Save(outputFile, BarCodeImageFormat.Png);
+            }
+
+            Console.WriteLine($"Barcode saved to {Path.GetFullPath(outputFile)}");
         }
     }
 }
