@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "name": "Aspose.BarCode for .NET Examples Agent",
-  "description": "Provides 1124 build-validated, standalone C# code examples for barcode generation and recognition using Aspose.BarCode for .NET. Covers 1D, 2D, postal, and special barcode types across 21 categories.",
+  "description": "Provides 3138 build-validated, standalone C# code examples for barcode generation and recognition using Aspose.BarCode for .NET. Covers 1D, 2D, postal, and special barcode types across 58 categories.",
   "capabilities": [
     "Generate C# examples for 1D barcodes (Code128, Code39, EAN, UPC, ITF, Codabar, GS1-128, and 50+ symbologies)",
     "Generate C# examples for 2D barcodes (QR Code, DataMatrix, PDF417, Aztec, MaxiCode, GS1 DataBar)",
@@ -22,6 +22,16 @@
   "agent_instructions": "./agents.md",
   "example_index": "./index.json",
   "categories": [
+    {
+      "slug": "appearance",
+      "display_name": "Appearance",
+      "example_count": 40
+    },
+    {
+      "slug": "aztec-codes",
+      "display_name": "Aztec Codes",
+      "example_count": 40
+    },
     {
       "slug": "barcode-appearance-customization",
       "display_name": "Barcode Appearance Customization",
@@ -78,14 +88,114 @@
       "example_count": 29
     },
     {
+      "slug": "captions",
+      "display_name": "Captions",
+      "example_count": 39
+    },
+    {
+      "slug": "checksums",
+      "display_name": "Checksums",
+      "example_count": 59
+    },
+    {
+      "slug": "codabar",
+      "display_name": "Codabar",
+      "example_count": 36
+    },
+    {
+      "slug": "codablock-f",
+      "display_name": "Codablock F",
+      "example_count": 40
+    },
+    {
+      "slug": "code-16k",
+      "display_name": "Code 16k",
+      "example_count": 30
+    },
+    {
+      "slug": "colors",
+      "display_name": "Colors",
+      "example_count": 30
+    },
+    {
+      "slug": "data-matrix",
+      "display_name": "Data Matrix",
+      "example_count": 41
+    },
+    {
+      "slug": "databar",
+      "display_name": "Databar",
+      "example_count": 31
+    },
+    {
+      "slug": "dimensions",
+      "display_name": "Dimensions",
+      "example_count": 94
+    },
+    {
+      "slug": "dotcode",
+      "display_name": "Dotcode",
+      "example_count": 129
+    },
+    {
+      "slug": "encoding",
+      "display_name": "Encoding",
+      "example_count": 102
+    },
+    {
+      "slug": "fonts",
+      "display_name": "Fonts",
+      "example_count": 20
+    },
+    {
+      "slug": "generation",
+      "display_name": "Generation",
+      "example_count": 44
+    },
+    {
+      "slug": "gs1",
+      "display_name": "Gs1",
+      "example_count": 114
+    },
+    {
       "slug": "gs1-barcode-types",
       "display_name": "GS1 Barcode Types",
       "example_count": 34
     },
     {
+      "slug": "han-xin",
+      "display_name": "Han Xin",
+      "example_count": 35
+    },
+    {
+      "slug": "hibc",
+      "display_name": "Hibc",
+      "example_count": 33
+    },
+    {
       "slug": "hibc-lic-barcode",
       "display_name": "HIBC LIC Barcode",
       "example_count": 35
+    },
+    {
+      "slug": "images",
+      "display_name": "Images",
+      "example_count": 104
+    },
+    {
+      "slug": "itf",
+      "display_name": "Itf",
+      "example_count": 35
+    },
+    {
+      "slug": "linear-barcodes",
+      "display_name": "Linear Barcodes",
+      "example_count": 39
+    },
+    {
+      "slug": "mailmark",
+      "display_name": "Mailmark",
+      "example_count": 72
     },
     {
       "slug": "mailmark-four-state-barcode",
@@ -98,9 +208,24 @@
       "example_count": 34
     },
     {
+      "slug": "matrix-barcodes",
+      "display_name": "Matrix Barcodes",
+      "example_count": 30
+    },
+    {
+      "slug": "maxicode",
+      "display_name": "Maxicode",
+      "example_count": 36
+    },
+    {
       "slug": "maxicode-barcode",
       "display_name": "MaxiCode Barcode",
       "example_count": 34
+    },
+    {
+      "slug": "metadata",
+      "display_name": "Metadata",
+      "example_count": 16
     },
     {
       "slug": "one-dimensional-barcode-types",
@@ -108,9 +233,54 @@
       "example_count": 126
     },
     {
+      "slug": "patch-codes",
+      "display_name": "Patch Codes",
+      "example_count": 33
+    },
+    {
+      "slug": "pdf417",
+      "display_name": "Pdf417",
+      "example_count": 39
+    },
+    {
       "slug": "postal-barcode-types",
       "display_name": "Postal Barcode Types",
       "example_count": 90
+    },
+    {
+      "slug": "postal-barcodes",
+      "display_name": "Postal Barcodes",
+      "example_count": 113
+    },
+    {
+      "slug": "qr-codes",
+      "display_name": "Qr Codes",
+      "example_count": 35
+    },
+    {
+      "slug": "quality",
+      "display_name": "Quality",
+      "example_count": 77
+    },
+    {
+      "slug": "recognition",
+      "display_name": "Recognition",
+      "example_count": 123
+    },
+    {
+      "slug": "regions",
+      "display_name": "Regions",
+      "example_count": 37
+    },
+    {
+      "slug": "results",
+      "display_name": "Results",
+      "example_count": 60
+    },
+    {
+      "slug": "serialization",
+      "display_name": "Serialization",
+      "example_count": 83
     },
     {
       "slug": "special-barcode-recognition-settings",
@@ -118,9 +288,24 @@
       "example_count": 48
     },
     {
+      "slug": "supplements",
+      "display_name": "Supplements",
+      "example_count": 35
+    },
+    {
+      "slug": "swiss-qr",
+      "display_name": "Swiss Qr",
+      "example_count": 49
+    },
+    {
       "slug": "swiss-qr-code",
       "display_name": "Swiss QR Code",
       "example_count": 28
+    },
+    {
+      "slug": "text",
+      "display_name": "Text",
+      "example_count": 41
     },
     {
       "slug": "two-dimensional-barcode-types",
@@ -128,8 +313,8 @@
       "example_count": 214
     }
   ],
-  "total_examples": 1124,
-  "package_version": "26.10.0",
+  "total_examples": 3138,
+  "package_version": "26.11.0",
   "documentation_url": "https://docs.aspose.com/barcode/net/",
   "api_reference": "https://reference.aspose.com/barcode/net/",
   "nuget": "https://www.nuget.org/packages/Aspose.BarCode/"
