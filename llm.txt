@@ -1,9 +1,9 @@
 # Aspose.BarCode for .NET Examples
 
-> Build-validated, standalone C# console examples for Aspose.BarCode for .NET 26.10.0.
+> Build-validated, standalone C# console examples for Aspose.BarCode for .NET 26.11.0.
 
-- Examples: 1124
-- Categories: 21
+- Examples: 3138
+- Categories: 58
 - Coding-agent instructions: ./AGENTS.md
 - Structured index: ./index.json
 - Product documentation: https://docs.aspose.com/barcode/net/
@@ -11,6 +11,8 @@
 
 ## Categories
 
+- [appearance](./appearance/): 40 standalone examples; instructions in [AGENTS.md](./appearance/AGENTS.md)
+- [aztec-codes](./aztec-codes/): 40 standalone examples; instructions in [AGENTS.md](./aztec-codes/AGENTS.md)
 - [barcode-appearance-customization](./barcode-appearance-customization/): 30 standalone examples; instructions in [AGENTS.md](./barcode-appearance-customization/AGENTS.md)
 - [barcode-checksum-control](./barcode-checksum-control/): 30 standalone examples; instructions in [AGENTS.md](./barcode-checksum-control/AGENTS.md)
 - [barcode-color-customization](./barcode-color-customization/): 28 standalone examples; instructions in [AGENTS.md](./barcode-color-customization/AGENTS.md)
@@ -22,15 +24,50 @@
 - [barcode-saving-and-export](./barcode-saving-and-export/): 30 standalone examples; instructions in [AGENTS.md](./barcode-saving-and-export/AGENTS.md)
 - [barcode-size-and-resolution](./barcode-size-and-resolution/): 34 standalone examples; instructions in [AGENTS.md](./barcode-size-and-resolution/AGENTS.md)
 - [barcode-text-customization](./barcode-text-customization/): 29 standalone examples; instructions in [AGENTS.md](./barcode-text-customization/AGENTS.md)
+- [captions](./captions/): 39 standalone examples; instructions in [AGENTS.md](./captions/AGENTS.md)
+- [checksums](./checksums/): 59 standalone examples; instructions in [AGENTS.md](./checksums/AGENTS.md)
+- [codabar](./codabar/): 36 standalone examples; instructions in [AGENTS.md](./codabar/AGENTS.md)
+- [codablock-f](./codablock-f/): 40 standalone examples; instructions in [AGENTS.md](./codablock-f/AGENTS.md)
+- [code-16k](./code-16k/): 30 standalone examples; instructions in [AGENTS.md](./code-16k/AGENTS.md)
+- [colors](./colors/): 30 standalone examples; instructions in [AGENTS.md](./colors/AGENTS.md)
+- [data-matrix](./data-matrix/): 41 standalone examples; instructions in [AGENTS.md](./data-matrix/AGENTS.md)
+- [databar](./databar/): 31 standalone examples; instructions in [AGENTS.md](./databar/AGENTS.md)
+- [dimensions](./dimensions/): 94 standalone examples; instructions in [AGENTS.md](./dimensions/AGENTS.md)
+- [dotcode](./dotcode/): 129 standalone examples; instructions in [AGENTS.md](./dotcode/AGENTS.md)
+- [encoding](./encoding/): 102 standalone examples; instructions in [AGENTS.md](./encoding/AGENTS.md)
+- [fonts](./fonts/): 20 standalone examples; instructions in [AGENTS.md](./fonts/AGENTS.md)
+- [generation](./generation/): 44 standalone examples; instructions in [AGENTS.md](./generation/AGENTS.md)
+- [gs1](./gs1/): 114 standalone examples; instructions in [AGENTS.md](./gs1/AGENTS.md)
 - [gs1-barcode-types](./gs1-barcode-types/): 34 standalone examples; instructions in [AGENTS.md](./gs1-barcode-types/AGENTS.md)
+- [han-xin](./han-xin/): 35 standalone examples; instructions in [AGENTS.md](./han-xin/AGENTS.md)
+- [hibc](./hibc/): 33 standalone examples; instructions in [AGENTS.md](./hibc/AGENTS.md)
 - [hibc-lic-barcode](./hibc-lic-barcode/): 35 standalone examples; instructions in [AGENTS.md](./hibc-lic-barcode/AGENTS.md)
+- [images](./images/): 104 standalone examples; instructions in [AGENTS.md](./images/AGENTS.md)
+- [itf](./itf/): 35 standalone examples; instructions in [AGENTS.md](./itf/AGENTS.md)
+- [linear-barcodes](./linear-barcodes/): 39 standalone examples; instructions in [AGENTS.md](./linear-barcodes/AGENTS.md)
+- [mailmark](./mailmark/): 72 standalone examples; instructions in [AGENTS.md](./mailmark/AGENTS.md)
 - [mailmark-four-state-barcode](./mailmark-four-state-barcode/): 29 standalone examples; instructions in [AGENTS.md](./mailmark-four-state-barcode/AGENTS.md)
 - [mailmark-two-dimensional-barcode](./mailmark-two-dimensional-barcode/): 34 standalone examples; instructions in [AGENTS.md](./mailmark-two-dimensional-barcode/AGENTS.md)
+- [matrix-barcodes](./matrix-barcodes/): 30 standalone examples; instructions in [AGENTS.md](./matrix-barcodes/AGENTS.md)
+- [maxicode](./maxicode/): 36 standalone examples; instructions in [AGENTS.md](./maxicode/AGENTS.md)
 - [maxicode-barcode](./maxicode-barcode/): 34 standalone examples; instructions in [AGENTS.md](./maxicode-barcode/AGENTS.md)
+- [metadata](./metadata/): 16 standalone examples; instructions in [AGENTS.md](./metadata/AGENTS.md)
 - [one-dimensional-barcode-types](./one-dimensional-barcode-types/): 126 standalone examples; instructions in [AGENTS.md](./one-dimensional-barcode-types/AGENTS.md)
+- [patch-codes](./patch-codes/): 33 standalone examples; instructions in [AGENTS.md](./patch-codes/AGENTS.md)
+- [pdf417](./pdf417/): 39 standalone examples; instructions in [AGENTS.md](./pdf417/AGENTS.md)
 - [postal-barcode-types](./postal-barcode-types/): 90 standalone examples; instructions in [AGENTS.md](./postal-barcode-types/AGENTS.md)
+- [postal-barcodes](./postal-barcodes/): 113 standalone examples; instructions in [AGENTS.md](./postal-barcodes/AGENTS.md)
+- [qr-codes](./qr-codes/): 35 standalone examples; instructions in [AGENTS.md](./qr-codes/AGENTS.md)
+- [quality](./quality/): 77 standalone examples; instructions in [AGENTS.md](./quality/AGENTS.md)
+- [recognition](./recognition/): 123 standalone examples; instructions in [AGENTS.md](./recognition/AGENTS.md)
+- [regions](./regions/): 37 standalone examples; instructions in [AGENTS.md](./regions/AGENTS.md)
+- [results](./results/): 60 standalone examples; instructions in [AGENTS.md](./results/AGENTS.md)
+- [serialization](./serialization/): 83 standalone examples; instructions in [AGENTS.md](./serialization/AGENTS.md)
 - [special-barcode-recognition-settings](./special-barcode-recognition-settings/): 48 standalone examples; instructions in [AGENTS.md](./special-barcode-recognition-settings/AGENTS.md)
+- [supplements](./supplements/): 35 standalone examples; instructions in [AGENTS.md](./supplements/AGENTS.md)
+- [swiss-qr](./swiss-qr/): 49 standalone examples; instructions in [AGENTS.md](./swiss-qr/AGENTS.md)
 - [swiss-qr-code](./swiss-qr-code/): 28 standalone examples; instructions in [AGENTS.md](./swiss-qr-code/AGENTS.md)
+- [text](./text/): 41 standalone examples; instructions in [AGENTS.md](./text/AGENTS.md)
 - [two-dimensional-barcode-types](./two-dimensional-barcode-types/): 214 standalone examples; instructions in [AGENTS.md](./two-dimensional-barcode-types/AGENTS.md)
 
 ## Related Agentic .NET Repositories
